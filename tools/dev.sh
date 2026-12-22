@@ -77,6 +77,25 @@ cmd_import() {
 	import_project
 }
 
+# Saves a PNG of the running game. Add --app to shoot the exported app instead
+# of the project.
+cmd_screenshot() {
+	local target="${1:-}"
+	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app]"
+	case "$target" in /*) ;; *) target="$PWD/$target" ;; esac
+	mkdir -p "$(dirname "$target")"
+	rm -f "$target"
+	if [ "${2:-}" = "--app" ]; then
+		[ -d "$APP_PATH" ] || die "no exported app; run: tools/dev.sh export"
+		"$APP_PATH"/Contents/MacOS/* -- "--screenshot=$target"
+	else
+		require_godot
+		"$GODOT" --path "$ROOT" -- "--screenshot=$target"
+	fi
+	[ -f "$target" ] || die "no screenshot was saved to $target"
+	echo "Screenshot: $target"
+}
+
 cmd_run() {
 	require_godot
 	"$GODOT" --path "$ROOT" "$@"
@@ -126,8 +145,6 @@ cmd_export() {
 	echo "Exported $APP_PATH"
 }
 
-not_ready() { die "'$1' is not set up yet"; }
-
 main() {
 	local cmd="${1:-}"
 	[ $# -gt 0 ] && shift
@@ -137,7 +154,7 @@ main() {
 		run) cmd_run "$@" ;;
 		import) cmd_import "$@" ;;
 		export) cmd_export "$@" ;;
-		screenshot) not_ready screenshot ;;
+		screenshot) cmd_screenshot "$@" ;;
 		install-templates) cmd_install_templates "$@" ;;
 		*) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
 	esac
