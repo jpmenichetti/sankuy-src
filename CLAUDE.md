@@ -22,3 +22,13 @@ A Zelda-like adventure for Mac, built in Godot 4 (GDScript). The full spec is `d
 - The repo root is the Godot project (`project.godot`).
 - Godot 4.8 lives at `/Applications/Godot.app/Contents/MacOS/Godot`.
 - `assets/incoming/` has a `.gdignore`, so Godot never writes `.import` files next to the originals. Keep it.
+
+## Project commands
+
+Run everything through `tools/dev.sh` (set `GODOT` to use a different Godot binary):
+
+- `tools/dev.sh check`: imports the project and loads every script. It fails on any Godot error line, because headless Godot exits 0 even after script errors. Run it after every change.
+- `tools/dev.sh test`: runs every `test_*` method in `tests/test_*.gd` headless. Test files extend `res://tests/test_case.gd`.
+- `tools/dev.sh run`: opens the game window.
+
+Godot writes a `.uid` file next to each script. Commit those along with the scripts.
