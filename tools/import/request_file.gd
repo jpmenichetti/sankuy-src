@@ -57,6 +57,9 @@ static func parse(text: String) -> Dictionary:
 		return {"error": "Kind must be one of %s, got '%s'" % [", ".join(KINDS), kind]}
 	if files.is_empty():
 		return {"error": "no files listed under 'Files to save'"}
+	for file in fixes:
+		if file not in files:
+			return {"error": "Import line names '%s', which is not listed under 'Files to save'" % file}
 	return {"status": status, "kind": kind, "files": files, "fixes": fixes}
 
 

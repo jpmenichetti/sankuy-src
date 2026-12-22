@@ -36,6 +36,25 @@ func test_complete_delivery_marks_request_received() -> void:
 	assert_eq(icon.get_size(), Vector2i(256, 256), "UI icon size")
 
 
+func test_texture_is_center_cropped_to_a_square() -> void:
+	var dirs := Fixtures.folders("texture")
+	var source := Image.create_empty(800, 500, false, Image.FORMAT_RGBA8)
+	source.fill(Color(0.2, 0.4, 0.9))
+	source.fill_rect(Rect2i(0, 0, 100, 500), Color(1, 0, 0))
+	source.fill_rect(Rect2i(700, 0, 100, 500), Color(1, 0, 0))
+	source.save_png(dirs.incoming.path_join("soil.png"))
+	var request_path: String = dirs.requests.path_join("soil.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("texture", ["soil.png"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	var texture := Image.load_from_file(dirs.out.path_join("textures/soil.png"))
+	assert_eq(texture.get_size(), Vector2i(config.texture_size, config.texture_size), "texture is a configured square")
+	for x in [0, config.texture_size - 1]:
+		var edge := texture.get_pixel(x, config.texture_size / 2)
+		assert_true(edge.r < 0.5, "red side strips are cropped away (x=%d)" % x)
+	assert_true(texture.get_pixel(config.texture_size / 2, config.texture_size / 2).b > 0.8, "center survives")
+
+
 func test_mirror_fix_flips_the_output() -> void:
 	var dirs := Fixtures.folders("mirror")
 	var sheet := Fixtures.sheet([300], [120], 300, 400, 380)

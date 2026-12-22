@@ -32,6 +32,19 @@ func test_check_catches_parse_error() -> void:
 	assert_true(result.output.contains("zz_planted_broken_script.gd"), "check output names the broken file")
 
 
+func test_check_fails_on_error_lines_even_when_godot_exits_0() -> void:
+	# Headless Godot can print errors and still exit 0; check must catch the
+	# printed error. A stand-in Godot that only prints an error proves it.
+	var stub := ProjectSettings.globalize_path("user://fake_godot.sh")
+	_write("user://fake_godot.sh", "#!/bin/sh\necho 'ERROR: planted error from fake Godot'\nexit 0\n")
+	OS.execute("chmod", ["+x", stub])
+	var output: Array = []
+	var code := OS.execute("env", ["GODOT=" + stub, "bash", ProjectSettings.globalize_path("res://tools/dev.sh"), "check"], output, true)
+	DirAccess.remove_absolute(stub)
+	assert_true(code != 0, "check exits non-zero when Godot prints an error and exits 0")
+	assert_true("\n".join(output).contains("planted error from fake Godot"), "check output shows the error")
+
+
 func _run_runner() -> Dictionary:
 	var output: Array = []
 	var args := ["--headless", "--path", ProjectSettings.globalize_path("res://"),
