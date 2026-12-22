@@ -1,0 +1,128 @@
+extends "res://tests/test_case.gd"
+## The importer driven by request files, on fixture folders.
+
+const Fixtures := preload("res://tests/import_fixtures.gd")
+const Importer := preload("res://tools/import/importer.gd")
+const ImportConfig := preload("res://scripts/config/import_config.gd")
+
+var config := ImportConfig.new()
+
+
+func test_partial_delivery_processes_what_is_there() -> void:
+	var dirs := Fixtures.folders("partial")
+	Fixtures.disc_on(Fixtures.MAGENTA).save_png(dirs.incoming.path_join("hero_front.png"))
+	var request_path: String = dirs.requests.path_join("hero.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("character",
+		["hero_front.png", "hero_back.png", "hero_side.png", "hero_walk_side.png"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.processed.size(), 1, "one file processed")
+	assert_eq(report.missing, ["hero_back.png", "hero_side.png", "hero_walk_side.png"], "missing files reported")
+	assert_eq(report.status, "requested", "status unchanged")
+	assert_true(FileAccess.get_file_as_string(request_path).contains("Status: requested"), "request file unchanged")
+
+
+func test_complete_delivery_marks_request_received() -> void:
+	var dirs := Fixtures.folders("complete")
+	Fixtures.disc_on(Fixtures.MAGENTA).save_png(dirs.incoming.path_join("gem.png"))
+	var request_path: String = dirs.requests.path_join("gem.md")
+	var original_text := Fixtures.request_text("ui", ["gem.png"])
+	Fixtures.write_text(request_path, original_text)
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	assert_eq(report.status, "received", "status after the run")
+	var text := FileAccess.get_file_as_string(request_path)
+	assert_eq(text, original_text.replace("Status: requested", "Status: received"), "only the status changed")
+	var icon := Image.load_from_file(dirs.out.path_join("ui/gem.png"))
+	assert_eq(icon.get_size(), Vector2i(256, 256), "UI icon size")
+
+
+func test_texture_is_center_cropped_to_a_square() -> void:
+	var dirs := Fixtures.folders("texture")
+	var source := Image.create_empty(800, 500, false, Image.FORMAT_RGBA8)
+	source.fill(Color(0.2, 0.4, 0.9))
+	source.fill_rect(Rect2i(0, 0, 100, 500), Color(1, 0, 0))
+	source.fill_rect(Rect2i(700, 0, 100, 500), Color(1, 0, 0))
+	source.save_png(dirs.incoming.path_join("soil.png"))
+	var request_path: String = dirs.requests.path_join("soil.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("texture", ["soil.png"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	var texture := Image.load_from_file(dirs.out.path_join("textures/soil.png"))
+	assert_eq(texture.get_size(), Vector2i(config.texture_size, config.texture_size), "texture is a configured square")
+	for x in [0, config.texture_size - 1]:
+		var edge := texture.get_pixel(x, config.texture_size / 2)
+		assert_true(edge.r < 0.5, "red side strips are cropped away (x=%d)" % x)
+	assert_true(texture.get_pixel(config.texture_size / 2, config.texture_size / 2).b > 0.8, "center survives")
+
+
+func test_mirror_fix_flips_the_output() -> void:
+	var dirs := Fixtures.folders("mirror")
+	var sheet := Fixtures.sheet([300], [120], 300, 400, 380)
+	var source := Image.create_empty(400, 400, false, Image.FORMAT_RGBA8)
+	source.blit_rect(sheet, Rect2i(0, 0, 300, 400), Vector2i(50, 0))
+	source.save_png(dirs.incoming.path_join("hero_back.png"))
+	Fixtures.write_text(dirs.requests.path_join("plain.md"), Fixtures.request_text("character", ["hero_back.png"]))
+	Importer.run(dirs.requests.path_join("plain.md"), dirs.incoming, dirs.out.path_join("plain"), config)
+	Fixtures.write_text(dirs.requests.path_join("mirrored.md"),
+		Fixtures.request_text("character", ["hero_back.png"], ["hero_back.png: mirror"]))
+	Importer.run(dirs.requests.path_join("mirrored.md"), dirs.incoming, dirs.out.path_join("mirrored"), config)
+	var plain := Image.load_from_file(dirs.out.path_join("plain/characters/hero_back.png"))
+	var mirrored := Image.load_from_file(dirs.out.path_join("mirrored/characters/hero_back.png"))
+	plain.flip_x()
+	assert_eq(mirrored.get_data(), plain.get_data(), "mirrored output is the horizontal flip")
+
+
+func test_crossing_sheet_writes_no_frames() -> void:
+	var dirs := Fixtures.folders("crossing")
+	Fixtures.sheet([300, 285, 310, 296], [120, 170, 150, 290], 300, 400, 380).save_png(dirs.incoming.path_join("hero_walk_side.png"))
+	var request_path: String = dirs.requests.path_join("hero.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("character", ["hero_walk_side.png"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.failed.size(), 1, "the sheet is reported as failed")
+	assert_true(str(report.failed).contains("hero_walk_side.png"), "failure names the file")
+	assert_false(FileAccess.file_exists(dirs.out.path_join("characters/hero_walk_side_0.png")), "no frames written")
+	assert_eq(report.status, "requested", "status unchanged")
+
+
+func test_sheet_frame_count_comes_from_the_request() -> void:
+	var dirs := Fixtures.folders("frames")
+	Fixtures.sheet([300, 290, 305], [150, 150, 150], 300, 400, 380).save_png(dirs.incoming.path_join("hero_walk_side.png"))
+	var request_path: String = dirs.requests.path_join("hero.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("character", ["hero_walk_side.png"], ["hero_walk_side.png: frames=3"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.processed.size(), 3, "three frames written")
+	assert_false(FileAccess.file_exists(dirs.out.path_join("characters/hero_walk_side_3.png")), "no fourth frame")
+
+
+func test_originals_are_never_changed() -> void:
+	var dirs := Fixtures.folders("originals")
+	Fixtures.disc_on(Fixtures.MAGENTA).save_png(dirs.incoming.path_join("hero_front.png"))
+	Fixtures.sheet([300, 285, 310, 296], [120, 170, 150, 135], 300, 400, 380).save_png(dirs.incoming.path_join("hero_walk_side.png"))
+	var before := Fixtures.checksums(dirs.incoming)
+	var request_path: String = dirs.requests.path_join("hero.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("character", ["hero_front.png", "hero_walk_side.png"], ["hero_front.png: mirror"]))
+	Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(Fixtures.checksums(dirs.incoming), before, "incoming files have the same checksums")
+
+
+func test_real_farmer_art_imports_cleanly() -> void:
+	# Uses the real originals and a copy of the real request file; writes only
+	# to a temporary folder, so the repo is untouched.
+	var dirs := Fixtures.folders("real_farmer")
+	var request_path: String = dirs.requests.path_join("farmer.md")
+	var request_text := FileAccess.get_file_as_string("res://assets/requests/farmer.md")
+	Fixtures.write_text(request_path, request_text)
+	var before := Fixtures.checksums("res://assets/incoming")
+	var report := Importer.run(request_path, "res://assets/incoming", dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	assert_eq(report.missing, [], "nothing missing")
+	assert_eq(report.status, "received", "status stays received")
+	assert_eq(FileAccess.get_file_as_string(request_path), request_text, "request file unchanged")
+	for name in ["farmer_front", "farmer_back", "farmer_side", "farmer_walk_side_0", "farmer_walk_side_1", "farmer_walk_side_2", "farmer_walk_side_3"]:
+		var image := Image.load_from_file(dirs.out.path_join("characters/%s.png" % name))
+		assert_true(image != null, "%s written" % name)
+		if image:
+			assert_eq(image.get_size(), Vector2i(1024, 1024), "%s canvas" % name)
+			assert_eq(Fixtures.lowest_opaque_row(image), 1023, "%s feet on the bottom edge" % name)
+	assert_false(FileAccess.file_exists(dirs.out.path_join("characters/farmer_walk_side_4.png")), "exactly 4 walk frames")
+	assert_eq(Fixtures.checksums("res://assets/incoming"), before, "originals unchanged")

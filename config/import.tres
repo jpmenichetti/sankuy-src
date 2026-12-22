@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ImportConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/import_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+character_canvas_size = 1024
+character_top_margin = 48
+texture_size = 512
+ui_size = 256
+ui_padding = 16
+key_color = Color(1, 0, 1, 1)
+key_hard_distance = 0.2
+key_soft_distance = 0.55
+key_edge_width = 2
+transparent_border_share = 0.5
+alpha_threshold = 0.05
+default_sheet_frames = 4
+head_band_fraction = 0.12

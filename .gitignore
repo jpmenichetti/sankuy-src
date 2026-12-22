@@ -1,0 +1,14 @@
+# Godot
+.godot/
+
+# Exported builds
+build/
+
+# Generated test fixtures
+tests/fixtures/
+
+# Community MCP tool output
+.mcp/
+
+# macOS
+.DS_Store
