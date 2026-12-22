@@ -69,6 +69,14 @@ cmd_test() {
 		|| die "tests failed"
 }
 
+cmd_import() {
+	import_project
+	run_godot_checked import-assets --headless --path "$ROOT" --script res://tools/import_assets.gd -- "$@" \
+		|| die "asset import failed"
+	# Let Godot pick up the new images.
+	import_project
+}
+
 cmd_run() {
 	require_godot
 	"$GODOT" --path "$ROOT" "$@"
@@ -127,7 +135,7 @@ main() {
 		check) cmd_check "$@" ;;
 		test) cmd_test "$@" ;;
 		run) cmd_run "$@" ;;
-		import) not_ready import ;;
+		import) cmd_import "$@" ;;
 		export) cmd_export "$@" ;;
 		screenshot) not_ready screenshot ;;
 		install-templates) cmd_install_templates "$@" ;;
