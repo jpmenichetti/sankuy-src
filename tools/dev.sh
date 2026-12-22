@@ -74,6 +74,50 @@ cmd_run() {
 	"$GODOT" --path "$ROOT" "$@"
 }
 
+# The only Godot version this project's export preset and templates target.
+TEMPLATES_VERSION="4.8.stable"
+TEMPLATES_URL="https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
+TEMPLATES_DIR="$HOME/Library/Application Support/Godot/export_templates/$TEMPLATES_VERSION"
+APP_PATH="$ROOT/build/Sankuy.app"
+
+godot_version() { "$GODOT" --version 2>/dev/null | head -1; }
+
+cmd_install_templates() {
+	require_godot
+	local version
+	version="$(godot_version)"
+	case "$version" in
+		"$TEMPLATES_VERSION".*) ;;
+		*) die "Godot is '$version'; this project's templates are for $TEMPLATES_VERSION" ;;
+	esac
+	if [ -f "$TEMPLATES_DIR/macos.zip" ]; then
+		echo "Export templates already installed in $TEMPLATES_DIR"
+		return 0
+	fi
+	local tmp
+	tmp="$(mktemp -d)"
+	echo "Downloading $TEMPLATES_URL"
+	curl -fL --retry 3 -o "$tmp/templates.tpz" "$TEMPLATES_URL" || { rm -rf "$tmp"; die "download failed"; }
+	unzip -q "$tmp/templates.tpz" -d "$tmp/unpacked" || { rm -rf "$tmp"; die "could not unpack templates"; }
+	[ -f "$tmp/unpacked/templates/macos.zip" ] || { rm -rf "$tmp"; die "templates package has no macos.zip"; }
+	mkdir -p "$TEMPLATES_DIR"
+	cp -R "$tmp/unpacked/templates/." "$TEMPLATES_DIR/"
+	rm -rf "$tmp"
+	echo "Installed export templates in $TEMPLATES_DIR"
+}
+
+cmd_export() {
+	[ -f "$TEMPLATES_DIR/macos.zip" ] || die "export templates missing; run: tools/dev.sh install-templates"
+	import_project
+	mkdir -p "$ROOT/build"
+	rm -rf "$APP_PATH"
+	run_godot_checked export --headless --path "$ROOT" --export-release "macOS" "$APP_PATH" \
+		|| die "export failed"
+	[ -d "$APP_PATH" ] || die "export finished but $APP_PATH is missing"
+	codesign --verify --verbose=1 "$APP_PATH" || die "the app's signature does not verify"
+	echo "Exported $APP_PATH"
+}
+
 not_ready() { die "'$1' is not set up yet"; }
 
 main() {
@@ -84,9 +128,9 @@ main() {
 		test) cmd_test "$@" ;;
 		run) cmd_run "$@" ;;
 		import) not_ready import ;;
-		export) not_ready export ;;
+		export) cmd_export "$@" ;;
 		screenshot) not_ready screenshot ;;
-		install-templates) not_ready install-templates ;;
+		install-templates) cmd_install_templates "$@" ;;
 		*) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
 	esac
 }

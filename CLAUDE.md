@@ -30,5 +30,7 @@ Run everything through `tools/dev.sh` (set `GODOT` to use a different Godot bina
 - `tools/dev.sh check`: imports the project and loads every script. It fails on any Godot error line, because headless Godot exits 0 even after script errors. Run it after every change.
 - `tools/dev.sh test`: runs every `test_*` method in `tests/test_*.gd` headless. Test files extend `res://tests/test_case.gd`.
 - `tools/dev.sh run`: opens the game window.
+- `tools/dev.sh install-templates`: downloads and installs the Godot 4.8 export templates (one time per Mac, about 1.3 GB).
+- `tools/dev.sh export`: builds `build/Sankuy.app` with an ad-hoc signature and verifies the signature.
 
 Godot writes a `.uid` file next to each script. Commit those along with the scripts.
