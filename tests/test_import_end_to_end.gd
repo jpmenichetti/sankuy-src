@@ -84,3 +84,26 @@ func test_originals_are_never_changed() -> void:
 	Fixtures.write_text(request_path, Fixtures.request_text("character", ["hero_front.png", "hero_walk_side.png"], ["hero_front.png: mirror"]))
 	Importer.run(request_path, dirs.incoming, dirs.out, config)
 	assert_eq(Fixtures.checksums(dirs.incoming), before, "incoming files have the same checksums")
+
+
+func test_real_farmer_art_imports_cleanly() -> void:
+	# Uses the real originals and a copy of the real request file; writes only
+	# to a temporary folder, so the repo is untouched.
+	var dirs := Fixtures.folders("real_farmer")
+	var request_path: String = dirs.requests.path_join("farmer.md")
+	var request_text := FileAccess.get_file_as_string("res://assets/requests/farmer.md")
+	Fixtures.write_text(request_path, request_text)
+	var before := Fixtures.checksums("res://assets/incoming")
+	var report := Importer.run(request_path, "res://assets/incoming", dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	assert_eq(report.missing, [], "nothing missing")
+	assert_eq(report.status, "received", "status stays received")
+	assert_eq(FileAccess.get_file_as_string(request_path), request_text, "request file unchanged")
+	for name in ["farmer_front", "farmer_back", "farmer_side", "farmer_walk_side_0", "farmer_walk_side_1", "farmer_walk_side_2", "farmer_walk_side_3"]:
+		var image := Image.load_from_file(dirs.out.path_join("characters/%s.png" % name))
+		assert_true(image != null, "%s written" % name)
+		if image:
+			assert_eq(image.get_size(), Vector2i(1024, 1024), "%s canvas" % name)
+			assert_eq(Fixtures.lowest_opaque_row(image), 1023, "%s feet on the bottom edge" % name)
+	assert_false(FileAccess.file_exists(dirs.out.path_join("characters/farmer_walk_side_4.png")), "exactly 4 walk frames")
+	assert_eq(Fixtures.checksums("res://assets/incoming"), before, "originals unchanged")
