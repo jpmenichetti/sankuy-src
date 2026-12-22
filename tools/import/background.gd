@@ -62,35 +62,43 @@ static func _key_out(image: Image, config: ImportConfig) -> void:
 	# Pass 2: only pixels next to the background are edge pixels. They blend
 	# figure and background, so they get partial alpha and lose the magenta
 	# tint. Pixels further inside keep their color, even pinkish or light ones.
-	var reach := config.key_edge_width
-	for y in h:
-		for x in w:
-			var p := y * w + x
-			if keyed[p] == 1 or not _near_keyed(keyed, w, h, x, y, reach):
-				continue
-			var i := p * 4
-			var r := data[i] / 255.0
-			var g := data[i + 1] / 255.0
-			var b := data[i + 2] / 255.0
-			var spill := minf(r, b) - g
-			if spill > 0.0:
-				data[i] = roundi((r - spill) * 255.0)
-				data[i + 2] = roundi((b - spill) * 255.0)
-			if distance[p] < soft:
-				data[i + 3] = roundi((distance[p] - hard) / (soft - hard) * data[i + 3])
+	var near := _grow(keyed, w, h, config.key_edge_width)
+	for p in w * h:
+		if keyed[p] == 1 or near[p] == 0:
+			continue
+		var i := p * 4
+		var r := data[i] / 255.0
+		var g := data[i + 1] / 255.0
+		var b := data[i + 2] / 255.0
+		var spill := minf(r, b) - g
+		if spill > 0.0:
+			data[i] = roundi((r - spill) * 255.0)
+			data[i + 2] = roundi((b - spill) * 255.0)
+		if distance[p] < soft:
+			data[i + 3] = roundi((distance[p] - hard) / (soft - hard) * data[i + 3])
 	image.set_data(w, h, false, Image.FORMAT_RGBA8, data)
 
 
-static func _near_keyed(keyed: PackedByteArray, w: int, h: int, x: int, y: int, reach: int) -> bool:
-	for dy in range(-reach, reach + 1):
-		var ny := y + dy
-		if ny < 0 or ny >= h:
-			continue
-		for dx in range(-reach, reach + 1):
-			var nx := x + dx
-			if nx >= 0 and nx < w and keyed[ny * w + nx] == 1:
-				return true
-	return false
+## Marks every pixel within `reach` pixels (a square window) of a marked
+## pixel. Done as a horizontal then a vertical pass, which is much cheaper
+## than checking the whole window around every pixel.
+static func _grow(mask: PackedByteArray, w: int, h: int, reach: int) -> PackedByteArray:
+	var across := PackedByteArray()
+	across.resize(w * h)
+	for y in h:
+		var row := y * w
+		for x in w:
+			if mask[row + x] == 1:
+				for nx in range(maxi(0, x - reach), mini(w, x + reach + 1)):
+					across[row + nx] = 1
+	var grown := PackedByteArray()
+	grown.resize(w * h)
+	for y in h:
+		for x in w:
+			if across[y * w + x] == 1:
+				for ny in range(maxi(0, y - reach), mini(h, y + reach + 1)):
+					grown[ny * w + x] = 1
+	return grown
 
 
 static func _clear_faint_alpha(image: Image, threshold: float) -> void:

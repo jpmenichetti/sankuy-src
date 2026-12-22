@@ -6,7 +6,7 @@
 #   run                 open the game window
 #   import [name]       process images in assets/incoming/ for one request (or all requests)
 #   export              build build/Sankuy.app
-#   screenshot <path>   run the game windowed, save a PNG, quit
+#   screenshot <path> [--app]  run the game (or the exported app) windowed, save a PNG, quit
 #   install-templates   download and install the Godot export templates
 
 set -uo pipefail
@@ -14,6 +14,13 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 LOG_DIR="$ROOT/.godot/dev-logs"
+APP_PATH="$ROOT/build/Sankuy.app"
+
+# The only Godot version this project's export preset and templates target.
+TEMPLATES_VERSION="4.8.stable"
+TEMPLATES_URL="https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
+TEMPLATES_DIR="$HOME/Library/Application Support/Godot/export_templates/$TEMPLATES_VERSION"
+
 
 # Godot can print errors and still exit 0, so every step's output is scanned.
 ERROR_PATTERN='SCRIPT ERROR|Parse Error|^[[:space:]]*ERROR:'
@@ -100,12 +107,6 @@ cmd_run() {
 	require_godot
 	"$GODOT" --path "$ROOT" "$@"
 }
-
-# The only Godot version this project's export preset and templates target.
-TEMPLATES_VERSION="4.8.stable"
-TEMPLATES_URL="https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
-TEMPLATES_DIR="$HOME/Library/Application Support/Godot/export_templates/$TEMPLATES_VERSION"
-APP_PATH="$ROOT/build/Sankuy.app"
 
 godot_version() { "$GODOT" --version 2>/dev/null | head -1; }
 

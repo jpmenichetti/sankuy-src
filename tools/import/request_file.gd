@@ -13,6 +13,11 @@ extends RefCounted
 const KINDS := ["character", "texture", "ui"]
 
 
+## The fixes of a file that has no Import line. Returns a fresh copy.
+static func no_fixes() -> Dictionary:
+	return {"mirror": false, "frames": 0}
+
+
 ## Returns {"status", "kind", "files": Array[String], "fixes": {file: {"mirror": bool, "frames": int}}}
 ## or {"error": String}.
 static func parse(text: String) -> Dictionary:
@@ -75,7 +80,7 @@ static func with_status(text: String, new_status: String) -> String:
 
 
 static func _parse_fixes(spec: String) -> Dictionary:
-	var result := {"mirror": false, "frames": 0}
+	var result := no_fixes()
 	for part in spec.split(",", false):
 		var fix := part.strip_edges()
 		if fix == "mirror":

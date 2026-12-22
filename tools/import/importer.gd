@@ -11,6 +11,8 @@ const Sheet := preload("res://tools/import/sheet.gd")
 const RequestFile := preload("res://tools/import/request_file.gd")
 
 const OUTPUT_FOLDERS := {"character": "characters", "texture": "textures", "ui": "ui"}
+## Character files with this in their name are sprite sheets (spec: *_walk_side.png).
+const SHEET_NAME_MARKER := "_walk_"
 
 
 ## Returns a report: {"request", "processed": Array[String] (output paths),
@@ -36,7 +38,7 @@ static func run(request_path: String, incoming_dir: String, output_root: String,
 		if not FileAccess.file_exists(source_path):
 			report.missing.append(file)
 			continue
-		var fixes: Dictionary = request.fixes.get(file, {"mirror": false, "frames": 0})
+		var fixes: Dictionary = request.fixes.get(file, RequestFile.no_fixes())
 		var result := _process(source_path, request.kind, fixes, out_dir, config)
 		if result.has("error"):
 			report.failed.append("%s: %s" % [file, result.error])
@@ -93,4 +95,4 @@ static func _process(source_path: String, kind: String, fixes: Dictionary, out_d
 
 
 static func _is_sheet(stem: String, fixes: Dictionary) -> bool:
-	return fixes.frames > 0 or stem.contains("_walk_")
+	return fixes.frames > 0 or stem.contains(SHEET_NAME_MARKER)
