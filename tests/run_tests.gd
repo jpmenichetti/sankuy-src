@@ -23,7 +23,7 @@ func _run() -> void:
 
 	for path in files:
 		var script := load(path) as GDScript
-		if script == null:
+		if script == null or not script.can_instantiate():
 			failed.append("%s: could not load" % path)
 			continue
 		for method in script.get_script_method_list():

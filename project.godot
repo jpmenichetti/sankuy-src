@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Sankuy: The Eye of the Serpent"
 config/description="A Zelda-like adventure where you only see what you face."
+run/main_scene="res://scenes/test_room.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [display]
