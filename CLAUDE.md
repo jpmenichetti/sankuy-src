@@ -1,0 +1,24 @@
+# Sankuy: The Eye of the Serpent
+
+A Zelda-like adventure for Mac, built in Godot 4 (GDScript). The full spec is `docs/spec.md`; the story, characters and names are in `docs/story-bible.md`.
+
+## Rules for Claude Code (from spec section 8)
+
+- Follow the Compound Engineering cycle for every milestone: `/ce-plan` → `/ce-work` → playtest → `/ce-code-review` → `/ce-compound`.
+- Every plan reads `docs/spec.md`, `docs/story-bible.md` and `docs/solutions/` first.
+- Work one milestone at a time; don't start the next until Juan Pablo has playtested and approved.
+- When a milestone needs an asset, write a request with a ready-to-paste prompt in `assets/requests/` (format in spec section 4), always starting from the shared style block, and list it in the plan summary.
+- After every change: run Godot headless to check for errors; fix all errors before reporting.
+- Keep all tunable numbers in `config/`, never hard-coded.
+- Levels are text grids in `levels/`; dialog is in `dialog/`. Never hard-code either.
+- In dialog, write names as `{Name}` tags from `dialog/terms.json`; never type a name's icon or an alternate form by hand.
+- Use placeholders when art is missing; never block on art.
+- Never change or delete files in `assets/incoming/`; only process copies of them.
+- Never add roots or words to the Ulmanuyla dictionary without Juan Pablo's approval.
+- At the end of each milestone: export the .app, list what to test, and summarize what changed in plain language (Juan Pablo is not a programmer).
+
+## Project notes
+
+- The repo root is the Godot project (`project.godot`).
+- Godot 4.8 lives at `/Applications/Godot.app/Contents/MacOS/Godot`.
+- `assets/incoming/` has a `.gdignore`, so Godot never writes `.import` files next to the originals. Keep it.
