@@ -1,6 +1,6 @@
 # Sankuy — Story draft: Siltikalun, the later shrines and the ending
 
-*Draft 5 · 2026-12-23 · **Not canon yet, except where marked approved.** The approved story is in `story-bible.md`. Parts Juan Pablo approves move there, and then to the repo.*
+*Draft 9 · 2026-12-24 · **Not canon yet, except where marked approved.** The approved story is in `story-bible.md`. Parts Juan Pablo approves move there, and then to the repo.*
 
 Agreed starting points: three more shrines after 🏛️ Siltikalun, and 👁️ Kalunuyki was going blind. Approved 2026-12-23: 🐍 Sanki is the hills around the village, and the shape and tone of the 🏛️ Siltikalun chapter (section 2). Everything else here is a proposal.
 
@@ -8,7 +8,7 @@ Agreed starting points: three more shrines after 🏛️ Siltikalun, and 👁️
 
 ## 1. Why 👁️ Kalunuyki did it
 
-He was the priest who read the carvings aloud at every shrine. Then his sight began to fail. He hid it: he memorized the walls and the number of steps between them, and let a young novice lead him by the hand, calling it teaching.
+He was the priest who read the carvings aloud at every shrine. Then his sight began to fail. He hid it: he memorized the walls and the number of steps between them, and let a young novice lead him by the hand, calling it teaching. The novice knew, and wrote it down (approved 2026-12-24; see the third shrine).
 
 He served a being that saw everything, and he was losing the little he saw. He never asked 🐍 Sanki for help. He was ashamed, and afraid the answer would be no. Instead he took 🗡️ Nilpauyki, the eye of the sun, and reached for the serpent's sight. He meant to take only enough to see again. But once he saw everything, he couldn't let go, and his grip poisoned it.
 
@@ -92,6 +92,8 @@ The enemies are deer: shy when healthy, dangerous when poisoned. Their eyes are 
 ```
 *Design notes for the herd: every crash and swing gives away Ulun's position; a charging deer can knock down another; it escalates from one to two to three; dying restarts at the edge of the clearing. Hearing range, charge speed and dazed time are tunable in `config/`.*
 
+*Heart chest 1 (approved 2026-12-24): just off the path, between the first deer and the herd. Easy to spot, and it helps before the harder fight.*
+
 ### The door: both eyes at once
 The door is a huge stone serpent face with two closed eyes, set far apart. Each eye is a sun carving. An eye shuts again when the cone leaves it, so both must be lit together. Up close the cone reaches only one; the player has to step back. A fallen push block hides one eye from further back and must be moved first.
 ```
@@ -164,7 +166,7 @@ No puzzles or enemies. Three things to examine; the layout should lead to the dr
 *Hints: the tall figure is him; he remembers noise, not faces, because he was going blind; the bronze is missing from his own armor when he appears in Act 3.*
 
 ### The watching hall
-A hint only, with no puzzle: the third shrine turns "moves when unseen" into a mechanic. The statues move only while unseen and never attack: the poison hasn't reached them, and they recognize the prisoner.
+A hint only, with no required puzzle: the third shrine turns "moves when unseen" into a mechanic. The statues move only while unseen and never attack: the poison hasn't reached them, and they recognize the prisoner.
 ```
 [shrine_watching_hall_1]
 # two rows of stone statues, heads bowed, on a dry raised floor; water runs somewhere below
@@ -182,6 +184,7 @@ A hint only, with no puzzle: the third shrine turns "moves when unseen" into a m
 🌱 ULUN: That isn't what it looks like.
 👁️ KALUNUYKI: Do not turn your back on them, farmer.
 ```
+*Heart chest 2 (approved 2026-12-24): in a niche closed by a sun carving, on the wall Ulun has already walked past. When the scrape of stone makes him turn around, his gold cone can find it. It is optional and rewards looking back, right before the guardian.*
 
 ### The guardian
 ```
@@ -293,20 +296,22 @@ A hint only, with no puzzle: the third shrine turns "moves when unseen" into a m
 
 ## 3. The three later shrines (Act 2)
 
+**Heart chests (approved 2026-12-24).** Every shrine's chapter has exactly two, outside or inside the shrine, and both are optional. Rules are in the spec, section 5. The places for the fourth shrine are still open.
+
 Each shrine has its own region, uses sight in a new way, and returns a memory. The player *sees* the memory, through his failing eyes; 👁️ Kalunuyki then explains it, and each explanation fits a little worse.
 
 | | Second | Third | Fourth |
 |---|---|---|---|
-| **Name** (second approved, others proposed) | Nalliuyki (na-lli-UY-ki) | Yawalumpa (ya-wa-LUM-pa) | Yampumpa (yam-PUM-pa) |
+| **Name** (second and third approved, fourth proposed) | Nalliuyki (na-lli-UY-ki) | Yawalumpa (ya-wa-LUM-pa) | Yampumpa (yam-PUM-pa) |
 | **Meaning** | ojo de agua | casa del bosque | casa de la noche |
 | **Region** | flooded marsh, very still water | old, dense forest | high mountain pass, always dark |
-| **Sight idea** | **Reflection.** Clear, still water shows what is really there; grey water shows nothing (approved 2026-12-23, details below) | **Unseen movement.** Some statues and doors move only when nobody looks at them | **Darkness.** Outside the cone there is nothing at all, not even dimmed ground |
-| **Guardian** | can't be seen directly, only in its reflection; its steps make ripples that hide it | moves only when you look away | carries no light; you find it by sound |
+| **Sight idea** | **Reflection.** Clear, still water shows what is really there; grey water shows nothing (approved 2026-12-23, details below) | **Unseen movement.** What is seen stays still; the rest drifts (approved 2026-12-24, details below) | **Darkness.** Outside the cone there is nothing at all, not even dimmed ground |
+| **Guardian** | can't be seen directly, only in its reflection; its steps make ripples that hide it | moves only when you look away; turn too early and it is guarded, too late and it hits | carries no light; you find it by sound |
 | **Memory shown** | he washes his eyes in the water, again and again | a novice leads him by the hand along a forest path | he kneels before 🐍 Sanki, one hand on the sword |
 | **What he says** | "A rite of cleansing." | "I was teaching the boy." | nothing |
 | **What it really is** | he was trying to cure his blindness | he could no longer walk alone | the moment before the theft |
 
-All three names came from the Ulmanuyla tool. Nalliuyki was approved 2026-12-23; the other two are still proposals. Nothing was added to the dictionary.
+All three names came from the Ulmanuyla tool. Nalliuyki was approved 2026-12-23 and Yawalumpa 2026-12-24; Yampumpa is still a proposal. Nothing was added to the dictionary.
 
 ### Second shrine: water is an eye (main idea approved 2026-12-23)
 
@@ -334,6 +339,8 @@ All three names came from the Ulmanuyla tool. Nalliuyki was approved 2026-12-23;
 7. **💠 Scale and memory.** He washes his eyes, again and again.
 8. **Way out.** All the water clears; Ulun sees the hands.
 
+**Heart chests (approved 2026-12-24).** One in the marsh, on a small island guarded by a frog. One inside, in an alcove whose door shows only in the reflection of a cleaned pool; the camera rule below applies. Its room is still to be chosen.
+
 **Camera rule (approved 2026-12-23).** From the fixed camera, a pool can only reflect what stands behind it. Every hidden door, carving or path needs its pool in front of it, on the camera side.
 
 **The guardian (approved 2026-12-23).** It can't be seen directly, only in its reflection, and its steps make ripples that hide it.
@@ -349,9 +356,72 @@ He says the same line in the marsh, with an excuse: "The poison looks back." On 
 
 **Fallback.** If playtests show the rule is confusing, use polished bronze mirrors for the reflections and let water only carry the grey.
 
-**Rising suspicion**
+### Third shrine: what is seen stays still (main idea approved 2026-12-24)
+
+**The rule.** 🐍 Sanki's gaze held this forest in place. With its sight gone, the trees, doors and walls here drift whenever nobody is looking. The gold cone holds them still, like a small piece of that gaze. The rule belongs to this forest and its shrine only. The statues in 🏛️ Siltikalun's watching hall are different: they move by their own will.
+
+**What it means.** Looking is a way of holding on, and some paths open only when Ulun lets go. That is what 👁️ Kalunuyki never could do, and it prepares the ending.
+- The wider cone now has a cost: looking away is harder.
+- 👁️ Kalunuyki sees only what the cone holds still, so he never sees anything move. In the marsh his counted steps were right; here they are wrong.
+
+**The guardian (approved 2026-12-24).** While Ulun watches it, it is frozen and can't be hurt. He turns his back, listens to it come, and turns while it is mid-swing, when its crack is open. Too early and it is still guarded; too late and it hits him.
+
+**The inscription (approved 2026-12-24).** Every shrine carries the same three lines. The priests chiselled the third one out when they erased the traitor. They never found this copy, because its wall drifts. In 🏛️ Siltikalun only its eye mark is left.
+
+> *Here rests a scale of the serpent.*
+> *Let no hand wake it.*
+> *A second eye sleeps inside.*
+
+- **The truth:** each 💠 scale holds a piece of 👁️ Kalunuyki. Ulun has been waking him, one scale at a time.
+- **The innocent answer:** a serpent has two eyes, and the second vision showed two hollows.
+- If the player found the eye mark in 🏛️ Siltikalun, Ulun adds: "That eye again."
+
+In the shrine, 👁️ Kalunuyki reads the first two lines and stops at the third (short version; the full scene is in `dialog-forest.md`):
+```
+👁️ KALUNUYKI: The rest is worn. I cannot read it.
+🌱 ULUN: It looks sharper than the others.
+👁️ KALUNUYKI: ...I cannot read it, farmer.
+# Ulun copies the marks: he rubs his bread cloth with Suntun's charcoal
+```
+That night 🌧️ Yalan reads it with help from the old papers, while the sword is at home. Ulun goes back to the house, and the chapter ends:
+```
+🌱 ULUN: 🌧️ Yalan read me the last line.
+👁️ KALUNUYKI: A serpent has two eyes, farmer. It means nothing more.
+🌱 ULUN: ...I didn't tell you what it said.
+# no answer; the cone fades to pale white
+```
+*He gives himself away as a liar, but not as the priest.*
+
+**The novice's papers (approved 2026-12-24).** The boy who led him by the hand wrote the papers in 🌧️ Yalan's grandmother's chest. He knew the priest was going blind. His family passed the papers down, along with the saying "Let it lie." The line that names the traitor, *"the priest whose eyes are stone"*, is in them, not on any wall. 🌧️ Yalan reads slowly and reaches that page only after the fourth shrine, when Ulun has already left for the hills. The player learns the truth just before he does, and she can't warn him in time. It has to stay hidden until then, because 👁️ Kalunuyki told Ulun in the intro: "My eyes are stone."
+
+**Room order (approved 2026-12-24)**
+1. **Forest edge.** The path closes behind Ulun. 👁️ Kalunuyki counts his steps: "Eleven steps, then the stair." There is no stair.
+2. **The fox trail.** A small maze with several fox encounters (layout below). *Heart chest 1:* in a hollow tree that is only there after Ulun looks away and back.
+3. **The shy door.** It opens only while Ulun's back is turned. This teaches the shrine's rule.
+4. **The two statues.** Hold one still with the cone while the other walks onto a floor plate.
+5. **The backwards room.** The bridge builds itself only behind him, so he crosses without looking. *Heart chest 2:* on a side ledge, for players who stop halfway.
+6. **The drifting wall.** The inscription, in a quiet room before the fight.
+7. **Guardian.** Healed, it gently covers the sword's eye. The cone goes pale, and Ulun can still see. 👁️ Kalunuyki panics.
+8. **💠 Scale, vision and memory.** The vision shows the hills again, but they have moved since last time. The memory: the novice's hand.
+9. **Way out.** The forest holds still again, and the path is where it should be.
+10. **Night in the village.** 🌧️ Yalan reads the line, then the last scene with the sword.
+
+**Grey foxes (approved 2026-12-24).** They track Ulun's scent, so standing still doesn't hide him. They creep up from behind and freeze in the light. A frozen fox can be struck and healed; the danger is that looking at one frees the others.
+
+**The maze (approved 2026-12-24).** Four clearings in a row. A wrong path only leads back to the same clearing, and healed foxes stay healed.
+- *What never moves:* each clearing has one old standing stone, like the stepping stones in the marsh. Small handprints are scratched on it at a child's height: one on the first, two on the second, and so on. They tell the player how far he has come. The novice made them for himself, so he wouldn't get lost while leading the priest, and never told him, to spare his pride. The memory explains them later.
+- *Clearing 1, one fox:* a single path. Teaches the fox.
+- *Clearing 2, two foxes:* three paths. The right one is where the running water sounds loudest, because the grey stream comes from the shrine.
+- *Clearing 3, one fox:* no way on. Look away and back, and a path opens. Doing it again shows the hollow tree with heart chest 1.
+- *Clearing 4, three foxes:* the path is there, but it closes if Ulun stops watching it. Heal the foxes first, then walk with his eyes on the path.
+
+**The villager (approved 2026-12-24).** 🪓 Suntun, the woodcutter at the forest's edge, watches his hut so it won't move. He teaches the rule and says the theme aloud: "Sometimes you have to let a thing move."
+
+**Dialog:** in `dialog-forest.md`. All scenes were reviewed 2026-12-24, and that file is the reference.
+
+### Rising suspicion
 - After the second shrine, he starts to hurry Ulun and dislikes stops in the village.
-- In the third, Ulun finds the scratched-out line from 🏛️ Siltikalun, intact: *"...and from the priest whose eyes are stone."* If the player found the eye mark in 🏛️ Siltikalun, Ulun adds: "That eye again." Kalunuyki says he can't read it. Ulun copies it down for 🌧️ Yalan, who knows a few of the old words.
+- In the third, he says he can't read the intact line, then shows that he knows what it says (see the third shrine above).
 - In the fourth, the guardian ignores Ulun completely and goes for the sword.
 
 **Optional scene in the fourth shrine:** the guardian knocks 🗡️ Nilpauyki out of Ulun's hands. The cone turns pale, Kalunuyki goes silent, and Ulun crosses one stretch of darkness with only his own sight. This places the "loses the sword" idea from the bible, and shows him he can manage without it.
@@ -362,7 +432,7 @@ He says the same line in the marsh, with an excuse: "The poison looks back." On 
 
 **The place (approved 2026-12-23, now in the story bible).** 🐍 Sanki never left. The hills around 🏡 Sankan *are* the serpent, asleep under earth and grass for so long that people forgot. The first vision shows it; the player can work it out early. The name Sankan, "serpent valley", was literal all along.
 
-**The restoration.** Ulun climbs the hills at night with four 💠 scales. The serpent stirs, blind and in pain. The fight is about reaching its eyes and holding the gold cone on them.
+**The restoration.** Ulun climbs the hills at night with four 💠 scales. Meanwhile, 🌧️ Yalan reaches the page in the novice's papers that names the priest, too late to warn him (approved 2026-12-24). The serpent stirs, blind and in pain. The fight is about reaching its eyes and holding the gold cone on them.
 
 **The betrayal.** As the last of the grey burns off, Kalunuyki speaks through the sword: this is the moment he waited for. He takes hold of the sight again. The approved idea stays: **he is visible only inside Ulun's cone.**
 
@@ -377,11 +447,11 @@ He says the same line in the marsh, with an excuse: "The poison looks back." On 
 ## 5. Decisions for Juan Pablo
 
 1. ~~The serpent is the hills around the village.~~ **Approved 2026-12-23.**
-2. **Shrine names:** ~~Nalliuyki~~ (**approved 2026-12-23**), Yawalumpa, Yampumpa. Keep the last two, or try other meanings?
+2. **Shrine names:** ~~Nalliuyki~~ (**approved 2026-12-23**), ~~Yawalumpa~~ (**approved 2026-12-24**), Yampumpa. Keep the last one, or try another meaning?
 3. **The ending:** winning by looking away, then one act of mercy. Does this fit the tone you want?
 4. ~~The 🏛️ Siltikalun dialog in section 2.~~ **Reviewed 2026-12-23**, now in `dialog-siltikalun.md`.
 5. ~~Key and switch puzzles in 🏛️ Siltikalun.~~ **Dropped from M5 (2026-12-23).** They wait for a later shrine.
 
-The rules agreed on 2026-12-23 are now in the story bible (v1.3) and the spec (v0.5).
+The rules agreed on 2026-12-23 are now in the story bible (v1.3) and the spec (v0.5). The third shrine's approved parts are in the story bible (v1.7).
 
 **Needs testing before it's promised:** the truthful reflections (second shrine). Claude Code should prototype one room, the hidden path, to check that the reflection is easy to read from the fixed camera. Test the camera rule in section 3 first. Bouncing the cone around corners was dropped (2026-12-23): flat water can't do it, and it is harder to build.
