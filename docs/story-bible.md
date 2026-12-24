@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Story Bible (v1.8, draft)
+# Sankuy: The Eye of the Serpent — Story Bible (v1.9, draft)
 
 *Last updated: 2026-12-24 · Single reference for story, characters, places and names. Status: draft, direction approved by Juan Pablo.*
 
@@ -26,6 +26,7 @@ The villagers only know a fragment of this, as Yalan's legend: a nameless priest
 - **Memories and visions differ.** Memories belong to 👁️ Kalunuyki: seen through his eyes, blurred, with clear sound. He can't choose what they show. Visions belong to 🐍 Sanki: clear, from above.
 - **Only Ulun hears 👁️ Kalunuyki.**
 - **In the forest of 🌲 Yawalumpa, what is seen stays still** (approved 2026-12-24). 🐍 Sanki's gaze held it in place; now things there drift whenever nobody is looking. The gold cone holds them still. This is true only of that forest and its shrine.
+- **On the mountain of 🌙 Yampumpa, light is seen** (approved 2026-12-24). The gold light draws everything there toward it. Covering the sword's eye hides Ulun and leaves 👁️ Kalunuyki blind; Ulun's own pale sight grows slowly as his eyes adjust, and shows faint things the gold drowns out.
 - **Every shrine carries the same three lines** (approved 2026-12-24): *"Here rests a scale of the serpent. Let no hand wake it. A second eye sleeps inside."* The priests chiselled out the third line; only the copy in 🌲 Yawalumpa is intact. The second eye is 👁️ Kalunuyki.
 
 ---
@@ -47,16 +48,15 @@ The villagers only know a fragment of this, as Yalan's legend: a nameless priest
   - one memory shows him kneeling before 🐍 Sanki, with his hand on the blade, not on his heart;
   - the stone guardians in later shrines seem to react to the sword with hostility, even before they attack.
 - **Third shrine, 🌲 Yawalumpa** (approved 2026-12-24). Ulun finds the third line intact on a drifting wall. 👁️ Kalunuyki says he can't read it. Ulun takes a charcoal rubbing of it on a cloth, an ordinary mark that shows without the gold light. That night 🌧️ Yalan reads it to him, away from the sword. 👁️ Kalunuyki then explains it away ("A serpent has two eyes") before Ulun has told him what it said. Ulun now knows he lies, but not who he is. The guardian moves only while unseen: Ulun turns his back, listens, and turns to strike while it is mid-swing. Healed, it gently covers the sword's eye: the cone goes pale, Ulun can still see, and 👁️ Kalunuyki panics. The vision shows the hills again, but they have moved.
+- **Fourth shrine, 🌙 Yampumpa** (approved 2026-12-24). The guardian ignores Ulun and hunts the sword. Healed, it takes the sword and turns toward a chasm. Ulun crosses the dark with his own sight and holds out an open hand, as the first guardian did to him, and it gives the sword back. He asks for it because one 💠 scale is still poisoned and nothing else can heal it. The vision shows him from the hills, a tiny gold light on the mountain, and he understands what the hills are. The memory of 👁️ Kalunuyki kneeling gets no explanation. On the way down, 👁️ Kalunuyki sees something outside the cone: the second eye is awake.
 
 ### Act 3 — The betrayal (backlog)
-1. **The page.** After Ulun leaves for the hills, 🌧️ Yalan reaches the page in the novice's papers that names *"the priest whose eyes are stone"*. She understands too late to warn him. The player learns it just before Ulun does. (Approved 2026-12-24.)
-2. **The serpent.** Ulun learns that the hills around 🏡 Sankan are 🐍 Sanki, and reaches it there. The fight is a **restoration**, not a kill: Ulun returns its sight.
+1. **The page.** Ulun goes from the mountain straight to the hills, without stopping at the village. That night 🌧️ Yalan reaches the page in the novice's papers that names *"the priest whose eyes are stone"*. She hurries to his house, but it is empty: too late to warn him. The player learns it just before Ulun does. (Approved 2026-12-24.)
+2. **The serpent.** Ulun already knows from the fourth vision that the hills around 🏡 Sankan are 🐍 Sanki, and reaches it there. The fight is a **restoration**, not a kill: Ulun returns its sight.
 3. **The twist.** 👁️ Kalunuyki reveals he is the priest of the legend and tries again to take the serpent's restored sight through 🗡️ Nilpauyki. He becomes the **true final boss**.
 4. **The ending.** Defeating him frees 🐍 Sanki, heals the valley, and finally lets the old priest rest.
 
 Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so he is **invisible unless Ulun is looking at him**, carrying the signature mechanic to the end.
-
-**Possible later scene:** Ulun loses 🗡️ Nilpauyki for a while; the cone turns pale again and 👁️ Kalunuyki goes silent.
 
 ---
 
@@ -101,9 +101,13 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 - **Role:** enemies of the third shrine, met in the forest maze. Poisoned and blind, they track Ulun's scent and creep up from behind. The gold light freezes them, as it does everything in that forest, but looking at one frees the others. Healed by the sword, they slip away between the trees.
 - **Art notes:** lean foxes; poisoned ones have grey, cracked fur and clouded eyes, healed ones have bright russet fur and amber eyes.
 
+### Grey moths (Act 2, approved 2026-12-24)
+- **Role:** enemies of the fourth shrine. They come in big swarms, drawn to the gold light. Each one that lands on the sword narrows the cone; when Ulun covers the sword's eye, they lose him. A single hit heals a moth, and one swing clears every moth it touches.
+- **Art notes:** poisoned ones are the size of a hand, with ragged, dusty grey wings and clouded eyes; healed ones have soft silver-white wings and drift upward like sparks.
+
 ### The novice (backstory, approved 2026-12-24)
 - **Role:** the boy who led 👁️ Kalunuyki by the hand when he could no longer walk alone; the priest called it teaching. He knew the priest was going blind, and wrote it down. He also noted what each of the old words meant, which is how 🌧️ Yalan can read them. His papers are the ones in 🌧️ Yalan's grandmother's chest, and his family passed down the saying "Let it lie."
-- **Where he appears:** in the third shrine's memory, through his papers, and in the small handprints he left on the forest's standing stones. He made them for himself, so he wouldn't get lost while leading the priest, and never told him, to spare his pride. He has no name yet.
+- **Where he appears:** in the third shrine's memory, through his papers, and in the small handprints he left on the forest's standing stones. He made them for himself, so he wouldn't get lost while leading the priest, and never told him, to spare his pride. One more handprint, grown up, is beside the last seal in 🌙 Yampumpa: he came back as a man to help close it. He has no name yet.
 
 ### Villagers of 🏡 Sankan (M4)
 
@@ -139,6 +143,12 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 - **Name:** Ilnuy, "tree-house". Approved by Juan Pablo 2026-12-24; not yet in the dictionary.
 - **Art notes (for prompts):** tall, thin man of about fifty, long face, stubble, stiff-necked and patient, patched brown wool coat with wood chips on it, sitting on a stump with a dusty, unused axe across his knees.
 
+#### 🐐 Tilli — the goatherd
+- **Role:** lives below the pass of 🌙 Yampumpa. She is blind. She lost her sight years ago, asked for help, and got a goat with a bell. She teaches Ulun to cover the light, stand still and let his eyes adjust. She is what 👁️ Kalunuyki could have been.
+- **Personality:** funny, brisk, completely at home in the dark.
+- **Name:** "star", the same in Ilnuy and Ulmanüyla. Approved in the dictionary; chosen by Juan Pablo 2026-12-24.
+- **Art notes (for prompts):** sturdy woman of about sixty, weathered brown face, short white hair under a felt hat, pale unfocused eyes, thick undyed wool poncho, a hand resting on a shaggy white goat with a bronze bell.
+
 ---
 
 ## 5. Places
@@ -150,6 +160,7 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 | 🏛️ | **Siltikalun** | Ulmanüyla | stone of the scale | The old shrine beyond the river and the grey wood; first dungeon. The first 💠 scale lies in a sealed chamber; its corrupted stone guardian kneels outside the cracked seal. A water channel under the floor carries the poison out to the wood and the river. |
 | 💧 | **Nalliuyki** | Ulmanüyla | eye of water | The second shrine (Act 2), half sunk in the flooded marsh upstream of the river. Its sacred pools, once clean and still, show what is really there. 👁️ Kalunuyki used to come here to wash his failing eyes. |
 | 🌲 | **Yawalumpa** | Ulmanüyla | house of the forest | The third shrine (Act 2), in an old, dense forest where things move when nobody is looking. The only place where the shrines' third line is intact. |
+| 🌙 | **Yampumpa** | Ulmanüyla | house of the night | The fourth shrine (Act 2), on a high mountain pass where it is always dark. |
 
 ---
 
@@ -189,11 +200,13 @@ The design should read as **"eye of the sun"** at a glance:
 | 🪣 | **Kalnal** | Ilnuy | kal-NAL | agua de piedra | well-keeper | approved |
 | 🌾 | **Nalmuy** | Ilnuy | nal-MUY | hierba de agua | reed-cutter | approved |
 | 🪓 | **Suntun** | Ilnuy | sun-TUN | casa de árbol | woodcutter | approved |
+| 🐐 | **Tilli** | Ilnuy | TI-lli | estrella | goatherd | approved in dictionary |
 | 🏡 | **Sankan** | Ilnuy | san-KAN | valle de la serpiente | the village / valley | approved |
 | ☀️ | **Nilpaumpa** | Ulmanüyla | nil-pa-UM-pa | casa del sol | the buried ruins | approved |
 | 🏛️ | **Siltikalun** | Ulmanüyla | sil-ti-KA-lun | piedra de la escama | first shrine / dungeon | approved |
 | 💧 | **Nalliuyki** | Ulmanüyla | na-lli-UY-ki | ojo de agua | second shrine | approved |
 | 🌲 | **Yawalumpa** | Ulmanüyla | ya-wa-LUM-pa | casa del bosque | third shrine | approved |
+| 🌙 | **Yampumpa** | Ulmanüyla | yam-PUM-pa | casa de la noche | fourth shrine | approved |
 | 💠 | **scale** | English | — | escama | 🐍 Sanki's scales | — |
 
 "Approved" means chosen by Juan Pablo; names not marked "in dictionary" are still "proposed" in the Ulmanuyla tool.
