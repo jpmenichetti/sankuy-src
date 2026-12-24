@@ -32,3 +32,6 @@ body_height = 1.0
 sprite_height_tiles = 1.3
 hoof_interval_walk = 0.45
 hoof_interval_charge = 0.16
+warning_squash = 0.1
+dazed_wobble = 0.06
+heal_pop = 0.15

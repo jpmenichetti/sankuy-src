@@ -10,9 +10,6 @@ const CHARACTER_DIR := "res://assets/characters/"
 ## Drawn after the dimming quad (which has priority 0), so fog shapes stay
 ## faint instead of disappearing under it.
 const FOG_RENDER_PRIORITY := 10
-## Color a fog shape is tinted toward; it multiplies the picture, so the
-## shape has no detail left.
-const FOG_TINT := Color(0.12, 0.12, 0.16)
 const POISONED_COLOR := Color(0.55, 0.53, 0.52)
 const HEALED_COLOR := Color(0.62, 0.36, 0.2)
 
@@ -54,14 +51,15 @@ func update(facing: Vector2, pose: String, delta: float) -> void:
 	_pose = pose
 	var squash := Vector3.ONE
 	if pose == "warning":
-		squash = Vector3(1.06, 0.9, 1.0) # head down, ready to charge
+		var crouch: float = config.warning_squash
+		squash = Vector3(1.0 + crouch * 0.6, 1.0 - crouch, 1.0) # head down, ready to charge
 	elif pose == "dazed":
-		var wobble := sin(_pose_time * TAU * 2.0) * 0.06
+		var wobble: float = sin(_pose_time * TAU * 2.0) * config.dazed_wobble
 		squash = Vector3(1.0 + wobble, 1.0 - wobble, 1.0)
 	if _heal_time >= 0.0:
 		_heal_time += delta
 		var t := clampf(_heal_time / maxf(config.heal_seconds, 0.001), 0.0, 1.0)
-		squash *= 1.0 + 0.15 * sin(PI * t) # a little pop as the grey burns off
+		squash *= 1.0 + config.heal_pop * sin(PI * t) # a little pop as the grey burns off
 		if _block_material:
 			_block_material.albedo_color = POISONED_COLOR.lerp(HEALED_COLOR, t)
 	if _sprite:
@@ -80,10 +78,10 @@ func set_reveal(state: int, opacity: float) -> void:
 	if _sprite:
 		_sprite.visible = state == EnemyReveal.SHOWN
 		_fog.visible = state == EnemyReveal.FOG
-		_fog.modulate = Color(FOG_TINT, opacity)
+		_fog.modulate = Color(ConfigStore.vision.fog_shape_color, opacity)
 	elif _blocks:
 		_blocks.visible = state != EnemyReveal.HIDDEN
-		_fog_material.albedo_color = Color(FOG_TINT, opacity)
+		_fog_material.albedo_color = Color(ConfigStore.vision.fog_shape_color, opacity)
 		for mesh in _blocks.get_children():
 			mesh.material_override = _fog_material if state == EnemyReveal.FOG else null
 
@@ -119,7 +117,7 @@ func _set_texture(texture: Texture2D) -> void:
 	if _sprite.texture == texture:
 		return
 	_sprite.texture = texture
-	_fog.texture = _blurred_copy(texture)
+	_fog.texture = _blurred_copy(texture, ConfigStore.vision.fog_shape_blur)
 	# Sized by the figure, not the canvas, so every view stands the same height.
 	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(texture)
 	_fog.pixel_size = _sprite.pixel_size
@@ -157,19 +155,21 @@ static func _figure_height(texture: Texture2D) -> float:
 	return _figure_heights[texture]
 
 
-## A soft copy of a picture for the fog shape, made once per picture.
-static func _blurred_copy(texture: Texture2D) -> Texture2D:
-	if _blurred.has(texture):
-		return _blurred[texture]
+## A soft copy of a picture for the fog shape, made once per picture and
+## blur amount.
+static func _blurred_copy(texture: Texture2D, blur: int) -> Texture2D:
+	var key := [texture, blur]
+	if _blurred.has(key):
+		return _blurred[key]
 	var image := texture.get_image()
 	if image.is_compressed():
 		image.decompress()
 	var w := image.get_width()
 	var h := image.get_height()
-	image.resize(maxi(w / 12, 1), maxi(h / 12, 1), Image.INTERPOLATE_BILINEAR)
+	image.resize(maxi(w / blur, 1), maxi(h / blur, 1), Image.INTERPOLATE_BILINEAR)
 	image.resize(w, h, Image.INTERPOLATE_BILINEAR)
 	var copy := ImageTexture.create_from_image(image)
-	_blurred[texture] = copy
+	_blurred[key] = copy
 	return copy
 
 

@@ -15,5 +15,6 @@ swing_arc_degrees = 120.0
 swing_cooldown_seconds = 0.35
 swing_show_seconds = 0.15
 swing_squash = 0.12
+swing_arc_color = Color(1, 1, 0.95, 0.55)
 fade_seconds = 0.5
 respawn_delay_seconds = 1.0

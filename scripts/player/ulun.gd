@@ -206,7 +206,7 @@ func _build_arc() -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = Color(1.0, 1.0, 0.95, 0.55)
+	material.albedo_color = combat_config.swing_arc_color
 	material.render_priority = ARC_RENDER_PRIORITY
 	_arc.material_override = material
 	add_child(_arc)
@@ -214,6 +214,7 @@ func _build_arc() -> void:
 
 ## A flat crescent on the ground showing where the swing reaches.
 func _show_arc() -> void:
+	_arc.material_override.albedo_color = combat_config.swing_arc_color
 	var mesh: ImmediateMesh = _arc.mesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)

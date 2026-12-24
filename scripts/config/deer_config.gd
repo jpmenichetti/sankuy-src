@@ -73,6 +73,14 @@ extends "res://scripts/config/config_base.gd"
 @export var hoof_interval_walk: float = 0.45
 @export var hoof_interval_charge: float = 0.16
 
+@export_group("Movement of the picture")
+## How much the deer crouches while it snorts before a charge.
+@export var warning_squash: float = 0.1
+## How much a dazed deer wobbles.
+@export var dazed_wobble: float = 0.06
+## How much the deer swells for a moment as the grey burns off.
+@export var heal_pop: float = 0.15
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -104,4 +112,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sprite_height_tiles", 0.3, 4.0)
 	_clamp_field(report, "hoof_interval_walk", 0.05, 3.0)
 	_clamp_field(report, "hoof_interval_charge", 0.05, 3.0)
+	_clamp_field(report, "warning_squash", 0.0, 0.5)
+	_clamp_field(report, "dazed_wobble", 0.0, 0.5)
+	_clamp_field(report, "heal_pop", 0.0, 1.0)
 	return report

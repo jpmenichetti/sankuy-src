@@ -27,6 +27,8 @@ extends "res://scripts/config/config_base.gd"
 @export var swing_show_seconds: float = 0.15
 ## How much Ulun squashes when he swings (0 = not at all).
 @export var swing_squash: float = 0.12
+## Color of the swing's arc on the ground (the last number is its opacity).
+@export var swing_arc_color: Color = Color(1.0, 1.0, 0.95, 0.55)
 
 @export_group("Dying")
 ## Seconds the screen takes to fade to black and back.

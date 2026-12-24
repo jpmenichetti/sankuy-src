@@ -50,6 +50,11 @@ extends "res://scripts/config/config_base.gd"
 ## Seconds an enemy stays drawn after it leaves the cone, so it doesn't
 ## flicker at the edge.
 @export var reveal_linger_seconds: float = 0.15
+## Color a fog shape is tinted toward. It replaces the picture's colors, so
+## the shape shows no detail.
+@export var fog_shape_color: Color = Color(0.12, 0.12, 0.16)
+## How soft a fog shape's outline is (1 = sharp, higher is blurrier).
+@export var fog_shape_blur: int = 12
 
 ## The most rays the shader can hold. This is a limit of the dimming shader,
 ## not a tuning value.
@@ -73,4 +78,5 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "fog_shape_opacity", 0.0, 1.0)
 	_clamp_field(report, "fog_shape_min_speed", 0.0, 5.0)
 	_clamp_field(report, "reveal_linger_seconds", 0.0, 2.0)
+	_clamp_field(report, "fog_shape_blur", 1, 64)
 	return report
