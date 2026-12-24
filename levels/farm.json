@@ -1,0 +1,41 @@
+{
+  "title": "Ulun's farm",
+  "time_of_day": "morning",
+  "start_scene": "farm_nay_intro",
+  "arrivals": {
+    "from_village": [
+      17,
+      45
+    ]
+  },
+  "exits": [
+    {
+      "at": [
+        17,
+        47
+      ],
+      "to": "village",
+      "arrive": "from_farm"
+    }
+  ],
+  "npcs": [
+    {
+      "at": [
+        11,
+        29
+      ],
+      "id": "Ñay",
+      "scenes": [
+        {
+          "scene": "village_nay_after",
+          "when": [
+            "has_sword"
+          ]
+        },
+        {
+          "scene": "farm_nay_intro"
+        }
+      ]
+    }
+  ]
+}

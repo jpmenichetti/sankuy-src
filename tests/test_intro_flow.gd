@@ -1,0 +1,147 @@
+extends "res://tests/test_case.gd"
+## The opening of the story in the real game scene: the farm, the village and
+## the people in them.
+
+const GAME := "res://scenes/game.tscn"
+const Grid := preload("res://scripts/level/level_grid.gd")
+const Loader := preload("res://scripts/level/map_loader.gd")
+
+var _saved_fade := 0.0
+
+
+func _game(map_name: String = "") -> Node:
+	MessageOverlay.clear_all()
+	_saved_fade = ConfigStore.level.map_fade_seconds
+	ConfigStore.level.map_fade_seconds = 0.05
+	var game: Node = load(GAME).instantiate()
+	game.level_name = map_name
+	tree.root.add_child(game)
+	await tree.physics_frame
+	await tree.physics_frame
+	return game
+
+
+func _stop(game: Node) -> void:
+	ConfigStore.level.map_fade_seconds = _saved_fade
+	Input.action_release("look_right")
+	game.queue_free()
+	MessageOverlay.clear_all()
+	await tree.process_frame
+
+
+func _wait(seconds: float) -> void:
+	for i in roundi(seconds * Engine.physics_ticks_per_second):
+		await tree.physics_frame
+
+
+## Reads a scene to its end with the Interact button.
+func _read_through(game: Node) -> void:
+	var guard := 0
+	while game.runner.is_playing() and guard < 200:
+		game.runner.interact()
+		guard += 1
+
+
+func _villager(id: String) -> Node:
+	for villager in tree.get_nodes_in_group("npcs"):
+		if villager.id == id:
+			return villager
+	return null
+
+
+## Stands Ulun one tile from the villager, looking at him or her, and presses Interact.
+func _talk_to(game: Node, id: String) -> void:
+	var villager: Node = _villager(id)
+	Input.action_press("look_right")
+	await _wait(0.6)
+	var look: Vector3 = game.ulun.look_direction()
+	game.ulun.teleport(villager.global_position - look * 1.0)
+	await _wait(0.1)
+	assert_true(game.talk_target == villager, "%s can be talked to" % id)
+	var press := InputEventAction.new()
+	press.action = "interact"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await tree.process_frame
+	await tree.process_frame
+
+
+func test_the_farm_and_village_files_are_valid_with_no_messages() -> void:
+	for map_name in ["farm", "village"]:
+		var loaded := Loader.load_map(map_name)
+		assert_eq(loaded["messages"], [] as Array[String], "%s has no messages" % map_name)
+	assert_eq(Loader.load_map("farm")["companion"].start_scene, "farm_nay_intro", "the farm starts with Ñay's opening")
+	assert_eq(Loader.load_map("village")["companion"].start_scene, "", "the village has no opening scene")
+
+
+func test_the_game_opens_on_the_farm_and_plays_nays_opening_at_once() -> void:
+	var game := await _game()
+	assert_eq(game.level_name, "farm", "the farm opens by default")
+	assert_true(game.runner.is_playing(), "Ñay's opening is playing")
+	assert_eq(game.runner.current_scene, "farm_nay_intro", "the right scene")
+	assert_false(game.ulun.controls_enabled, "Ulun can't move meanwhile")
+	var start: Vector3 = game.ulun.global_position
+	await _wait(0.3)
+	assert_eq(game.ulun.global_position, start, "he stays put")
+	_read_through(game)
+	assert_false(game.runner.is_playing(), "the scene ended")
+	assert_true(game.ulun.controls_enabled, "he can move again")
+	assert_false(game.can_attack(), "no sword on the farm")
+	assert_eq(MessageOverlay.lines().size(), 0, "no messages")
+	await _stop(game)
+
+
+func test_walking_from_the_farm_exit_reaches_the_village_and_back() -> void:
+	var game := await _game()
+	_read_through(game)
+	var exit_cell: Vector2i = game.companion.exits[0]["cells"][0]
+	game.ulun.teleport(Grid.world_position(exit_cell))
+	await _wait(0.4)
+	assert_eq(game.level_name, "village", "the village is open")
+	assert_eq(game.ulun.global_position, Grid.world_position(game.companion.arrivals["from_farm"]), "on the village's arrival")
+	assert_eq(tree.get_nodes_in_group("npcs").size(), 2, "Yalan and Kalnal are there")
+	var back: Vector2i = game.companion.exits[0]["cells"][0]
+	game.ulun.teleport(Grid.world_position(back))
+	await _wait(0.4)
+	assert_eq(game.level_name, "farm", "back on the farm")
+	assert_eq(game.ulun.global_position, Grid.world_position(game.companion.arrivals["from_village"]), "on the farm's arrival")
+	assert_false(game.runner.is_playing(), "Ñay's opening doesn't replay on a return")
+	await _stop(game)
+
+
+func test_talking_to_yalan_and_kalnal_plays_their_scenes_and_ñay_replays_hers() -> void:
+	var game := await _game("village")
+	await _talk_to(game, "Yalan")
+	assert_eq(game.runner.current_scene, "village_yalan_legend", "Yalan's legend")
+	assert_false(game.ulun.controls_enabled, "controls are off while talking")
+	_read_through(game)
+	assert_true(game.ulun.controls_enabled, "and back after")
+	await _talk_to(game, "Kalnal")
+	assert_eq(game.runner.current_scene, "village_kalnal_before", "Kalnal before the sword")
+	_read_through(game)
+	await _stop(game)
+	game = await _game("farm")
+	_read_through(game)
+	await _talk_to(game, "Ñay")
+	assert_eq(game.runner.current_scene, "farm_nay_intro", "Ñay replays her scene")
+	_read_through(game)
+	await _stop(game)
+
+
+func test_after_the_sword_the_villagers_play_their_after_scenes() -> void:
+	var game := await _game("village")
+	game.story.set_flag("has_sword")
+	await _talk_to(game, "Yalan")
+	assert_eq(game.runner.current_scene, "village_yalan_after", "Yalan after")
+	_read_through(game)
+	await _talk_to(game, "Kalnal")
+	assert_eq(game.runner.current_scene, "village_kalnal_after", "Kalnal after")
+	_read_through(game)
+	await _stop(game)
+	game = await _game("farm")
+	_read_through(game)
+	game.story.set_flag("has_sword")
+	await _talk_to(game, "Ñay")
+	assert_eq(game.runner.current_scene, "village_nay_after", "Ñay after")
+	_read_through(game)
+	await _stop(game)

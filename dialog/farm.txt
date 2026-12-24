@@ -1,0 +1,26 @@
+[farm_nay_intro]
+ÑAY: {Ulun}! Over here, by the fence. You need to see this.
+ULUN: Morning, {Ñay}. What happened?
+ÑAY: Look at my beans. Yesterday they were green. This morning, grey.
+ÑAY: Touch a leaf. Go on.
+ULUN: ...It crumbles. Like ash.
+ÑAY: Half my rows, overnight. And it isn't rot. Rot is wet and smells. This is dry, and it smells of nothing.
+ULUN: I saw grey on the edge of my field too. Near the old stones.
+ÑAY: Then it's moving. If it takes the harvest, {Sankan} goes hungry this winter.
+ÑAY: {Yalan} keeps saying the valley is "losing its sight." Old stories. Stories won't feed us.
+ÑAY: Go and check your field. If it's spreading, I want to know how fast.
+
+[field_tremor]
+ULUN: The grey's reached the old stones. It's worse than {Ñay}'s...
+# the ground shakes; Ulun stumbles; camera shake
+ULUN: The ground!
+# the field cracks open between the old stones, revealing steps leading down
+ULUN: Stairs? Under my field?
+ULUN: There's a cold draft coming up. And... a faint light, far down.
+
+[village_nay_after]
+ÑAY: {Ulun}, what is that glow? Where did you find a sword?
+ULUN: Under my field. There were stairs.
+ÑAY: Stairs. Under your field. Of course there were.
+ULUN: It says the grey will stop if I take it to {Siltikalun}.
+ÑAY: "It says"? ...You know what, I don't care. If it saves the beans, go.

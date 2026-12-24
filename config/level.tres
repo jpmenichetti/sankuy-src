@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_cfg")
-start_level = "test_clearing"
+start_level = "farm"
 map_fade_seconds = 0.4
 plants_per_tile = 6
 plant_height = 0.28

@@ -1,0 +1,44 @@
+[village_yalan_legend]
+YALAN: {Ulun}. Sit, sit. You have the face of someone who has touched a grey leaf.
+ULUN: {Ñay} says you know what it is.
+YALAN: I know a story. Whether it's the same thing, you decide.
+YALAN: Long ago, before {Sankan} had a name, the serpent {Sanki} coiled around this valley.
+YALAN: It did not rule. It watched. Every field, every stream, every newborn lamb. And nothing withered while {Sanki} watched.
+YALAN: It had priests who tended its shrines. {Siltikalun}, beyond the river, was one of them.
+YALAN: But one priest wanted more than to serve. He wanted to see what {Sanki} saw. Everything, all at once.
+YALAN: He reached for the serpent's sight... and his touch poisoned it.
+YALAN: To save the valley, {Sanki} tore its sight into {scale}s, and the priests sealed each one away in a shrine, where the poison could do no harm.
+YALAN: Then {Sanki} slept. And the valley stayed green for longer than anyone can count.
+ULUN: And the priest? What happened to him?
+YALAN: The story doesn't say. It doesn't even keep his name. That's what happens to such names.
+YALAN: But my grandmother used to say: seals are like fences. Nothing holds forever.
+ULUN: And when they break?
+YALAN: Then the grey comes. Field by field.
+ULUN: You think that's what's happening?
+YALAN: I think I'm an old woman who tells stories. Mostly.
+
+[village_kalnal_before]
+KALNAL: Water's low. Lower every day.
+ULUN: Is the well drying up?
+KALNAL: Not drying. Turning. Tastes of stone now. Grey at the bottom of the bucket.
+KALNAL: You live by the old stones, don't you? The ones in your field.
+ULUN: They've always been there.
+KALNAL: Yes. Buried. Leave them that way.
+KALNAL: Nothing good was ever buried for no reason.
+
+[village_yalan_after]
+YALAN: Let me see. Oh... {Nilpauyki}. The eye of the sun.
+YALAN: I never thought I'd see it outside a story.
+ULUN: There's a voice in it. {Kalunuyki}. He says he was its guardian.
+YALAN: A guardian. Hm. Stories have those too.
+YALAN: Be careful whose eyes you lend it to, child.
+
+[village_kalnal_after]
+# plays right as Ulun climbs out of the well
+KALNAL: ...You came up out of my well.
+ULUN: There's a passage down there. It goes all the way under my field. To the old ruins.
+KALNAL: Under the village. All this time. No wonder the water tastes of stone.
+KALNAL: I told you. Nothing good is buried for no reason.
+ULUN: This might fix the well.
+KALNAL: Might. That thing looks at you when you're not looking at it. I don't like it.
+KALNAL: Go if you must. But watch it as closely as it watches you.

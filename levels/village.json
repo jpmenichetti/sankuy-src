@@ -1,0 +1,62 @@
+{
+  "title": "Sankan",
+  "time_of_day": "morning",
+  "arrivals": {
+    "from_farm": [
+      13,
+      4
+    ],
+    "from_well": [
+      15,
+      19
+    ]
+  },
+  "exits": [
+    {
+      "at": [
+        12,
+        2
+      ],
+      "to": "farm",
+      "arrive": "from_village"
+    }
+  ],
+  "npcs": [
+    {
+      "at": [
+        9,
+        10
+      ],
+      "id": "Yalan",
+      "scenes": [
+        {
+          "scene": "village_yalan_after",
+          "when": [
+            "has_sword"
+          ]
+        },
+        {
+          "scene": "village_yalan_legend"
+        }
+      ]
+    },
+    {
+      "at": [
+        13,
+        21
+      ],
+      "id": "Kalnal",
+      "scenes": [
+        {
+          "scene": "village_kalnal_after",
+          "when": [
+            "has_sword"
+          ]
+        },
+        {
+          "scene": "village_kalnal_before"
+        }
+      ]
+    }
+  ]
+}
