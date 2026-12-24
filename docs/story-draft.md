@@ -1,6 +1,6 @@
 # Sankuy — Story draft: Siltikalun, the later shrines and the ending
 
-*Draft 9 · 2026-12-24 · **Not canon yet, except where marked approved.** The approved story is in `story-bible.md`. Parts Juan Pablo approves move there, and then to the repo.*
+*Draft 10 · 2026-12-24 · **Not canon yet, except where marked approved.** The approved story is in `story-bible.md`. Parts Juan Pablo approves move there, and then to the repo.*
 
 Agreed starting points: three more shrines after 🏛️ Siltikalun, and 👁️ Kalunuyki was going blind. Approved 2026-12-23: 🐍 Sanki is the hills around the village, and the shape and tone of the 🏛️ Siltikalun chapter (section 2). Everything else here is a proposal.
 
@@ -296,22 +296,22 @@ A hint only, with no required puzzle: the third shrine turns "moves when unseen"
 
 ## 3. The three later shrines (Act 2)
 
-**Heart chests (approved 2026-12-24).** Every shrine's chapter has exactly two, outside or inside the shrine, and both are optional. Rules are in the spec, section 5. The places for the fourth shrine are still open.
+**Heart chests (approved 2026-12-24).** Every shrine's chapter has exactly two, outside or inside the shrine, and both are optional. Rules are in the spec, section 5.
 
 Each shrine has its own region, uses sight in a new way, and returns a memory. The player *sees* the memory, through his failing eyes; 👁️ Kalunuyki then explains it, and each explanation fits a little worse.
 
 | | Second | Third | Fourth |
 |---|---|---|---|
-| **Name** (second and third approved, fourth proposed) | Nalliuyki (na-lli-UY-ki) | Yawalumpa (ya-wa-LUM-pa) | Yampumpa (yam-PUM-pa) |
+| **Name** (all approved) | Nalliuyki (na-lli-UY-ki) | Yawalumpa (ya-wa-LUM-pa) | Yampumpa (yam-PUM-pa) |
 | **Meaning** | ojo de agua | casa del bosque | casa de la noche |
 | **Region** | flooded marsh, very still water | old, dense forest | high mountain pass, always dark |
-| **Sight idea** | **Reflection.** Clear, still water shows what is really there; grey water shows nothing (approved 2026-12-23, details below) | **Unseen movement.** What is seen stays still; the rest drifts (approved 2026-12-24, details below) | **Darkness.** Outside the cone there is nothing at all, not even dimmed ground |
-| **Guardian** | can't be seen directly, only in its reflection; its steps make ripples that hide it | moves only when you look away; turn too early and it is guarded, too late and it hits | carries no light; you find it by sound |
+| **Sight idea** | **Reflection.** Clear, still water shows what is really there; grey water shows nothing (approved 2026-12-23, details below) | **Unseen movement.** What is seen stays still; the rest drifts (approved 2026-12-24, details below) | **Darkness.** Outside the cone there is nothing at all, not even dimmed ground. Light is seen: the gold draws everything to Ulun (approved 2026-12-24, details below) |
+| **Guardian** | can't be seen directly, only in its reflection; its steps make ripples that hide it | moves only when you look away; turn too early and it is guarded, too late and it hits | carries no light and hunts the sword; cover the eye, slip behind it, uncover and strike |
 | **Memory shown** | he washes his eyes in the water, again and again | a novice leads him by the hand along a forest path | he kneels before 🐍 Sanki, one hand on the sword |
 | **What he says** | "A rite of cleansing." | "I was teaching the boy." | nothing |
 | **What it really is** | he was trying to cure his blindness | he could no longer walk alone | the moment before the theft |
 
-All three names came from the Ulmanuyla tool. Nalliuyki was approved 2026-12-23 and Yawalumpa 2026-12-24; Yampumpa is still a proposal. Nothing was added to the dictionary.
+All three names came from the Ulmanuyla tool. Nalliuyki was approved 2026-12-23 and the other two 2026-12-24. Nothing was added to the dictionary.
 
 ### Second shrine: water is an eye (main idea approved 2026-12-23)
 
@@ -419,12 +419,46 @@ That night 🌧️ Yalan reads it with help from the old papers, while the sword
 
 **Dialog:** in `dialog-forest.md`. All scenes were reviewed 2026-12-24, and that file is the reference.
 
+### Fourth shrine: light is seen (approved 2026-12-24)
+
+**The rule.** On the mountain there is nothing outside the cone. The gold light shows Ulun the way, but it also shows everything else where he is. He can **cover the sword's eye with his hand**, as the third guardian did.
+
+| | Gold (eye open) | Pale (eye covered) |
+|---|---|---|
+| **Sight** | far and clear | short at first; it slowly grows as his eyes adjust |
+| **Danger** | draws everything toward him | nothing notices him |
+| **Can do** | heal, open carvings, read | see faint things the gold drowns out: stars, glowing moss, old marks |
+| **👁️ Kalunuyki** | sees | blind and afraid |
+
+**What it means.** Wait in the dark and you'll see more. 👁️ Kalunuyki never waited; he reached for the serpent's sight instead. The main skill here is choosing when to be seen. Sound only helps with the guardian.
+
+**Control.** Hold the left trigger, or right-click with the mouse. Ulun can't swing the sword while he covers the eye.
+
+**The villager.** 🐐 Tilli, a blind goatherd below the pass. She lost her sight years ago, asked for help, and got a goat with a bell. She is what 👁️ Kalunuyki could have been.
+
+**Grey moths.** There are a lot of them: they come in big swarms, and every moth is healed by a single hit. One swing clears every moth it touches. They are drawn to the light, and each one that lands on the sword narrows the cone. When Ulun covers the eye, they lose him.
+
+**Room order**
+1. **Morning in the village.** 🪣 Kalnal is back. 🌧️ Yalan reads faster now, and the boy's pages are getting sadder.
+2. **The goat path.** 🐐 Tilli asks Ulun to find a goat that has wandered off. Its bell is too far for the gold cone to reach, so he covers the eye, waits and lets his sight grow. It teaches the new move with no danger.
+3. **The pass.** One moth, then a swarm. *Heart chest 1:* on a side ledge marked by glowing moss, which the gold light drowns out.
+4. **The lamp hall.** Old lamp stones keep glowing for a few seconds after the gold light touches them. Ulun lights one to draw the moths away, then opens a sun carving on the other side.
+5. **The star room.** The floor is full of holes. Painted stars on the ceiling show the safe path, but only in the pale light. *Heart chest 2:* one star is out of line with the others and leads to a hidden corner.
+6. **The last handprint.** A quiet room before the fight. Beside the seal's door, visible only in the pale light, is a hand like those in the forest, but grown up. The novice came back as a man to help seal the last scale.
+7. **The guardian.** It ignores Ulun and hunts the sword. He covers the eye, listens for its steps, slips behind it, then uncovers the light and strikes.
+8. **It takes the sword.** Healed, it lifts the sword out of his hands and turns toward a deep chasm. Ulun crosses the dark with only his own sight and holds out an open hand, as the first guardian did to him. It gives the sword back, slowly. He asks for it because one 💠 scale is still poisoned and nothing else can heal it. It is his choice, made with open eyes, and it makes him partly responsible for what follows.
+9. **💠 Scale, vision and memory.** The vision: the valley from the hills, and one tiny gold light on the mountain. It is Ulun, seen by something looking straight at him. He understands what the hills are. The memory: 👁️ Kalunuyki kneels before 🐍 Sanki, one hand on the sword. For once, he explains nothing.
+10. **The way down.** 👁️ Kalunuyki warns Ulun about a loose stone outside the cone. He shouldn't be able to see it: the second eye is awake.
+11. **The empty house.** Ulun goes straight to the hills without stopping at the village. That night 🌧️ Yalan finds the page and hurries to his door. Nobody is there.
+
+Dialog is still to be written.
+
 ### Rising suspicion
 - After the second shrine, he starts to hurry Ulun and dislikes stops in the village.
 - In the third, he says he can't read the intact line, then shows that he knows what it says (see the third shrine above).
 - In the fourth, the guardian ignores Ulun completely and goes for the sword.
 
-**Optional scene in the fourth shrine:** the guardian knocks 🗡️ Nilpauyki out of Ulun's hands. The cone turns pale, Kalunuyki goes silent, and Ulun crosses one stretch of darkness with only his own sight. This places the "loses the sword" idea from the bible, and shows him he can manage without it.
+The scene where Ulun loses the sword is now part of the fourth shrine (room 8 above).
 
 ---
 
@@ -447,11 +481,11 @@ That night 🌧️ Yalan reads it with help from the old papers, while the sword
 ## 5. Decisions for Juan Pablo
 
 1. ~~The serpent is the hills around the village.~~ **Approved 2026-12-23.**
-2. **Shrine names:** ~~Nalliuyki~~ (**approved 2026-12-23**), ~~Yawalumpa~~ (**approved 2026-12-24**), Yampumpa. Keep the last one, or try another meaning?
+2. **Shrine names:** ~~Nalliuyki~~ (**approved 2026-12-23**), ~~Yawalumpa~~ and ~~Yampumpa~~ (**approved 2026-12-24**).
 3. **The ending:** winning by looking away, then one act of mercy. Does this fit the tone you want?
 4. ~~The 🏛️ Siltikalun dialog in section 2.~~ **Reviewed 2026-12-23**, now in `dialog-siltikalun.md`.
 5. ~~Key and switch puzzles in 🏛️ Siltikalun.~~ **Dropped from M5 (2026-12-23).** They wait for a later shrine.
 
-The rules agreed on 2026-12-23 are now in the story bible (v1.3) and the spec (v0.5). The third shrine's approved parts are in the story bible (v1.7).
+The rules agreed on 2026-12-23 are now in the story bible (v1.3) and the spec (v0.5). The third and fourth shrines' approved parts are in the story bible (v1.9).
 
 **Needs testing before it's promised:** the truthful reflections (second shrine). Claude Code should prototype one room, the hidden path, to check that the reflection is easy to read from the fixed camera. Test the camera rule in section 3 first. Bouncing the cone around corners was dropped (2026-12-23): flat water can't do it, and it is harder to build.

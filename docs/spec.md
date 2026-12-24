@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.7)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.8)
 
 *Project: Game 101 · Last updated: 2026-12-24*
 
@@ -37,6 +37,7 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 | Look (aim field of view) | Right stick | Mouse (cursor position on the ground) |
 | Sword swing | Right trigger / X | Left click |
 | Interact / talk | A | E |
+| Cover the sword's eye (fourth shrine, backlog) | Hold left trigger | Hold right click |
 | Pause | Start | Esc |
 
 - The look direction and the movement direction are separate.
@@ -278,7 +279,7 @@ Decided 2026-12-24.
 | 1. 🏛️ Siltikalun (M5) | **Grey wood:** just off the path, between the first deer and the herd. Easy to spot | **Watching hall:** in a niche closed by a sun carving, on the wall Ulun has already walked past. He finds it when the scrape of stone makes him turn around |
 | 2. 💧 Nalliuyki (backlog) | **Marsh:** on a small island, guarded by a frog | **Inside:** in an alcove whose door shows only in the reflection of a cleaned pool |
 | 3. 🌲 Yawalumpa (backlog) | **Fox maze:** in a hollow tree in the third clearing, which is only there after Ulun looks away and back | **Backwards room:** on a side ledge, for players who stop halfway across the bridge |
-| 4 (backlog) | To be placed when the shrine is designed | To be placed when the shrine is designed |
+| 4. 🌙 Yampumpa (backlog) | **The pass:** on a side ledge marked by glowing moss, which the gold light drowns out | **Star room:** in a hidden corner, shown by one star out of line with the others |
 
 ---
 
@@ -318,6 +319,8 @@ A separate project doc (`story-bible.md`) is the single reference for:
 | ojo de agua (second shrine, Act 2) | **Nalliuyki** (na-lli-UY-ki) | — | chosen by Juan Pablo |
 | casa de árbol (woodcutter, Act 2) | Suntiumpa | **Suntun** (sun-TUN) | chosen by Juan Pablo |
 | casa del bosque (third shrine, Act 2) | **Yawalumpa** (ya-wa-LUM-pa) | Yawlun | chosen by Juan Pablo |
+| estrella (goatherd, Act 2) | Tilli | **Tilli** (TI-lli) | approved in dictionary |
+| casa de la noche (fourth shrine, Act 2) | **Yampumpa** (yam-PUM-pa) | Yampun | chosen by Juan Pablo |
 | serpiente | Sanki (SAN-ki) | San | approved in dictionary |
 | ojo del sol (the sword) | **Nilpauyki** (nil-pa-UY-ki) | Nilpuy | chosen by Juan Pablo; meaning "eye of the sun" drives the sword's art (see story bible) |
 
@@ -339,7 +342,7 @@ KALUNUYKI: I was guardian of {Nilpauyki}, the eye of the sun.
 ```
 - **Name icons.** Names in dialog text are written in braces, e.g. `{Nilpauyki}`. Speaker labels are plain IDs (`KALUNUYKI:`).
 - `dialog/terms.json` lists every name once: ID, display name, icon, and whether it can speak. The game uses it to draw the icon before the name, both before the speaker label and inside the text. Renaming a name or changing its icon happens in this one file.
-- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🪓 Suntun (Act 2) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 🌲 Yawalumpa (Act 2) · 💠 scale.
+- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🪓 Suntun (Act 2) · 🐐 Tilli (Act 2) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 🌲 Yawalumpa (Act 2) · 🌙 Yampumpa (Act 2) · 💠 scale.
 - Workflow per milestone: Claude drafts the lines from the story bible → Juan Pablo approves → Claude Code wires them in.
 
 ---
@@ -507,7 +510,8 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - More dungeons and enemy types. Pattern: each shrine holds one 💠 scale guarded by a corrupted stone guardian (mini-boss)
 - Second shrine, 💧 Nalliuyki (flooded marsh): truthful reflections in clean, still water, and poisoned frogs that hide under grey water and hunt by ripples. Design in `story-draft.md`, dialog in `dialog-marsh.md`. Prototype the reflections first
 - Third shrine, 🌲 Yawalumpa (old forest): what is seen stays still, and everything else drifts, in this forest and its shrine only. A four-clearing maze with grey foxes that track Ulun's scent and freeze in the light, a door that opens only when he looks away, two walking statues with floor plates, and a guardian that moves only while unseen. Design in `story-draft.md`, dialog in `dialog-forest.md`. Prototype the backwards room first: the player still sees the bridge dimmed on screen, so check that crossing it without looking feels tense, not trivial
-- A scene where Ulun loses the sword for a while (cone turns pale again)
+- Fourth shrine, 🌙 Yampumpa (dark mountain pass): nothing is visible outside the cone, and the gold light draws enemies. Covering the sword's eye hides Ulun; the pale cone starts short and grows as his eyes adjust, and he can't swing meanwhile. Grey moths come in big swarms: many on screen, each healed by a single hit, and one swing clears all it touches; each one that lands on the sword narrows the cone. The guardian hunts the sword, not Ulun. Design in `story-draft.md`. Prototype the swarm first (how many moths can be drawn smoothly; the count lives in `config/`), and the switch between gold and pale
+- The scene where Ulun loses the sword for a while (cone turns pale again) is part of the fourth shrine
 - Final bosses: first the corrupted serpent (a restoration fight, not a kill), then Kalunuyki as the true final boss (idea: visible only inside the cone)
 - Ulmanüyla inscriptions as puzzles
 
@@ -520,6 +524,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 ### Decided (2026-12-24)
 - Two heart chests per chapter, outside or inside the shrine. Ulun starts with 3 hearts, and each chest adds 1 (section 5)
 - Third shrine (backlog), 🌲 Yawalumpa: new villager 🪓 Suntun, the woodcutter; third enemy, grey foxes
+- Fourth shrine (backlog), 🌙 Yampumpa: new villager 🐐 Tilli, the blind goatherd; fourth enemy, swarms of grey moths; new move, covering the sword's eye
 - Dialog never uses real weekday or month names
 
 ### Decided (2026-12-23)
