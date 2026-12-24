@@ -1,11 +1,13 @@
 # Asset request: deer
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M3 (the poisoned deer, first enemy); M5 (the grey wood and the herd)
 Files to save in assets/incoming/:
   - deer_poisoned_side.png
   - deer_poisoned_front.png
   - deer_healed_side.png
+
+Images generated and checked on 2026-12-24; the originals are in `assets/incoming/` and the processed copies in `assets/characters/`. The first healed image (mid-leap, slimmer) was replaced because the pose didn't stand on the baseline and the style drifted; prompt 3 now asks for the poisoned side pose, recolored. The status becomes `done` when M3 wires them into the deer.
 
 Why: the poisoned deer is the first enemy. Until these images arrive, the game shows it as a simple grey block shape. When an image arrives it is used automatically. Left-facing versions are mirrored by the code. The healed picture is shown for the few seconds the deer runs away after the grey burns off.
 
@@ -36,9 +38,11 @@ Front view facing the viewer, standing on all four legs, head held low, ears up 
 Attach deer_poisoned_side.png as a reference image, then paste:
 ```
 Cute stylized 2D game character art, chunky toy-like proportions: big head, short sturdy legs, small hooves. Simple rounded shapes, clean flat colors with soft two-tone cel shading, very little texture, small simple facial features. Thick clean dark outline, soft light from the top left, no cast shadow. Full body, centered, hooves touching the bottom edge, nothing cropped. Plain flat background in pure magenta (#FF00FF) or transparent. No text, no logo, no watermark, no border.
-Same deer as the reference image, identical shape and proportions, but healthy again: warm reddish brown fur with a cream belly and a small white tail, no cracks at all, clear dark shining eyes. No antlers. Head up, light and shy, as if about to leap away.
-Side view in full profile, facing right, mid-leap or springing forward. Square image.
+Same deer as the reference image, with exactly the same pose, body shape, head size, leg length and proportions. Only the colors and the face change: it is healthy again, with warm reddish brown fur, a cream belly and throat, a small white tail, no cracks at all, and clear dark shining eyes. Calm, gentle expression, head held up, ears up. No antlers.
+Side view in full profile, facing right, standing with all four hooves on the ground at the bottom edge, exactly like the reference. Not jumping, not running. Square image.
 ```
+
+If the result changes the pose or makes the deer slimmer and more realistic than the reference, run it again, or ask the tool to "recolor the attached image" instead of drawing a new one.
 
 ## Tips
 - Check that the eyes in prompts 1 and 2 look blind (milky, no pupils). That is the main thing that tells the player this deer can't see.
