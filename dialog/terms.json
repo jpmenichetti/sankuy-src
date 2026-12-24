@@ -1,0 +1,21 @@
+{
+  "terms": [
+    {"id": "Ulun", "name": "Ulun", "icon": "🌱", "speaks": true},
+    {"id": "Kalunuyki", "name": "Kalunuyki", "icon": "👁️", "speaks": true},
+    {"id": "Nilpauyki", "name": "Nilpauyki", "icon": "🗡️", "speaks": false},
+    {"id": "Sanki", "name": "Sanki", "icon": "🐍", "speaks": false},
+    {"id": "Yalan", "name": "Yalan", "icon": "🌧️", "speaks": true},
+    {"id": "Ñay", "name": "Ñay", "icon": "🌸", "speaks": true},
+    {"id": "Kalnal", "name": "Kalnal", "icon": "🪣", "speaks": true},
+    {"id": "Nalmuy", "name": "Nalmuy", "icon": "🌾", "speaks": true},
+    {"id": "Suntun", "name": "Suntun", "icon": "🪓", "speaks": true},
+    {"id": "Tilli", "name": "Tilli", "icon": "🐐", "speaks": true},
+    {"id": "Sankan", "name": "Sankan", "icon": "🏡", "speaks": false},
+    {"id": "Nilpaumpa", "name": "Nilpaumpa", "icon": "☀️", "speaks": false},
+    {"id": "Siltikalun", "name": "Siltikalun", "icon": "🏛️", "speaks": false},
+    {"id": "Nalliuyki", "name": "Nalliuyki", "icon": "💧", "speaks": false},
+    {"id": "Yawalumpa", "name": "Yawalumpa", "icon": "🌲", "speaks": false},
+    {"id": "Yampumpa", "name": "Yampumpa", "icon": "🌙", "speaks": false},
+    {"id": "scale", "name": "scale", "icon": "💠", "speaks": false}
+  ]
+}

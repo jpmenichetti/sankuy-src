@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 ConfigStore="*res://scripts/autoload/config_store.gd"
 MessageOverlay="*res://scripts/ui/message_overlay.gd"
 DevKeys="*res://scripts/autoload/dev_keys.gd"
+Dialog="*res://scripts/dialog/dialog_store.gd"
 Screenshot="*res://scripts/autoload/screenshot.gd"
 
 [display]
