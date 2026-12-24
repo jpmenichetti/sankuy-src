@@ -1,67 +1,91 @@
 extends Node3D
-## The playable scene: builds the level named in config/level.tres, puts Ulun
-## on its start, spawns the deer, and wires the camera, the vision system and
-## the hearts to him. When Ulun dies, the screen fades and the room restarts. A level
-## with a mistake shows its messages on screen and falls back to a small open
-## floor, so the camera, the cone and the dev keys still work.
+## The playable scene. It keeps Ulun, the camera, the vision system, the HUD,
+## the story and the dialog runner, and swaps the map around them: walking onto
+## an exit fades out, builds the next map (level, villagers, deer), puts Ulun
+## on the arrival spot and fades back in. A map with a mistake shows its
+## messages on screen and falls back to a small open floor, so the camera, the
+## cone and the dev keys still work.
+##
+## What the game does with the story: villagers play the first scene whose
+## conditions pass, triggers and exits watch Ulun's cell, and the sword flag
+## decides whether he can attack and whether the cone is gold.
 
 const Grid := preload("res://scripts/level/level_grid.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
+const MapLoader := preload("res://scripts/level/map_loader.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
+const StoryFlags := preload("res://scripts/story/story_flags.gd")
+const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
+const Villager := preload("res://scripts/npc/villager.gd")
+const LookInput := preload("res://scripts/player/look_input.gd")
 const DEER_SCENE := preload("res://scenes/deer.tscn")
+const VILLAGER_SCENE := preload("res://scenes/villager.tscn")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
-## Set before adding the scene to the tree to open a different level.
+## Set before adding the scene to the tree to open a different map. It may
+## carry an arrival name: "village@from_ruins". After that it is the name of
+## the map that is open now.
 var level_name := ""
 ## Folder to read levels from first (the repo's levels/ next to the exported
 ## app, by default). Tests point this at a fixture folder.
 var levels_dir := ""
+## The dialog files. Tests point this at their own store.
+var dialog_store: Node
 
 ## Emitted after a death, once the room has been set back to its start.
 signal room_restarted
+## Emitted once a map is built and Ulun stands on his arrival spot.
+signal map_loaded(map_name: String)
 
 var grid: RefCounted
+var companion: RefCounted
+## The level's floor, walls and props.
 var level_root: Node3D
+## Everything that belongs to the open map; freed when the map changes.
+var map_root: Node3D
 ## Carries footsteps, swings and crashes to the deer.
 var noise_bus: Node
 ## Holds the deer, so a room restart can replace them all.
 var deer_root: Node3D
+## Holds the villagers.
+var npc_root: Node3D
 ## What the deer know about this level's ground, shared by all of them.
 var deer_terrain: RefCounted
+## How far the story has gone, in memory only.
+var story: RefCounted = StoryFlags.new()
+var runner: RefCounted
+## The villager Ulun can talk to right now, or null.
+var talk_target: Node
 
 @onready var ulun: CharacterBody3D = $Ulun
 @onready var camera: Camera3D = $Camera
 @onready var vision: Node3D = $VisionSystem
 @onready var post: MeshInstance3D = $Camera/VisionPost
 @onready var hearts_hud: HBoxContainer = $Hud/Hearts
+@onready var dialog_box: Control = $Hud/DialogBox
 @onready var _fade: ColorRect = $Hud/Fade
 
 var _restarting := false
+var _changing_map := false
+var _exit_overrides := {}
+var _pending_start_scene := ""
+var _talking: Node
+## An exit that leads nowhere, so it isn't tried again every frame.
+var _broken_exit: Dictionary = {}
 
 
 func _ready() -> void:
-	if level_name == "":
-		level_name = ConfigStore.level.start_level
-	grid = Grid.load_level(level_name, levels_dir if levels_dir != "" else Store.exported_app_levels_dir())
-	for line in grid.errors:
+	if dialog_store == null:
+		dialog_store = Dialog
+	for line in dialog_store.errors:
 		MessageOverlay.add_persistent(line)
-	for line in grid.warnings:
-		MessageOverlay.add_persistent(line)
-	if not grid.is_valid():
-		grid = Grid.fallback()
-	level_root = Builder.build(grid, self, ConfigStore.level, ConfigStore.vision)
-	ulun.global_position = Grid.world_position(grid.start_cell())
 	noise_bus = NoiseBus.new()
 	noise_bus.name = "Noises"
 	add_child(noise_bus)
 	ulun.noise_bus = noise_bus
-	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
-	deer_root = Node3D.new()
-	deer_root.name = "Deer"
-	add_child(deer_root)
-	_spawn_deer()
+	ulun.can_attack = can_attack
 	camera.target = ulun
 	camera.make_current()
 	vision.target = ulun
@@ -71,11 +95,239 @@ func _ready() -> void:
 	reveal.vision_system = vision
 	add_child(reveal)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
+	DevKeys.next_map_requested.connect(open_next_dev_map)
+	DevKeys.sword_toggled.connect(toggle_sword)
 	ulun.health.changed.connect(hearts_hud.show_hearts)
 	hearts_hud.show_hearts(ulun.health.hearts, ulun.health.max_hearts)
 	ulun.died.connect(_on_ulun_died)
-	$Hud/Label.text = _label_text()
+	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
+	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
+	runner.scene_finished.connect(_on_scene_finished)
+	story.flag_changed.connect(_on_flag_changed)
+	if level_name == "":
+		level_name = ConfigStore.level.start_level
+	var spec := MapLoader.split_spec(level_name)
+	load_map(spec[0], spec[1])
+	_play_pending_start_scene()
 
+
+func _physics_process(_delta: float) -> void:
+	if _changing_map or _restarting:
+		return
+	if runner.is_playing():
+		_clear_talk_target()
+		return
+	_update_talk_target()
+	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
+	var trigger := MapLoader.trigger_under(companion, cell, story)
+	if not trigger.is_empty():
+		runner.play(trigger["scene"])
+		return
+	var entry := MapLoader.exit_under(companion, cell, story)
+	if not entry.is_empty():
+		_use_exit(entry)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
+		if runner.is_playing():
+			runner.interact()
+			get_viewport().set_input_as_handled()
+		elif talk_target != null and not _changing_map and not _restarting:
+			_talk_to(talk_target)
+			get_viewport().set_input_as_handled()
+	elif runner.state == DialogRunner.State.CHOOSING:
+		if event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+			runner.move_choice(-1)
+		elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
+			runner.move_choice(1)
+
+
+# --- the sword ---
+
+## True when Ulun can attack: the sword is drawn, or this map grants it.
+func can_attack() -> bool:
+	return story.has("has_sword") or (companion != null and companion.grants_sword)
+
+
+## F7: gives or takes away the sword.
+func toggle_sword() -> void:
+	if story.has("has_sword"):
+		story.clear_flag("has_sword")
+	else:
+		story.set_flag("has_sword")
+
+
+func _apply_sword_state() -> void:
+	vision.set_gold(can_attack())
+
+
+func _on_flag_changed(flag: String, _on: bool) -> void:
+	if flag == "has_sword":
+		_apply_sword_state()
+	_refresh_exits()
+
+
+# --- maps ---
+
+## F6: opens the next map in `dev_maps` at its first arrival spot.
+func open_next_dev_map() -> void:
+	var maps: PackedStringArray = ConfigStore.debug.dev_maps
+	if maps.is_empty():
+		return
+	var at := maps.find(level_name)
+	var next := maps[(at + 1) % maps.size()]
+	var spec := MapLoader.split_spec(next)
+	load_map(spec[0], spec[1])
+	_play_pending_start_scene()
+
+
+## Builds the named map and puts Ulun on the named arrival spot (or the map's
+## start). The old map's nodes are freed.
+func load_map(map_name: String, arrival: String = "") -> void:
+	var loaded := MapLoader.load_map(map_name, levels_dir if levels_dir != "" else Store.exported_app_levels_dir())
+	var messages: Array[String] = []
+	messages.assign(loaded["messages"])
+	grid = loaded["grid"]
+	companion = loaded["companion"]
+	level_name = map_name
+	if map_root:
+		remove_child(map_root)
+		map_root.queue_free()
+	map_root = Node3D.new()
+	map_root.name = "Map"
+	add_child(map_root)
+	_exit_overrides = MapLoader.exit_overrides(companion, story)
+	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides)
+	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
+	npc_root = Node3D.new()
+	npc_root.name = "Villagers"
+	map_root.add_child(npc_root)
+	_spawn_villagers()
+	deer_root = Node3D.new()
+	deer_root.name = "Deer"
+	map_root.add_child(deer_root)
+	_spawn_deer()
+	ulun.teleport(Grid.world_position(MapLoader.arrival_cell(grid, companion, arrival, map_name, messages)))
+	camera.snap()
+	for line in messages:
+		MessageOverlay.add_persistent(line)
+	_broken_exit = {}
+	talk_target = null
+	_talking = null
+	_apply_sword_state()
+	$Hud/Label.text = _label_text()
+	if not story.has("visited:" + map_name):
+		story.set_flag("visited:" + map_name)
+		_pending_start_scene = companion.start_scene
+	map_loaded.emit(map_name)
+
+
+func _play_pending_start_scene() -> void:
+	var scene := _pending_start_scene
+	_pending_start_scene = ""
+	if scene != "":
+		runner.play(scene)
+
+
+func _use_exit(entry: Dictionary) -> void:
+	if _changing_map or entry == _broken_exit:
+		return
+	var levels: String = levels_dir if levels_dir != "" else Store.exported_app_levels_dir()
+	if not MapLoader.exists(entry["to"], levels):
+		MessageOverlay.add_persistent("%s: the exit at %s leads to \"%s\", which is not in the levels folder" % [companion.source, companion.describe(entry["cells"][0]), entry["to"]])
+		_broken_exit = entry
+		return
+	_changing_map = true
+	_refresh_controls()
+	var seconds: float = ConfigStore.level.map_fade_seconds
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", 1.0, seconds)
+	tween.tween_callback(load_map.bind(entry["to"], entry["arrive"]))
+	tween.tween_property(_fade, "color:a", 0.0, seconds)
+	tween.tween_callback(_map_change_done)
+
+
+func _map_change_done() -> void:
+	_changing_map = false
+	_refresh_controls()
+	_play_pending_start_scene()
+
+
+## Draws exits again when a story flag may have hidden, shown or closed one.
+func _refresh_exits() -> void:
+	if companion == null or level_root == null:
+		return
+	var overrides := MapLoader.exit_overrides(companion, story)
+	if overrides == _exit_overrides:
+		return
+	_exit_overrides = overrides
+	map_root.remove_child(level_root)
+	level_root.queue_free()
+	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides)
+	map_root.move_child(level_root, 0)
+
+
+# --- villagers and talking ---
+
+func _spawn_villagers() -> void:
+	for entry in companion.npcs:
+		var villager: Villager = VILLAGER_SCENE.instantiate()
+		villager.id = entry["id"]
+		villager.scenes.assign(entry["scenes"])
+		villager.position = Grid.world_position(entry["cell"])
+		npc_root.add_child(villager)
+
+
+func _update_talk_target() -> void:
+	var villagers := get_tree().get_nodes_in_group("npcs")
+	var picked: Node = Villager.pick(villagers, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
+	if picked != null and picked.current_scene(story) == "":
+		picked = null
+	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
+	for villager in villagers:
+		villager.show_prompt(villager == picked, gamepad)
+	talk_target = picked
+
+
+func _clear_talk_target() -> void:
+	if talk_target != null:
+		for villager in get_tree().get_nodes_in_group("npcs"):
+			villager.show_prompt(false, false)
+	talk_target = null
+
+
+func _talk_to(villager: Node) -> void:
+	var scene: String = villager.current_scene(story)
+	if scene == "":
+		return
+	villager.face(ulun.global_position)
+	if runner.play(scene):
+		_talking = villager
+	else:
+		villager.stop_facing()
+
+
+func _on_scene_finished(_scene_id: String) -> void:
+	if _talking != null and is_instance_valid(_talking):
+		_talking.stop_facing()
+	_talking = null
+	_refresh_controls()
+
+
+## The game's event table. Round one knows none beyond the runner's own
+## `set` and `goto`.
+func _on_event(_event_name: String, _args: Array, _done: Callable) -> bool:
+	return false
+
+
+## Ulun's controls are off while a scene plays, a map is changing or he is
+## being sent back to the start.
+func _refresh_controls() -> void:
+	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting)
+
+
+# --- dying ---
 
 ## Fades to black, waits, sets the room back to its start and fades back in.
 func _on_ulun_died() -> void:
@@ -88,11 +340,13 @@ func _on_ulun_died() -> void:
 	tween.tween_interval(combat.respawn_delay_seconds)
 	tween.tween_callback(restart_room)
 	tween.tween_property(_fade, "color:a", 0.0, combat.fade_seconds)
-	tween.tween_callback(func() -> void: _restarting = false)
+	tween.tween_callback(func() -> void:
+		_restarting = false
+		_refresh_controls())
 
 
 ## Ulun back on the start with full hearts, and every deer back on its spot,
-## poisoned. The level itself stays as it is.
+## poisoned. The map itself stays as it is.
 func restart_room() -> void:
 	for deer in deer_root.get_children():
 		deer_root.remove_child(deer)
@@ -115,7 +369,8 @@ func _spawn_deer() -> void:
 
 
 func _label_text() -> String:
-	var text := "Sankuy M3: %s" % level_name.replace("_", " ")
+	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
+	var text := "Sankuy M4: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
-		text += "   [F5 reload configs, G or Back: gold cone]"
+		text += "   [F5 reload, F6 next map, F7 sword, G gold cone]"
 	return text

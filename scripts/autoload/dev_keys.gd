@@ -2,10 +2,16 @@ extends Node
 ## Test-only keys for playtests, on only while dev_tools_enabled is true in
 ## config/debug.tres:
 ##   F5 (debug_reload)            reloads the config and dialog files while the game runs
+##   F6 (debug_next_map)          jumps to the next map in dev_maps
+##   F7 (debug_toggle_sword)      gives or takes away the sword
 ##   G or Back (debug_toggle_gold) previews the gold cone
 
 ## Emitted when the gold preview is switched on or off.
 signal gold_preview_changed(on: bool)
+## F6 was pressed: the game opens the next map in dev_maps.
+signal next_map_requested
+## F7 was pressed: the game gives or takes the sword.
+signal sword_toggled
 
 var gold_preview := false
 ## Where configs come from and where messages go. Tests swap these.
@@ -26,6 +32,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		reload_configs()
 	elif event.is_action_pressed("debug_toggle_gold"):
 		toggle_gold()
+	elif event.is_action_pressed("debug_next_map"):
+		next_map()
+	elif event.is_action_pressed("debug_toggle_sword"):
+		toggle_sword()
 
 
 ## Reloads the configs and the dialog files and shows the report. Does
@@ -52,4 +62,20 @@ func toggle_gold() -> bool:
 	gold_preview = not gold_preview
 	gold_preview_changed.emit(gold_preview)
 	messages.add_transient("Cone preview: %s" % ("gold" if gold_preview else "pale"))
+	return true
+
+
+## Asks the game for the next map. Does nothing with dev tools off.
+func next_map() -> bool:
+	if not store.debug.dev_tools_enabled:
+		return false
+	next_map_requested.emit()
+	return true
+
+
+## Asks the game to give or take the sword. Does nothing with dev tools off.
+func toggle_sword() -> bool:
+	if not store.debug.dev_tools_enabled:
+		return false
+	sword_toggled.emit()
 	return true

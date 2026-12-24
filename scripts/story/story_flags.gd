@@ -3,15 +3,21 @@ extends RefCounted
 ## stairs_open, ruins_collapsed and seen:<scene>. The game owns one; it lives
 ## in memory only (saving comes later). Pure, no nodes.
 
+## A flag was set or cleared, so the game can change what the flag affects.
+signal flag_changed(flag: String, on: bool)
+
 var _flags := {}
 
 
 func set_flag(flag: String) -> void:
-	_flags[flag] = true
+	if not _flags.has(flag):
+		_flags[flag] = true
+		flag_changed.emit(flag, true)
 
 
 func clear_flag(flag: String) -> void:
-	_flags.erase(flag)
+	if _flags.erase(flag):
+		flag_changed.emit(flag, false)
 
 
 func has(flag: String) -> bool:

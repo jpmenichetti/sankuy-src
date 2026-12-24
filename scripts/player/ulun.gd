@@ -32,8 +32,11 @@ var deer_config: Resource
 var combat_config: Resource
 var health: RefCounted
 var sword: RefCounted
-## Off while dead: no walking, looking or swinging.
+## Off while dead or while a scene plays: no walking, looking or swinging.
 var controls_enabled := true
+## Asked before every swing; when it says no, the attack button does nothing.
+## The game sets it from the story. Unset, Ulun can always attack.
+var can_attack: Callable
 
 ## Where Ulun looks now, as a unit vector on the ground.
 var look: LookInput
@@ -125,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	_moving = input.length() > 0.0 and velocity.length() > MOVING_SPEED
 	_update_footsteps(delta)
 
-	if controls_enabled and ((Input.is_action_just_pressed("attack") and sword.press()) or remembered_swing):
+	if controls_enabled and ((Input.is_action_just_pressed("attack") and _may_attack() and sword.press()) or remembered_swing):
 		_swing()
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled else Vector2.ZERO
 	var previous_device := look.device
@@ -154,6 +157,14 @@ func take_charge(from: Vector3) -> void:
 	_play("ulun_hurt")
 
 
+## Moves Ulun to `at` (a new map's arrival spot) without touching his hearts.
+func teleport(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	_knock_left = 0.0
+	reset_physics_interpolation()
+
+
 ## Puts Ulun back at `at` with full hearts and working controls.
 func restart_at(at: Vector3) -> void:
 	global_position = at
@@ -162,6 +173,10 @@ func restart_at(at: Vector3) -> void:
 	health.reset()
 	controls_enabled = true
 	reset_physics_interpolation()
+
+
+func _may_attack() -> bool:
+	return not can_attack.is_valid() or can_attack.call()
 
 
 ## Swings the sword in the look direction: every enemy inside the arc, with
