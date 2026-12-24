@@ -1,6 +1,6 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.5)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.7)
 
-*Project: Game 101 · Last updated: 2026-12-23*
+*Project: Game 101 · Last updated: 2026-12-24*
 
 A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a mythical sword and sets out to find a sacred serpent that has been corrupted. The signature mechanic is a **field of view**: the farmer sees clearly only where he looks, and enemies outside his sight are hidden.
 
@@ -247,6 +247,39 @@ Maps are plain text files in `levels/`, one character per tile, which the game t
 
 Extra data (which NPC, which dialog, where an exit leads) lives in a small companion file next to each map (e.g., `farm.txt` + `farm.json`). The legend can grow as needed.
 
+### Hearts and chests
+Decided 2026-12-24.
+- **Every chapter has exactly 2 heart chests.** A chapter is one shrine and the region around it. Each chest can be outside or inside the shrine. The farm and ☀️ Nilpaumpa have none.
+- Ulun starts with **3 hearts**. Each chest adds **1 heart to his maximum** and refills all his hearts. That makes 5 hearts after 🏛️ Siltikalun and 11 after all four shrines (8 chests).
+- Chests open with the Interact button and use the `C` tile. Each has a unique ID in the map's companion file.
+- An opened chest stays open and can't be collected twice. Dying doesn't undo it, and the save file (M6) keeps it.
+- Chests are optional: the game must be beatable with 3 hearts, and no puzzle needs a chest.
+- Like other items, chests outside the view are dimmed, not hidden.
+- Starting hearts and hearts per chest live in `config/`.
+
+**Chest opening (about 2.5 s).** A 4-frame sheet (`chest_open.png`: closed, lid lifted a crack, half open, fully open and empty); the code adds the movement and the light. Request: `assets/requests/chest.md`.
+
+| Time | What happens |
+|---|---|
+| 0.0 s | Interact is pressed. Ulun turns to the chest; his controls lock and enemies freeze, so he can't be hit |
+| 0.0–0.4 s | The chest rattles twice (frame 1) |
+| 0.4–0.7 s | The lid opens (frames 2 to 4) with a small bounce and a puff of dust |
+| 0.7–1.5 s | A heart (`heart_full`) rises about one tile in a soft gold glow, which then fades |
+| 1.5–1.8 s | The heart floats and beats once |
+| 1.8–2.2 s | It flies to the hearts row on screen |
+| 2.2–2.5 s | The new heart pops in, all hearts refill from left to right, and control returns |
+
+- Placeholder sounds until M6: stone scrape, lid thud, soft chime, one tick per heart.
+- All timings and distances live in `config/`.
+- A chest that was already opened shows frame 4 with no animation.
+
+| Chapter | Chest 1 | Chest 2 |
+|---|---|---|
+| 1. 🏛️ Siltikalun (M5) | **Grey wood:** just off the path, between the first deer and the herd. Easy to spot | **Watching hall:** in a niche closed by a sun carving, on the wall Ulun has already walked past. He finds it when the scrape of stone makes him turn around |
+| 2. 💧 Nalliuyki (backlog) | **Marsh:** on a small island, guarded by a frog | **Inside:** in an alcove whose door shows only in the reflection of a cleaned pool |
+| 3. 🌲 Yawalumpa (backlog) | **Fox maze:** in a hollow tree in the third clearing, which is only there after Ulun looks away and back | **Backwards room:** on a side ledge, for players who stop halfway across the bridge |
+| 4 (backlog) | To be placed when the shrine is designed | To be placed when the shrine is designed |
+
 ---
 
 ## 6. Story, names & dialog
@@ -283,6 +316,8 @@ A separate project doc (`story-bible.md`) is the single reference for:
 | villagers: lluvia / flor / agua de piedra | — | **Yalan** (storyteller), **Ñay** (neighbor), **Kalnal** (well-keeper) | chosen by Juan Pablo |
 | hierba de agua (reed-cutter, Act 2) | Nallimuylu | **Nalmuy** (nal-MUY) | chosen by Juan Pablo |
 | ojo de agua (second shrine, Act 2) | **Nalliuyki** (na-lli-UY-ki) | — | chosen by Juan Pablo |
+| casa de árbol (woodcutter, Act 2) | Suntiumpa | **Suntun** (sun-TUN) | chosen by Juan Pablo |
+| casa del bosque (third shrine, Act 2) | **Yawalumpa** (ya-wa-LUM-pa) | Yawlun | chosen by Juan Pablo |
 | serpiente | Sanki (SAN-ki) | San | approved in dictionary |
 | ojo del sol (the sword) | **Nilpauyki** (nil-pa-UY-ki) | Nilpuy | chosen by Juan Pablo; meaning "eye of the sun" drives the sword's art (see story bible) |
 
@@ -304,7 +339,7 @@ KALUNUYKI: I was guardian of {Nilpauyki}, the eye of the sun.
 ```
 - **Name icons.** Names in dialog text are written in braces, e.g. `{Nilpauyki}`. Speaker labels are plain IDs (`KALUNUYKI:`).
 - `dialog/terms.json` lists every name once: ID, display name, icon, and whether it can speak. The game uses it to draw the icon before the name, both before the speaker label and inside the text. Renaming a name or changing its icon happens in this one file.
-- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 💠 scale.
+- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🪓 Suntun (Act 2) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 🌲 Yawalumpa (Act 2) · 💠 scale.
 - Workflow per milestone: Claude drafts the lines from the story bible → Juan Pablo approves → Claude Code wires them in.
 
 ---
@@ -433,6 +468,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - **Watching hall:** statues change pose only while outside the cone, and never attack.
 - **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
 - The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
+- **Two heart chests:** one in the grey wood, one behind a sun carving in the watching hall (section 5, Hearts and chests).
 
 **Dialog:** `dialog-siltikalun.md` (reviewed 2026-12-23).
 **Done when:**
@@ -444,6 +480,9 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - [ ] Every puzzle is solvable and can't soft-lock the player (or resets).
 - [ ] At least one puzzle depends on where you look.
 - [ ] Defeating the mini-boss gives a reward and a story beat.
+- [ ] Each of the two chests adds one heart and refills them all, once only, and stays open after dying.
+- [ ] Opening a chest plays the full animation; enemies stay frozen and Ulun can't be hurt until it ends.
+- [ ] The chapter can be finished without opening either chest.
 **Your part:** play it through; report anything confusing.
 **Start with:** `/ce-plan M5 — First dungeon`
 
@@ -451,7 +490,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders, settings (volume, controls), final Mac .app with its own icon (`assets/requests/app_icon.md`).
 **Done when:**
 - [ ] A new player can go from title screen through farm, intro and dungeon in ~15 minutes.
-- [ ] Quitting and reloading keeps progress.
+- [ ] Quitting and reloading keeps progress, including opened chests and maximum hearts.
 - [ ] No placeholder art remains in the slice (or a known list is accepted).
 - [ ] The .app shows the sword icon in Finder and in the Dock.
 **Your part:** generate any remaining art from the prompts in `assets/requests/`; final playtest.
@@ -467,6 +506,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - Corruption visibly spreading across the world as the story advances
 - More dungeons and enemy types. Pattern: each shrine holds one 💠 scale guarded by a corrupted stone guardian (mini-boss)
 - Second shrine, 💧 Nalliuyki (flooded marsh): truthful reflections in clean, still water, and poisoned frogs that hide under grey water and hunt by ripples. Design in `story-draft.md`, dialog in `dialog-marsh.md`. Prototype the reflections first
+- Third shrine, 🌲 Yawalumpa (old forest): what is seen stays still, and everything else drifts, in this forest and its shrine only. A four-clearing maze with grey foxes that track Ulun's scent and freeze in the light, a door that opens only when he looks away, two walking statues with floor plates, and a guardian that moves only while unseen. Design in `story-draft.md`, dialog in `dialog-forest.md`. Prototype the backwards room first: the player still sees the bridge dimmed on screen, so check that crossing it without looking feels tense, not trivial
 - A scene where Ulun loses the sword for a while (cone turns pale again)
 - Final bosses: first the corrupted serpent (a restoration fight, not a kill), then Kalunuyki as the true final boss (idea: visible only inside the cone)
 - Ulmanüyla inscriptions as puzzles
@@ -476,6 +516,11 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 ## 11. Open questions
 
 - None right now. Everything needed before M5 is decided.
+
+### Decided (2026-12-24)
+- Two heart chests per chapter, outside or inside the shrine. Ulun starts with 3 hearts, and each chest adds 1 (section 5)
+- Third shrine (backlog), 🌲 Yawalumpa: new villager 🪓 Suntun, the woodcutter; third enemy, grey foxes
+- Dialog never uses real weekday or month names
 
 ### Decided (2026-12-23)
 - 🐍 Sanki is the hills around 🏡 Sankan
