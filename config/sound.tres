@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SoundConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/sound_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+master_volume_db = 0.0
+deer_hoof_volume_db = -8.0
+deer_snort_volume_db = 0.0
+deer_crash_volume_db = 0.0
+deer_heal_volume_db = -3.0
+sword_swing_volume_db = -6.0
+ulun_hurt_volume_db = -3.0
+unit_size_tiles = 4.0
+max_distance_tiles = 30.0

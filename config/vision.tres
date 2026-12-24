@@ -18,3 +18,7 @@ pale_color = Color(0.85, 0.92, 1, 1)
 gold_color = Color(1, 0.82, 0.35, 1)
 tint_strength = 0.25
 color_transition_seconds = 1.0
+fog_shape_opacity = 0.25
+fog_shapes_only_when_moving = true
+fog_shape_min_speed = 0.3
+reveal_linger_seconds = 0.15

@@ -38,6 +38,19 @@ extends "res://scripts/config/config_base.gd"
 ## Seconds the cone takes to change between pale and gold.
 @export var color_transition_seconds: float = 1.0
 
+@export_group("Hidden enemies")
+## Opacity of the faint shape a hidden enemy shows in the fog (0 = invisible,
+## 1 = solid).
+@export var fog_shape_opacity: float = 0.25
+## When on, only a moving hidden enemy shows a fog shape; a still one is not
+## drawn at all.
+@export var fog_shapes_only_when_moving: bool = true
+## Speed in tiles per second above which a hidden enemy counts as moving.
+@export var fog_shape_min_speed: float = 0.3
+## Seconds an enemy stays drawn after it leaves the cone, so it doesn't
+## flicker at the edge.
+@export var reveal_linger_seconds: float = 0.15
+
 ## The most rays the shader can hold. This is a limit of the dimming shader,
 ## not a tuning value.
 const MAX_RAYS := 256
@@ -57,4 +70,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "wall_bleed_tiles", 0.0, 3.0)
 	_clamp_field(report, "tint_strength", 0.0, 1.0)
 	_clamp_field(report, "color_transition_seconds", 0.0, 10.0)
+	_clamp_field(report, "fog_shape_opacity", 0.0, 1.0)
+	_clamp_field(report, "fog_shape_min_speed", 0.0, 5.0)
+	_clamp_field(report, "reveal_linger_seconds", 0.0, 2.0)
 	return report

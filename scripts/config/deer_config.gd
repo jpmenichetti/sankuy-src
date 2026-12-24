@@ -1,0 +1,107 @@
+class_name DeerConfig
+extends "res://scripts/config/config_base.gd"
+## Tunable values for the poisoned deer. Edit config/deer.tres.
+## Distances are in tiles, speeds in tiles per second, times in seconds.
+
+@export_group("Hearing")
+## How far a deer hears Ulun's footsteps, in tiles. Louder noises reach
+## further: a noise is heard within this range times its loudness.
+@export var hearing_range_tiles: float = 7.0
+## Loudness of one of Ulun's footsteps.
+@export var footstep_loudness: float = 1.0
+## Loudness of a sword swing.
+@export var swing_loudness: float = 1.6
+## Loudness of a deer crashing into something.
+@export var crash_loudness: float = 2.5
+## Seconds between two footstep noises while Ulun walks.
+@export var footstep_noise_interval: float = 0.4
+
+@export_group("Charge")
+## Seconds a deer snorts and lowers its head before it charges.
+@export var warning_seconds: float = 0.6
+## How fast a deer charges.
+@export var charge_speed: float = 9.0
+## How far a charge runs on past the spot the deer heard.
+@export var charge_overshoot_tiles: float = 2.0
+## The longest a charge can be.
+@export var max_charge_tiles: float = 12.0
+## How head-on a hit must be to count as a crash (0 = any touch, 1 = only
+## straight on). Glancing hits slide along the obstacle instead.
+@export var crash_head_on_dot: float = 0.5
+## How close a charging deer must get to Ulun to hit him.
+@export var contact_radius_tiles: float = 0.7
+
+@export_group("After a charge")
+## Seconds a deer stays dazed after a crash.
+@export var dazed_seconds: float = 2.5
+## Seconds of silence before a deer loses Ulun and calms down.
+@export var lose_seconds: float = 3.0
+
+@export_group("Sword hits")
+## Sword hits needed to heal a deer.
+@export var hits_to_heal: int = 3
+## Seconds a hit deer staggers back.
+@export var hurt_seconds: float = 0.4
+## How fast a hit deer is pushed back.
+@export var hurt_knockback_speed: float = 4.0
+## Seconds the grey takes to burn off when a deer is healed.
+@export var heal_seconds: float = 0.8
+
+@export_group("Wandering")
+## How fast a calm deer walks.
+@export var wander_speed: float = 1.2
+## How far from its starting spot a calm deer wanders.
+@export var wander_radius_tiles: float = 3.0
+## Shortest and longest pause between two walks, in seconds.
+@export var wander_pause_min: float = 1.0
+@export var wander_pause_max: float = 3.0
+
+@export_group("Running away")
+## How fast a healed deer runs away.
+@export var flee_speed: float = 6.0
+## Seconds a healed deer runs before it leaves the room.
+@export var flee_seconds: float = 3.0
+
+@export_group("Body")
+## Radius of a deer's body. Keep it under 0.5 so one-tile gaps stay open.
+@export var body_radius: float = 0.4
+## Height of a deer's body.
+@export var body_height: float = 1.0
+## How tall a deer's picture is.
+@export var sprite_height_tiles: float = 1.3
+## Seconds between hoof sounds while walking and while charging.
+@export var hoof_interval_walk: float = 0.45
+@export var hoof_interval_charge: float = 0.16
+
+
+func clamp_values() -> Array[String]:
+	var report: Array[String] = []
+	_clamp_field(report, "hearing_range_tiles", 0.5, 30.0)
+	_clamp_field(report, "footstep_loudness", 0.0, 5.0)
+	_clamp_field(report, "swing_loudness", 0.0, 5.0)
+	_clamp_field(report, "crash_loudness", 0.0, 5.0)
+	_clamp_field(report, "footstep_noise_interval", 0.05, 3.0)
+	_clamp_field(report, "warning_seconds", 0.0, 3.0)
+	_clamp_field(report, "charge_speed", 1.0, 20.0)
+	_clamp_field(report, "charge_overshoot_tiles", 0.0, 10.0)
+	_clamp_field(report, "max_charge_tiles", 1.0, 40.0)
+	_clamp_field(report, "crash_head_on_dot", 0.0, 1.0)
+	_clamp_field(report, "contact_radius_tiles", 0.1, 2.0)
+	_clamp_field(report, "dazed_seconds", 0.0, 15.0)
+	_clamp_field(report, "lose_seconds", 0.1, 30.0)
+	_clamp_field(report, "hits_to_heal", 1, 20)
+	_clamp_field(report, "hurt_seconds", 0.0, 3.0)
+	_clamp_field(report, "hurt_knockback_speed", 0.0, 20.0)
+	_clamp_field(report, "heal_seconds", 0.0, 5.0)
+	_clamp_field(report, "wander_speed", 0.0, 5.0)
+	_clamp_field(report, "wander_radius_tiles", 0.0, 15.0)
+	_clamp_field(report, "wander_pause_min", 0.0, 20.0)
+	_clamp_field(report, "wander_pause_max", 0.0, 20.0)
+	_clamp_field(report, "flee_speed", 0.0, 20.0)
+	_clamp_field(report, "flee_seconds", 0.1, 20.0)
+	_clamp_field(report, "body_radius", 0.1, 0.49)
+	_clamp_field(report, "body_height", 0.3, 3.0)
+	_clamp_field(report, "sprite_height_tiles", 0.3, 4.0)
+	_clamp_field(report, "hoof_interval_walk", 0.05, 3.0)
+	_clamp_field(report, "hoof_interval_charge", 0.05, 3.0)
+	return report
