@@ -18,7 +18,7 @@ extends "res://scripts/config/config_base.gd"
 
 @export_group("Sword")
 ## How far the sword reaches in front of Ulun.
-@export var swing_range_tiles: float = 1.4
+@export var swing_range_tiles: float = 1.9
 ## How wide the swing is, in degrees, centered on where Ulun looks.
 @export var swing_arc_degrees: float = 120.0
 ## Seconds before Ulun can swing again.
