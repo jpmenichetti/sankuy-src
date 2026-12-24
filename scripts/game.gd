@@ -19,6 +19,7 @@ const StoryFlags := preload("res://scripts/story/story_flags.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
+const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const DEER_SCENE := preload("res://scenes/deer.tscn")
 const VILLAGER_SCENE := preload("res://scenes/villager.tscn")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
@@ -58,6 +59,8 @@ var story: RefCounted = StoryFlags.new()
 var runner: RefCounted
 ## The villager Ulun can talk to right now, or null.
 var talk_target: Node
+## The "Talk" bubble drawn over the villager Ulun can talk to.
+var talk_prompt: Control
 
 @onready var ulun: CharacterBody3D = $Ulun
 @onready var camera: Camera3D = $Camera
@@ -100,6 +103,10 @@ func _ready() -> void:
 	ulun.health.changed.connect(hearts_hud.show_hearts)
 	hearts_hud.show_hearts(ulun.health.hearts, ulun.health.max_hearts)
 	ulun.died.connect(_on_ulun_died)
+	talk_prompt = TalkPrompt.new()
+	talk_prompt.name = "TalkPrompt"
+	$Hud.add_child(talk_prompt)
+	$Hud.move_child(talk_prompt, _fade.get_index())
 	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
 	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
 	runner.scene_finished.connect(_on_scene_finished)
@@ -128,8 +135,46 @@ func _physics_process(_delta: float) -> void:
 		_use_exit(entry)
 
 
+func _process(_delta: float) -> void:
+	if runner == null:
+		return
+	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
+	if runner.is_playing():
+		talk_prompt.hide_prompt()
+		dialog_box.set_hint(gamepad)
+		var speaker := _speaker_node(runner.current_speaker)
+		var head := speaker.global_position + Vector3.UP * _head_height(speaker)
+		dialog_box.point_at(camera.unproject_position(head))
+	elif talk_target != null:
+		var head: Vector3 = talk_target.global_position + Vector3.UP * (talk_target.head_height() + 0.1)
+		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size)
+	else:
+		talk_prompt.hide_prompt()
+
+
+## Who is speaking: the villager with that name, else Ulun (he is also the
+## one whose sword Kalunuyki speaks from).
+func _speaker_node(speaker_id: String) -> Node3D:
+	for villager in get_tree().get_nodes_in_group("npcs"):
+		if villager.id == speaker_id:
+			return villager
+	return ulun
+
+
+func _head_height(node: Node3D) -> float:
+	if node == ulun:
+		return ConfigStore.player.sprite_height_tiles + 0.1
+	return node.head_height() + 0.1
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact"):
+	if runner.is_playing() and event.is_action_pressed("pause"):
+		runner.skip()
+		get_viewport().set_input_as_handled()
+	elif runner.is_playing() and event.is_action_pressed("ui_accept"):
+		runner.interact()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("interact"):
 		if runner.is_playing():
 			runner.interact()
 			get_viewport().set_input_as_handled()
@@ -284,16 +329,10 @@ func _update_talk_target() -> void:
 	var picked: Node = Villager.pick(villagers, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
 	if picked != null and picked.current_scene(story) == "":
 		picked = null
-	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
-	for villager in villagers:
-		villager.show_prompt(villager == picked, gamepad)
 	talk_target = picked
 
 
 func _clear_talk_target() -> void:
-	if talk_target != null:
-		for villager in get_tree().get_nodes_in_group("npcs"):
-			villager.show_prompt(false, false)
 	talk_target = null
 
 

@@ -1,5 +1,5 @@
 extends Control
-## The dialog box along the bottom of the screen: the speaker's icon and name,
+## A speech bubble over whoever is talking: the speaker's icon and name,
 ## the line typed out letter by letter with name icons inside it, and the
 ## options of a choice. It only shows what the dialog runner tells it to and
 ## says when a line has finished typing, a click asked to go on, or an option
@@ -30,6 +30,11 @@ var _speaker_name: Label
 var _text: RichTextLabel
 var _options_box: VBoxContainer
 var _tick: AudioStreamPlayer
+var _hint: Label
+var _pointer: Polygon2D
+## Where the bubble's pointer aims, in screen pixels (set by the game every
+## frame from the speaker's head). Unset, the bubble sits at the bottom.
+var _anchor := Vector2.INF
 
 var _typed := 0.0
 var _total := 0
@@ -50,6 +55,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if visible:
 		advance(delta)
+		_place()
 
 
 ## Shows one line: `speaker` is a term from terms.json (or {} for none) and
@@ -95,6 +101,16 @@ func is_finished() -> bool:
 	return _finished
 
 
+## Aims the bubble's pointer at a screen point (the top of a speaker's head).
+func point_at(screen_point: Vector2) -> void:
+	_anchor = screen_point
+
+
+## Says how to continue: the keys for the keyboard and mouse, or the gamepad's.
+func set_hint(gamepad: bool) -> void:
+	_hint.text = "A: next   Start: skip scene" if gamepad else "E or click: next   Esc: skip scene"
+
+
 func show_box() -> void:
 	visible = true
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -102,6 +118,7 @@ func show_box() -> void:
 
 func hide_box() -> void:
 	visible = false
+	_anchor = Vector2.INF
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clear_options()
 
@@ -261,11 +278,6 @@ func _clear_options() -> void:
 func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
-	_panel.anchor_left = 0.0
-	_panel.anchor_right = 1.0
-	_panel.anchor_top = 1.0
-	_panel.anchor_bottom = 1.0
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.gui_input.connect(_on_panel_input)
 	add_child(_panel)
 	var column := VBoxContainer.new()
@@ -289,38 +301,68 @@ func _build() -> void:
 	_text.name = "Text"
 	_text.bbcode_enabled = true
 	_text.scroll_active = false
-	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_text.fit_content = true
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_text)
 	_options_box = VBoxContainer.new()
 	_options_box.name = "Options"
 	_options_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_options_box)
+	_hint = Label.new()
+	_hint.name = "Hint"
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint.modulate = Color(1, 1, 1, 0.6)
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_hint)
+	set_hint(false)
+	_pointer = Polygon2D.new()
+	_pointer.name = "Pointer"
+	_pointer.top_level = true
+	add_child(_pointer)
 	_tick = AudioStreamPlayer.new()
 	_tick.name = "Tick"
 	add_child(_tick)
 
 
 func _apply_config() -> void:
-	var margin: float = config.box_margin
-	_panel.offset_left = margin
-	_panel.offset_right = -margin
-	_panel.offset_bottom = -margin
-	_panel.offset_top = -margin - config.box_height
+	_panel.custom_minimum_size.x = config.bubble_width
 	var style := StyleBoxFlat.new()
 	style.bg_color = config.box_color
 	style.border_color = config.border_color
 	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(18)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(16)
 	_panel.add_theme_stylebox_override("panel", style)
+	_pointer.color = config.border_color
 	_text.add_theme_font_size_override("normal_font_size", config.text_size)
 	_text.add_theme_color_override("default_color", config.text_color)
 	_speaker_name.add_theme_font_size_override("font_size", config.speaker_size)
 	_speaker_name.add_theme_color_override("font_color", config.speaker_color)
 	_icon_emoji.add_theme_font_size_override("font_size", config.speaker_size)
+	_hint.add_theme_font_size_override("font_size", config.hint_size)
 	_icon_image.custom_minimum_size = Vector2.ONE * config.icon_size
 	_speaker_row.add_theme_constant_override("separation", 10)
+
+
+## Puts the bubble above the anchor (or at the bottom with no anchor), kept on
+## screen, with its pointer aimed at the anchor.
+func _place() -> void:
+	_panel.reset_size()
+	var screen := get_viewport_rect().size
+	var margin: float = config.box_margin
+	var panel_size := _panel.size
+	var pointer_h: float = config.pointer_height
+	if _anchor == Vector2.INF:
+		_panel.position = Vector2((screen.x - panel_size.x) / 2.0, screen.y - panel_size.y - margin)
+		_pointer.visible = false
+		return
+	var left := clampf(_anchor.x - panel_size.x / 2.0, margin, maxf(margin, screen.x - panel_size.x - margin))
+	var top := maxf(margin, _anchor.y - config.bubble_gap - pointer_h - panel_size.y)
+	_panel.position = Vector2(left, top)
+	var tip := Vector2(clampf(_anchor.x, left + 24.0, left + panel_size.x - 24.0), top + panel_size.y + pointer_h)
+	var base_y := top + panel_size.y - 2.0
+	_pointer.polygon = PackedVector2Array([Vector2(tip.x - 12.0, base_y), Vector2(tip.x + 12.0, base_y), tip])
+	_pointer.visible = true
 
 
 func _on_panel_input(event: InputEvent) -> void:

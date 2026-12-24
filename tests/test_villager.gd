@@ -98,14 +98,7 @@ func test_a_talking_villager_faces_ulun_with_its_side_picture_flipped_when_he_is
 	_cleanup()
 
 
-func test_the_prompt_shows_the_button_for_the_device() -> void:
+func test_the_head_is_as_high_as_the_configured_height() -> void:
 	var villager := _villager("Ñay", Vector3.ZERO)
-	assert_false(villager.prompt_visible(), "hidden at first")
-	villager.show_prompt(true, false)
-	assert_true(villager.prompt_visible(), "shown")
-	assert_eq(villager.get_node("Prompt").text, "E", "E for keyboard and mouse")
-	villager.show_prompt(true, true)
-	assert_eq(villager.get_node("Prompt").text, "A", "A for the gamepad")
-	villager.show_prompt(false, true)
-	assert_false(villager.prompt_visible(), "hidden again")
+	assert_eq(villager.head_height(), ConfigStore.npc.height_tiles, "head height")
 	_cleanup()

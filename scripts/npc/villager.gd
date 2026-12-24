@@ -1,8 +1,8 @@
 extends StaticBody3D
 ## A villager: a small body that blocks walking (not sight), with a front and
 ## a side picture. It stands with a slow idle bob, turns its side picture
-## toward Ulun while it talks, and shows a button prompt when Ulun is close
-## enough and looking at it. Never in the "enemies" group, so the dimming
+## toward Ulun while it talks. The game shows a "Talk" prompt over it when Ulun
+## is close enough and looking at it. Never in the "enemies" group, so the dimming
 ## treats it like terrain: dimmed outside the cone, never hidden.
 ##
 ## Pictures are found by name from the ID: "Ñay" uses nay_front.png and
@@ -10,7 +10,6 @@ extends StaticBody3D
 ## the name above it stands in.
 
 const Terms := preload("res://scripts/dialog/terms.gd")
-const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const CHARACTER_DIR := "res://assets/characters/"
 
 ## Who this is: a name ID from dialog/terms.json.
@@ -24,7 +23,6 @@ var talking := false
 
 var _sprite: AnimatedSprite3D
 var _stand_in: MeshInstance3D
-var _prompt: Label3D
 var _time := 0.0
 var _base_scale := Vector3.ONE
 
@@ -37,12 +35,6 @@ func _ready() -> void:
 	collision_mask = 0
 	_build_shape()
 	_build_look()
-	_prompt = TalkPrompt.new()
-	_prompt.name = "Prompt"
-	_prompt.font_size = config.prompt_size * 4
-	_prompt.pixel_size = 0.005
-	_prompt.position.y = config.prompt_height_tiles
-	add_child(_prompt)
 	config.changed.connect(_apply_config)
 	_apply_config()
 
@@ -88,14 +80,9 @@ func stop_facing() -> void:
 		_sprite.flip_h = false
 
 
-## Shows or hides the button prompt.
-func show_prompt(shown: bool, gamepad: bool) -> void:
-	if _prompt:
-		_prompt.show_for(shown, gamepad)
-
-
-func prompt_visible() -> bool:
-	return _prompt != null and _prompt.visible
+## How high the villager's head is above its feet, in tiles.
+func head_height() -> float:
+	return config.height_tiles
 
 
 func uses_picture() -> bool:
@@ -207,9 +194,6 @@ func _apply_config() -> void:
 		_sprite.pixel_size = config.height_tiles / float(texture.get_height())
 	if _stand_in:
 		(_stand_in.mesh as CapsuleMesh).height = config.height_tiles
-	if _prompt:
-		_prompt.position.y = config.prompt_height_tiles
-		_prompt.font_size = config.prompt_size * 4
 
 
 func _picture(file: String) -> Texture2D:

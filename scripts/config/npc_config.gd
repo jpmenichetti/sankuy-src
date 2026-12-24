@@ -17,8 +17,8 @@ extends "res://scripts/config/config_base.gd"
 @export var bob_hz: float = 0.45
 @export var bob_height_tiles: float = 0.03
 @export var bob_squash: float = 0.015
-## How high above a villager's feet the talk prompt floats, in tiles.
-@export var prompt_height_tiles: float = 1.5
+## Gap between a villager's head and the talk prompt, in pixels.
+@export var prompt_gap_pixels: float = 10.0
 ## Size of the talk prompt text, in pixels.
 @export var prompt_size: int = 22
 ## Colors of the stand-in capsule used while a villager's picture is missing.
@@ -33,6 +33,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "bob_hz", 0.0, 4.0)
 	_clamp_field(report, "bob_height_tiles", 0.0, 0.3)
 	_clamp_field(report, "bob_squash", 0.0, 0.2)
-	_clamp_field(report, "prompt_height_tiles", 0.5, 4.0)
+	_clamp_field(report, "prompt_gap_pixels", 0.0, 200.0)
 	_clamp_field(report, "prompt_size", 8, 64)
 	return report

@@ -58,6 +58,9 @@ func _talk_to(game: Node, id: String) -> void:
 	game.ulun.teleport(villager.global_position - look * 1.0)
 	await _wait(0.1)
 	assert_true(game.talk_target == villager, "%s can be talked to" % id)
+	await tree.process_frame
+	assert_true(game.talk_prompt.visible, "the Talk prompt shows over %s" % id)
+	assert_eq(game.talk_prompt.button_letter(), "A", "with the gamepad button, since the test looks with the stick")
 	var press := InputEventAction.new()
 	press.action = "interact"
 	press.pressed = true

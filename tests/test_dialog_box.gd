@@ -91,3 +91,26 @@ func test_zero_characters_per_second_shows_a_line_at_once() -> void:
 	assert_true(box.is_finished(), "finished at once")
 	assert_eq(box.visible_character_count(), box.total_character_count(), "everything shows")
 	box.queue_free()
+
+
+func test_the_bubble_sits_above_the_speaker_and_stays_on_screen() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("Hello there."))
+	box.point_at(Vector2(600, 900))
+	box._process(0.0)
+	var panel: Control = box.get_node("Panel")
+	assert_true(panel.position.y + panel.size.y <= 900.0, "the bubble is above the speaker's head")
+	assert_true(box.get_node("Pointer").visible, "with a pointer")
+	box.point_at(Vector2(-300, 900))
+	box._process(0.0)
+	assert_true(panel.position.x >= 0.0, "kept on the screen's left edge")
+	box.queue_free()
+
+
+func test_the_hint_names_the_keys_for_the_device() -> void:
+	var box := _box()
+	box.set_hint(false)
+	assert_true(box.get_node("Panel").find_child("Hint", true, false).text.contains("Esc"), "keyboard hint")
+	box.set_hint(true)
+	assert_true(box.get_node("Panel").find_child("Hint", true, false).text.contains("Start"), "gamepad hint")
+	box.queue_free()

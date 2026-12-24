@@ -27,6 +27,9 @@ var messages: Callable = func(text: String) -> void: MessageOverlay.add_persiste
 
 var state := State.IDLE
 var current_scene := ""
+## The name ID of whoever is speaking now (or of Ulun while a choice shows).
+var current_speaker := ""
+var skipping := false
 
 var _items: Array = []
 var _index := 0
@@ -57,6 +60,7 @@ func play(scene_id: String) -> bool:
 		messages.call("There is no dialog scene [%s]" % scene_id)
 		return false
 	state = State.READING # busy until the first item decides what to wait for
+	skipping = false
 	scene_started.emit(scene_id)
 	_enter(scene_id)
 	return true
@@ -72,6 +76,18 @@ func interact() -> void:
 			_step()
 		State.CHOOSING:
 			_on_choice_picked(box.highlighted())
+
+
+## Skips the rest of the scene: lines are passed over, events still run, and a
+## choice still waits for a pick.
+func skip() -> void:
+	if not is_playing():
+		return
+	skipping = true
+	match state:
+		State.TYPING, State.READING:
+			_index += 1
+			_step()
 
 
 ## Up or down (step -1 or 1) while a choice is showing.
@@ -97,6 +113,8 @@ func _step() -> void:
 				_index += 1
 			"line":
 				_show_line(item)
+				if skipping:
+					continue
 				return
 			"choice":
 				_show_choice(item)
@@ -108,11 +126,15 @@ func _step() -> void:
 
 
 func _show_line(item: Dictionary) -> void:
+	if skipping:
+		_index += 1
+		return
 	var problems: Array[String] = []
 	var speaker: Dictionary = store.terms.resolve_speaker(item["speaker"], _where, problems)
 	var pieces: Array[Dictionary] = store.terms.split(item["text"], _where, problems)
 	for line in problems:
 		messages.call(line)
+	current_speaker = speaker.get("id", "")
 	state = State.TYPING
 	box.show_line(speaker, pieces)
 	if box.is_finished():
@@ -127,6 +149,8 @@ func _show_choice(item: Dictionary) -> void:
 	for line in problems:
 		messages.call(line)
 	_choice = item
+	skipping = false
+	current_speaker = "Ulun"
 	state = State.CHOOSING
 	box.show_choice(labels)
 
@@ -196,6 +220,8 @@ func _finish_scene() -> void:
 	var finished := current_scene
 	state = State.IDLE
 	current_scene = ""
+	current_speaker = ""
+	skipping = false
 	_items = []
 	box.hide_box()
 	scene_finished.emit(finished)

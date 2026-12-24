@@ -227,3 +227,35 @@ func test_a_click_on_an_option_plays_that_scene() -> void:
 	world["box"].choice_picked.emit(0)
 	assert_eq(world["box"].shown.back(), "Ñay: Taken.", "the first option's scene plays")
 	_cleanup(world)
+
+
+func test_skipping_passes_over_the_lines_but_still_sets_flags_and_records_the_scene() -> void:
+	var world := _setup("[a]\nULUN: One.\nÑAY: Two.\n# [set seen_it]\nULUN: Three.\n")
+	var runner: RefCounted = world["runner"]
+	runner.play("a")
+	runner.skip()
+	assert_false(runner.is_playing(), "the scene ended")
+	assert_true(world["story"].has("seen_it"), "the flag was set on the way")
+	assert_true(world["story"].seen("a"), "recorded as seen")
+	assert_eq(world["box"].shown.size(), 1, "only the first line was ever shown")
+	_cleanup(world)
+
+
+func test_skipping_waits_for_a_game_event_then_carries_on() -> void:
+	var world := _setup("[a]\nULUN: One.\n# [shake] rumble\nULUN: Two.\n")
+	_known_events.append("shake")
+	var runner: RefCounted = world["runner"]
+	runner.play("a")
+	runner.skip()
+	assert_true(runner.is_playing(), "held by the event")
+	_pending_done.call()
+	assert_false(runner.is_playing(), "then finished without showing line two")
+	assert_eq(world["box"].shown.size(), 1, "line two was skipped")
+	_cleanup(world)
+
+
+func test_the_runner_says_who_is_speaking() -> void:
+	var world := _setup("[a]\nÑAY: Hi.\n")
+	world["runner"].play("a")
+	assert_eq(world["runner"].current_speaker, "Ñay", "the speaker's name ID")
+	_cleanup(world)

@@ -11,10 +11,16 @@ extends "res://scripts/config/config_base.gd"
 @export var tick_volume_db: float = -16.0
 
 @export_group("Box")
-## Height of the box, in pixels.
-@export var box_height: float = 190.0
-## Space between the box and the screen's edges, in pixels.
+## Width of a speech bubble, in pixels.
+@export var bubble_width: float = 640.0
+## Gap between a speaker's head and the bubble's pointer, in pixels.
+@export var bubble_gap: float = 14.0
+## Height of the pointer under a bubble, in pixels.
+@export var pointer_height: float = 18.0
+## Space kept between a bubble and the screen's edges, in pixels.
 @export var box_margin: float = 28.0
+## Size of the "how to continue" hint at the bubble's corner.
+@export var hint_size: int = 15
 ## Size of the spoken text.
 @export var text_size: int = 24
 ## Size of the speaker's name.
@@ -36,7 +42,10 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "characters_per_second", 0.0, 1000.0)
 	_clamp_field(report, "tick_every_characters", 1, 50)
 	_clamp_field(report, "tick_volume_db", -60.0, 12.0)
-	_clamp_field(report, "box_height", 80.0, 500.0)
+	_clamp_field(report, "bubble_width", 240.0, 2000.0)
+	_clamp_field(report, "bubble_gap", 0.0, 200.0)
+	_clamp_field(report, "pointer_height", 0.0, 80.0)
+	_clamp_field(report, "hint_size", 8, 40)
 	_clamp_field(report, "box_margin", 0.0, 200.0)
 	_clamp_field(report, "text_size", 10, 64)
 	_clamp_field(report, "speaker_size", 10, 64)
