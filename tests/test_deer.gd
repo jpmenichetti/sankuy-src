@@ -1,0 +1,147 @@
+extends "res://tests/test_case.gd"
+## The deer's body with real physics frames: charging, crashing, sliding
+## along walls, alerting other deer, healing and leaving, and spawning in
+## the game scene.
+
+const DEER_SCENE := "res://scenes/deer.tscn"
+const GAME := "res://scenes/game.tscn"
+const Brain := preload("res://scripts/enemies/deer_brain.gd")
+const S := Brain.State
+const Grid := preload("res://scripts/level/level_grid.gd")
+const Builder := preload("res://scripts/level/level_builder.gd")
+const LevelConfig := preload("res://scripts/config/level_config.gd")
+const VisionConfig := preload("res://scripts/config/vision_config.gd")
+const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
+
+var _world: Node3D
+var _bus: Node
+var _noises := []
+
+
+func test_the_clearing_spawns_three_deer_on_the_enemy_layer() -> void:
+	var game: Node = load(GAME).instantiate()
+	tree.root.add_child(game)
+	await tree.physics_frame
+	var deer := tree.get_nodes_in_group("enemies")
+	assert_eq(deer.size(), 3, "three deer")
+	for cell in game.grid.enemies:
+		assert_true(deer.any(func(d: Node) -> bool: return d.ground_position().distance_to(Vector2(cell.x + 0.5, cell.y + 0.5)) < 0.3), "a deer stands on %s" % cell)
+	for d in deer:
+		assert_eq(d.collision_layer, 1 << (ConfigStore.level.enemies_layer - 1), "on the enemies layer")
+		assert_eq(d.collision_mask, 1 << (ConfigStore.level.solid_layer - 1), "bumps only into solid things")
+	game.queue_free()
+	await tree.process_frame
+
+
+func test_a_charge_into_a_tree_dazes_the_deer_and_makes_a_crash_noise() -> void:
+	_build("..........\n.E..T.....\n..........")
+	var deer := _deer(Vector2(1.5, 1.5))
+	await _frames(2)
+	_bus.make_noise(Vector2(7.5, 1.5), 1.0, null)
+	await _seconds_until(func() -> bool: return deer.brain.state == S.DAZED, 2.0)
+	assert_eq(deer.brain.state, S.DAZED, "dazed")
+	assert_true(deer.global_position.x < 4.5 - 0.3, "stopped in front of the tree (x %.2f)" % deer.global_position.x)
+	var crash := _noises.filter(func(n: Array) -> bool: return n[2] == deer)
+	assert_eq(crash.size(), 1, "one crash noise")
+	if crash.size() == 1:
+		assert_almost(crash[0][1], deer.config.crash_loudness, 0.001, "crash loudness")
+		assert_almost(crash[0][0].distance_to(deer.ground_position()), 0.0, 0.3, "at the deer")
+	_cleanup()
+
+
+func test_a_charge_across_open_floor_runs_past_the_spot_and_stops() -> void:
+	_build("..............\n.E............\n..............")
+	var deer := _deer(Vector2(1.5, 1.5))
+	await _frames(2)
+	_bus.make_noise(Vector2(5.5, 1.5), 1.0, null)
+	await _seconds_until(func() -> bool: return deer.brain.state == S.LISTENING, 3.0)
+	assert_eq(deer.brain.state, S.LISTENING, "listening, not dazed")
+	assert_true(deer.global_position.x > 5.5 + 1.0, "ran past the spot (x %.2f)" % deer.global_position.x)
+	assert_eq(_noises.filter(func(n: Array) -> bool: return n[2] == deer).size(), 0, "no crash noise")
+	_cleanup()
+
+
+func test_a_charge_along_a_wall_slides_instead_of_crashing() -> void:
+	_build("##############\n..............\n..............")
+	var deer := _deer(Vector2(1.5, 1.45))
+	await _frames(2)
+	_bus.make_noise(Vector2(6.5, 1.25), 1.0, null)
+	await _seconds_until(func() -> bool: return deer.brain.state != S.WARNING and deer.brain.state != S.CHARGING and deer.brain.state != S.CALM, 3.0)
+	assert_eq(deer.brain.state, S.LISTENING, "slid along and stopped, not dazed")
+	_cleanup()
+
+
+func test_a_crash_alerts_another_deer_in_range() -> void:
+	var rows := ["..........", ".E..T....."]
+	for i in 10:
+		rows.append("..........")
+	_build("\n".join(rows))
+	var first := _deer(Vector2(1.5, 1.5))
+	var second := _deer(Vector2(1.5, 11.5))
+	await _frames(2)
+	_bus.make_noise(Vector2(6.5, 1.5), 1.0, null)
+	assert_eq(second.brain.state, S.CALM, "the second deer is too far to hear the footstep")
+	await _seconds_until(func() -> bool: return first.brain.state == S.DAZED, 2.0)
+	await _frames(1)
+	assert_eq(first.brain.state, S.DAZED, "the first one crashed")
+	assert_eq(second.brain.state, S.WARNING, "the crash woke the second one")
+	_cleanup()
+
+
+func test_a_healed_deer_stops_being_an_enemy_and_leaves() -> void:
+	_build("..........\n.E........\n..........")
+	var deer := _deer(Vector2(1.5, 1.5))
+	deer.config.flee_seconds = 0.3
+	await _frames(2)
+	for i in deer.config.hits_to_heal:
+		deer.receive_hit(Vector3(0.5, 0, 1.5))
+	await _frames(1)
+	assert_false(deer.is_in_group("enemies"), "no longer an enemy")
+	await _seconds_until(func() -> bool: return not is_instance_valid(deer), 1.5)
+	assert_false(is_instance_valid(deer), "it left the room")
+	_cleanup()
+
+
+# --- helpers ---
+
+func _build(text: String) -> void:
+	_world = Node3D.new()
+	tree.root.add_child(_world)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.rotation_degrees = Vector3(-35.264, 45, 0)
+	camera.position = Vector3(15, 15, 15)
+	_world.add_child(camera)
+	camera.make_current()
+	Builder.build(Grid.parse(text), _world, ConfigStore.level, VisionConfig.new())
+	_bus = NoiseBus.new()
+	_world.add_child(_bus)
+	_noises = []
+	_bus.noise_made.connect(func(at: Vector2, loudness: float, source: Object) -> void: _noises.append([at, loudness, source]))
+
+
+func _deer(at: Vector2) -> CharacterBody3D:
+	var deer: CharacterBody3D = load(DEER_SCENE).instantiate()
+	deer.config = DeerConfig.new()
+	deer.config.wander_speed = 0.0 # keep still until a test makes noise
+	deer.noise_bus = _bus
+	deer.position = Vector3(at.x, 0, at.y)
+	_world.add_child(deer)
+	return deer
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await tree.physics_frame
+
+
+func _seconds_until(done: Callable, limit: float) -> void:
+	var frames := 0
+	while frames < limit * Engine.physics_ticks_per_second and not done.call():
+		await tree.physics_frame
+		frames += 1
+
+
+func _cleanup() -> void:
+	_world.queue_free()
+	_world = null

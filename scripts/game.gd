@@ -7,6 +7,8 @@ extends Node3D
 const Grid := preload("res://scripts/level/level_grid.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
+const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
+const DEER_SCENE := preload("res://scenes/deer.tscn")
 
 ## Set before adding the scene to the tree to open a different level.
 var level_name := ""
@@ -16,6 +18,10 @@ var levels_dir := ""
 
 var grid: RefCounted
 var level_root: Node3D
+## Carries footsteps, swings and crashes to the deer.
+var noise_bus: Node
+## Holds the deer, so a room restart can replace them all.
+var deer_root: Node3D
 
 @onready var ulun: CharacterBody3D = $Ulun
 @onready var camera: Camera3D = $Camera
@@ -35,12 +41,30 @@ func _ready() -> void:
 		grid = Grid.fallback()
 	level_root = Builder.build(grid, self, ConfigStore.level, ConfigStore.vision)
 	ulun.global_position = Grid.world_position(grid.start_cell())
+	noise_bus = NoiseBus.new()
+	noise_bus.name = "Noises"
+	add_child(noise_bus)
+	ulun.noise_bus = noise_bus
+	deer_root = Node3D.new()
+	deer_root.name = "Deer"
+	add_child(deer_root)
+	_spawn_deer()
 	camera.target = ulun
 	camera.make_current()
 	vision.target = ulun
 	vision.post_material = post.mesh.material
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
 	$Hud/Label.text = _label_text()
+
+
+## One poisoned deer on each E of the level.
+func _spawn_deer() -> void:
+	for cell in grid.enemies:
+		var deer: CharacterBody3D = DEER_SCENE.instantiate()
+		deer.noise_bus = noise_bus
+		deer.ulun = ulun
+		deer.position = Grid.world_position(cell)
+		deer_root.add_child(deer)
 
 
 func _label_text() -> String:
