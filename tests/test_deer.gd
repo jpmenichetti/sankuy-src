@@ -12,6 +12,7 @@ const Builder := preload("res://scripts/level/level_builder.gd")
 const LevelConfig := preload("res://scripts/config/level_config.gd")
 const VisionConfig := preload("res://scripts/config/vision_config.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 
 var _world: Node3D
 var _bus: Node
@@ -99,6 +100,30 @@ func test_a_healed_deer_stops_being_an_enemy_and_leaves() -> void:
 	assert_false(deer.is_in_group("enemies"), "no longer an enemy")
 	await _seconds_until(func() -> bool: return not is_instance_valid(deer), 1.5)
 	assert_false(is_instance_valid(deer), "it left the room")
+	_cleanup()
+
+
+func test_every_hit_shows_on_the_deer_and_burns_off_part_of_the_grey() -> void:
+	_build("..........\n.E........\n..........")
+	var deer := _deer(Vector2(1.5, 1.5))
+	deer.config.hits_to_heal = 3
+	await _frames(2)
+	deer.brain.state = S.DAZED
+	deer.brain._timer = 10.0
+	assert_almost(deer.visuals.healing_shown(), 0.0, 0.001, "fully grey before any hit")
+	deer.receive_hit(Vector3(0.5, 0, 1.5))
+	await _frames(1)
+	assert_true(deer.visuals.is_flashing(), "a dazed deer flashes when hit")
+	assert_true(deer.visuals.ash_bursts() == 1, "a puff of grey ash comes off it")
+	assert_true(deer.get_node("Voice").stream == Sounds.stream("deer_hit"), "the hit sound plays")
+	var after_one: float = deer.visuals.healing_shown()
+	assert_almost(after_one, 1.0 / 3.0, 0.001, "a third of the grey is gone")
+	await _frames(int(deer.config.hit_flash_seconds * 60) + 2)
+	assert_false(deer.visuals.is_flashing(), "the flash ends")
+	deer.receive_hit(Vector3(0.5, 0, 1.5))
+	await _frames(1)
+	assert_almost(deer.visuals.healing_shown(), 2.0 / 3.0, 0.001, "two thirds after the second hit")
+	assert_true(deer.visuals.ash_bursts() == 2, "ash again")
 	_cleanup()
 
 

@@ -35,3 +35,7 @@ hoof_interval_charge = 0.16
 warning_squash = 0.1
 dazed_wobble = 0.06
 heal_pop = 0.15
+hit_flash_seconds = 0.12
+hit_flash_opacity = 0.85
+healing_tint = Color(1, 0.72, 0.5, 1)
+hit_ash_amount = 14

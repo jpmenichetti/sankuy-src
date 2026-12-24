@@ -9,6 +9,7 @@ extends "res://scripts/config/config_base.gd"
 @export var deer_hoof_volume_db: float = -8.0
 @export var deer_snort_volume_db: float = 0.0
 @export var deer_crash_volume_db: float = 0.0
+@export var deer_hit_volume_db: float = -2.0
 @export var deer_heal_volume_db: float = -3.0
 @export var sword_swing_volume_db: float = -6.0
 @export var ulun_hurt_volume_db: float = -3.0
@@ -23,7 +24,7 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	for field in ["master_volume_db", "deer_hoof_volume_db", "deer_snort_volume_db", "deer_crash_volume_db",
-			"deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db"]:
+			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db"]:
 		_clamp_field(report, field, -60.0, 12.0)
 	_clamp_field(report, "unit_size_tiles", 0.1, 50.0)
 	_clamp_field(report, "max_distance_tiles", 1.0, 200.0)

@@ -81,6 +81,17 @@ extends "res://scripts/config/config_base.gd"
 ## How much the deer swells for a moment as the grey burns off.
 @export var heal_pop: float = 0.15
 
+@export_group("Showing a hit")
+## Seconds the white flash lasts when the sword hits.
+@export var hit_flash_seconds: float = 0.12
+## How bright the flash starts (0 = none, 1 = solid white).
+@export var hit_flash_opacity: float = 0.85
+## The color the grey turns toward as hits add up; each hit moves the deer
+## a step closer to it, and the last hit heals it.
+@export var healing_tint: Color = Color(1.0, 0.72, 0.5)
+## How many flakes of grey ash come off the deer with each hit.
+@export var hit_ash_amount: int = 14
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -115,4 +126,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "warning_squash", 0.0, 0.5)
 	_clamp_field(report, "dazed_wobble", 0.0, 0.5)
 	_clamp_field(report, "heal_pop", 0.0, 1.0)
+	_clamp_field(report, "hit_flash_seconds", 0.0, 1.0)
+	_clamp_field(report, "hit_flash_opacity", 0.0, 1.0)
+	_clamp_field(report, "hit_ash_amount", 0, 64)
 	return report

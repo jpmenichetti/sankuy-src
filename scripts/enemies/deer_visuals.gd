@@ -1,7 +1,8 @@
 extends Node3D
 ## How a deer looks: its picture (side or front, poisoned or healed), or a few
 ## grey blocks while the art is missing. Also draws the faint, detail-less
-## shape a hidden deer shows in the fog.
+## shape a hidden deer shows in the fog, and shows sword hits: a white flash,
+## a puff of grey ash, and the grey warming a step toward healthy each time.
 ##
 ## Reveal states come from the enemy reveal pass: shown, fog or hidden.
 
@@ -15,6 +16,7 @@ const HEALED_COLOR := Color(0.62, 0.36, 0.2)
 
 static var _blurred := {}
 static var _figure_heights := {}
+static var _white := {}
 
 var config: Resource
 var reveal_state: int = EnemyReveal.SHOWN
@@ -30,6 +32,12 @@ var _heal_time := -1.0
 var _pose_time := 0.0
 var _pose := ""
 var _opacity := 0.25
+var _flash: Sprite3D
+var _flash_left := 0.0
+var _ash: CPUParticles3D
+var _ash_bursts := 0
+## Share of the grey burnt off so far, from 0 (fully poisoned) to 1.
+var _healing := 0.0
 
 
 func setup(deer_config: Resource) -> void:
@@ -39,9 +47,38 @@ func setup(deer_config: Resource) -> void:
 		if ResourceLoader.exists(path):
 			_textures[key] = load(path)
 	if _textures.has("poisoned_side"):
+		for texture in _textures.values():
+			_white_copy(texture) # made now, so the first hit doesn't stall
 		_build_sprites()
 	else:
 		_build_blocks()
+	_build_ash()
+
+
+## A sword hit: flash, ash, and the grey warmed to `healing` (0 to 1) of the
+## way to healthy.
+func show_hit(healing: float) -> void:
+	_healing = clampf(healing, 0.0, 1.0)
+	_flash_left = config.hit_flash_seconds
+	_ash.amount = maxi(config.hit_ash_amount, 1)
+	_ash.restart()
+	_ash.emitting = config.hit_ash_amount > 0
+	_ash_bursts += 1
+	_apply_tint()
+
+
+## Share of the grey shown as burnt off (0 to 1).
+func healing_shown() -> float:
+	return _healing
+
+
+func is_flashing() -> bool:
+	return _flash_left > 0.0
+
+
+## How many puffs of ash have come off this deer.
+func ash_bursts() -> int:
+	return _ash_bursts
 
 
 ## Called every physics frame with the way the deer faces and its state.
@@ -62,10 +99,16 @@ func update(facing: Vector2, pose: String, delta: float) -> void:
 		squash *= 1.0 + config.heal_pop * sin(PI * t) # a little pop as the grey burns off
 		if _block_material:
 			_block_material.albedo_color = POISONED_COLOR.lerp(HEALED_COLOR, t)
+	if _flash_left > 0.0:
+		_flash_left -= delta
 	if _sprite:
 		_show_view(facing)
 		_sprite.scale = squash
 		_fog.scale = squash
+		_flash.scale = squash
+		var flash_t := clampf(_flash_left / maxf(config.hit_flash_seconds, 0.001), 0.0, 1.0)
+		_flash.visible = _flash_left > 0.0 and reveal_state == EnemyReveal.SHOWN
+		_flash.modulate = Color(1, 1, 1, config.hit_flash_opacity * flash_t)
 	elif _blocks:
 		_blocks.rotation.y = atan2(-facing.y, facing.x)
 		_blocks.scale = squash
@@ -90,8 +133,10 @@ func set_reveal(state: int, opacity: float) -> void:
 func heal() -> void:
 	_healed = true
 	_heal_time = 0.0
+	_healing = 1.0
 	if _sprite and _textures.has("healed_side"):
 		_set_texture(_textures["healed_side"])
+	_apply_tint()
 
 
 func _show_view(facing: Vector2) -> void:
@@ -111,6 +156,7 @@ func _show_view(facing: Vector2) -> void:
 	if key != "poisoned_front":
 		_sprite.flip_h = across < 0.0
 		_fog.flip_h = _sprite.flip_h
+		_flash.flip_h = _sprite.flip_h
 
 
 func _set_texture(texture: Texture2D) -> void:
@@ -118,11 +164,16 @@ func _set_texture(texture: Texture2D) -> void:
 		return
 	_sprite.texture = texture
 	_fog.texture = _blurred_copy(texture, ConfigStore.vision.fog_shape_blur)
+	_flash.texture = _white_copy(texture)
 	# Sized by the figure, not the canvas, so every view stands the same height.
 	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(texture)
 	_fog.pixel_size = _sprite.pixel_size
 	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # hooves on the origin
 	_fog.offset = _sprite.offset
+	var flash_texture: Texture2D = _flash.texture
+	var ratio := float(texture.get_height()) / float(flash_texture.get_height())
+	_flash.pixel_size = _sprite.pixel_size * ratio
+	_flash.offset = Vector2(0.0, flash_texture.get_height() / 2.0)
 
 
 func _build_sprites() -> void:
@@ -133,6 +184,11 @@ func _build_sprites() -> void:
 	_fog.transparent = true
 	_fog.render_priority = FOG_RENDER_PRIORITY
 	_fog.visible = false
+	_flash = _new_sprite()
+	_flash.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	_flash.transparent = true
+	_flash.render_priority = FOG_RENDER_PRIORITY + 1
+	_flash.visible = false
 	_set_texture(_textures["poisoned_side"])
 
 
@@ -143,6 +199,73 @@ func _new_sprite() -> Sprite3D:
 	sprite.centered = true
 	add_child(sprite)
 	return sprite
+
+
+## The grey warms toward the healing tint as hits add up. The healed
+## picture has its own colors, so it is shown untinted.
+func _apply_tint() -> void:
+	var tint: Color = Color.WHITE if _healed else Color.WHITE.lerp(config.healing_tint, _healing)
+	if _sprite:
+		_sprite.modulate = tint
+	elif _block_material and not _healed:
+		_block_material.albedo_color = POISONED_COLOR.lerp(HEALED_COLOR, _healing * 0.6)
+
+
+## A puff of grey ash flakes, drawn after the dimming so it reads clearly.
+func _build_ash() -> void:
+	_ash = CPUParticles3D.new()
+	_ash.name = "Ash"
+	_ash.one_shot = true
+	_ash.emitting = false
+	_ash.explosiveness = 1.0
+	_ash.lifetime = 0.7
+	_ash.position.y = config.body_height * 0.6
+	_ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_ash.emission_sphere_radius = config.body_radius
+	_ash.direction = Vector3.UP
+	_ash.spread = 70.0
+	_ash.initial_velocity_min = 1.2
+	_ash.initial_velocity_max = 2.4
+	_ash.gravity = Vector3(0, -2.0, 0)
+	_ash.scale_amount_min = 0.6
+	_ash.scale_amount_max = 1.2
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.82, 0.8, 0.78, 1.0))
+	fade.set_color(1, Color(0.82, 0.8, 0.78, 0.0))
+	_ash.color_ramp = fade
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.1, 0.1) # one flake, in tiles
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.render_priority = FOG_RENDER_PRIORITY
+	quad.material = material
+	_ash.mesh = quad
+	add_child(_ash)
+
+
+## A pure white copy of a picture (same outline), for the hit flash. Made
+## at a smaller size, which is plenty for a flash that lasts a moment, with
+## a firm cutoff so the faint alpha that compression leaves in empty areas
+## doesn't turn into white blocks.
+static func _white_copy(texture: Texture2D) -> Texture2D:
+	if _white.has(texture):
+		return _white[texture]
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var side := 256
+	image.resize(side, side, Image.INTERPOLATE_BILINEAR)
+	for y in side:
+		for x in side:
+			var a := image.get_pixel(x, y).a
+			image.set_pixel(x, y, Color(1, 1, 1, smoothstep(0.35, 0.65, a)))
+	var copy := ImageTexture.create_from_image(image)
+	_white[texture] = copy
+	return copy
 
 
 ## Height in pixels of the drawn figure inside its canvas, measured once.

@@ -126,6 +126,9 @@ func _handle_events() -> void:
 				_play(_voice, "deer_crash")
 				if noise_bus:
 					noise_bus.make_noise(ground_position(), config.crash_loudness, self)
+			"hit":
+				visuals.show_hit(float(brain.hits) / float(config.hits_to_heal))
+				_play(_voice, "deer_hit")
 			"healed":
 				remove_from_group("enemies")
 				visuals.heal()
