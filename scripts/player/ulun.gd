@@ -1,11 +1,14 @@
 extends CharacterBody3D
 ## Ulun, the player. Walks with the move actions (relative to the screen) and
 ## looks independently with the right stick or the mouse. His picture follows
-## where he looks, not where he walks.
+## where he looks, not where he walks. The sword swings where he looks.
 
 const LookInput := preload("res://scripts/player/look_input.gd")
 const Facing := preload("res://scripts/player/facing.gd")
 const PlayerConfig := preload("res://scripts/config/player_config.gd")
+const Sword := preload("res://scripts/combat/sword.gd")
+const Health := preload("res://scripts/combat/health.gd")
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 
 const CHARACTER_DIR := "res://assets/characters/"
 const VIEWS := ["front", "back", "side", "front_side", "back_side"]
@@ -14,12 +17,23 @@ const STAND_IN := {"front_side": "side", "back_side": "side"}
 const WALK_FRAMES := 4
 ## Walking slower than this (tiles per second) counts as standing still.
 const MOVING_SPEED := 0.1
+## Draws the swing's arc after the dimming quad, so it stays bright.
+const ARC_RENDER_PRIORITY := 10
+
+## Emitted once when the last heart is lost.
+signal died
 
 @export var config: PlayerConfig
 ## Where Ulun's footsteps and swings are heard. Set by the game scene.
 var noise_bus: Node
 ## Hearing values (footstep interval and loudness). Defaults to the store's.
 var deer_config: Resource
+## Sword, hearts and knockback values. Defaults to the store's.
+var combat_config: Resource
+var health: RefCounted
+var sword: RefCounted
+## Off while dead: no walking, looking or swinging.
+var controls_enabled := true
 
 ## Where Ulun looks now, as a unit vector on the ground.
 var look: LookInput
@@ -36,6 +50,12 @@ var _listener: AudioListener3D
 var _bob_time := 0.0
 var _moving := false
 var _step_time := 0.0
+var _knock := Vector3.ZERO
+var _knock_left := 0.0
+var _swing_left := 0.0
+var _blink_time := 0.0
+var _arc: MeshInstance3D
+var _voice: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -43,6 +63,17 @@ func _ready() -> void:
 		config = ConfigStore.player
 	if deer_config == null:
 		deer_config = ConfigStore.deer
+	if combat_config == null:
+		combat_config = ConfigStore.combat
+	health = Health.new(combat_config)
+	health.died.connect(func() -> void:
+		controls_enabled = false
+		died.emit())
+	sword = Sword.new(combat_config)
+	_voice = AudioStreamPlayer.new()
+	_voice.name = "Voice"
+	add_child(_voice)
+	_build_arc()
 	look = LookInput.new(config)
 	facing = Facing.new(config)
 	collision_layer = 0
@@ -81,13 +112,22 @@ func _physics_process(delta: float) -> void:
 		yaw = atan2(-right.z, right.x)
 	_listener.global_basis = Basis(right, Vector3.UP, back)
 
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	health.tick(delta)
+	sword.tick(delta)
+	var input := Vector2.ZERO
+	if controls_enabled and _knock_left <= 0.0:
+		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = (right * input.x + back * input.y) * config.move_speed
+	if _knock_left > 0.0:
+		_knock_left -= delta
+		velocity += _knock
 	move_and_slide()
 	_moving = input.length() > 0.0 and velocity.length() > MOVING_SPEED
 	_update_footsteps(delta)
 
-	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0)
+	if controls_enabled and Input.is_action_just_pressed("attack"):
+		_swing()
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled else Vector2.ZERO
 	var previous_device := look.device
 	look.update(stick, yaw, _cursor_on_ground(camera), Vector2(global_position.x, global_position.z), delta)
 	if look.device != previous_device:
@@ -99,6 +139,100 @@ func _physics_process(delta: float) -> void:
 ## Where Ulun stands, as (x, z) on the ground.
 func ground_position() -> Vector2:
 	return Vector2(global_position.x, global_position.z)
+
+
+## A charging deer at `from` reached Ulun. Costs hearts and pushes him away,
+## unless he was hit a moment ago.
+func take_charge(from: Vector3) -> void:
+	if not health.take(combat_config.charge_damage):
+		return
+	var away := Vector3(global_position.x - from.x, 0.0, global_position.z - from.z).normalized()
+	if away == Vector3.ZERO:
+		away = -look_direction()
+	_knock = away * combat_config.knockback_tiles / combat_config.knockback_seconds
+	_knock_left = combat_config.knockback_seconds
+	_play("ulun_hurt")
+
+
+## Puts Ulun back at `at` with full hearts and working controls.
+func restart_at(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	_knock_left = 0.0
+	health.reset()
+	controls_enabled = true
+	reset_physics_interpolation()
+
+
+## Swings the sword in the look direction: every enemy inside the arc, with
+## nothing blocking sight in between, takes a hit. The swing makes a noise.
+func _swing() -> void:
+	if not sword.try_swing():
+		return
+	_swing_left = combat_config.swing_show_seconds
+	_play("sword_swing")
+	_show_arc()
+	if noise_bus:
+		noise_bus.make_noise(ground_position(), deer_config.swing_loudness, self)
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		var spot: Vector2 = enemy.ground_position()
+		if Sword.in_arc(ground_position(), look.direction, spot, combat_config.swing_range_tiles, combat_config.swing_arc_degrees) \
+				and _clear_line_to(spot):
+			enemy.receive_hit(global_position)
+
+
+## True when no wall, tree or rock stands between Ulun and the ground spot.
+func _clear_line_to(spot: Vector2) -> bool:
+	var height: float = ConfigStore.vision.sight_height
+	var query := PhysicsRayQueryParameters3D.create(
+		Vector3(global_position.x, height, global_position.z), Vector3(spot.x, height, spot.y),
+		1 << (ConfigStore.level.blocks_sight_layer - 1))
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _play(sound_name: String) -> void:
+	_voice.stream = Sounds.stream(sound_name)
+	_voice.volume_db = Sounds.volume_db(sound_name, ConfigStore.sound)
+	_voice.play()
+
+
+func _build_arc() -> void:
+	_arc = MeshInstance3D.new()
+	_arc.name = "SwingArc"
+	_arc.mesh = ImmediateMesh.new()
+	_arc.top_level = true
+	_arc.visible = false
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = Color(1.0, 1.0, 0.95, 0.55)
+	material.render_priority = ARC_RENDER_PRIORITY
+	_arc.material_override = material
+	add_child(_arc)
+
+
+## A flat crescent on the ground showing where the swing reaches.
+func _show_arc() -> void:
+	var mesh: ImmediateMesh = _arc.mesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var center := global_position + Vector3(0, 0.08, 0)
+	var half := deg_to_rad(combat_config.swing_arc_degrees) / 2.0
+	var base := look.direction.angle()
+	var reach: float = combat_config.swing_range_tiles
+	var steps := 16
+	for i in steps:
+		var a0 := base - half + 2.0 * half * i / steps
+		var a1 := base - half + 2.0 * half * (i + 1) / steps
+		var inner0 := center + Vector3(cos(a0), 0, sin(a0)) * reach * 0.45
+		var inner1 := center + Vector3(cos(a1), 0, sin(a1)) * reach * 0.45
+		var outer0 := center + Vector3(cos(a0), 0, sin(a0)) * reach
+		var outer1 := center + Vector3(cos(a1), 0, sin(a1)) * reach
+		for v in [inner0, outer0, outer1, inner0, outer1, inner1]:
+			mesh.surface_add_vertex(v)
+	mesh.surface_end()
+	_arc.visible = true
 
 
 ## A footstep noise every interval while walking; standing still is silent.
@@ -149,6 +283,20 @@ func _update_sprite(delta: float) -> void:
 		_bob_time = 0.0
 		_sprite.position.y = 0.0
 		_sprite.scale = Vector3.ONE
+	# A short squash while swinging.
+	if _swing_left > 0.0:
+		_swing_left -= delta
+		var squash: float = combat_config.swing_squash
+		_sprite.scale *= Vector3(1.0 + squash, 1.0 - squash, 1.0)
+		if _swing_left <= 0.0:
+			_arc.visible = false
+	# Blinks while he can't be hurt; pictures can't fade, so it turns on and off.
+	if health.is_unhurtable():
+		_blink_time += delta
+		_sprite.visible = fmod(_blink_time * combat_config.blink_hz, 1.0) < 0.5
+	else:
+		_blink_time = 0.0
+		_sprite.visible = true
 
 
 func _apply_config() -> void:
