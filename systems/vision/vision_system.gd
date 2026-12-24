@@ -24,6 +24,8 @@ var _gold := false
 ## 0 = pale, 1 = gold.
 var _mix := 0.0
 var _caster: Object
+var _caster_height := 0.0
+var _caster_layer := 0
 var _fan_mesh: MeshInstance3D
 var _padded := PackedFloat32Array()
 
@@ -93,8 +95,12 @@ func _physics_process(delta: float) -> void:
 
 func _physics_caster() -> Object:
 	var space := get_world_3d().direct_space_state
-	if _caster == null or _caster.space != space:
-		_caster = PhysicsCaster.new(space, vision.sight_height, ConfigStore.level.blocks_sight_layer)
+	var layer: int = ConfigStore.level.blocks_sight_layer
+	# Rebuilt when the space or the reloaded config changes what the rays use.
+	if _caster == null or _caster.space != space or _caster_height != vision.sight_height or _caster_layer != layer:
+		_caster = PhysicsCaster.new(space, vision.sight_height, layer)
+		_caster_height = vision.sight_height
+		_caster_layer = layer
 	return _caster
 
 

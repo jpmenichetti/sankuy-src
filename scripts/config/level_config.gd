@@ -15,6 +15,19 @@ extends "res://scripts/config/config_base.gd"
 ## How far the water surface sits below the floor, in tiles.
 @export var water_depth: float = 0.3
 
+@export_group("Sizes")
+## Radius of a tree, in tiles (blocking shape and crown).
+@export var tree_radius: float = 0.4
+## Width of a rock, in tiles.
+@export var rock_size: float = 0.9
+## Height of the invisible block under water, in tiles. It must overlap Ulun's body.
+@export var water_collider_height: float = 1.0
+## Trunk radius at the top and at the bottom, in tiles.
+@export var trunk_top_radius: float = 0.15
+@export var trunk_bottom_radius: float = 0.2
+## Share of the tree's height that is trunk (the rest is crown).
+@export var trunk_height_share: float = 0.7
+
 @export_group("Physics layers")
 ## Layer number of things that block walking.
 @export var solid_layer: int = 1
@@ -42,6 +55,12 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "tree_height", 0.3, 4.0)
 	_clamp_field(report, "rock_height", 0.3, 4.0)
 	_clamp_field(report, "water_depth", 0.05, 2.0)
+	_clamp_field(report, "tree_radius", 0.1, 0.49)
+	_clamp_field(report, "rock_size", 0.2, 1.0)
+	_clamp_field(report, "water_collider_height", 0.3, 4.0)
+	_clamp_field(report, "trunk_top_radius", 0.02, 0.45)
+	_clamp_field(report, "trunk_bottom_radius", 0.02, 0.45)
+	_clamp_field(report, "trunk_height_share", 0.2, 0.9)
 	_clamp_field(report, "texture_tiling", 0.05, 4.0)
 	_clamp_field(report, "solid_layer", 1, 32)
 	_clamp_field(report, "blocks_sight_layer", 1, 32)

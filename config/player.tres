@@ -6,6 +6,7 @@
 script = ExtResource("1_cfg")
 move_speed = 4.0
 body_radius = 0.35
+body_height = 1.6
 look_deadzone = 0.25
 turn_speed = 18.0
 springback_drop = 0.35

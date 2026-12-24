@@ -23,7 +23,11 @@ func test_walls_are_solid_and_block_sight_but_water_is_solid_only() -> void:
 
 func test_every_sight_blocker_reaches_the_ray_height() -> void:
 	var vision := VisionConfig.new()
-	var root := _build("#TR\nP..")
+	var level := LevelConfig.new()
+	level.wall_height = 0.3 # lower than the ray height, so the builder must raise them
+	level.tree_height = 0.3
+	level.rock_height = 0.3
+	var root := _build("#TR\nP..", level)
 	for name in ["Walls", "Tree", "Rock"]:
 		var body := _body(root, name)
 		var shape: Shape3D = body.get_child(0).shape

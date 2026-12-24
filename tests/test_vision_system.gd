@@ -77,6 +77,24 @@ func test_color_fades_to_gold_in_the_configured_time() -> void:
 	system.free()
 
 
+func test_a_reloaded_sight_height_reaches_the_physics_rays() -> void:
+	_world = Node3D.new()
+	tree.root.add_child(_world)
+	var vision := VisionConfig.new()
+	var system: Node3D = VisionSystem.new()
+	system.vision = vision
+	system.target = _stub(Vector3(1.5, 0, 1.5))
+	_world.add_child(system)
+	await tree.physics_frame
+	var before: Object = system._physics_caster()
+	assert_true(system._physics_caster() == before, "same caster while nothing changes")
+	vision.sight_height = vision.sight_height + 0.2
+	var after: Object = system._physics_caster()
+	assert_true(after != before, "a new sight height builds a new caster")
+	assert_eq(after._height, vision.sight_height, "the caster uses the new height")
+	_world.queue_free()
+
+
 func _stub(at: Vector3) -> Node3D:
 	var script := GDScript.new()
 	script.source_code = STUB

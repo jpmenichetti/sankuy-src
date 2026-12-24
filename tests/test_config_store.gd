@@ -92,6 +92,7 @@ func test_override_folder_wins_and_a_missing_folder_falls_back_to_the_packed_cop
 	assert_eq(store.vision.cone_angle_degrees, 100.0, "reads the override folder")
 	assert_eq(report["source"], _fixture_dir(), "report names the folder it read")
 	assert_eq(store.player.move_speed, 4.0, "a file missing from the override folder uses the packed copy")
+	store.vision.cone_angle_degrees = 123.0 # the packed copy must overwrite this
 	store.override_dir = _fixture_dir() + "_absent"
 	report = store.reload_all()
 	assert_eq(store.vision.cone_angle_degrees, 90.0, "absent folder reads the packed copy")

@@ -121,9 +121,9 @@ func _update_sprite(delta: float) -> void:
 func _apply_config() -> void:
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = config.body_radius
-	capsule.height = 1.6
+	capsule.height = config.body_height
 	_shape.shape = capsule
-	_shape.position.y = 0.8
+	_shape.position.y = config.body_height / 2.0
 	var frames := _sprite.sprite_frames
 	if frames:
 		for animation in frames.get_animation_names():

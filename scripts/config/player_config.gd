@@ -6,6 +6,8 @@ extends "res://scripts/config/config_base.gd"
 @export var move_speed: float = 4.0
 ## Radius of Ulun's body, in tiles. Keep it under 0.5 so one-tile gaps stay open.
 @export var body_radius: float = 0.35
+## Height of Ulun's body, in tiles.
+@export var body_height: float = 1.6
 
 @export_group("Looking")
 ## Right-stick push (0 to 1) below which the stick is ignored.
@@ -40,6 +42,7 @@ func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "move_speed", 0.5, 20.0)
 	_clamp_field(report, "body_radius", 0.1, 0.49)
+	_clamp_field(report, "body_height", 0.6, 3.0)
 	_clamp_field(report, "look_deadzone", 0.0, 0.9)
 	_clamp_field(report, "turn_speed", 1.0, 100.0)
 	_clamp_field(report, "springback_drop", 0.05, 1.0)

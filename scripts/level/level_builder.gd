@@ -5,11 +5,6 @@ extends RefCounted
 
 const GRASS_TEXTURE := "res://assets/textures/grass.png"
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
-## How much of a tile a tree trunk or rock fills (blocking shape and mesh).
-const TREE_RADIUS := 0.4
-const ROCK_SIZE := 0.9
-## Water colliders must overlap Ulun's body vertically.
-const WATER_COLLIDER_HEIGHT := 1.0
 
 
 ## Builds the level under `parent` and returns its root node.
@@ -32,15 +27,15 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
 		for run in _runs(grid, r, ["~"]):
 			_add_flat(root, "Water", run, r, -level.water_depth, water)
-			_add_body(root, "WaterBlock", _box_shape(Vector3(run.y, WATER_COLLIDER_HEIGHT, 1.0)),
-				_center(run, r, WATER_COLLIDER_HEIGHT), solid_bit)
+			_add_body(root, "WaterBlock", _box_shape(Vector3(run.y, level.water_collider_height, 1.0)),
+				_center(run, r, level.water_collider_height), solid_bit)
 		for c in grid.width:
 			match grid.tile_at(c, r):
 				"T":
 					_add_tree(root, c, r, maxf(level.tree_height, min_height), both, level)
 				"R":
 					var h := maxf(level.rock_height, min_height)
-					_add_box(root, "Rock", Vector3(ROCK_SIZE, h, ROCK_SIZE),
+					_add_box(root, "Rock", Vector3(level.rock_size, h, level.rock_size),
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both, _material(level.rock_color, "", 0.0))
 	return root
 
@@ -118,21 +113,21 @@ static func _add_box(root: Node3D, kind: String, size: Vector3, at: Vector3, lay
 
 static func _add_tree(root: Node3D, c: int, r: int, height: float, layers: int, level: Resource) -> void:
 	var shape := CylinderShape3D.new()
-	shape.radius = TREE_RADIUS
+	shape.radius = level.tree_radius
 	shape.height = height
 	var body := _add_body(root, "Tree", shape, Vector3(c + 0.5, height / 2.0, r + 0.5), layers)
 	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.15
-	trunk.bottom_radius = 0.2
-	trunk.height = height * 0.7
+	trunk.top_radius = level.trunk_top_radius
+	trunk.bottom_radius = level.trunk_bottom_radius
+	trunk.height = height * level.trunk_height_share
 	trunk.material = _material(level.trunk_color, "", 0.0)
 	var trunk_node := MeshInstance3D.new()
 	trunk_node.mesh = trunk
 	trunk_node.position.y = -height / 2.0 + trunk.height / 2.0
 	body.add_child(trunk_node)
 	var crown := SphereMesh.new()
-	crown.radius = TREE_RADIUS
-	crown.height = TREE_RADIUS * 1.6
+	crown.radius = level.tree_radius
+	crown.height = level.tree_radius * 1.6
 	crown.material = _material(level.crown_color, "", 0.0)
 	var crown_node := MeshInstance3D.new()
 	crown_node.mesh = crown
