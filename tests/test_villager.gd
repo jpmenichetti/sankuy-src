@@ -88,6 +88,7 @@ func test_a_talking_villager_faces_ulun_with_its_side_picture_flipped_when_he_is
 	var villager := _villager("Ñay", Vector3(5, 0, 5))
 	var right := camera.global_basis.x
 	villager.face(villager.global_position + right * 2.0)
+	assert_eq(villager.wanted_view, "side", "looks right, so the side view")
 	assert_eq(villager.shown_picture(), "side", "the side picture")
 	assert_false(villager.is_flipped(), "Ulun is to the right, not flipped")
 	villager.face(villager.global_position - right * 2.0)
@@ -101,4 +102,31 @@ func test_a_talking_villager_faces_ulun_with_its_side_picture_flipped_when_he_is
 func test_the_head_is_as_high_as_the_configured_height() -> void:
 	var villager := _villager("Ñay", Vector3.ZERO)
 	assert_eq(villager.head_height(), ConfigStore.npc.height_tiles, "head height")
+	_cleanup()
+
+
+func test_a_villager_turns_toward_ulun_in_eight_directions_and_uses_the_side_picture_until_a_diagonal_is_drawn() -> void:
+	var camera := Camera3D.new()
+	camera.rotation_degrees = Vector3(-35.264, 45, 0)
+	tree.root.add_child(camera)
+	camera.make_current()
+	_nodes.append(camera)
+	var villager := _villager("Ñay", Vector3(5, 0, 5))
+	var right := camera.global_basis.x
+	var down := camera.global_basis.z # toward the viewer on the ground
+	right.y = 0.0
+	down.y = 0.0
+	var cases := {
+		"front": [down, false], "back": [-down, false],
+		"front_side": [right + down, false], "back_side": [right - down, false],
+	}
+	for expected in cases:
+		villager.face(villager.global_position + cases[expected][0].normalized() * 2.0)
+		assert_eq(villager.wanted_view, expected, "Ulun is toward the %s" % expected)
+		assert_eq(villager.is_flipped(), cases[expected][1] and expected != "back" and expected != "front", "%s flip" % expected)
+	villager.face(villager.global_position + (-right + down).normalized() * 2.0)
+	assert_eq(villager.wanted_view, "front_side", "down-left is the front diagonal")
+	assert_true(villager.is_flipped(), "mirrored for the left")
+	var drawn := villager.shown_picture()
+	assert_true(drawn == "side" or drawn == "front_side", "side until the diagonal exists, then the diagonal (%s)" % drawn)
 	_cleanup()

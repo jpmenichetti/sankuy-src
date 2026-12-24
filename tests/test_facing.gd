@@ -38,3 +38,14 @@ func test_hysteresis_keeps_the_view_near_a_boundary() -> void:
 	assert_eq(facing.view, "back_side", "34 degrees changes to back_side")
 	_facing_for(-20.0, facing)
 	assert_eq(facing.view, "back_side", "stays until well past the boundary")
+
+
+func test_view_toward_picks_the_picture_for_a_direction_without_hysteresis() -> void:
+	var yaw := deg_to_rad(45.0)
+	var right := Vector2(cos(yaw), -sin(yaw))
+	var down := Vector2(sin(yaw), cos(yaw))
+	assert_eq(Facing.view_toward(right, yaw), {"view": "side", "flipped": false}, "right")
+	assert_eq(Facing.view_toward(-right, yaw), {"view": "side", "flipped": true}, "left")
+	assert_eq(Facing.view_toward(right + down, yaw), {"view": "front_side", "flipped": false}, "down-right")
+	assert_eq(Facing.view_toward(-right - down, yaw), {"view": "back_side", "flipped": true}, "up-left")
+	assert_eq(Facing.view_toward(-down, yaw), {"view": "back", "flipped": false}, "up")

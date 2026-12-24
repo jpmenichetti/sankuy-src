@@ -5,12 +5,18 @@ extends StaticBody3D
 ## is close enough and looking at it. Never in the "enemies" group, so the dimming
 ## treats it like terrain: dimmed outside the cone, never hidden.
 ##
-## Pictures are found by name from the ID: "Ñay" uses nay_front.png and
-## nay_side.png in assets/characters/. With no picture, a colored capsule with
+## Pictures are found by name from the ID: "Ñay" uses nay_front.png,
+## nay_side.png, nay_front_side.png, nay_back_side.png and nay_back.png in
+## assets/characters/, all facing right (mirrored in code for the left). While
+## talking, the villager shows the view that looks toward Ulun. A view that
+## hasn't been drawn yet shows the side picture instead, and every picture is
+## used as soon as it exists. With no picture at all, a colored capsule with
 ## the name above it stands in.
 
 const Terms := preload("res://scripts/dialog/terms.gd")
+const Facing := preload("res://scripts/player/facing.gd")
 const CHARACTER_DIR := "res://assets/characters/"
+const VIEWS := ["front", "side", "front_side", "back_side", "back"]
 
 ## Who this is: a name ID from dialog/terms.json.
 var id := ""
@@ -20,6 +26,9 @@ var config: Resource
 ## Where the pictures are read from. Tests point it elsewhere.
 var character_dir := CHARACTER_DIR
 var talking := false
+## The view looking toward Ulun while talking ("front", "side", "front_side",
+## "back_side" or "back"), whether or not it has been drawn yet.
+var wanted_view := "front"
 
 var _sprite: AnimatedSprite3D
 var _stand_in: MeshInstance3D
@@ -60,21 +69,27 @@ func current_scene(story: RefCounted) -> String:
 	return ""
 
 
-## Turns the side picture toward `target` (flipped when it is to the left on
-## screen) while a scene plays.
+## Turns toward `target` while a scene plays: the picture that looks that way,
+## flipped when it is to the left on screen.
 func face(target: Vector3) -> void:
 	talking = true
+	var camera := get_viewport().get_camera_3d()
+	var yaw := 0.0
+	if camera:
+		var right := Vector2(camera.global_basis.x.x, camera.global_basis.x.z).normalized()
+		yaw = atan2(-right.y, right.x)
+	var to_target := Vector2(target.x - global_position.x, target.z - global_position.z)
+	var turned := Facing.view_toward(to_target, yaw)
+	wanted_view = turned["view"]
 	if _sprite == null:
 		return
-	_sprite.play("side")
-	var camera := get_viewport().get_camera_3d()
-	var right := camera.global_basis.x if camera else Vector3.RIGHT
-	var to_target := target - global_position
-	_sprite.flip_h = to_target.dot(right) < 0.0
+	_sprite.play(wanted_view if _sprite.sprite_frames.has_animation(wanted_view) else _stand_in_view(wanted_view))
+	_sprite.flip_h = turned["flipped"]
 
 
 func stop_facing() -> void:
 	talking = false
+	wanted_view = "front"
 	if _sprite:
 		_sprite.play("front")
 		_sprite.flip_h = false
@@ -148,11 +163,13 @@ func _build_look() -> void:
 		return
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
-	var side := _picture("%s_side.png" % slug)
-	for view in ["front", "side"]:
+	for view in VIEWS:
+		var picture: Texture2D = front if view == "front" else _picture("%s_%s.png" % [slug, view])
+		if picture == null:
+			continue
 		frames.add_animation(view)
 		frames.set_animation_loop(view, false)
-		frames.add_frame(view, front if view == "front" or side == null else side)
+		frames.add_frame(view, picture)
 	_sprite = AnimatedSprite3D.new()
 	_sprite.name = "Sprite"
 	_sprite.sprite_frames = frames
@@ -165,6 +182,12 @@ func _build_look() -> void:
 	var texture: Texture2D = front
 	_sprite.pixel_size = config.height_tiles / float(texture.get_height())
 	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # feet on the origin
+
+
+## The view shown while `view` hasn't been drawn: the side picture, or the
+## front one when there is no side picture either.
+func _stand_in_view(_view: String) -> String:
+	return "side" if _sprite.sprite_frames.has_animation("side") else "front"
 
 
 func _build_stand_in() -> void:
