@@ -67,7 +67,7 @@ extends "res://scripts/config/config_base.gd"
 @export var body_radius: float = 0.4
 ## Height of a deer's body.
 @export var body_height: float = 1.0
-## How tall a deer's picture is.
+## How tall a deer stands in its picture, from hooves to ear tips.
 @export var sprite_height_tiles: float = 1.3
 ## Seconds between hoof sounds while walking and while charging.
 @export var hoof_interval_walk: float = 0.45

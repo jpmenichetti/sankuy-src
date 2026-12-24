@@ -17,6 +17,7 @@ const POISONED_COLOR := Color(0.55, 0.53, 0.52)
 const HEALED_COLOR := Color(0.62, 0.36, 0.2)
 
 static var _blurred := {}
+static var _figure_heights := {}
 
 var config: Resource
 var reveal_state: int = EnemyReveal.SHOWN
@@ -119,7 +120,8 @@ func _set_texture(texture: Texture2D) -> void:
 		return
 	_sprite.texture = texture
 	_fog.texture = _blurred_copy(texture)
-	_sprite.pixel_size = config.sprite_height_tiles / float(texture.get_height())
+	# Sized by the figure, not the canvas, so every view stands the same height.
+	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(texture)
 	_fog.pixel_size = _sprite.pixel_size
 	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # hooves on the origin
 	_fog.offset = _sprite.offset
@@ -143,6 +145,16 @@ func _new_sprite() -> Sprite3D:
 	sprite.centered = true
 	add_child(sprite)
 	return sprite
+
+
+## Height in pixels of the drawn figure inside its canvas, measured once.
+static func _figure_height(texture: Texture2D) -> float:
+	if not _figure_heights.has(texture):
+		var image := texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		_figure_heights[texture] = float(maxi(image.get_used_rect().size.y, 1))
+	return _figure_heights[texture]
 
 
 ## A soft copy of a picture for the fog shape, made once per picture.
