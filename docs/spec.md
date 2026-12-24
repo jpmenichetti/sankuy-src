@@ -446,11 +446,12 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Start with:** `/ce-plan M5 — First dungeon`
 
 ### M6 — Vertical slice polish
-**Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders, settings (volume, controls), final Mac .app.
+**Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders, settings (volume, controls), final Mac .app with its own icon (`assets/requests/app_icon.md`).
 **Done when:**
 - [ ] A new player can go from title screen through farm, intro and dungeon in ~15 minutes.
 - [ ] Quitting and reloading keeps progress.
 - [ ] No placeholder art remains in the slice (or a known list is accepted).
+- [ ] The .app shows the sword icon in Finder and in the Dock.
 **Your part:** generate any remaining art from the prompts in `assets/requests/`; final playtest.
 **Start with:** `/ce-plan M6 — Vertical slice polish`
 
@@ -480,6 +481,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - 🏛️ Siltikalun: grey wood, two-eyed door, hidden writing, watching hall, guardian that follows the light
 - Time of day: fixed moments set by the story, with lighting presets
 - Keys, locked doors and floor switches dropped from M5; they wait for a later shrine
+- App icon: close-up of 🗡️ Nilpauyki on jade green, tilted 45°, with its eye stone in the center
 
 ### Decided (2026-12-21)
 - Title: **Sankuy: The Eye of the Serpent** ("eye of the serpent" ties to the field-of-view mechanic)
