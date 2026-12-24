@@ -1,5 +1,5 @@
 # Asset request: farmer_moves
-Status: requested            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M2 follow-up (diagonal views and front/back walking for Ulun)
 Files to save in assets/incoming/:
