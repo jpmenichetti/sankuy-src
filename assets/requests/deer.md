@@ -1,5 +1,5 @@
 # Asset request: deer
-Status: received            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M3 (the poisoned deer, first enemy); M5 (the grey wood and the herd)
 Files to save in assets/incoming/:
@@ -7,7 +7,7 @@ Files to save in assets/incoming/:
   - deer_poisoned_front.png
   - deer_healed_side.png
 
-Images generated and checked on 2026-12-24; the originals are in `assets/incoming/` and the processed copies in `assets/characters/`. The first healed image (mid-leap, slimmer) was replaced because the pose didn't stand on the baseline and the style drifted; prompt 3 now asks for the poisoned side pose, recolored. The status becomes `done` when M3 wires them into the deer.
+Images generated and checked on 2026-12-24; the originals are in `assets/incoming/` and the processed copies in `assets/characters/`. The first healed image (mid-leap, slimmer) was replaced because the pose didn't stand on the baseline and the style drifted; prompt 3 now asks for the poisoned side pose, recolored. M3 shows them in the game (sized by the figure, hooves to ear tips).
 
 Why: the poisoned deer is the first enemy. Until these images arrive, the game shows it as a simple grey block shape. When an image arrives it is used automatically. Left-facing versions are mirrored by the code. The healed picture is shown for the few seconds the deer runs away after the grey burns off.
 
@@ -15,7 +15,7 @@ Notes for Claude Code:
 
 Suggested height in the game: about the same as Ulun, measured to the top of the head (ears included).
 The side view is the one the player sees most (wandering and charging), so do it first and use it as the reference for the other two.
-A 4-frame run sheet and the antlered stag (for the M5 herd) come later; add them here when M5 is planned.
+The walk sheets are requested in `deer_moves.md`. The antlered stag (for the M5 herd) comes later; add it here when M5 is planned.
 
 ## Prompt 1 — deer_poisoned_side.png
 Attach farmer_side.png as a reference image, then paste:

@@ -33,12 +33,14 @@ static func character_scale(figure_height: int, config: ImportConfig) -> float:
 
 
 ## Puts a trimmed figure on an empty character canvas with its lowest row on
-## the bottom edge and the given x (in canvas pixels) as its horizontal anchor.
-## The anchor is where the figure's `anchor_in_figure` x lands.
-static func place_on_character_canvas(figure: Image, anchor_in_figure: float, config: ImportConfig) -> Image:
+## the bottom edge. The figure's `anchor_in_figure` x lands on canvas x
+## `anchor_at` (the canvas center when not given).
+static func place_on_character_canvas(figure: Image, anchor_in_figure: float, config: ImportConfig, anchor_at: float = -1.0) -> Image:
 	var size := config.character_canvas_size
 	var canvas := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
-	var x := roundi(size / 2.0 - anchor_in_figure)
+	if anchor_at < 0.0:
+		anchor_at = size / 2.0
+	var x := roundi(anchor_at - anchor_in_figure)
 	var y := size - figure.get_height()
 	canvas.blend_rect(figure, Rect2i(Vector2i.ZERO, figure.get_size()), Vector2i(x, y))
 	return canvas

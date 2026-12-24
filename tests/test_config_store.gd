@@ -11,6 +11,9 @@ const PlayerConfig := preload("res://scripts/config/player_config.gd")
 const CameraConfig := preload("res://scripts/config/camera_config.gd")
 const LevelConfig := preload("res://scripts/config/level_config.gd")
 const DebugConfig := preload("res://scripts/config/debug_config.gd")
+const DeerConfig := preload("res://scripts/config/deer_config.gd")
+const CombatConfig := preload("res://scripts/config/combat_config.gd")
+const SoundConfig := preload("res://scripts/config/sound_config.gd")
 
 const FIXTURE := "user://config_fixture"
 
@@ -23,6 +26,11 @@ func test_project_configs_load_with_the_right_types_and_in_range_values() -> voi
 	assert_true(store.camera is CameraConfig, "camera type")
 	assert_true(store.level is LevelConfig, "level type")
 	assert_true(store.debug is DebugConfig, "debug type")
+	assert_true(store.deer is DeerConfig, "deer type")
+	assert_true(store.combat is CombatConfig, "combat type")
+	assert_true(store.sound is SoundConfig, "sound type")
+	for key in ["deer", "combat", "sound"]:
+		assert_true(report["files"].has(key), "%s.tres is part of the reload" % key)
 	for key in report["files"]:
 		assert_true(report["files"][key]["ok"], "%s loads" % key)
 		assert_eq(report["files"][key]["clamped"].size(), 0, "%s needs no clamping" % key)
@@ -133,6 +141,40 @@ func test_dev_keys_do_nothing_when_dev_tools_are_off() -> void:
 	keys.free()
 
 
+func test_fight_values_come_from_their_files() -> void:
+	var store := Store.new()
+	store.reload_all()
+	assert_eq(store.deer.hearing_range_tiles, 7.0, "hearing range")
+	assert_eq(store.deer.charge_speed, 9.0, "charge speed")
+	assert_eq(store.deer.dazed_seconds, 2.5, "dazed time")
+	assert_eq(store.deer.hits_to_heal, 3, "hits to heal")
+	assert_eq(store.combat.max_hearts, 3, "hearts")
+	assert_eq(store.vision.fog_shape_opacity, 0.25, "fog shape opacity")
+	assert_true(store.vision.fog_shapes_only_when_moving, "fog shapes only when moving")
+	assert_eq(store.vision.cone_angle_degrees, 90.0, "the cone keeps its value")
+
+
+func test_a_too_fast_charge_is_clamped_and_named() -> void:
+	var store := Store.new()
+	_write_override("deer", _config_text("deer", "charge_speed = 50.0"))
+	store.override_dir = _fixture_dir()
+	var report := store.reload_all()
+	assert_eq(store.deer.charge_speed, 20.0, "clamped to the maximum")
+	assert_true("\n".join(Store.describe(report)).contains("charge_speed"), "report names the field")
+	_clean()
+
+
+func test_a_reloaded_hearing_range_reaches_an_earlier_holder() -> void:
+	var store := Store.new()
+	store.reload_all()
+	var held := store.deer
+	_write_override("deer", _config_text("deer", "hearing_range_tiles = 4.5"))
+	store.override_dir = _fixture_dir()
+	store.reload_all()
+	assert_eq(held.hearing_range_tiles, 4.5, "held reference sees the new range")
+	_clean()
+
+
 # --- helpers ---
 
 func _fixture_dir() -> String:
@@ -140,9 +182,12 @@ func _fixture_dir() -> String:
 
 
 func _vision_text(overrides: String) -> String:
-	## The project's vision.tres with some lines appended; a later assignment
-	## of the same name wins when Godot reads the file.
-	var base := FileAccess.get_file_as_string("res://config/vision.tres")
+	return _config_text("vision", overrides)
+
+
+func _config_text(config_name: String, overrides: String) -> String:
+	## The project's config file with some lines replaced by the overrides.
+	var base := FileAccess.get_file_as_string("res://config/%s.tres" % config_name)
 	var keys := {}
 	for line in overrides.split("\n"):
 		keys[line.split(" = ")[0]] = line

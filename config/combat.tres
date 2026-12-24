@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CombatConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/combat_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+max_hearts = 3
+charge_damage = 1
+unhurtable_seconds = 1.0
+blink_hz = 10.0
+knockback_tiles = 1.0
+knockback_seconds = 0.2
+swing_range_tiles = 1.9
+swing_arc_degrees = 120.0
+swing_cooldown_seconds = 0.25
+swing_buffer_seconds = 0.15
+swing_show_seconds = 0.15
+swing_squash = 0.12
+swing_arc_color = Color(1, 1, 0.95, 0.55)
+swing_arc_inner_fraction = 0.45
+fade_seconds = 0.5
+respawn_delay_seconds = 1.0

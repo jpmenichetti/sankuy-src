@@ -6,6 +6,7 @@
 script = ExtResource("1_cfg")
 character_canvas_size = 1024
 character_top_margin = 48
+character_side_margin = 16
 texture_size = 512
 ui_size = 256
 ui_padding = 16

@@ -336,6 +336,7 @@ debug_toggle_gold={
 
 3d_physics/layer_1="solid"
 3d_physics/layer_2="blocks_sight"
+3d_physics/layer_3="enemies"
 
 [physics]
 

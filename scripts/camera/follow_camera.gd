@@ -22,6 +22,11 @@ func _ready() -> void:
 	_apply_config()
 
 
+## Jumps straight to the target on the next frame instead of easing there.
+func snap() -> void:
+	_snapped = false
+
+
 ## The ground point the camera is aimed at right now.
 func focus_point() -> Vector3:
 	return _focus

@@ -12,6 +12,8 @@ extends "res://scripts/config/config_base.gd"
 @export var dev_tools_enabled: bool = true
 ## Draws the sight rays as lines, to see where they stop.
 @export var show_vision_fan: bool = false
+## Draws each deer's hearing range as a circle and its state above it.
+@export var show_enemy_debug: bool = false
 ## How long messages stay on screen, in seconds.
 @export var message_seconds: float = 3.0
 ## Size of the text in on-screen messages.

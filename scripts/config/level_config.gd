@@ -33,6 +33,8 @@ extends "res://scripts/config/config_base.gd"
 @export var solid_layer: int = 1
 ## Layer number of things that block sight.
 @export var blocks_sight_layer: int = 2
+## Layer number enemies sit on.
+@export var enemies_layer: int = 3
 
 @export_group("Textures")
 ## How many times a grass or stone image repeats per tile (0.25 = one image
@@ -64,4 +66,5 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "texture_tiling", 0.05, 4.0)
 	_clamp_field(report, "solid_layer", 1, 32)
 	_clamp_field(report, "blocks_sight_layer", 1, 32)
+	_clamp_field(report, "enemies_layer", 1, 32)
 	return report

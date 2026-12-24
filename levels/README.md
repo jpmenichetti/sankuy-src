@@ -11,8 +11,9 @@ one tile is one step of walking (one world unit).
 | `T` | Tree (blocks walking and sight) |
 | `R` | Rock (blocks walking and sight) |
 | `P` | Where Ulun starts. Exactly one per level. |
+| `E` | Where a poisoned deer starts. As many as you like. |
 
-`E N C K D B S > *` are for later milestones. For now they are drawn as floor.
+`N C K D B S > *` are for later milestones. For now they are drawn as floor.
 
 ## Which way is up?
 

@@ -9,7 +9,9 @@ const Canvas := preload("res://tools/import/canvas.gd")
 
 ## Returns {"frames": Array[Image]} on success or {"error": String}.
 ## The sheet is split into `frame_count` equal-width columns; cells don't
-## need to be square.
+## need to be square. When a figure crosses its column but empty gaps still
+## separate every figure (image tools often pack frames unevenly), the sheet
+## is cut at those gaps instead.
 static func split_and_align(sheet: Image, frame_count: int, config: ImportConfig) -> Dictionary:
 	if frame_count < 1:
 		return {"error": "frame count must be at least 1"}
@@ -17,15 +19,14 @@ static func split_and_align(sheet: Image, frame_count: int, config: ImportConfig
 	if column_width < 2:
 		return {"error": "sheet is too narrow for %d frames" % frame_count}
 
-	var figures: Array[Image] = []
-	for i in frame_count:
-		var cell := sheet.get_region(Rect2i(i * column_width, 0, column_width, sheet.get_height()))
-		if _touches_side_edge(cell):
-			return {"error": "frame %d touches the edge of its column, so the figure crosses into the next frame; fix the sheet or the frame count" % (i + 1)}
-		var figure := Canvas.trim(cell)
-		if figure == null:
-			return {"error": "frame %d is empty" % (i + 1)}
-		figures.append(figure)
+	var cut := _cut_in_columns(sheet, frame_count, column_width)
+	if cut.has("error") and cut.get("crossing", false):
+		var by_gaps := _cut_at_gaps(sheet, frame_count)
+		if not by_gaps.has("error") or by_gaps.get("found", 0) > 0:
+			cut = by_gaps
+	if cut.has("error"):
+		return {"error": cut.error}
+	var figures: Array[Image] = cut.figures
 
 	var tallest := 0
 	for figure in figures:
@@ -33,12 +34,39 @@ static func split_and_align(sheet: Image, frame_count: int, config: ImportConfig
 	var factor := Canvas.character_scale(tallest, config)
 	var band_height := maxi(1, roundi(tallest * factor * config.head_band_fraction))
 
+	# Every frame puts its head at the same canvas x, so the walk doesn't
+	# jitter. A wide figure (an animal with its head at one end) shrinks until
+	# every frame fits between the side margins; then the head stays centered
+	# when that fits, or all frames shift together.
+	var size := config.character_canvas_size
+	var room := size - 2 * config.character_side_margin
+	var placed := _scale_and_measure(figures, factor, band_height)
+	if placed.left + placed.right > room:
+		var fit: float = room / (placed.left + placed.right)
+		placed = _scale_and_measure(figures, factor * fit, maxi(1, roundi(band_height * fit)))
+	var head_at := clampf(size / 2.0, config.character_side_margin + placed.left, size - config.character_side_margin - placed.right)
+
 	var frames: Array[Image] = []
-	for figure in figures:
-		var resized := Canvas.scaled(figure, factor)
-		var head_x := head_center_x(resized, band_height)
-		frames.append(Canvas.place_on_character_canvas(resized, head_x, config))
+	for i in figures.size():
+		frames.append(Canvas.place_on_character_canvas(placed.resized[i], placed.heads[i], config, head_at))
 	return {"frames": frames}
+
+
+## Scales every figure and measures where its head is and how far the
+## figures reach left and right of their heads.
+static func _scale_and_measure(figures: Array[Image], factor: float, band_height: int) -> Dictionary:
+	var resized: Array[Image] = []
+	var heads: Array[float] = []
+	var left := 0.0
+	var right := 0.0
+	for figure in figures:
+		var scaled_figure := Canvas.scaled(figure, factor)
+		var head := head_center_x(scaled_figure, band_height)
+		resized.append(scaled_figure)
+		heads.append(head)
+		left = maxf(left, head)
+		right = maxf(right, scaled_figure.get_width() - head)
+	return {"resized": resized, "heads": heads, "left": left, "right": right}
 
 
 ## Horizontal center of the opaque pixels in the top `band_height` rows of a
@@ -52,6 +80,50 @@ static func head_center_x(figure: Image, band_height: int) -> float:
 			total += a
 			weighted += a * x
 	return weighted / total if total > 0.0 else figure.get_width() / 2.0
+
+
+## Equal columns. {"figures"} or {"error", "crossing": bool}.
+static func _cut_in_columns(sheet: Image, frame_count: int, column_width: int) -> Dictionary:
+	var figures: Array[Image] = []
+	for i in frame_count:
+		var cell := sheet.get_region(Rect2i(i * column_width, 0, column_width, sheet.get_height()))
+		if _touches_side_edge(cell):
+			return {"crossing": true, "error": "frame %d touches the edge of its column, so the figure crosses into the next frame; fix the sheet or the frame count" % (i + 1)}
+		var figure := Canvas.trim(cell)
+		if figure == null:
+			return {"error": "frame %d is empty" % (i + 1)}
+		figures.append(figure)
+	return {"figures": figures}
+
+
+## Cuts at fully empty columns between figures. {"figures"} or {"error",
+## "found": number of separate figures seen}.
+static func _cut_at_gaps(sheet: Image, frame_count: int) -> Dictionary:
+	var spans: Array[Vector2i] = [] # [first column, last column + 1]
+	var start := -1
+	for x in sheet.get_width() + 1:
+		var filled := x < sheet.get_width() and _column_has_figure(sheet, x)
+		if filled and start < 0:
+			start = x
+		elif not filled and start >= 0:
+			spans.append(Vector2i(start, x))
+			start = -1
+	if spans.size() != frame_count:
+		return {"found": spans.size(), "error": "found %d separate figures where %d frames were expected; space the figures apart in the sheet or fix the frame count" % [spans.size(), frame_count]}
+	if spans[0].x == 0 or spans[-1].y == sheet.get_width():
+		var which := 1 if spans[0].x == 0 else frame_count
+		return {"found": spans.size(), "error": "frame %d touches the edge of the sheet, so the figure may be cut off; fix the sheet" % which}
+	var figures: Array[Image] = []
+	for span in spans:
+		figures.append(Canvas.trim(sheet.get_region(Rect2i(span.x, 0, span.y - span.x, sheet.get_height()))))
+	return {"figures": figures}
+
+
+static func _column_has_figure(sheet: Image, x: int) -> bool:
+	for y in sheet.get_height():
+		if sheet.get_pixel(x, y).a > 0.0:
+			return true
+	return false
 
 
 static func _touches_side_edge(cell: Image) -> bool:
