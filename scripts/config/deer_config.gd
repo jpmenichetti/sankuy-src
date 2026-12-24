@@ -78,6 +78,9 @@ extends "res://scripts/config/config_base.gd"
 @export var body_radius: float = 0.4
 ## Height of a deer's body.
 @export var body_height: float = 1.0
+## Degrees past a view boundary needed before the deer's picture changes,
+## so it doesn't flicker on a diagonal.
+@export var facing_hysteresis_degrees: float = 10.0
 ## How tall a deer stands in its picture, from hooves to ear tips.
 @export var sprite_height_tiles: float = 1.3
 ## Seconds between hoof sounds while walking and while charging.
@@ -160,6 +163,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "flee_seconds", 0.1, 20.0)
 	_clamp_field(report, "body_radius", 0.1, 0.49)
 	_clamp_field(report, "body_height", 0.3, 3.0)
+	_clamp_field(report, "facing_hysteresis_degrees", 0.0, 40.0)
 	_clamp_field(report, "sprite_height_tiles", 0.3, 4.0)
 	_clamp_field(report, "hoof_interval_walk", 0.05, 3.0)
 	_clamp_field(report, "hoof_interval_charge", 0.05, 3.0)

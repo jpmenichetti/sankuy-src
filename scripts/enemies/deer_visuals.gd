@@ -10,13 +10,15 @@ extends Node3D
 ## Reveal states come from the enemy reveal pass: shown, fog or hidden.
 
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
+const Facing := preload("res://scripts/player/facing.gd")
 const CHARACTER_DIR := "res://assets/characters/"
+## The views a deer can be drawn in, like Ulun's: side, front, back and the
+## two diagonals, all facing right (mirrored in code for the left).
+const VIEWS := ["side", "front", "back", "front_side", "back_side"]
 const STAR_PATH := "res://assets/ui/daze_star.png"
 const CLOUD_PATH := "res://assets/ui/daze_cloud.png"
 ## Drawn over everything else, so the stars read even over a tree crown.
 const DAZE_RENDER_PRIORITY := 12
-## Each still picture and the walk sheet that goes with it, by file name.
-const WALK_SHEETS := {"poisoned_side": "walk_side", "poisoned_front": "walk_front", "healed_side": "walk_healed_side"}
 const WALK_FRAMES := 4
 ## Drawn after the dimming quad (which has priority 0), so fog shapes stay
 ## faint instead of disappearing under it.
@@ -32,6 +34,8 @@ static var _drawn_cloud: Texture2D
 
 var config: Resource
 var reveal_state: int = EnemyReveal.SHOWN
+## Where the deer's pictures are read from. Tests point it elsewhere.
+var character_dir := CHARACTER_DIR
 
 var _textures := {}
 var _cycles := {}
@@ -39,6 +43,7 @@ var _cycles := {}
 ## tall as the still picture.
 var _cycle_fit := {}
 var _view_key := "poisoned_side"
+var _facing_view: Facing
 var _step_time := 0.0
 var _step_height := 0.0
 var _sprite: Sprite3D
@@ -64,21 +69,22 @@ var _facing := Vector2.RIGHT
 
 func setup(deer_config: Resource) -> void:
 	config = deer_config
-	for key in ["poisoned_side", "poisoned_front", "healed_side"]:
-		var path := CHARACTER_DIR + "deer_%s.png" % key
-		if ResourceLoader.exists(path):
-			_textures[key] = load(path)
-		var frames: Array[Texture2D] = []
-		for i in WALK_FRAMES:
-			var frame_path := CHARACTER_DIR + "deer_%s_%d.png" % [WALK_SHEETS[key], i]
-			if ResourceLoader.exists(frame_path):
-				frames.append(load(frame_path))
-		if frames.size() == WALK_FRAMES and _textures.has(key):
-			_cycles[key] = frames
-			var tallest := 0.0
-			for frame in frames:
-				tallest = maxf(tallest, _figure_height(frame))
-			_cycle_fit[key] = _figure_height(_textures[key]) / tallest
+	_facing_view = Facing.new(config)
+	for state in ["poisoned", "healed"]:
+		for view in VIEWS:
+			var key: String = "%s_%s" % [state, view]
+			var still := _load_picture("deer_%s.png" % key)
+			if still:
+				_textures[key] = still
+			# Walk sheets: deer_walk_<view>_N (poisoned), deer_walk_healed_<view>_N.
+			var sheet: String = "walk_%s" % view if state == "poisoned" else "walk_healed_%s" % view
+			var frames: Array[Texture2D] = []
+			for i in WALK_FRAMES:
+				var frame := _load_picture("deer_%s_%d.png" % [sheet, i])
+				if frame:
+					frames.append(frame)
+			if frames.size() == WALK_FRAMES and _textures.has(key):
+				_add_cycle(key, frames)
 	if _textures.has("poisoned_side"):
 		for texture in _textures.values():
 			_white_copy(texture) # made now, so the first hit doesn't stall
@@ -87,6 +93,16 @@ func setup(deer_config: Resource) -> void:
 		_build_blocks()
 	_build_ash()
 	_build_daze()
+
+
+## A walk sheet for a still picture, sized so its tallest frame stands as
+## tall as the still.
+func _add_cycle(key: String, frames: Array[Texture2D]) -> void:
+	_cycles[key] = frames
+	var tallest := 0.0
+	for frame in frames:
+		tallest = maxf(tallest, _figure_height(frame))
+	_cycle_fit[key] = _figure_height(_textures[key]) / tallest
 
 
 ## A sword hit: flash, ash, and the grey warmed to `healing` (0 to 1) of the
@@ -105,6 +121,16 @@ func show_hit(healing: float) -> void:
 ## when a drawn walk sheet is playing).
 func step_height() -> float:
 	return _step_height
+
+
+## The picture key shown right now (for example "poisoned_front_side"), and
+## whether it is mirrored.
+func shown_key() -> String:
+	return _view_key
+
+
+func is_flipped() -> bool:
+	return _sprite.flip_h if _sprite else false
 
 
 ## True when the deer has drawn walk sheets.
@@ -222,30 +248,31 @@ func heal() -> void:
 	_healed = true
 	_heal_time = 0.0
 	_healing = 1.0
-	if _sprite and _textures.has("healed_side"):
-		_set_texture(_textures["healed_side"])
+	if _sprite:
+		_show_view(_facing)
 	_apply_tint()
 
 
+## Picks the view from where the deer faces on screen, with the same eight
+## directions as Ulun. A view not drawn yet shows the side picture instead.
 func _show_view(facing: Vector2) -> void:
 	var camera := get_viewport().get_camera_3d()
-	var right := Vector3.RIGHT
-	var back := Vector3.BACK
+	var yaw := 0.0
 	if camera:
-		right = Vector3(camera.global_basis.x.x, 0, camera.global_basis.x.z).normalized()
-		back = Vector3(camera.global_basis.z.x, 0, camera.global_basis.z.z).normalized()
-	var f := Vector3(facing.x, 0, facing.y)
-	var across := f.dot(right)
-	var toward_camera := f.dot(back)
-	var key := "healed_side" if _healed and _textures.has("healed_side") else "poisoned_side"
-	if not _healed and toward_camera > 0.75 and _textures.has("poisoned_front"):
-		key = "poisoned_front"
+		var right := Vector3(camera.global_basis.x.x, 0, camera.global_basis.x.z).normalized()
+		yaw = atan2(-right.z, right.x)
+	_facing_view.update(facing, yaw)
+	var state := "healed" if _healed else "poisoned"
+	var key := "%s_%s" % [state, _facing_view.view]
+	if not _textures.has(key):
+		key = "%s_side" % state
+	if not _textures.has(key):
+		key = "poisoned_side"
 	_view_key = key
 	_set_texture(_textures[key])
-	if key != "poisoned_front":
-		_sprite.flip_h = across < 0.0
-		_fog.flip_h = _sprite.flip_h
-		_flash.flip_h = _sprite.flip_h
+	_sprite.flip_h = _facing_view.flipped
+	_fog.flip_h = _sprite.flip_h
+	_flash.flip_h = _sprite.flip_h
 
 
 ## Shows `texture`, sized like `size_from` (its still picture) times `fit`,
@@ -445,6 +472,16 @@ static func _white_copy(texture: Texture2D) -> Texture2D:
 	var copy := ImageTexture.create_from_image(image)
 	_white[texture] = copy
 	return copy
+
+
+## A picture from the character folder, or null when it doesn't exist.
+func _load_picture(file: String) -> Texture2D:
+	var path := character_dir + file
+	if path.begins_with("res://"):
+		return load(path) if ResourceLoader.exists(path) else null
+	if not FileAccess.file_exists(path):
+		return null
+	return ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(path)))
 
 
 ## Height in pixels of the drawn figure inside its canvas, measured once.
