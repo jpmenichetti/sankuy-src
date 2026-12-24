@@ -1,6 +1,6 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.4)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.5)
 
-*Project: Game 101 · Last updated: 2026-12-21*
+*Project: Game 101 · Last updated: 2026-12-23*
 
 A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a mythical sword and sets out to find a sacred serpent that has been corrupted. The signature mechanic is a **field of view**: the farmer sees clearly only where he looks, and enemies outside his sight are hidden.
 
@@ -60,12 +60,35 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 - The cone exists **from the very start** of the game: it is Ulun's own sight.
 - **Without the sword:** the cone light is a **pale, cool white**.
 - **With 🗡️ Nilpauyki:** the cone turns **warm gold** (matching the sword's eye stone), with a short transition when the sword is drawn.
+- **When the sword's eye is turned away** (Ulun's house, end of M5), the cone fades to pale white.
 - **If the sword is lost** (possible later scene), the cone goes back to pale white. The color change is the player's main signal of having or not having the sword.
 
 ### Sun carvings (puzzle mechanic)
 - Sealed doors and mechanisms marked with a sun carving open when the **gold cone** rests on them for a moment (with line of sight). The pale cone does nothing.
 - First use: the hidden exit of ☀️ Nilpaumpa in M4, which teaches the player that where you look can open things. Later shrines reuse it for field-of-view puzzles.
 - Tunable: time the cone must rest on a carving (start: ~0.5 s), in `config/vision.tres`.
+- **Linked carvings (M5):** a door can need several carvings lit at the same time. Each one closes again shortly after the cone leaves it. First use: the two eyes of 🏛️ Siltikalun's door, where the player must step back so both fit in the cone. Links live in the map's companion file.
+
+### Hidden writing (M5)
+- The priests' inscriptions are invisible until the **gold cone** falls on them; then the letters fill with light. The pale cone does nothing.
+- Only sacred writing works this way. Ordinary marks, such as the children's drawings, are visible normally.
+
+### Time of day
+Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Each map or scene has a time-of-day preset, and it changes only when the story moves on. Presets live in `config/` (e.g. `config/time_of_day/`) and set sun color and angle, ambient light, fog, dimming outside the cone and cone range.
+
+| Preset | Where | Light | Dimming outside the cone | Cone range | Built in |
+|---|---|---|---|---|---|
+| Morning | Farm (intro), river | Soft, warm, long shadows | 60% | 8 tiles | M4 |
+| Interior dark | ☀️ Nilpaumpa, 🏛️ Siltikalun | No sun; only the cone and glowing things | 80% | 8 tiles | M4 |
+| Overcast | Grey wood | Flat, cold, foggy | 65% | 8 tiles | M5 |
+| Dusk | Way home, village | Violet and pink, low sun | 65% | 8 tiles | M5 |
+| Night | Ulun's house | Dark blue; the sword is the main light | 85% | 6 tiles | M5 |
+
+- All numbers are starting points, to be tuned in playtests.
+- **Dusk is violet, never orange,** so the gold cone stays easy to read.
+- **At night the cone gets shorter, not narrower,** so it doesn't undo the wider cone earned from a 💠 scale.
+- When the sword is turned to the wall at night, its light leaves the room and only the short pale cone remains.
+- The preset's dimming replaces the default value in the table below.
 
 ### Tunable values (one config file, e.g. `config/vision.tres`)
 | Value | Starting point |
@@ -81,7 +104,7 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 
 ### Later (after the vertical slice)
 - **Upgrades widen the cone** (e.g., a lantern, sword power-ups).
-- **Day/night cycle** changes the cone (narrower and shorter at night).
+- **Running day/night cycle** (optional), built on the time-of-day presets.
 
 ### Technical approach (guidance for Claude Code)
 - Build a visibility polygon each frame by casting rays in a fan on the ground plane from the farmer, stopping at obstacles (physics layer "blocks_sight").
@@ -376,9 +399,12 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Start with:** `/ce-plan M2 — Walking, camera & field of view. Prioritize the feel of the vision cone.`
 
 ### M3 — Sword & hidden enemies
-**Build:** sword swing in look direction, one enemy type (wanders, chases when it notices the farmer), hearts, damage, death and respawn; enemies hidden outside view, faint fog shapes when moving, positional placeholder sounds.
+**Build:** sword swing in look direction, one enemy type, the **poisoned deer** (blind: it hunts by sound, charges at noise, is dazed when it hits a tree or wall, and loses the farmer if he stands still), hearts, damage, death and respawn; enemies hidden outside view, faint fog shapes when moving, positional placeholder sounds.
 **Done when:**
-- [ ] You can defeat the enemy with the sword.
+- [ ] You can beat the deer with the sword; it is healed (the grey burns off and it runs away), not killed.
+- [ ] Stepping aside from a charge makes the deer crash and leaves it dazed.
+- [ ] Standing still makes the deer lose you; swings and crashes attract others.
+- [ ] Hearing range, charge speed and dazed time can be changed in `config/`.
 - [ ] Enemies disappear when outside your sight and reappear when you look at them.
 - [ ] A moving enemy behind you shows as a faint shape and you can hear it.
 - [ ] Dying respawns you at the room start.
@@ -386,7 +412,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Start with:** `/ce-plan M3 — Sword & hidden enemies`
 
 ### M4 — The farm & the intro
-**Build:** farm map, three villager NPCs (Yalan, Ñay, Kalnal; Kalnal can move to a later milestone if M4 gets too big), dialog system reading `dialog/` files with name icons from `dialog/terms.json`, cone color change from pale white to gold when the sword is drawn, the ☀️ Nilpaumpa ruins with the first sun carving (hidden exit to the village well), the scene where the farmer finds the sword in the buried ruins and Kalunuyki wakes (before it, no sword), exits between maps.
+**Build:** farm map, three villager NPCs (Yalan, Ñay, Kalnal; Kalnal can move to a later milestone if M4 gets too big), dialog system reading `dialog/` files with name icons from `dialog/terms.json`, cone color change from pale white to gold when the sword is drawn, the ☀️ Nilpaumpa ruins with the first sun carving (hidden exit to the village well), the scene where the farmer finds the sword in the buried ruins and Kalunuyki wakes (before it, no sword), exits between maps, the time-of-day presets with Morning and Interior dark (section 3).
 **Before starting:** story bible v1 with the opening, main names chosen, intro dialog approved.
 **Done when:**
 - [ ] You can talk to NPCs; text comes from the dialog files.
@@ -399,8 +425,19 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Start with:** `/ce-plan M4 — The farm & the intro, using docs/story-bible.md and the dialog files`
 
 ### M5 — First dungeon
-**Build:** 🏛️ Siltikalun, a small dungeon (5–8 rooms), key and locked door, push-block and floor-switch puzzles, at least one puzzle that uses the field of view, a mini-boss (the shrine's corrupted stone guardian) guarding the first 💠 scale.
+**Build:**
+- The river crossing and the **grey wood**: one deer alone, then a herd of three in a clearing (one charges, then two, then three). Dying restarts at the edge of the clearing.
+- 🏛️ Siltikalun, a small dungeon (5–8 rooms): the two-eyed door with a push block, the hidden inscription, the offering room, the watching hall, the guardian's room, the sealed chamber. No keys, locked doors or floor switches here; they wait for a later shrine.
+- **Watching hall:** statues change pose only while outside the cone, and never attack.
+- **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
+- The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
+
+**Dialog:** `dialog-siltikalun.md` (reviewed 2026-12-23).
 **Done when:**
+- [ ] The herd is tense but fair, and all three deer can be healed.
+- [ ] The door opens only when both eyes are lit at the same time.
+- [ ] The guardian can only be hurt after looking away from it.
+- [ ] Each scene shows its time of day, and the gold cone is easy to read in all of them.
 - [ ] The dungeon can be finished from entrance to mini-boss.
 - [ ] Every puzzle is solvable and can't soft-lock the player (or resets).
 - [ ] At least one puzzle depends on where you look.
@@ -423,7 +460,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - Larger overworld connecting several regions
 - Items that are also puzzle tools (one per dungeon)
 - Cone upgrades: each serpent scale widens the cone (lantern and sword power are alternatives)
-- Day/night cycle affecting sight
+- Running day/night cycle, if the fixed moments feel too static
 - Corruption visibly spreading across the world as the story advances
 - More dungeons and enemy types. Pattern: each shrine holds one 💠 scale guarded by a corrupted stone guardian (mini-boss)
 - A scene where Ulun loses the sword for a while (cone turns pale again)
@@ -434,7 +471,15 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 
 ## 11. Open questions
 
-- None right now. Everything needed before M4 is decided.
+- None right now. Everything needed before M5 is decided.
+
+### Decided (2026-12-23)
+- 🐍 Sanki is the hills around 🏡 Sankan
+- First enemy: blind, poisoned deer that hunt by sound; the sword heals them
+- The poison travels in water
+- 🏛️ Siltikalun: grey wood, two-eyed door, hidden writing, watching hall, guardian that follows the light
+- Time of day: fixed moments set by the story, with lighting presets
+- Keys, locked doors and floor switches dropped from M5; they wait for a later shrine
 
 ### Decided (2026-12-21)
 - Title: **Sankuy: The Eye of the Serpent** ("eye of the serpent" ties to the field-of-view mechanic)
