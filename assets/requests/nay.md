@@ -1,5 +1,5 @@
 # Asset request: nay
-Status: received            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M4 (villager: the neighbor)
 Files to save in assets/incoming/:
