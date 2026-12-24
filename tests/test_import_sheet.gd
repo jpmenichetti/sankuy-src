@@ -54,3 +54,52 @@ func test_frame_count_is_respected() -> void:
 	var sheet := Fixtures.sheet([300, 290, 305], [150, 150, 150], 300, 400, 380)
 	var result := Sheet.split_and_align(sheet, 3, config)
 	assert_eq(result.get("frames", []).size(), 3, "three frames")
+
+
+func test_figures_packed_unevenly_are_cut_at_the_gaps_between_them() -> void:
+	# A 600-wide sheet, so equal columns are 150 wide; the third figure spans
+	# 330..470 and crosses the 450 line, but empty gaps separate all four.
+	var sheet := _boxes(600, [[10, 120], [140, 300], [330, 470], [490, 590]])
+	var result := Sheet.split_and_align(sheet, 4, config)
+	assert_false(result.has("error"), "cut at the gaps: %s" % result.get("error", ""))
+	assert_eq(result.get("frames", []).size(), 4, "four frames")
+
+
+func test_figures_that_touch_each_other_are_still_an_error() -> void:
+	# Only three separate figures where four are expected.
+	var sheet := _boxes(600, [[10, 200], [200, 300], [330, 470], [490, 590]])
+	var result := Sheet.split_and_align(sheet, 4, config)
+	assert_true(result.has("error"), "reported")
+	assert_true(str(result.get("error", "")).contains("3 separate figures"), "says how many it found: %s" % result.get("error", ""))
+
+
+## A sheet with one figure per [left, right) span, all standing on one baseline.
+func _boxes(width: int, spans: Array) -> Image:
+	var image := Image.create_empty(width, 200, false, Image.FORMAT_RGBA8)
+	for span in spans:
+		image.fill_rect(Rect2i(span[0], 40, span[1] - span[0], 150), Color(0.4, 0.3, 0.2, 1.0))
+	return image
+
+
+func test_a_wide_figure_with_its_head_at_one_end_is_never_cut_off() -> void:
+	# Four deer-like frames: a long low body with the head at the right end,
+	# each 360 wide and 150 tall in a 400-wide column.
+	var sheet := Image.create_empty(1600, 200, false, Image.FORMAT_RGBA8)
+	for i in 4:
+		var left := i * 400
+		sheet.fill_rect(Rect2i(left + 20, 100, 360, 90), Color(0.5, 0.5, 0.5, 1.0)) # body and legs
+		sheet.fill_rect(Rect2i(left + 300, 40, 80, 60), Color(0.5, 0.5, 0.5, 1.0)) # head
+	var result := Sheet.split_and_align(sheet, 4, config)
+	assert_false(result.has("error"), "splits: %s" % result.get("error", ""))
+	if result.has("error"):
+		return
+	var head_xs: Array[float] = []
+	for i in result.frames.size():
+		var frame: Image = result.frames[i]
+		var used := frame.get_used_rect()
+		assert_true(used.position.x > 0 and used.end.x < frame.get_width(), "frame %d is not cut at the canvas edge" % i)
+		assert_almost(float(used.size.x) / used.size.y, 360.0 / 150.0, 0.02, "frame %d keeps its shape" % i)
+		assert_eq(Fixtures.lowest_opaque_row(frame), frame.get_height() - 1, "frame %d stands on the bottom edge" % i)
+		head_xs.append(Fixtures.top_center_x(frame, 10))
+	for x in head_xs:
+		assert_almost(x, head_xs[0], 1.0, "every frame's head is at the same spot")

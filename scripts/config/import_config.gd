@@ -9,6 +9,9 @@ extends Resource
 @export var character_canvas_size: int = 1024
 ## Empty space kept above the tallest character figure, in pixels.
 @export var character_top_margin: int = 48
+## Empty space kept on each side of a sprite sheet frame that is wider than
+## the canvas allows (four-legged animals), in pixels.
+@export var character_side_margin: int = 16
 ## Textures are resized to a square of this size. They are never keyed or trimmed.
 @export var texture_size: int = 512
 ## UI icons are centered on a square of this size.
