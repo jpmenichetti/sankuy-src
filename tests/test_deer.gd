@@ -13,6 +13,7 @@ const LevelConfig := preload("res://scripts/config/level_config.gd")
 const VisionConfig := preload("res://scripts/config/vision_config.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 
 var _world: Node3D
 var _bus: Node
@@ -124,6 +125,31 @@ func test_every_hit_shows_on_the_deer_and_burns_off_part_of_the_grey() -> void:
 	await _frames(1)
 	assert_almost(deer.visuals.healing_shown(), 2.0 / 3.0, 0.001, "two thirds after the second hit")
 	assert_true(deer.visuals.ash_bursts() == 2, "ash again")
+	_cleanup()
+
+
+func test_a_dazed_deer_shows_stars_over_its_head_only_while_dazed_and_seen() -> void:
+	_build("..........\n.E..T.....\n..........")
+	var deer := _deer(Vector2(1.5, 1.5))
+	await _frames(2)
+	assert_false(deer.visuals.daze_marker_shown(), "no stars on a calm deer")
+	_bus.make_noise(Vector2(7.5, 1.5), 1.0, null)
+	await _seconds_until(func() -> bool: return deer.brain.state == S.DAZED, 2.0)
+	await _frames(1)
+	assert_true(deer.visuals.daze_marker_shown(), "stars while dazed")
+	var stars: Array = deer.visuals.daze_star_positions()
+	assert_eq(stars.size(), deer.config.daze_star_count, "the configured number of stars")
+	if stars.size() > 0:
+		assert_true(stars[0].y > deer.config.sprite_height_tiles, "above the deer's head")
+		await _frames(10)
+		assert_true(deer.visuals.daze_star_positions()[0].distance_to(stars[0]) > 0.01, "the stars circle")
+	deer.set_reveal(EnemyReveal.HIDDEN)
+	await _frames(1)
+	assert_false(deer.visuals.daze_marker_shown(), "no stars on a hidden deer, so they never give it away")
+	deer.set_reveal(EnemyReveal.SHOWN)
+	await _seconds_until(func() -> bool: return deer.brain.state != S.DAZED, deer.config.dazed_seconds + 0.5)
+	await _frames(1)
+	assert_false(deer.visuals.daze_marker_shown(), "the stars go when the daze ends")
 	_cleanup()
 
 

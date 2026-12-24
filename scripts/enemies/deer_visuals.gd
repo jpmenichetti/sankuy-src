@@ -3,11 +3,16 @@ extends Node3D
 ## grey blocks while the art is missing. Also draws the faint, detail-less
 ## shape a hidden deer shows in the fog, and shows sword hits: a white flash,
 ## a puff of grey ash, and the grey warming a step toward healthy each time.
+## A dazed deer has stars and little clouds circling over its head.
 ##
 ## Reveal states come from the enemy reveal pass: shown, fog or hidden.
 
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const CHARACTER_DIR := "res://assets/characters/"
+const STAR_PATH := "res://assets/ui/daze_star.png"
+const CLOUD_PATH := "res://assets/ui/daze_cloud.png"
+## Drawn over everything else, so the stars read even over a tree crown.
+const DAZE_RENDER_PRIORITY := 12
 ## Drawn after the dimming quad (which has priority 0), so fog shapes stay
 ## faint instead of disappearing under it.
 const FOG_RENDER_PRIORITY := 10
@@ -17,6 +22,8 @@ const HEALED_COLOR := Color(0.62, 0.36, 0.2)
 static var _blurred := {}
 static var _figure_heights := {}
 static var _white := {}
+static var _drawn_star: Texture2D
+static var _drawn_cloud: Texture2D
 
 var config: Resource
 var reveal_state: int = EnemyReveal.SHOWN
@@ -38,6 +45,9 @@ var _ash: CPUParticles3D
 var _ash_bursts := 0
 ## Share of the grey burnt off so far, from 0 (fully poisoned) to 1.
 var _healing := 0.0
+var _daze: Node3D
+var _daze_turn := 0.0
+var _facing := Vector2.RIGHT
 
 
 func setup(deer_config: Resource) -> void:
@@ -53,6 +63,7 @@ func setup(deer_config: Resource) -> void:
 	else:
 		_build_blocks()
 	_build_ash()
+	_build_daze()
 
 
 ## A sword hit: flash, ash, and the grey warmed to `healing` (0 to 1) of the
@@ -65,6 +76,17 @@ func show_hit(healing: float) -> void:
 	_ash.emitting = config.hit_ash_amount > 0
 	_ash_bursts += 1
 	_apply_tint()
+
+
+## True while the stars over a dazed deer's head are on screen.
+func daze_marker_shown() -> bool:
+	return _daze.visible
+
+
+## Where each star is right now, in world space.
+func daze_star_positions() -> Array:
+	return _daze.get_children().filter(func(c: Node) -> bool: return c.get_meta("star")).map(
+		func(c: Node3D) -> Vector3: return c.global_position)
 
 
 ## Share of the grey shown as burnt off (0 to 1).
@@ -101,6 +123,8 @@ func update(facing: Vector2, pose: String, delta: float) -> void:
 			_block_material.albedo_color = POISONED_COLOR.lerp(HEALED_COLOR, t)
 	if _flash_left > 0.0:
 		_flash_left -= delta
+	_facing = facing
+	_update_daze(pose == "dazed", delta)
 	if _sprite:
 		_show_view(facing)
 		_sprite.scale = squash
@@ -199,6 +223,92 @@ func _new_sprite() -> Sprite3D:
 	sprite.centered = true
 	add_child(sprite)
 	return sprite
+
+
+## Stars and little clouds over the head, circling while the deer is dazed.
+## Shown only when the deer itself is drawn, so they never give away a
+## hidden deer.
+func _update_daze(dazed: bool, delta: float) -> void:
+	_daze.visible = dazed and reveal_state == EnemyReveal.SHOWN
+	if not _daze.visible:
+		_daze_turn = 0.0
+		return
+	_daze_turn += delta * config.daze_orbit_speed
+	var head: Vector3 = Vector3(_facing.x, 0.0, _facing.y) * config.body_radius * 0.8
+	head.y = config.sprite_height_tiles + config.daze_height_above
+	var marks := _daze.get_children()
+	for i in marks.size():
+		var a := TAU * (_daze_turn + float(i) / marks.size())
+		var mark: Sprite3D = marks[i]
+		mark.position = head + Vector3(cos(a), 0.0, sin(a)) * config.daze_orbit_radius
+		mark.pixel_size = config.daze_star_size / float(mark.texture.get_height())
+		if mark.get_meta("star"):
+			mark.modulate = Color.WHITE if ResourceLoader.exists(STAR_PATH) else config.daze_star_color
+
+
+func _build_daze() -> void:
+	_daze = Node3D.new()
+	_daze.name = "Daze"
+	_daze.visible = false
+	add_child(_daze)
+	var star: Texture2D = load(STAR_PATH) if ResourceLoader.exists(STAR_PATH) else _star_texture()
+	var cloud: Texture2D = load(CLOUD_PATH) if ResourceLoader.exists(CLOUD_PATH) else _cloud_texture()
+	# Stars and clouds take turns around the circle.
+	for i in config.daze_star_count * 2:
+		var is_star: bool = i % 2 == 0
+		var mark := Sprite3D.new()
+		mark.texture = star if is_star else cloud
+		mark.set_meta("star", is_star)
+		mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mark.shaded = false
+		mark.transparent = true
+		mark.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+		mark.no_depth_test = true
+		mark.render_priority = DAZE_RENDER_PRIORITY
+		_daze.add_child(mark)
+
+
+## A plain five-pointed star with a dark outline, drawn in code until star
+## art exists. White, so the configured color can tint it.
+static func _star_texture() -> Texture2D:
+	if _drawn_star:
+		return _drawn_star
+	var side := 64
+	var image := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
+	for y in side:
+		for x in side:
+			var p := (Vector2(x, y) + Vector2(0.5, 0.5)) / side * 2.0 - Vector2.ONE
+			var r := p.length()
+			var a := atan2(p.x, -p.y)
+			# Radius of a five-pointed star at this angle: 1 at the points.
+			var k := absf(fposmod(a, TAU / 5.0) - TAU / 10.0) / (TAU / 10.0)
+			var edge := lerpf(0.45, 0.95, k)
+			if r <= edge - 0.12:
+				image.set_pixel(x, y, Color.WHITE)
+			elif r <= edge:
+				image.set_pixel(x, y, Color(0.25, 0.2, 0.1))
+	_drawn_star = ImageTexture.create_from_image(image)
+	return _drawn_star
+
+
+## A small soft white puff, drawn in code until cloud art exists.
+static func _cloud_texture() -> Texture2D:
+	if _drawn_cloud:
+		return _drawn_cloud
+	var side := 64
+	var image := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
+	var blobs := [Vector3(0.35, 0.58, 0.24), Vector3(0.55, 0.45, 0.28), Vector3(0.72, 0.6, 0.2)]
+	for y in side:
+		for x in side:
+			var p := (Vector2(x, y) + Vector2(0.5, 0.5)) / side
+			var alpha := 0.0
+			for b in blobs:
+				var d: float = p.distance_to(Vector2(b.x, b.y))
+				alpha = maxf(alpha, 1.0 - smoothstep(b.z - 0.03, b.z, d))
+			if alpha > 0.0:
+				image.set_pixel(x, y, Color(0.97, 0.97, 1.0, alpha * 0.9))
+	_drawn_cloud = ImageTexture.create_from_image(image)
+	return _drawn_cloud
 
 
 ## The grey warms toward the healing tint as hits add up. The healed

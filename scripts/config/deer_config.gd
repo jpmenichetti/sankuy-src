@@ -92,6 +92,20 @@ extends "res://scripts/config/config_base.gd"
 ## How many flakes of grey ash come off the deer with each hit.
 @export var hit_ash_amount: int = 14
 
+@export_group("Showing a daze")
+## Stars circling over a dazed deer's head.
+@export var daze_star_count: int = 3
+## Size of each star and each little cloud, in tiles.
+@export var daze_star_size: float = 0.22
+## How wide the circle of stars is, in tiles.
+@export var daze_orbit_radius: float = 0.35
+## How fast the stars go round, in turns per second.
+@export var daze_orbit_speed: float = 0.7
+## How far above the top of the head the stars circle, in tiles.
+@export var daze_height_above: float = 0.12
+## Color of the stars (used until star art exists).
+@export var daze_star_color: Color = Color(1.0, 0.86, 0.3)
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -129,4 +143,9 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "hit_flash_seconds", 0.0, 1.0)
 	_clamp_field(report, "hit_flash_opacity", 0.0, 1.0)
 	_clamp_field(report, "hit_ash_amount", 0, 64)
+	_clamp_field(report, "daze_star_count", 0, 8)
+	_clamp_field(report, "daze_star_size", 0.02, 1.0)
+	_clamp_field(report, "daze_orbit_radius", 0.0, 2.0)
+	_clamp_field(report, "daze_orbit_speed", 0.0, 5.0)
+	_clamp_field(report, "daze_height_above", -1.0, 2.0)
 	return report
