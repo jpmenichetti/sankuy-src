@@ -17,5 +17,6 @@ swing_buffer_seconds = 0.15
 swing_show_seconds = 0.15
 swing_squash = 0.12
 swing_arc_color = Color(1, 1, 0.95, 0.55)
+swing_arc_inner_fraction = 0.45
 fade_seconds = 0.5
 respawn_delay_seconds = 1.0

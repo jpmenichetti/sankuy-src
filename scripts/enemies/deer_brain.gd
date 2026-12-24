@@ -141,7 +141,6 @@ func touched_ulun() -> bool:
 	if state != State.CHARGING:
 		return false
 	_listen()
-	_events.append("contact")
 	return true
 
 
@@ -173,7 +172,7 @@ func is_done() -> bool:
 
 
 ## The one-shot things that happened since the last call ("warning",
-## "crash", "contact", "hit", "healed", "done"), for sounds and noises.
+## "crash", "hit", "healed", "done"), for sounds and noises.
 func take_events() -> Array[String]:
 	var out := _events
 	_events = []

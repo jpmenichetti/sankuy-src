@@ -32,6 +32,9 @@ extends "res://scripts/config/config_base.gd"
 @export var swing_squash: float = 0.12
 ## Color of the swing's arc on the ground (the last number is its opacity).
 @export var swing_arc_color: Color = Color(1.0, 1.0, 0.95, 0.55)
+## Where the arc's inner edge starts, as a share of the reach (0 = a full
+## pie slice from Ulun, 0.9 = a thin band at the tip).
+@export var swing_arc_inner_fraction: float = 0.45
 
 @export_group("Dying")
 ## Seconds the screen takes to fade to black and back.
@@ -54,6 +57,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "swing_buffer_seconds", 0.0, 1.0)
 	_clamp_field(report, "swing_show_seconds", 0.0, 2.0)
 	_clamp_field(report, "swing_squash", 0.0, 0.5)
+	_clamp_field(report, "swing_arc_inner_fraction", 0.0, 0.95)
 	_clamp_field(report, "fade_seconds", 0.0, 5.0)
 	_clamp_field(report, "respawn_delay_seconds", 0.0, 10.0)
 	return report

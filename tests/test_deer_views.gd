@@ -50,6 +50,19 @@ func test_a_healed_deer_uses_its_own_views_and_its_side_picture_as_the_stand_in(
 	_cleanup()
 
 
+func test_the_ash_puff_and_the_daze_wobble_follow_the_config() -> void:
+	var visuals := await _visuals({"poisoned_side": Color.RED})
+	visuals.config.hit_ash_seconds = 1.5
+	visuals.config.hit_ash_spread_degrees = 30.0
+	visuals.config.hit_ash_flake_size = 0.2
+	visuals.show_hit(0.3)
+	var ash: CPUParticles3D = visuals.get_node("Ash")
+	assert_almost(ash.lifetime, 1.5, 0.001, "puff duration from the config")
+	assert_almost(ash.spread, 30.0, 0.001, "spread from the config")
+	assert_almost((ash.mesh as QuadMesh).size.x, 0.2, 0.001, "flake size from the config")
+	_cleanup()
+
+
 # --- helpers ---
 
 func _visuals(pictures: Dictionary) -> Node3D:

@@ -32,6 +32,8 @@ func test_the_clearing_spawns_three_deer_on_the_enemy_layer() -> void:
 	for d in deer:
 		assert_eq(d.collision_layer, 1 << (ConfigStore.level.enemies_layer - 1), "on the enemies layer")
 		assert_eq(d.collision_mask, 1 << (ConfigStore.level.solid_layer - 1), "bumps only into solid things")
+		assert_true(d.terrain != null and d.terrain == game.deer_terrain, "knows the level's ground")
+		assert_true(d.brain.terrain == game.deer_terrain, "its rules use that ground for going around")
 	game.queue_free()
 	await tree.process_frame
 

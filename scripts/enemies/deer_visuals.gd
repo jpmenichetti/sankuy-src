@@ -1,6 +1,7 @@
 extends Node3D
-## How a deer looks: its picture (side or front, poisoned or healed), or a few
-## grey blocks while the art is missing. Also draws the faint, detail-less
+## How a deer looks: its picture from eight directions like Ulun's (side,
+## front, back and the two diagonals, mirrored for the left; poisoned or
+## healed), or a few grey blocks while the art is missing. Also draws the faint, detail-less
 ## shape a hidden deer shows in the fog, and shows sword hits: a white flash,
 ## a puff of grey ash, and the grey warming a step toward healthy each time.
 ## A dazed deer has stars and little clouds circling over its head.
@@ -20,6 +21,9 @@ const CLOUD_PATH := "res://assets/ui/daze_cloud.png"
 ## Drawn over everything else, so the stars read even over a tree crown.
 const DAZE_RENDER_PRIORITY := 12
 const WALK_FRAMES := 4
+## Slower than this, in tiles per second, a deer counts as standing still:
+## no walk cycle, no hooves.
+const MOVING_SPEED := 0.1
 ## Drawn after the dimming quad (which has priority 0), so fog shapes stay
 ## faint instead of disappearing under it.
 const FOG_RENDER_PRIORITY := 10
@@ -110,6 +114,7 @@ func _add_cycle(key: String, frames: Array[Texture2D]) -> void:
 func show_hit(healing: float) -> void:
 	_healing = clampf(healing, 0.0, 1.0)
 	_flash_left = config.hit_flash_seconds
+	_apply_ash_settings()
 	_ash.amount = maxi(config.hit_ash_amount, 1)
 	_ash.restart()
 	_ash.emitting = config.hit_ash_amount > 0
@@ -182,7 +187,7 @@ func update(facing: Vector2, pose: String, speed: float, delta: float) -> void:
 		var crouch: float = config.warning_squash
 		squash = Vector3(1.0 + crouch * 0.6, 1.0 - crouch, 1.0) # head down, ready to charge
 	elif pose == "dazed":
-		var wobble: float = sin(_pose_time * TAU * 2.0) * config.dazed_wobble
+		var wobble: float = sin(_pose_time * TAU * config.dazed_wobble_hz) * config.dazed_wobble
 		squash = Vector3(1.0 + wobble, 1.0 - wobble, 1.0)
 	if _heal_time >= 0.0:
 		_heal_time += delta
@@ -194,7 +199,7 @@ func update(facing: Vector2, pose: String, speed: float, delta: float) -> void:
 		_flash_left -= delta
 	_facing = facing
 	_update_daze(pose == "dazed", delta)
-	var moving := speed > 0.1
+	var moving := speed > MOVING_SPEED
 	var charging := pose == "charging"
 	if moving:
 		_step_time += delta * (config.charge_steps_per_second if charging else config.walk_steps_per_second)
@@ -424,23 +429,13 @@ func _build_ash() -> void:
 	_ash.one_shot = true
 	_ash.emitting = false
 	_ash.explosiveness = 1.0
-	_ash.lifetime = 0.7
 	_ash.position.y = config.body_height * 0.6
 	_ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	_ash.emission_sphere_radius = config.body_radius
 	_ash.direction = Vector3.UP
-	_ash.spread = 70.0
-	_ash.initial_velocity_min = 1.2
-	_ash.initial_velocity_max = 2.4
-	_ash.gravity = Vector3(0, -2.0, 0)
+	# Each flake is a little bigger or smaller than the configured size.
 	_ash.scale_amount_min = 0.6
 	_ash.scale_amount_max = 1.2
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.82, 0.8, 0.78, 1.0))
-	fade.set_color(1, Color(0.82, 0.8, 0.78, 0.0))
-	_ash.color_ramp = fade
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.1, 0.1) # one flake, in tiles
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -450,6 +445,23 @@ func _build_ash() -> void:
 	quad.material = material
 	_ash.mesh = quad
 	add_child(_ash)
+	_apply_ash_settings()
+
+
+## The puff's tunable values, read again on every hit so F5 reaches them.
+func _apply_ash_settings() -> void:
+	_ash.lifetime = config.hit_ash_seconds
+	_ash.emission_sphere_radius = config.body_radius
+	_ash.spread = config.hit_ash_spread_degrees
+	_ash.initial_velocity_min = minf(config.hit_ash_speed_min, config.hit_ash_speed_max)
+	_ash.initial_velocity_max = maxf(config.hit_ash_speed_min, config.hit_ash_speed_max)
+	_ash.gravity = Vector3(0, -config.hit_ash_fall, 0)
+	var color: Color = config.hit_ash_color
+	var fade := Gradient.new()
+	fade.set_color(0, Color(color, 1.0))
+	fade.set_color(1, Color(color, 0.0))
+	_ash.color_ramp = fade
+	(_ash.mesh as QuadMesh).size = Vector2.ONE * config.hit_ash_flake_size
 
 
 ## A pure white copy of a picture (same outline), for the hit flash. Made

@@ -220,12 +220,13 @@ func _show_arc() -> void:
 	var half := deg_to_rad(combat_config.swing_arc_degrees) / 2.0
 	var base := look.direction.angle()
 	var reach: float = combat_config.swing_range_tiles
+	var inner: float = combat_config.swing_arc_inner_fraction
 	var steps := 16
 	for i in steps:
 		var a0 := base - half + 2.0 * half * i / steps
 		var a1 := base - half + 2.0 * half * (i + 1) / steps
-		var inner0 := center + Vector3(cos(a0), 0, sin(a0)) * reach * 0.45
-		var inner1 := center + Vector3(cos(a1), 0, sin(a1)) * reach * 0.45
+		var inner0 := center + Vector3(cos(a0), 0, sin(a0)) * reach * inner
+		var inner1 := center + Vector3(cos(a1), 0, sin(a1)) * reach * inner
 		var outer0 := center + Vector3(cos(a0), 0, sin(a0)) * reach
 		var outer1 := center + Vector3(cos(a1), 0, sin(a1)) * reach
 		for v in [inner0, outer0, outer1, inner0, outer1, inner1]:

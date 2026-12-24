@@ -148,7 +148,7 @@ func _handle_events() -> void:
 
 
 func _update_hooves(delta: float) -> void:
-	if speed() < 0.1:
+	if speed() < visuals.MOVING_SPEED:
 		_hoof_time = 0.0
 		return
 	var interval: float = config.hoof_interval_charge if brain.state == Brain.State.CHARGING else config.hoof_interval_walk

@@ -93,8 +93,9 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Movement of the picture")
 ## How much the deer crouches while it snorts before a charge.
 @export var warning_squash: float = 0.1
-## How much a dazed deer wobbles.
+## How much a dazed deer wobbles, and how many wobbles per second.
 @export var dazed_wobble: float = 0.06
+@export var dazed_wobble_hz: float = 2.0
 ## How much the deer swells for a moment as the grey burns off.
 @export var heal_pop: float = 0.15
 
@@ -121,6 +122,19 @@ extends "res://scripts/config/config_base.gd"
 @export var healing_tint: Color = Color(1.0, 0.72, 0.5)
 ## How many flakes of grey ash come off the deer with each hit.
 @export var hit_ash_amount: int = 14
+## Seconds the ash flakes last.
+@export var hit_ash_seconds: float = 0.7
+## How fast the flakes fly off, slowest and fastest, in tiles per second.
+@export var hit_ash_speed_min: float = 1.2
+@export var hit_ash_speed_max: float = 2.4
+## How wide the puff spreads around straight up, in degrees.
+@export var hit_ash_spread_degrees: float = 70.0
+## How fast the flakes fall back, in tiles per second squared.
+@export var hit_ash_fall: float = 2.0
+## Size of one flake, in tiles.
+@export var hit_ash_flake_size: float = 0.1
+## Color of the flakes (they fade out as they go).
+@export var hit_ash_color: Color = Color(0.82, 0.8, 0.78)
 
 @export_group("Showing a daze")
 ## Stars circling over a dazed deer's head.
@@ -183,6 +197,13 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "hit_flash_seconds", 0.0, 1.0)
 	_clamp_field(report, "hit_flash_opacity", 0.0, 1.0)
 	_clamp_field(report, "hit_ash_amount", 0, 64)
+	_clamp_field(report, "dazed_wobble_hz", 0.1, 10.0)
+	_clamp_field(report, "hit_ash_seconds", 0.05, 5.0)
+	_clamp_field(report, "hit_ash_speed_min", 0.0, 20.0)
+	_clamp_field(report, "hit_ash_speed_max", 0.0, 20.0)
+	_clamp_field(report, "hit_ash_spread_degrees", 0.0, 180.0)
+	_clamp_field(report, "hit_ash_fall", -20.0, 20.0)
+	_clamp_field(report, "hit_ash_flake_size", 0.01, 1.0)
 	_clamp_field(report, "daze_star_count", 0, 8)
 	_clamp_field(report, "daze_star_size", 0.02, 1.0)
 	_clamp_field(report, "daze_orbit_radius", 0.0, 2.0)
