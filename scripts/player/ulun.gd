@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 	_listener.global_basis = Basis(right, Vector3.UP, back)
 
 	health.tick(delta)
-	sword.tick(delta)
+	var remembered_swing: bool = sword.tick(delta)
 	var input := Vector2.ZERO
 	if controls_enabled and _knock_left <= 0.0:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -125,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	_moving = input.length() > 0.0 and velocity.length() > MOVING_SPEED
 	_update_footsteps(delta)
 
-	if controls_enabled and Input.is_action_just_pressed("attack"):
+	if controls_enabled and ((Input.is_action_just_pressed("attack") and sword.press()) or remembered_swing):
 		_swing()
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled else Vector2.ZERO
 	var previous_device := look.device
@@ -167,8 +167,6 @@ func restart_at(at: Vector3) -> void:
 ## Swings the sword in the look direction: every enemy inside the arc, with
 ## nothing blocking sight in between, takes a hit. The swing makes a noise.
 func _swing() -> void:
-	if not sword.try_swing():
-		return
 	_swing_left = combat_config.swing_show_seconds
 	_play("sword_swing")
 	_show_arc()

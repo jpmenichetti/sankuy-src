@@ -1,25 +1,37 @@
 extends RefCounted
 ## The sword's reach and rhythm: which ground spots a swing covers, and how
-## soon Ulun can swing again. Pure logic.
+## soon Ulun can swing again. A press that comes just before the sword is
+## ready is remembered and swings the moment it is, so quick double taps
+## don't get lost. Pure logic.
 
 var config: Resource
 var _cooldown := 0.0
+var _queued := false
 
 
 func _init(combat_config: Resource) -> void:
 	config = combat_config
 
 
-func tick(delta: float) -> void:
+## Advances time. Returns true when a remembered press swings now.
+func tick(delta: float) -> bool:
 	_cooldown = maxf(_cooldown - delta, 0.0)
+	if _queued and _cooldown <= 0.0:
+		_queued = false
+		_cooldown = config.swing_cooldown_seconds
+		return true
+	return false
 
 
-## Starts a swing if the last one has finished. Returns true when it did.
-func try_swing() -> bool:
-	if _cooldown > 0.0:
-		return false
-	_cooldown = config.swing_cooldown_seconds
-	return true
+## The attack button was pressed. Returns true when the sword swings now;
+## a press close enough to the end of the cooldown swings later, from tick().
+func press() -> bool:
+	if _cooldown <= 0.0:
+		_cooldown = config.swing_cooldown_seconds
+		return true
+	if _cooldown <= config.swing_buffer_seconds:
+		_queued = true
+	return false
 
 
 ## True when `spot` is within `reach` of `origin` and inside an arc of

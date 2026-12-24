@@ -22,7 +22,10 @@ extends "res://scripts/config/config_base.gd"
 ## How wide the swing is, in degrees, centered on where Ulun looks.
 @export var swing_arc_degrees: float = 120.0
 ## Seconds before Ulun can swing again.
-@export var swing_cooldown_seconds: float = 0.35
+@export var swing_cooldown_seconds: float = 0.25
+## A press this close to the end of the cooldown is remembered and swings as
+## soon as the sword is ready, instead of being lost.
+@export var swing_buffer_seconds: float = 0.15
 ## Seconds the swing's arc stays on screen.
 @export var swing_show_seconds: float = 0.15
 ## How much Ulun squashes when he swings (0 = not at all).
@@ -48,6 +51,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "swing_range_tiles", 0.3, 5.0)
 	_clamp_field(report, "swing_arc_degrees", 10.0, 360.0)
 	_clamp_field(report, "swing_cooldown_seconds", 0.0, 3.0)
+	_clamp_field(report, "swing_buffer_seconds", 0.0, 1.0)
 	_clamp_field(report, "swing_show_seconds", 0.0, 2.0)
 	_clamp_field(report, "swing_squash", 0.0, 0.5)
 	_clamp_field(report, "fade_seconds", 0.0, 5.0)

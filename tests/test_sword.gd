@@ -18,11 +18,26 @@ func test_the_arc_is_centered_on_the_look_direction() -> void:
 
 
 func test_a_second_swing_waits_for_the_cooldown() -> void:
+	var sword := _sword()
+	assert_true(sword.press(), "first swing")
+	sword.tick(0.05)
+	assert_false(sword.press(), "too soon, and too early to be remembered")
+	assert_false(sword.tick(0.25), "the early press was dropped")
+	assert_true(sword.press(), "after the cooldown")
+
+
+func test_a_press_just_before_the_sword_is_ready_swings_as_soon_as_it_is() -> void:
+	var sword := _sword()
+	sword.press()
+	sword.tick(0.15)
+	assert_false(sword.press(), "not yet")
+	assert_false(sword.tick(0.05), "still cooling down")
+	assert_true(sword.tick(0.06), "the remembered press swings when the cooldown ends")
+	assert_false(sword.tick(0.5), "only once")
+
+
+func _sword() -> RefCounted:
 	var config := CombatConfig.new()
-	config.swing_cooldown_seconds = 0.35
-	var sword := Sword.new(config)
-	assert_true(sword.try_swing(), "first swing")
-	sword.tick(0.2)
-	assert_false(sword.try_swing(), "too soon")
-	sword.tick(0.2)
-	assert_true(sword.try_swing(), "after the cooldown")
+	config.swing_cooldown_seconds = 0.25
+	config.swing_buffer_seconds = 0.15
+	return Sword.new(config)
