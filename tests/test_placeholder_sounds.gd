@@ -25,3 +25,11 @@ func test_volume_adds_the_master_volume() -> void:
 	config.master_volume_db = -2.0
 	config.deer_crash_volume_db = -5.0
 	assert_almost(Sounds.volume_db("deer_crash", config), -7.0, 0.001, "crash volume plus master")
+
+
+func test_each_deer_sound_has_its_own_full_volume_range() -> void:
+	var config := SoundConfig.new()
+	for sound_name in ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal"]:
+		assert_true(Sounds.full_volume_tiles(sound_name, config) > 0.0, "%s has a range" % sound_name)
+	assert_true(Sounds.full_volume_tiles("deer_hoof", config) < Sounds.full_volume_tiles("deer_snort", config),
+		"hooves are loud only closer than the warning snort")

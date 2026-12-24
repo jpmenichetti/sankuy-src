@@ -34,6 +34,11 @@ static func volume_db(sound_name: String, config: Resource) -> float:
 	return config.master_volume_db + float(config.get(sound_name + "_volume_db"))
 
 
+## Distance in tiles within which a deer sound plays at full volume.
+static func full_volume_tiles(sound_name: String, config: Resource) -> float:
+	return float(config.get(sound_name + "_full_volume_tiles"))
+
+
 static func _build(sound_name: String) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(sound_name)

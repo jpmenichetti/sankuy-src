@@ -15,8 +15,18 @@ extends "res://scripts/config/config_base.gd"
 @export var ulun_hurt_volume_db: float = -3.0
 
 @export_group("Distance")
-## Distance in tiles at which a sound starts getting quieter.
-@export var unit_size_tiles: float = 4.0
+## How a deer's sounds fade with distance beyond their full-volume range:
+## 0 = gently (half as loud each time the distance doubles),
+## 1 = steeply (a quarter as loud each time the distance doubles),
+## 2 = smoothly (like a real room, between the two).
+@export var fade_model: int = 1
+## Each deer sound plays at full volume within this many tiles of Ulun and
+## fades beyond it. Short ranges mean "loud only when quite close".
+@export var deer_hoof_full_volume_tiles: float = 1.5
+@export var deer_snort_full_volume_tiles: float = 4.0
+@export var deer_crash_full_volume_tiles: float = 2.0
+@export var deer_hit_full_volume_tiles: float = 3.0
+@export var deer_heal_full_volume_tiles: float = 3.0
 ## Beyond this distance in tiles a sound can't be heard at all.
 @export var max_distance_tiles: float = 30.0
 
@@ -26,6 +36,9 @@ func clamp_values() -> Array[String]:
 	for field in ["master_volume_db", "deer_hoof_volume_db", "deer_snort_volume_db", "deer_crash_volume_db",
 			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db"]:
 		_clamp_field(report, field, -60.0, 12.0)
-	_clamp_field(report, "unit_size_tiles", 0.1, 50.0)
+	_clamp_field(report, "fade_model", 0, 2)
+	for field in ["deer_hoof_full_volume_tiles", "deer_snort_full_volume_tiles", "deer_crash_full_volume_tiles",
+			"deer_hit_full_volume_tiles", "deer_heal_full_volume_tiles"]:
+		_clamp_field(report, field, 0.1, 50.0)
 	_clamp_field(report, "max_distance_tiles", 1.0, 200.0)
 	return report

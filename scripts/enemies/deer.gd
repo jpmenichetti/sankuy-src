@@ -161,7 +161,8 @@ func _play(player: AudioStreamPlayer3D, sound_name: String) -> void:
 	var sound: Resource = ConfigStore.sound
 	player.stream = Sounds.stream(sound_name)
 	player.volume_db = Sounds.volume_db(sound_name, sound)
-	player.unit_size = sound.unit_size_tiles
+	player.unit_size = Sounds.full_volume_tiles(sound_name, sound)
+	player.attenuation_model = sound.fade_model
 	player.max_distance = sound.max_distance_tiles
 	player.play()
 

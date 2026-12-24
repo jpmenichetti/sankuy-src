@@ -43,6 +43,10 @@ func test_a_charge_into_a_tree_dazes_the_deer_and_makes_a_crash_noise() -> void:
 	await _seconds_until(func() -> bool: return deer.brain.state == S.DAZED, 2.0)
 	assert_eq(deer.brain.state, S.DAZED, "dazed")
 	assert_true(deer.global_position.x < 4.5 - 0.3, "stopped in front of the tree (x %.2f)" % deer.global_position.x)
+	var voice: AudioStreamPlayer3D = deer.get_node("Voice")
+	assert_true(voice.stream == Sounds.stream("deer_crash"), "the crash sound plays")
+	assert_almost(voice.unit_size, ConfigStore.sound.deer_crash_full_volume_tiles, 0.001, "loud only within the crash's own range")
+	assert_eq(voice.attenuation_model, ConfigStore.sound.fade_model, "fades with the configured model")
 	var crash := _noises.filter(func(n: Array) -> bool: return n[2] == deer)
 	assert_eq(crash.size(), 1, "one crash noise")
 	if crash.size() == 1:
