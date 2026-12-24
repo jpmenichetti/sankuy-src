@@ -15,6 +15,9 @@ extends RefCounted
 
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 
+## How many random spots a calm deer tries before it waits and tries later.
+const WANDER_PICKS := 6
+
 enum State { CALM, WARNING, CHARGING, DAZED, LISTENING, HURT, HEALED, GOING_AROUND }
 
 var config: Resource
@@ -41,6 +44,7 @@ var _quiet := 0.0
 var _push := Vector2.ZERO
 var _hit_from := Vector2.ZERO
 var _wander_to: Variant = null
+var _leg_left := 0.0
 var _done := false
 ## True after a crash, until the deer calms down.
 var _wary := false
@@ -234,22 +238,40 @@ func _face(at: Vector2) -> void:
 		facing = to.normalized()
 
 
+## A calm deer walks to a spot near where it started, pauses, and picks
+## another. It only picks spots it can walk to in a straight line, and gives
+## up a walk that takes too long, so it never stands pushing against a tree.
 func _wander(delta: float) -> Vector2:
 	if _wander_to == null:
 		_timer -= delta
 		if _timer > 0.0:
 			return Vector2.ZERO
-		var angle := _rng.randf() * TAU
-		var radius: float = sqrt(_rng.randf()) * config.wander_radius_tiles
-		_wander_to = spawn + Vector2.from_angle(angle) * radius
+		_wander_to = _reachable_wander_spot()
+		_leg_left = config.wander_give_up_seconds
+		if _wander_to == null:
+			_timer = _pause() # nowhere to go from here right now; try again later
+			return Vector2.ZERO
 	var to: Vector2 = _wander_to - position
 	var step: float = config.wander_speed * delta
-	if to.length() <= maxf(step, 0.05):
+	_leg_left -= delta
+	if to.length() <= maxf(step, 0.05) or _leg_left <= 0.0:
 		_wander_to = null
 		_timer = _pause()
 		return Vector2.ZERO
 	facing = to.normalized()
 	return facing * config.wander_speed
+
+
+## A random spot within the wander radius that the deer can walk straight
+## to, or null when the few it tried were all blocked.
+func _reachable_wander_spot() -> Variant:
+	for i in WANDER_PICKS:
+		var angle := _rng.randf() * TAU
+		var radius: float = sqrt(_rng.randf()) * config.wander_radius_tiles
+		var spot: Vector2 = spawn + Vector2.from_angle(angle) * radius
+		if terrain == null or terrain.is_clear(position, spot):
+			return spot
+	return null
 
 
 func _pause() -> float:

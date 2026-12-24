@@ -28,6 +28,7 @@ wander_speed = 1.2
 wander_radius_tiles = 3.0
 wander_pause_min = 1.0
 wander_pause_max = 3.0
+wander_give_up_seconds = 4.0
 flee_speed = 6.0
 flee_seconds = 3.0
 body_radius = 0.4

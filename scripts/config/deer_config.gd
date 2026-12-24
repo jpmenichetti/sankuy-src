@@ -66,6 +66,9 @@ extends "res://scripts/config/config_base.gd"
 ## Shortest and longest pause between two walks, in seconds.
 @export var wander_pause_min: float = 1.0
 @export var wander_pause_max: float = 3.0
+## Seconds a calm deer keeps walking toward a spot before it gives up and
+## pauses, in case something unexpected is in the way.
+@export var wander_give_up_seconds: float = 4.0
 
 @export_group("Running away")
 ## How fast a healed deer runs away.
@@ -159,6 +162,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "wander_radius_tiles", 0.0, 15.0)
 	_clamp_field(report, "wander_pause_min", 0.0, 20.0)
 	_clamp_field(report, "wander_pause_max", 0.0, 20.0)
+	_clamp_field(report, "wander_give_up_seconds", 0.5, 30.0)
 	_clamp_field(report, "flee_speed", 0.0, 20.0)
 	_clamp_field(report, "flee_seconds", 0.1, 20.0)
 	_clamp_field(report, "body_radius", 0.1, 0.49)

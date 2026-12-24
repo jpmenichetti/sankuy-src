@@ -163,6 +163,29 @@ func test_a_calm_deer_wanders_only_near_where_it_started() -> void:
 	assert_true(furthest <= config.wander_radius_tiles + 0.05, "stays within the wander radius (%.2f)" % furthest)
 
 
+func test_a_calm_deer_only_walks_to_spots_it_can_reach() -> void:
+	var b := _brain_on(_terrain(false, []))
+	var moved := false
+	for i in 60 * 10:
+		var velocity: Vector2 = b.tick(FRAME)
+		moved = moved or velocity.length() > 0.0
+	assert_false(moved, "every spot is blocked, so it waits instead of pushing into a tree")
+
+
+func test_a_walk_that_makes_no_progress_is_given_up_after_the_time_limit() -> void:
+	var b := _brain()
+	config.wander_give_up_seconds = 1.0
+	var walking := 0
+	var longest := 0
+	for i in 60 * 10:
+		# The body never moves, as if pressed against something the terrain missed.
+		var velocity: Vector2 = b.tick(FRAME)
+		walking = walking + 1 if velocity.length() > 0.0 else 0
+		longest = maxi(longest, walking)
+	assert_true(longest > 0, "it starts walking")
+	assert_true(longest <= roundi(1.0 / FRAME) + 1, "but stops after the give-up time (%d frames)" % longest)
+
+
 func test_a_reloaded_dazed_time_applies_to_the_next_daze() -> void:
 	var b := _charging_at(Vector2(4, 0))
 	config.dazed_seconds = 0.5
