@@ -7,17 +7,11 @@ const LookInput := preload("res://scripts/player/look_input.gd")
 const Facing := preload("res://scripts/player/facing.gd")
 const PlayerConfig := preload("res://scripts/config/player_config.gd")
 
-const SPRITE_FILES := {
-	"front": ["res://assets/characters/farmer_front.png"],
-	"back": ["res://assets/characters/farmer_back.png"],
-	"side": ["res://assets/characters/farmer_side.png"],
-	"walk_side": [
-		"res://assets/characters/farmer_walk_side_0.png",
-		"res://assets/characters/farmer_walk_side_1.png",
-		"res://assets/characters/farmer_walk_side_2.png",
-		"res://assets/characters/farmer_walk_side_3.png",
-	],
-}
+const CHARACTER_DIR := "res://assets/characters/"
+const VIEWS := ["front", "back", "side", "front_side", "back_side"]
+## A view whose picture hasn't been drawn yet shows this one instead.
+const STAND_IN := {"front_side": "side", "back_side": "side"}
+const WALK_FRAMES := 4
 ## Walking slower than this (tiles per second) counts as standing still.
 const MOVING_SPEED := 0.1
 
@@ -104,20 +98,24 @@ func _show_cursor(visible_cursor: bool) -> void:
 
 
 func _update_sprite(delta: float) -> void:
-	var side: bool = facing.view == Facing.SIDE
 	_sprite.flip_h = facing.flipped
 	var wanted: String = facing.view
-	if side and _moving:
-		wanted = "walk_side"
+	var walk_cycle := "walk_" + facing.view
+	var has_cycle := _moving and _sprite.sprite_frames.has_animation(walk_cycle)
+	if has_cycle:
+		wanted = walk_cycle
 	if _sprite.animation != wanted:
 		_sprite.play(wanted)
-	_sprite.speed_scale = 1.0
-	if _moving and not side:
+	# Views without a drawn walk cycle are animated in code: a hop and a squash.
+	if _moving and not has_cycle:
 		_bob_time += delta
-		_sprite.position.y = absf(sin(_bob_time * TAU * config.bob_hz * 0.5)) * config.bob_amplitude
+		var hop := absf(sin(_bob_time * PI * config.bob_hz))
+		_sprite.position.y = hop * config.bob_amplitude
+		_sprite.scale = Vector3(1.0 + hop * config.walk_squash, 1.0 - hop * config.walk_squash, 1.0)
 	else:
 		_bob_time = 0.0
 		_sprite.position.y = 0.0
+		_sprite.scale = Vector3.ONE
 
 
 func _apply_config() -> void:
@@ -128,7 +126,9 @@ func _apply_config() -> void:
 	_shape.position.y = 0.8
 	var frames := _sprite.sprite_frames
 	if frames:
-		frames.set_animation_speed("walk_side", config.walk_fps)
+		for animation in frames.get_animation_names():
+			if animation.begins_with("walk_"):
+				frames.set_animation_speed(animation, config.walk_fps)
 		var texture := frames.get_frame_texture("front", 0)
 		_sprite.pixel_size = config.sprite_height_tiles / float(texture.get_height())
 		_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # feet on the origin
@@ -137,11 +137,23 @@ func _apply_config() -> void:
 func _build_sprite() -> void:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
-	for animation in SPRITE_FILES:
-		frames.add_animation(animation)
-		frames.set_animation_loop(animation, animation == "walk_side")
-		for path in SPRITE_FILES[animation]:
-			frames.add_frame(animation, load(path))
+	for view in VIEWS:
+		var still := _texture("farmer_%s.png" % view)
+		if still == null and STAND_IN.has(view):
+			still = _texture("farmer_%s.png" % STAND_IN[view])
+		frames.add_animation(view)
+		frames.set_animation_loop(view, false)
+		frames.add_frame(view, still)
+		var cycle: Array[Texture2D] = []
+		for i in WALK_FRAMES:
+			var frame := _texture("farmer_walk_%s_%d.png" % [view, i])
+			if frame != null:
+				cycle.append(frame)
+		if cycle.size() == WALK_FRAMES:
+			frames.add_animation("walk_" + view)
+			frames.set_animation_loop("walk_" + view, true)
+			for frame in cycle:
+				frames.add_frame("walk_" + view, frame)
 	_sprite.sprite_frames = frames
 	_sprite.centered = true
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -149,6 +161,11 @@ func _build_sprite() -> void:
 	_sprite.shaded = false
 	_sprite.animation = "front"
 	_sprite.play("front")
+
+
+func _texture(file: String) -> Texture2D:
+	var path := CHARACTER_DIR + file
+	return load(path) if ResourceLoader.exists(path) else null
 
 
 func _flat(v: Vector3) -> Vector3:

@@ -28,7 +28,10 @@ extends "res://scripts/config/config_base.gd"
 ## Frames per second of the side walk cycle.
 @export var walk_fps: float = 9.0
 ## Height of the walking bob in front and back views, in tiles.
-@export var bob_amplitude: float = 0.04
+@export var bob_amplitude: float = 0.06
+## How much Ulun squashes and stretches with each step in views that have
+## no drawn walk cycle (0 = not at all, 0.1 = a tenth of his height).
+@export var walk_squash: float = 0.06
 ## Bobs per second.
 @export var bob_hz: float = 2.0
 
@@ -46,5 +49,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sprite_height_tiles", 0.5, 4.0)
 	_clamp_field(report, "walk_fps", 1.0, 30.0)
 	_clamp_field(report, "bob_amplitude", 0.0, 0.3)
+	_clamp_field(report, "walk_squash", 0.0, 0.3)
 	_clamp_field(report, "bob_hz", 0.1, 10.0)
 	return report

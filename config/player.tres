@@ -14,5 +14,6 @@ mouse_min_radius_tiles = 0.6
 facing_hysteresis_degrees = 10.0
 sprite_height_tiles = 1.4
 walk_fps = 9.0
-bob_amplitude = 0.04
+bob_amplitude = 0.06
+walk_squash = 0.06
 bob_hz = 2.0

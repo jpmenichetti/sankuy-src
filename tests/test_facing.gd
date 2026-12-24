@@ -16,24 +16,25 @@ func _facing_for(screen_degrees: float, facing: RefCounted = null) -> RefCounted
 	return facing
 
 
-func test_the_four_screen_directions() -> void:
-	var right := _facing_for(0.0)
-	assert_eq(right.view, "side", "right is side")
-	assert_false(right.flipped, "right is not flipped")
-	var left := _facing_for(180.0)
-	assert_eq(left.view, "side", "left is side")
-	assert_true(left.flipped, "left is flipped")
-	assert_eq(_facing_for(90.0).view, "front", "screen down is front")
-	assert_eq(_facing_for(-90.0).view, "back", "screen up is back")
+func test_the_eight_screen_directions() -> void:
+	var expected := {
+		0.0: ["side", false], 45.0: ["front_side", false], 90.0: ["front", false],
+		135.0: ["front_side", true], 180.0: ["side", true], -135.0: ["back_side", true],
+		-90.0: ["back", false], -45.0: ["back_side", false],
+	}
+	for degrees in expected:
+		var facing := _facing_for(degrees)
+		assert_eq(facing.view, expected[degrees][0], "view at %s degrees" % degrees)
+		assert_eq(facing.flipped, expected[degrees][1], "flipped at %s degrees" % degrees)
 
 
 func test_hysteresis_keeps_the_view_near_a_boundary() -> void:
 	var facing := _facing_for(0.0)
-	_facing_for(-44.0, facing)
-	assert_eq(facing.view, "side", "44 degrees still side")
-	_facing_for(-54.0, facing)
-	assert_eq(facing.view, "side", "54 degrees still side")
-	_facing_for(-56.0, facing)
-	assert_eq(facing.view, "back", "56 degrees changes to back")
-	_facing_for(-40.0, facing)
-	assert_eq(facing.view, "back", "stays back until well past the boundary")
+	_facing_for(-30.0, facing)
+	assert_eq(facing.view, "side", "30 degrees up still side (boundary 22.5 + 10)")
+	_facing_for(-32.0, facing)
+	assert_eq(facing.view, "side", "32 degrees still side")
+	_facing_for(-34.0, facing)
+	assert_eq(facing.view, "back_side", "34 degrees changes to back_side")
+	_facing_for(-20.0, facing)
+	assert_eq(facing.view, "back_side", "stays until well past the boundary")

@@ -118,6 +118,41 @@ func test_gamepad_look_turns_the_picture() -> void:
 	_cleanup()
 
 
+func test_front_view_hops_and_squashes_while_walking_until_a_walk_cycle_exists() -> void:
+	var ulun := await _spawn(4.0)
+	Input.action_press("look_down")
+	await _physics_seconds(1.0)
+	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	assert_eq(sprite.animation, "front", "front view")
+	assert_false(sprite.sprite_frames.has_animation("walk_front"), "no drawn front walk cycle yet")
+	Input.action_press("move_right")
+	var highest := 0.0
+	var squashed := false
+	for i in 30:
+		await tree.physics_frame
+		highest = maxf(highest, sprite.position.y)
+		squashed = squashed or sprite.scale.y < 0.99
+	Input.action_release("move_right")
+	assert_true(highest > ulun.config.bob_amplitude * 0.5, "the sprite hops (peak %.3f)" % highest)
+	assert_true(squashed, "the sprite squashes")
+	await _physics_seconds(0.3)
+	assert_eq(sprite.position.y, 0.0, "back on the ground when still")
+	assert_eq(sprite.scale, Vector3.ONE, "normal shape when still")
+	_cleanup()
+
+
+func test_diagonal_look_picks_a_three_quarter_view_with_a_stand_in_picture() -> void:
+	var ulun := await _spawn(4.0)
+	Input.action_press("look_right")
+	Input.action_press("look_down")
+	await _physics_seconds(1.0)
+	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	assert_eq(sprite.animation, "front_side", "right-down is the front_side view")
+	assert_false(sprite.flip_h, "facing right is not flipped")
+	assert_true(sprite.sprite_frames.get_frame_texture("front_side", 0) != null, "it has a picture even before the art exists")
+	_cleanup()
+
+
 # --- helpers ---
 
 func _spawn(speed: float, level_text: String = "") -> CharacterBody3D:
