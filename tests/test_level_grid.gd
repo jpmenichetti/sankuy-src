@@ -50,11 +50,33 @@ func test_ragged_row_is_padded_with_a_warning() -> void:
 
 
 func test_later_milestone_characters_are_floor_with_a_note() -> void:
-	var grid := Grid.parse("P.E", "e.txt")
+	var grid := Grid.parse("P.N", "e.txt")
 	assert_true(grid.is_valid(), "not an error")
 	assert_eq(grid.warnings.size(), 0, "not a warning")
 	assert_eq(grid.tile_at(2, 0), ".", "floor")
 	assert_true(grid.notes[0].contains("later milestone"), "note")
+
+
+func test_deer_spawns_are_listed_in_reading_order_and_drawn_as_floor() -> void:
+	var grid := Grid.parse("P..E\n.E..", "deer.txt")
+	assert_true(grid.is_valid(), "valid")
+	assert_eq(grid.enemies, [Vector2i(3, 0), Vector2i(1, 1)] as Array[Vector2i], "both spawns, in reading order")
+	assert_eq(grid.tile_at(3, 0), ".", "a spawn is floor")
+	assert_eq(grid.notes.size(), 0, "no 'later milestone' note for E")
+
+
+func test_a_level_without_deer_has_no_spawns() -> void:
+	var grid := Grid.parse("P..", "none.txt")
+	assert_true(grid.is_valid(), "valid")
+	assert_eq(grid.enemies.size(), 0, "no spawns")
+
+
+func test_the_test_clearing_is_valid_with_one_start_and_three_deer() -> void:
+	var grid := Grid.load_level("test_clearing")
+	assert_eq(grid.errors, [] as Array[String], "no errors")
+	assert_eq(grid.warnings, [] as Array[String], "no warnings")
+	assert_eq(grid.starts.size(), 1, "one start")
+	assert_eq(grid.enemies.size(), 3, "three deer")
 
 
 func test_the_real_test_field_is_valid_with_one_start() -> void:

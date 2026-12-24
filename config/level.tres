@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_cfg")
-start_level = "test_field"
+start_level = "test_clearing"
 wall_height = 1.0
 tree_height = 1.2
 rock_height = 0.6

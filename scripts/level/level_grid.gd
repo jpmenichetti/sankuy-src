@@ -9,9 +9,11 @@ const WATER := "~"
 const TREE := "T"
 const ROCK := "R"
 const START := "P"
+## A poisoned deer's starting spot. Drawn as floor; the game spawns the deer.
+const ENEMY := "E"
 ## Legend characters that later milestones build. Until then they are floor.
 const LATER := {
-	"E": "enemy", "N": "NPC", "C": "chest", "K": "key", "D": "door",
+	"N": "NPC", "C": "chest", "K": "key", "D": "door",
 	"B": "push block", "S": "floor switch", ">": "exit", "*": "sun carving",
 }
 
@@ -21,6 +23,8 @@ var height := 0
 ## One string per row, padded to the width, with only . # ~ T R characters.
 var rows: Array[String] = []
 var starts: Array[Vector2i] = []
+## Deer starting spots, in reading order (row by row, left to right).
+var enemies: Array[Vector2i] = []
 var errors: Array[String] = []
 var warnings: Array[String] = []
 var notes: Array[String] = []
@@ -104,6 +108,9 @@ func _parse(text: String) -> void:
 					out += ch
 				START:
 					starts.append(Vector2i(c, r))
+					out += FLOOR
+				ENEMY:
+					enemies.append(Vector2i(c, r))
 					out += FLOOR
 				_:
 					out += FLOOR
