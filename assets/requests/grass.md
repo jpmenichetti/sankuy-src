@@ -1,5 +1,5 @@
 # Asset request: grass
-Status: requested            # requested / received / done
+Status: done                # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M2 (floor of the test level; later the farm and the river)
 Files to save in assets/incoming/:

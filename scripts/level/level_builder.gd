@@ -68,6 +68,7 @@ static func _material(color: Color, texture_path: String, tiling: float) -> Stan
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	if texture_path != "" and ResourceLoader.exists(texture_path):
+		m.albedo_color = Color.WHITE # the image supplies the color
 		m.albedo_texture = load(texture_path)
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true

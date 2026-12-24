@@ -17,7 +17,7 @@ extends "res://scripts/config/config_base.gd"
 
 @export_group("Look of the dimming")
 ## How much the world outside the cone is darkened (0 = not at all, 1 = black).
-@export var dimming: float = 0.6
+@export var dimming: float = 0.45
 ## How much color is drained outside the cone (0 = none, 1 = grey).
 @export var desaturation: float = 0.6
 ## Softness of the cone's far edge, in tiles.
