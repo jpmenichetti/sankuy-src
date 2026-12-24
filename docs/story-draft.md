@@ -1,0 +1,387 @@
+# Sankuy — Story draft: Siltikalun, the later shrines and the ending
+
+*Draft 5 · 2026-12-23 · **Not canon yet, except where marked approved.** The approved story is in `story-bible.md`. Parts Juan Pablo approves move there, and then to the repo.*
+
+Agreed starting points: three more shrines after 🏛️ Siltikalun, and 👁️ Kalunuyki was going blind. Approved 2026-12-23: 🐍 Sanki is the hills around the village, and the shape and tone of the 🏛️ Siltikalun chapter (section 2). Everything else here is a proposal.
+
+---
+
+## 1. Why 👁️ Kalunuyki did it
+
+He was the priest who read the carvings aloud at every shrine. Then his sight began to fail. He hid it: he memorized the walls and the number of steps between them, and let a young novice lead him by the hand, calling it teaching.
+
+He served a being that saw everything, and he was losing the little he saw. He never asked 🐍 Sanki for help. He was ashamed, and afraid the answer would be no. Instead he took 🗡️ Nilpauyki, the eye of the sun, and reached for the serpent's sight. He meant to take only enough to see again. But once he saw everything, he couldn't let go, and his grip poisoned it.
+
+**The price:** his eyes turned to stone. And part of him stayed stuck in the serpent's sight (approved 2026-12-23): when 🐍 Sanki tore its sight apart, he was torn with it, so each 💠 scale holds a piece of him.
+
+What this gives the story:
+- His fear of the dark is real, so his sorrow in Acts 1 and 2 isn't an act. Only the reason he gives for it is.
+- "Light. After so long... light" in the approved intro gains a second meaning.
+- He and Ulun mirror each other. Both see only a little; Ulun accepts it.
+
+---
+
+## 2. 🏛️ Siltikalun (M5): scenes and dialog
+
+Same format as `dialog-intro.md`. Gold cone throughout, except the last image.
+
+**Chapter shape (approved 2026-12-23):** river → grey wood (first combat) → door → inscription → offering room → watching hall → guardian → 💠 scale, vision and memory → home.
+
+**Review status:** the whole chapter was reviewed scene by scene with Juan Pablo (2026-12-23). **The final dialog now lives in `dialog-siltikalun.md`; make changes there.** The copy below stays only for its design notes.
+
+**Time of day:** river in the morning; grey wood overcast; shrine interior dark; way home and village at dusk; Ulun's house at night (see the spec, section 3).
+
+**Rules for this chapter**
+- Only Ulun hears 👁️ Kalunuyki.
+- The priests' sacred writing shows only in the gold light. Everything else, such as the children's drawings, is visible normally.
+- The sword heals corrupted animals; it does not kill them.
+- The poison travels in water and corrupts what the water touches. It runs from the cracked seal, through a channel under the shrine, out to the wood and the river. The watching hall is dry, so its statues are not corrupted.
+- Memories come from 👁️ Kalunuyki and are seen through his eyes, blurred. The vision is 🐍 Sanki's: clear, from above.
+
+**Tone (approved 2026-12-23):** Ulun ends the chapter trusting 👁️ Kalunuyki, with one small doubt. He does not work out that the hills are 🐍 Sanki; 👁️ Kalunuyki knows and stays vague.
+
+### The river
+```
+[river_kalnal]
+🪣 KALNAL: This is as far as I go.
+🌱 ULUN: You've never crossed?
+🪣 KALNAL: Once. As a boy. Got as far as the door.
+🌱 ULUN: What happened?
+🪣 KALNAL: Nothing. But something was watching me. I ran all the way home.
+# across the water, the far bank is grey
+🪣 KALNAL: It wasn't grey then.
+🪣 KALNAL: If it goes bad in there, drop that thing and run.
+🌱 ULUN: I can't. Its light burns the grey away.
+🪣 KALNAL: Who says?
+🌱 ULUN: ...The sword.
+# Kalnal looks at the sword for a long moment
+🪣 KALNAL: And does it say you'll come back?
+🌱 ULUN: ...No.
+🪣 KALNAL: Then I'm saying it. Come back.
+```
+*What watched him were the stone guardians. This is also where Kalnal learns that the sword talks.*
+
+### The grey wood (first combat)
+The enemies are deer: shy when healthy, dangerous when poisoned. Their eyes are clouded, so they are blind, hunt by sound and charge at noise. Ulun steps aside, the deer crashes into a tree, and he strikes while it is dazed. Standing still makes them lose him.
+```
+[wood_first_deer]
+# grey trees, no wind; a grey stream runs through the wood; hooves scrape somewhere outside the cone
+🌱 ULUN: Something's out there.
+👁️ KALUNUYKI: I see only what you see. Listen. Then look.
+# he finds it: a stag, its fur grey and cracked, its eyes clouded
+🌱 ULUN: It's only a deer. They always run.
+# it lowers its antlers toward his voice
+👁️ KALUNUYKI: Not this one. Move!
+
+[wood_deer_healed]
+# the last strike flashes gold; the grey burns off; its eyes clear
+# it looks at Ulun; then it sees the sword, and bolts
+🌱 ULUN: It's alive. The light healed it.
+🌱 ULUN: Then I could heal the fields. The whole valley.
+👁️ KALUNUYKI: And tomorrow the grey returns. The poison flows from the 💠 scale. End it there.
+🌱 ULUN: It was scared.
+👁️ KALUNUYKI: Blind things often are.
+
+[wood_herd]
+# no dialog
+# a clearing with a few thick trees; three deer stand apart, grey and still, heads low
+# one hears Ulun and charges; the crash of its antlers against a tree wakes the second
+# the third stays outside the cone, circling: hooves, breathing, a faint shape in the fog
+# when the last one is healed, the three gather, look back once, and run off together
+# silence; then the serpent's face of the door appears between the trees
+```
+*Design notes for the herd: every crash and swing gives away Ulun's position; a charging deer can knock down another; it escalates from one to two to three; dying restarts at the edge of the clearing. Hearing range, charge speed and dazed time are tunable in `config/`.*
+
+### The door: both eyes at once
+The door is a huge stone serpent face with two closed eyes, set far apart. Each eye is a sun carving. An eye shuts again when the cone leaves it, so both must be lit together. Up close the cone reaches only one; the player has to step back. A fallen push block hides one eye from further back and must be moved first.
+```
+[shrine_arrival]
+# grey grass; the door is a stone serpent's face with both eyes closed
+🌱 ULUN: Even the moss is grey here.
+👁️ KALUNUYKI: The poison is close.
+🌱 ULUN: That door has a face. Its eyes are shut.
+👁️ KALUNUYKI: The old priests closed them. You know what opens them.
+
+[shrine_door_one_eye]
+# one eye opens in the gold light, then shuts when the cone moves away
+🌱 ULUN: It closed again.
+👁️ KALUNUYKI: It will not wake by halves, farmer.
+
+[shrine_door_hint]
+# only if the player is stuck for a while
+👁️ KALUNUYKI: You stand too close. Step back.
+
+[shrine_door_opens]
+# both eyes open together; the serpent's mouth opens into the dark
+🌱 ULUN: I had to step back to see all of it.
+👁️ KALUNUYKI: It is so with many things.
+```
+*Hint: the hills are the serpent, and nobody notices because they live too close.*
+
+### The inscription he won't read
+```
+[shrine_inscription]
+# a smooth, worn wall; where the gold cone falls, carved letters fill with light
+🌱 ULUN: There's writing. It wasn't there a moment ago.
+👁️ KALUNUYKI: It was. It waits for the right light.
+# first line lights up
+👁️ KALUNUYKI: "Here rests a scale of the serpent."
+# second line lights up
+👁️ KALUNUYKI: "Let no hand wake it."
+# the third line stays dark: deep chisel marks
+
+[shrine_inscription_scratched]
+# optional: if the cone rests on the third line, one mark glows faintly under the scratches
+🌱 ULUN: Someone took a chisel to this one. But there's a mark left. An eye.
+👁️ KALUNUYKI: ...The serpent's, no doubt.
+🌱 ULUN: You don't sound sure.
+👁️ KALUNUYKI: It is one mark, farmer. Come.
+```
+*The eye is his: the third shrine shows the line intact.*
+
+### The offering room
+No puzzles or enemies. Three things to examine; the layout should lead to the drawings last. This is where the priests caught 👁️ Kalunuyki: he hid among the toys and they dragged him out. No blood, no bodies.
+```
+[shrine_offerings_toys]
+# one side is untouched: clay bowls in neat rows, a small clay lamb
+🌱 ULUN: Toys. Someone left toys here.
+👁️ KALUNUYKI: Children brought them. For 🐍 Sanki to watch over.
+
+[shrine_offerings_struggle]
+# the other side is wrecked: smashed bowls, blade cuts in the wall, long scrapes across the floor to the door
+🌱 ULUN: Someone fought here.
+👁️ KALUNUYKI: The tremor, farmer.
+🌱 ULUN: The dust is thick on the pieces. This is old. And something was dragged out.
+# half-buried in the dust: a torn piece of bronze armor
+👁️ KALUNUYKI: ...Leave it where it lies.
+
+[shrine_offerings_drawings]
+# scratched low on the wall, at a child's height: a smiling serpent; then empty houses and lambs lying on their sides; then the serpent, its eyes scribbled out, and a tall figure beside it
+🌱 ULUN: They drew it smiling. Then they stopped.
+🌱 ULUN: You remember them? The children?
+👁️ KALUNUYKI: I remember the noise they made. And then the quiet.
+```
+*Hints: the tall figure is him; he remembers noise, not faces, because he was going blind; the bronze is missing from his own armor when he appears in Act 3.*
+
+### The watching hall
+A hint only, with no puzzle: the third shrine turns "moves when unseen" into a mechanic. The statues move only while unseen and never attack: the poison hasn't reached them, and they recognize the prisoner.
+```
+[shrine_watching_hall_1]
+# two rows of stone statues, heads bowed, on a dry raised floor; water runs somewhere below
+# Ulun walks between them
+# he looks away and back: every head is raised, facing the sword
+🌱 ULUN: They moved.
+👁️ KALUNUYKI: I saw nothing move.
+🌱 ULUN: You only see what I see.
+👁️ KALUNUYKI: Then neither of us saw it. Walk on.
+
+[shrine_watching_hall_2]
+# near the far door, a scrape of stone behind him; he turns: every blade is lifted, pointing at the sword
+🌱 ULUN: Like the ones under my field. Blades pointing in.
+👁️ KALUNUYKI: They honor 🗡️ Nilpauyki.
+🌱 ULUN: That isn't what it looks like.
+👁️ KALUNUYKI: Do not turn your back on them, farmer.
+```
+
+### The guardian
+```
+[shrine_guardian_wakes]
+# a great round seal in the far wall, cracked down the middle; grey water runs from it into a channel in the floor
+# a stone guardian kneels in the water, its back to the seal; pale light runs through its cracks
+🌱 ULUN: The water. It's coming from in there.
+🌱 ULUN: It goes under the floor. To the wood. To the river. To our well.
+👁️ KALUNUYKI: The seal is failing. And its guardian knelt too close, too long.
+# it lifts its head, turns past Ulun's face, and looks straight at the sword
+🌱 ULUN: It isn't looking at me.
+👁️ KALUNUYKI: Raise the blade! And do not look away from it!
+
+[shrine_guardian_hint]
+# only if the player is stuck; a strike glances off the shield
+🌱 ULUN: It follows the light. Not me. The light.
+👁️ KALUNUYKI: Keep your eyes on it, farmer!
+🌱 ULUN: No. I don't think I will.
+
+[shrine_guardian_falls]
+# the grey burns off; the cracks go dark; the guardian lowers its blade, calm
+🌱 ULUN: It's stopped. It's awake.
+# it looks at Ulun, then at the sword; slowly, it reaches out an open hand
+🌱 ULUN: What does it want?
+👁️ KALUNUYKI: Nothing. Its work is done. Leave it.
+# the hand stays open; the stone goes still
+🌱 ULUN: It was only doing its job.
+👁️ KALUNUYKI: Yes. They were always faithful.
+
+[shrine_seal_opens]
+# the healed guardian is still, its hand held out; behind it, the cracked seal carries a sun carving
+👁️ KALUNUYKI: Now the seal. Open it.
+🌱 ULUN: The wall said to let no hand wake it.
+👁️ KALUNUYKI: It is already waking, farmer. Would you leave it to rot?
+# the gold cone rests on the carving; the seal breaks open
+```
+*The fight: the guardian follows the gold light. While Ulun looks at it, it faces him behind a stone shield and can't be hurt. When he shines the cone on a wall, it turns toward the lit spot and shows the glowing crack in its back; he has to hear it turn, look back and strike before it turns again. Three strikes, faster each time. It rehearses the ending: Ulun wins by looking away.*
+
+*The open hand asks for the sword. Ulun doesn't understand it until Act 3.*
+
+### The first scale
+```
+[shrine_scale]
+# the sealed chamber; the scale lies in a stone basin, clouded; grey water spills over the edge
+👁️ KALUNUYKI: Hold your gaze on it. Do not look away.
+🌱 ULUN: You said that about the guardian. Looking away is what beat it.
+👁️ KALUNUYKI: I was afraid, farmer. When you look away, I am in the dark.
+👁️ KALUNUYKI: This time, I am sure. Look.
+# the grey burns off; the scale shines like jade; the water runs clear
+# VISION: the valley from high above; three grey threads of water run down into it, from a marsh, a forest and a mountain; the hills form a long, curved line; something breathes slowly
+🌱 ULUN: I saw the valley. All of it. The hills were... breathing.
+👁️ KALUNUYKI: You saw as 🐍 Sanki sees. For a moment.
+🌱 ULUN: Is that where it sleeps?
+👁️ KALUNUYKI: Somewhere near. One 💠 scale shows only so much.
+🌱 ULUN: And there's more grey water. Three streams of it.
+👁️ KALUNUYKI: Three more 💠 scales.
+# the cone widens
+
+[shrine_first_memory]
+# MEMORY, through his eyes: a crowd of children, their laughter loud and clear, their faces only blurs; a young man's hands trace carved letters as he reads aloud
+🌱 ULUN: Those weren't my hands.
+👁️ KALUNUYKI: ...No. They were mine. The 💠 scale kept them.
+🌱 ULUN: You were reading to children. You said you were a guardian.
+👁️ KALUNUYKI: We were priests first, farmer. All of us. Some were given a blade to keep.
+🌱 ULUN: Why would a scale of 🐍 Sanki keep your memory?
+👁️ KALUNUYKI: It saw everything, once. Even me.
+```
+*Hints: the blurred faces and the fingers on the letters show he was already losing his sight. The guardian answer is a half-truth. The last answer is a lie: the scale holds a piece of him because he seized the serpent's sight.*
+
+### Back in 🏡 Sankan
+```
+[river_kalnal_return]
+# the healed deer drink at the river; Kalnal sits on the bank with his bucket
+🪣 KALNAL: You came back.
+🌱 ULUN: You waited.
+🪣 KALNAL: I was checking the water.
+# he fills the bucket and tastes it
+🪣 KALNAL: Tastes like water. ...Mostly. There's still grey coming down from the marsh.
+
+[village_nay_first_scale]
+🌸 ÑAY: Shoots. Green ones. Two whole rows.
+🌱 ULUN: Then it's working.
+🌸 ÑAY: It's two rows, 🌱 Ulun. I have forty.
+🌸 ÑAY: ...Thank you. Now go and get the rest.
+
+[village_yalan_first_scale]
+🌱 ULUN: I saw the valley from above. The hills were breathing.
+🌧️ YALAN: My grandmother never let us dig up there. "Let it lie," she said.
+🌱 ULUN: Let what lie?
+🌧️ YALAN: I asked her that too. She gave me bread and changed the subject.
+🌱 ULUN: And I saw 👁️ Kalunuyki. He was a priest. He read to children.
+🌧️ YALAN: A priest. ...Was he.
+# she looks at the sword and says nothing more
+```
+
+### Last image: the eye to the wall
+```
+[house_sword_to_wall]
+# night, Ulun's house; he leans the sword by the door, its eye facing the room
+👁️ KALUNUYKI: The marsh is next. We should not rest, farmer.
+🌱 ULUN: I'm going to sleep.
+# he lies down; the gold light falls across the bed
+# a pause; he gets up and turns the sword until its eye faces the wall
+# the cone fades from gold to pale white; the room goes dark
+```
+*Once the sword turns, 👁️ Kalunuyki's silence is the point: he has told Ulun that he is in the dark when Ulun looks away. This is Ulun's small doubt, and it prepares the ending (winning by not looking, and the cone turning pale again). The cone fade is a suggestion to confirm in playtest.*
+
+---
+
+## 3. The three later shrines (Act 2)
+
+Each shrine has its own region, uses sight in a new way, and returns a memory. The player *sees* the memory, through his failing eyes; 👁️ Kalunuyki then explains it, and each explanation fits a little worse.
+
+| | Second | Third | Fourth |
+|---|---|---|---|
+| **Name** (second approved, others proposed) | Nalliuyki (na-lli-UY-ki) | Yawalumpa (ya-wa-LUM-pa) | Yampumpa (yam-PUM-pa) |
+| **Meaning** | ojo de agua | casa del bosque | casa de la noche |
+| **Region** | flooded marsh, very still water | old, dense forest | high mountain pass, always dark |
+| **Sight idea** | **Reflection.** Clear, still water shows what is really there; grey water shows nothing (approved 2026-12-23, details below) | **Unseen movement.** Some statues and doors move only when nobody looks at them | **Darkness.** Outside the cone there is nothing at all, not even dimmed ground |
+| **Guardian** | can't be seen directly, only in its reflection; its steps make ripples that hide it | moves only when you look away | carries no light; you find it by sound |
+| **Memory shown** | he washes his eyes in the water, again and again | a novice leads him by the hand along a forest path | he kneels before 🐍 Sanki, one hand on the sword |
+| **What he says** | "A rite of cleansing." | "I was teaching the boy." | nothing |
+| **What it really is** | he was trying to cure his blindness | he could no longer walk alone | the moment before the theft |
+
+All three names came from the Ulmanuyla tool. Nalliuyki was approved 2026-12-23; the other two are still proposals. Nothing was added to the dictionary.
+
+### Second shrine: water is an eye (main idea approved 2026-12-23)
+
+**The rule.** Clear water sees; grey water is blind. Water is how 🐍 Sanki watches the valley, which is why the poison travels in it. It is the same rule as the deer: grey eyes are blind, clear eyes see. Only this shrine's sacred pools show the truth, and only when the gold cone rests on them.
+
+**Cleaning a pool.** The grey returns as long as it flows from the 💠 scale, so running water can't be cleaned. A pool that has been cut off can:
+1. Close the gate, or push a block, so no more grey flows in.
+2. Hold the gold cone on the pool until the grey burns off.
+3. The water is now clear and still, and shows the truth.
+
+**Puzzle ideas**
+- *First room (teaches the rule):* a grey pool shows nothing; once cleaned, a door appears in its reflection.
+- *Hidden path:* a gap looks empty; the reflection shows stepping stones. Watch the water, not your feet.
+- *The true one:* four identical sun carvings, only one has a reflection. A false one wakes an enemy.
+- *Still water:* walking and running streams make ripples that break the reflection.
+- *Gates as trade-offs:* opening a gate raises the water to reach new places, but lets the grey back in. Order matters: fill, close, clean.
+
+**Room order (approved 2026-12-23)**
+1. **Marsh.** Everything is grey. 👁️ Kalunuyki warns Ulun off the water.
+2. **First pool.** Block the inflow, clean the pool; a door appears in its reflection.
+3. **Hidden path.** Cross the gap by watching the water.
+4. **The true one.** Four sun carvings, one reflection.
+5. **Gate room.** Fill, close, clean, then stand still to read the reflection.
+6. **Guardian.**
+7. **💠 Scale and memory.** He washes his eyes, again and again.
+8. **Way out.** All the water clears; Ulun sees the hands.
+
+**Camera rule (approved 2026-12-23).** From the fixed camera, a pool can only reflect what stands behind it. Every hidden door, carving or path needs its pool in front of it, on the camera side.
+
+**The guardian (approved 2026-12-23).** It can't be seen directly, only in its reflection, and its steps make ripples that hide it.
+- The sword swings where Ulun looks, so he can't watch the water and strike at once. He finds the guardian in the pool, turns, and strikes from memory.
+- The room is fed by the cracked seal, so he must close a gate before he can clean the pool.
+- After each hit, the guardian smashes the gate open and the grey returns. Three rounds, each with a different gate.
+
+**The way out.** When the 💠 scale is purified, all the water clears at once. Ulun passes a pool and sees himself holding the sword, with a second pair of hands closed over his.
+```
+👁️ KALUNUYKI: Do not look at the water, farmer.
+```
+He says the same line in the marsh, with an excuse: "The poison looks back." On the way out the poison is gone, so only the bare line is left, and the player learns why he said it (approved 2026-12-23).
+
+**Fallback.** If playtests show the rule is confusing, use polished bronze mirrors for the reflections and let water only carry the grey.
+
+**Rising suspicion**
+- After the second shrine, he starts to hurry Ulun and dislikes stops in the village.
+- In the third, Ulun finds the scratched-out line from 🏛️ Siltikalun, intact: *"...and from the priest whose eyes are stone."* If the player found the eye mark in 🏛️ Siltikalun, Ulun adds: "That eye again." Kalunuyki says he can't read it. Ulun copies it down for 🌧️ Yalan, who knows a few of the old words.
+- In the fourth, the guardian ignores Ulun completely and goes for the sword.
+
+**Optional scene in the fourth shrine:** the guardian knocks 🗡️ Nilpauyki out of Ulun's hands. The cone turns pale, Kalunuyki goes silent, and Ulun crosses one stretch of darkness with only his own sight. This places the "loses the sword" idea from the bible, and shows him he can manage without it.
+
+---
+
+## 4. Act 3: where the serpent sleeps, and the ending
+
+**The place (approved 2026-12-23, now in the story bible).** 🐍 Sanki never left. The hills around 🏡 Sankan *are* the serpent, asleep under earth and grass for so long that people forgot. The first vision shows it; the player can work it out early. The name Sankan, "serpent valley", was literal all along.
+
+**The restoration.** Ulun climbs the hills at night with four 💠 scales. The serpent stirs, blind and in pain. The fight is about reaching its eyes and holding the gold cone on them.
+
+**The betrayal.** As the last of the grey burns off, Kalunuyki speaks through the sword: this is the moment he waited for. He takes hold of the sight again. The approved idea stays: **he is visible only inside Ulun's cone.**
+
+**The turn.** He can see only through Ulun's eyes. In the last phase Ulun wins by choosing *not* to look: he turns the cone away, the light leaves the priest, and he is alone in the dark he always feared.
+
+**The mercy.** Ulun looks back at him, once, not to fight. He lets the priest see the valley turning green. Then the stone eye of the sword closes.
+
+**Last image.** Ulun puts 🗡️ Nilpauyki down. The cone turns pale white again, as at the start, but it stays as wide as the scales made it. The sight is his own.
+
+---
+
+## 5. Decisions for Juan Pablo
+
+1. ~~The serpent is the hills around the village.~~ **Approved 2026-12-23.**
+2. **Shrine names:** ~~Nalliuyki~~ (**approved 2026-12-23**), Yawalumpa, Yampumpa. Keep the last two, or try other meanings?
+3. **The ending:** winning by looking away, then one act of mercy. Does this fit the tone you want?
+4. ~~The 🏛️ Siltikalun dialog in section 2.~~ **Reviewed 2026-12-23**, now in `dialog-siltikalun.md`.
+5. ~~Key and switch puzzles in 🏛️ Siltikalun.~~ **Dropped from M5 (2026-12-23).** They wait for a later shrine.
+
+The rules agreed on 2026-12-23 are now in the story bible (v1.3) and the spec (v0.5).
+
+**Needs testing before it's promised:** the truthful reflections (second shrine). Claude Code should prototype one room, the hidden path, to check that the reflection is easy to read from the fixed camera. Test the camera rule in section 3 first. Bouncing the cone around corners was dropped (2026-12-23): flat water can't do it, and it is harder to build.

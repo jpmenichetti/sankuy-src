@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Story Bible (v1.3, draft)
+# Sankuy: The Eye of the Serpent — Story Bible (v1.5, draft)
 
 *Last updated: 2026-12-23 · Single reference for story, characters, places and names. Status: draft, direction approved by Juan Pablo.*
 
@@ -89,6 +89,10 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 - **Role:** first enemies, in the grey wood. Shy when healthy; poisoned, they are blind, hunt by sound and charge. Healed by the sword, they run off, and later drink at the river.
 - **Art notes:** slender deer and an antlered stag; poisoned ones have grey, cracked fur and clouded eyes, healed ones have warm brown fur and clear dark eyes.
 
+### Poisoned frogs (Act 2)
+- **Role:** enemies of the second shrine. Marsh frogs, swollen by the poison to the size of a sheep. They hide under grey water, so even the cone shows only ripples. They feel movement in the water and leap at it; on dry stone they land dazed. Healed by the sword, they shrink back and hop off, and the marsh fills with their song.
+- **Art notes:** poisoned ones are huge and bloated, with grey, cracked skin and clouded eyes; healed ones are small and bright green with golden eyes.
+
 ### Villagers of 🏡 Sankan (M4)
 
 #### 🌧️ Yalan — the storyteller
@@ -109,6 +113,14 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 - **Name:** Ilnuy, "stone-water". Approved by Juan Pablo; not yet in the dictionary.
 - **Art notes (for prompts):** broad, older man, thick grey beard, heavy brows, sleeveless brown tunic over a rough shirt, rope coiled on one shoulder, a wooden bucket in one hand, arms often crossed.
 
+### Later villagers (Act 2)
+
+#### 🌾 Nalmuy — the reed-cutter
+- **Role:** grew up working the marsh with a flat boat. Since the grey came she has no reeds to cut, so she waits at the river fork. She points Ulun toward the marsh and hints that its water shows things to those who stand still. After the second shrine she takes him home by boat.
+- **Personality:** cheerful, talkative, jokes when she is worried. She loves looking at the water, in contrast with 👁️ Kalunuyki, who warns Ulun not to.
+- **Name:** Ilnuy, "water-grass". Approved by Juan Pablo 2026-12-23; not yet in the dictionary.
+- **Art notes (for prompts):** young woman, slim and wiry, wide woven reed hat, short dark hair, sleeveless moss-green tunic, trousers rolled to the knee, bare feet, a small curved reed knife at the belt, bright open expression.
+
 ---
 
 ## 5. Places
@@ -118,6 +130,7 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 | — | Ulun's farm | — | — | Starting map. ☀️ Nilpaumpa opens under one of his fields. |
 | ☀️ | **Nilpaumpa** | Ulmanüyla | house of the sun | The buried ruins: the traitor priest's prison. Shattered stone guardians facing the altar; carvings of a serpent and a sun with an eye. Entered by stairs under Ulun's field (they collapse); exited by a hidden passage, opened by a sun carving, that climbs into 🏡 Sankan's well. This passage is why the well water tastes of stone. |
 | 🏛️ | **Siltikalun** | Ulmanüyla | stone of the scale | The old shrine beyond the river and the grey wood; first dungeon. The first 💠 scale lies in a sealed chamber; its corrupted stone guardian kneels outside the cracked seal. A water channel under the floor carries the poison out to the wood and the river. |
+| 💧 | **Nalliuyki** | Ulmanüyla | eye of water | The second shrine (Act 2), half sunk in the flooded marsh upstream of the river. Its sacred pools, once clean and still, show what is really there. 👁️ Kalunuyki used to come here to wash his failing eyes. |
 
 ---
 
@@ -155,9 +168,11 @@ The design should read as **"eye of the sun"** at a glance:
 | 🌧️ | **Yalan** | Ilnuy | ya-LAN | lluvia ("pena del cielo") | storyteller | approved in dictionary |
 | 🌸 | **Ñay** | Ilnuy | ÑAY | flor | neighbor | approved in dictionary |
 | 🪣 | **Kalnal** | Ilnuy | kal-NAL | agua de piedra | well-keeper | approved |
+| 🌾 | **Nalmuy** | Ilnuy | nal-MUY | hierba de agua | reed-cutter | approved |
 | 🏡 | **Sankan** | Ilnuy | san-KAN | valle de la serpiente | the village / valley | approved |
 | ☀️ | **Nilpaumpa** | Ulmanüyla | nil-pa-UM-pa | casa del sol | the buried ruins | approved |
 | 🏛️ | **Siltikalun** | Ulmanüyla | sil-ti-KA-lun | piedra de la escama | first shrine / dungeon | approved |
+| 💧 | **Nalliuyki** | Ulmanüyla | na-lli-UY-ki | ojo de agua | second shrine | approved |
 | 💠 | **scale** | English | — | escama | 🐍 Sanki's scales | — |
 
 "Approved" means chosen by Juan Pablo; names not marked "in dictionary" are still "proposed" in the Ulmanuyla tool.
@@ -167,3 +182,4 @@ The design should read as **"eye of the sun"** at a glance:
 ## 8. Dialog
 - Intro dialog (M4): `dialog-intro.md`, approved 2026-12-21.
 - 🏛️ Siltikalun dialog (M5): `dialog-siltikalun.md`, reviewed 2026-12-23.
+- Marsh and second shrine dialog (Act 2): `dialog-marsh.md`, complete first draft, reviewed 2026-12-23.

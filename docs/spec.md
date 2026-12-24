@@ -281,6 +281,8 @@ A separate project doc (`story-bible.md`) is the single reference for:
 | piedra de la escama (first dungeon) | **Siltikalun** (sil-ti-KA-lun) | Silkalun | chosen by Juan Pablo |
 | casa del sol (the buried ruins) | **Nilpaumpa** (nil-pa-UM-pa) | Nilpun | chosen by Juan Pablo |
 | villagers: lluvia / flor / agua de piedra | — | **Yalan** (storyteller), **Ñay** (neighbor), **Kalnal** (well-keeper) | chosen by Juan Pablo |
+| hierba de agua (reed-cutter, Act 2) | Nallimuylu | **Nalmuy** (nal-MUY) | chosen by Juan Pablo |
+| ojo de agua (second shrine, Act 2) | **Nalliuyki** (na-lli-UY-ki) | — | chosen by Juan Pablo |
 | serpiente | Sanki (SAN-ki) | San | approved in dictionary |
 | ojo del sol (the sword) | **Nilpauyki** (nil-pa-UY-ki) | Nilpuy | chosen by Juan Pablo; meaning "eye of the sun" drives the sword's art (see story bible) |
 
@@ -302,7 +304,7 @@ KALUNUYKI: I was guardian of {Nilpauyki}, the eye of the sun.
 ```
 - **Name icons.** Names in dialog text are written in braces, e.g. `{Nilpauyki}`. Speaker labels are plain IDs (`KALUNUYKI:`).
 - `dialog/terms.json` lists every name once: ID, display name, icon, and whether it can speak. The game uses it to draw the icon before the name, both before the speaker label and inside the text. Renaming a name or changing its icon happens in this one file.
-- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💠 scale.
+- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 💠 scale.
 - Workflow per milestone: Claude drafts the lines from the story bible → Juan Pablo approves → Claude Code wires them in.
 
 ---
@@ -464,6 +466,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - Running day/night cycle, if the fixed moments feel too static
 - Corruption visibly spreading across the world as the story advances
 - More dungeons and enemy types. Pattern: each shrine holds one 💠 scale guarded by a corrupted stone guardian (mini-boss)
+- Second shrine, 💧 Nalliuyki (flooded marsh): truthful reflections in clean, still water, and poisoned frogs that hide under grey water and hunt by ripples. Design in `story-draft.md`, dialog in `dialog-marsh.md`. Prototype the reflections first
 - A scene where Ulun loses the sword for a while (cone turns pale again)
 - Final bosses: first the corrupted serpent (a restoration fight, not a kill), then Kalunuyki as the true final boss (idea: visible only inside the cone)
 - Ulmanüyla inscriptions as puzzles
@@ -481,6 +484,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - 🏛️ Siltikalun: grey wood, two-eyed door, hidden writing, watching hall, guardian that follows the light
 - Time of day: fixed moments set by the story, with lighting presets
 - Keys, locked doors and floor switches dropped from M5; they wait for a later shrine
+- Second shrine (backlog), 💧 Nalliuyki: new villager 🌾 Nalmuy, the reed-cutter; second enemy, poisoned frogs
 - App icon: close-up of 🗡️ Nilpauyki on jade green, tilted 45°, with its eye stone in the center
 
 ### Decided (2026-12-21)
