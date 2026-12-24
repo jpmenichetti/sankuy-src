@@ -9,6 +9,7 @@ const Builder := preload("res://scripts/level/level_builder.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const DEER_SCENE := preload("res://scenes/deer.tscn")
+const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 
 ## Set before adding the scene to the tree to open a different level.
 var level_name := ""
@@ -53,6 +54,10 @@ func _ready() -> void:
 	camera.make_current()
 	vision.target = ulun
 	vision.post_material = post.mesh.material
+	var reveal: Node = EnemyReveal.new()
+	reveal.name = "EnemyReveal"
+	reveal.vision_system = vision
+	add_child(reveal)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
 	$Hud/Label.text = _label_text()
 

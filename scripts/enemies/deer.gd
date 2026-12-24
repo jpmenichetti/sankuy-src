@@ -5,6 +5,7 @@ extends CharacterBody3D
 
 const Brain := preload("res://scripts/enemies/deer_brain.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 
 ## Emitted when a healed deer has run off and is about to leave the room.
 signal left
@@ -61,9 +62,7 @@ func speed() -> float:
 ## Three ground points the reveal pass checks: the middle of the body and its
 ## two edges, sideways to the line from `from`.
 func sight_points(from: Vector2) -> Array[Vector2]:
-	var center := ground_position()
-	var side: Vector2 = (center - from).orthogonal().normalized() * config.body_radius
-	return [center, center + side, center - side]
+	return EnemyReveal.body_points(ground_position(), config.body_radius, from)
 
 
 ## Called by the reveal pass: shown, fog shape or hidden.
@@ -130,7 +129,7 @@ func _handle_events() -> void:
 			"healed":
 				remove_from_group("enemies")
 				visuals.heal()
-				set_reveal(0)
+				set_reveal(EnemyReveal.SHOWN)
 				_play(_voice, "deer_heal")
 			"done":
 				left.emit()
