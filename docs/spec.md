@@ -123,12 +123,12 @@ Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Eac
 
 ### Why paper cutout (updated after the 2026-12-21 asset test)
 Each character needs only a few images; the code animates most things (bob while walking, squash on hit, tilt on turn, flip for left/right). The first test showed that the image tool **can** keep a short walk cycle consistent when given a good reference image (almost no drift, height within 1%). So the approach is hybrid:
-- **Sprite sheet** for the walk cycle (side view, 4 frames).
+- **Sprite sheets** for the walk cycles: one 4-frame sheet per view (updated after the M2 playtest; see Asset requirements).
 - **Code** for everything else: walking bob on top of the frames, idle bob, hit squash, turn tilt, left/right flip.
-- Front and back walking can use the single front/back image plus the code bob; sheets for those views are optional later.
+- A view without a drawn walk cycle falls back to the still image plus a code hop and squash. The M2 playtest showed that front, back and diagonal views need their own cycles, so Ulun has all five.
 
 ### Asset requirements
-- Characters: one image per view: **front**, **back**, **side facing right** (flipped in code for left). Plus a **walk sheet**: side view facing right, 4 frames in one row of equal square cells. Optional: **attack** pose.
+- Characters: one image per view, five views covering eight directions: **front**, **back**, **side facing right**, **front_side** and **back_side** (the diagonals, facing right; all flipped in code for left). Plus one **walk sheet per view**: 4 frames in one row of equal square cells. Optional: **attack** pose.
 - Character fully inside the frame, feet touching the bottom edge, no cast shadow (the game adds it).
 - Textures: square, seamless/tileable, flat top-down view, no lighting or perspective baked in.
 - UI: icons on a plain background, centered, simple shapes readable at small size.
@@ -214,7 +214,7 @@ A script in `tools/` (built in M1), run by Claude Code:
 ### Approved character art
 | Character | Files | Status | Notes |
 |---|---|---|---|
-| 🌱 Ulun | front, back, side, walk_side (4 frames) | approved 2026-12-21 | Calm, quiet expression. Sickle on his left hip. **Mirror `farmer_back.png` on import** (sickle came out on the wrong side). Walk test: frames consistent; legs in frames 1 and 3 look alike, but the arms carry the alternation. |
+| 🌱 Ulun | front, back, side, front_side, back_side, plus a 4-frame walk sheet for each (walk_front, walk_back, walk_side, walk_front_side, walk_back_side) | approved 2026-12-21 (front, back, side, walk_side); diagonals and the other walk sheets approved 2026-12-23 after the M2 playtest | Calm, quiet expression. Sickle on his left hip. **Mirror `farmer_back.png` on import** (sickle came out on the wrong side). Walk test: frames consistent; legs in frames 1 and 3 look alike, but the arms carry the alternation. |
 
 ### Placeholders
 Until real art arrives, Claude Code uses simple colored shapes and labels. Gameplay never waits for art.
@@ -497,5 +497,5 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - Cone exists from the start: pale white without the sword, warm gold with it
 - Name icons shown before every name in dialog, via `dialog/terms.json`
 - Intro dialog approved (`dialog-intro.md`)
-- Character art style: chunky, toy-like, cel-shaded (new shared style block in section 4). Ulun's front, back, side and walk sheet approved
-- Animation: hybrid. Walk cycle as a 4-frame sprite sheet; everything else animated in code
+- Character art style: chunky, toy-like, cel-shaded (new shared style block in section 4). Ulun's five views and their walk sheets approved
+- Animation: hybrid. Walk cycle as a 4-frame sprite sheet per view; everything else animated in code
