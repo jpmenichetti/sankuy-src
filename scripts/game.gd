@@ -10,6 +10,9 @@ const Store := preload("res://scripts/autoload/config_store.gd")
 
 ## Set before adding the scene to the tree to open a different level.
 var level_name := ""
+## Folder to read levels from first (the repo's levels/ next to the exported
+## app, by default). Tests point this at a fixture folder.
+var levels_dir := ""
 
 var grid: RefCounted
 var level_root: Node3D
@@ -23,7 +26,7 @@ var level_root: Node3D
 func _ready() -> void:
 	if level_name == "":
 		level_name = ConfigStore.level.start_level
-	grid = Grid.load_level(level_name, Store.exported_app_levels_dir())
+	grid = Grid.load_level(level_name, levels_dir if levels_dir != "" else Store.exported_app_levels_dir())
 	for line in grid.errors:
 		MessageOverlay.add_persistent(line)
 	for line in grid.warnings:
