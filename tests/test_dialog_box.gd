@@ -1,0 +1,93 @@
+extends "res://tests/test_case.gd"
+## The dialog box: speaker, icons, escaping and typing.
+
+const BoxScene := preload("res://scenes/dialog_box.tscn")
+const Terms := preload("res://scripts/dialog/terms.gd")
+
+const TERMS := '{"terms": [' \
+	+ '{"id": "Ulun", "name": "Ulun", "icon": "🌱", "speaks": true},' \
+	+ '{"id": "Ñay", "name": "Ñay", "icon": "🌸", "speaks": true},' \
+	+ '{"id": "Nilpauyki", "name": "Nilpauyki", "icon": "🗡️", "speaks": false}]}'
+
+
+func _box() -> Control:
+	var box: Control = BoxScene.instantiate()
+	tree.root.add_child(box)
+	return box
+
+
+func _pieces(text: String) -> Array[Dictionary]:
+	var problems: Array[String] = []
+	return Terms.parse(TERMS).split(text, "t:1", problems)
+
+
+func _speaker(id: String) -> Dictionary:
+	var problems: Array[String] = []
+	return Terms.parse(TERMS).resolve_speaker(id, "t:1", problems)
+
+
+func test_a_line_shows_the_speaker_name_and_the_name_inside_the_text_after_its_icon() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("Morning, {Ñay}."))
+	box.finish()
+	assert_eq(box.speaker_text(), "Ulun", "speaker name")
+	assert_eq(box.plain_text(), "Morning, 🌸 Ñay.", "icon before the name inside the text")
+	box.queue_free()
+
+
+func test_a_speaker_with_a_picture_shows_it_and_one_without_shows_its_emoji() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("Hi."))
+	assert_true(FileAccess.file_exists("res://assets/ui/icon_ulun.png"), "setup: the Ulun icon exists")
+	assert_true(box.speaker_icon_is_image(), "Ulun's icon is a picture")
+	box.show_line(_speaker("ÑAY"), _pieces("Hi."))
+	assert_false(box.speaker_icon_is_image(), "Ñay has no picture")
+	assert_eq(box.speaker_icon_emoji(), "🌸", "her emoji")
+	box.queue_free()
+
+
+func test_brackets_in_a_line_show_as_text_and_do_not_make_bold() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("A [b]bold[/b] move."))
+	box.finish()
+	assert_eq(box.plain_text(), "A [b]bold[/b] move.", "shown as written")
+	box.queue_free()
+
+
+func test_only_part_of_a_line_shows_halfway_and_finish_shows_it_all() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("x".repeat(100)))
+	var finished := [0]
+	box.line_finished.connect(func() -> void: finished[0] += 1)
+	var full_time: float = 100.0 / box.config.characters_per_second
+	box.advance(full_time / 2.0)
+	var shown: int = box.visible_character_count()
+	assert_true(shown > 30 and shown < 70, "about half is showing (%d)" % shown)
+	assert_false(box.is_finished(), "not finished")
+	box.finish()
+	assert_eq(box.visible_character_count(), 100, "everything shows")
+	assert_true(box.is_finished(), "finished")
+	assert_eq(finished[0], 1, "reported once")
+	box.finish()
+	assert_eq(finished[0], 1, "finishing again doesn't report again")
+	box.queue_free()
+
+
+func test_typing_to_the_end_reports_the_line_finished() -> void:
+	var box := _box()
+	var finished := [0]
+	box.show_line(_speaker("ULUN"), _pieces("Short."))
+	box.line_finished.connect(func() -> void: finished[0] += 1)
+	box.advance(10.0)
+	assert_eq(finished[0], 1, "finished by typing")
+	box.queue_free()
+
+
+func test_zero_characters_per_second_shows_a_line_at_once() -> void:
+	var box := _box()
+	box.config = DialogConfig.new()
+	box.config.characters_per_second = 0.0
+	box.show_line(_speaker("ULUN"), _pieces("All at once."))
+	assert_true(box.is_finished(), "finished at once")
+	assert_eq(box.visible_character_count(), box.total_character_count(), "everything shows")
+	box.queue_free()

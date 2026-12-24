@@ -15,6 +15,8 @@ const DebugConfig := preload("res://scripts/config/debug_config.gd")
 const DeerConfig := preload("res://scripts/config/deer_config.gd")
 const CombatConfig := preload("res://scripts/config/combat_config.gd")
 const SoundConfig := preload("res://scripts/config/sound_config.gd")
+const DialogConfig := preload("res://scripts/config/dialog_config.gd")
+const NpcConfig := preload("res://scripts/config/npc_config.gd")
 
 const PACKED_DIR := "res://config"
 const LEVELS_PACKED_DIR := "res://levels"
@@ -32,6 +34,8 @@ var debug := DebugConfig.new()
 var deer := DeerConfig.new()
 var combat := CombatConfig.new()
 var sound := SoundConfig.new()
+var dialog := DialogConfig.new()
+var npc := NpcConfig.new()
 
 ## Folder with config files that win over the packed copies. Empty means
 ## "use res://config". In the exported app this is the repo's config folder
@@ -47,6 +51,8 @@ var _kinds := {
 	"deer": DeerConfig,
 	"combat": CombatConfig,
 	"sound": SoundConfig,
+	"dialog": DialogConfig,
+	"npc": NpcConfig,
 }
 
 

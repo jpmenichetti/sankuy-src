@@ -42,6 +42,15 @@ func _parse(json_text: String) -> void:
 		}
 
 
+## A name in lower case without accents, for picture file names: "Ñay" is
+## "nay", so its icon is assets/ui/icon_nay.png and its picture nay_front.png.
+static func slug(id: String) -> String:
+	var out := id.to_lower()
+	for pair in [["ñ", "n"], ["á", "a"], ["é", "e"], ["í", "i"], ["ó", "o"], ["ú", "u"], ["ü", "u"]]:
+		out = out.replace(pair[0], pair[1])
+	return out
+
+
 ## The term a speaker label names (case doesn't matter), or an empty
 ## dictionary. A missing speaker or one that can't speak adds an error naming
 ## `where` ("file:line") to `problems`.

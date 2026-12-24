@@ -29,7 +29,7 @@ func test_project_configs_load_with_the_right_types_and_in_range_values() -> voi
 	assert_true(store.deer is DeerConfig, "deer type")
 	assert_true(store.combat is CombatConfig, "combat type")
 	assert_true(store.sound is SoundConfig, "sound type")
-	for key in ["deer", "combat", "sound"]:
+	for key in ["deer", "combat", "sound", "dialog", "npc"]:
 		assert_true(report["files"].has(key), "%s.tres is part of the reload" % key)
 	for key in report["files"]:
 		assert_true(report["files"][key]["ok"], "%s loads" % key)

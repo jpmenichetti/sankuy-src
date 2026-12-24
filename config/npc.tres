@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="NpcConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/npc_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+talk_range_tiles = 1.6
+talk_angle_degrees = 70.0
+height_tiles = 1.15
+bob_hz = 0.45
+bob_height_tiles = 0.03
+bob_squash = 0.015
+prompt_height_tiles = 1.5
+prompt_size = 22
+stand_in_color = Color(0.75, 0.6, 0.35, 1)
