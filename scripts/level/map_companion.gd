@@ -1,0 +1,292 @@
+extends RefCounted
+## The companion file next to a map (levels/farm.json beside farm.txt): who
+## stands where, where the exits lead, what plays when Ulun steps somewhere.
+## Pure parsing and checking against the grid, no nodes. Every problem becomes
+## a line in `messages` that names the file and the [line, column] of the
+## cell, and the map still loads.
+##
+## Cells are written as [line, column], counted from 1 like the level
+## messages. See levels/README.md for every field.
+
+const Grid := preload("res://scripts/level/level_grid.gd")
+
+## Tiles an exit may be drawn as while it is hidden or closed.
+const DRAW_AS := [".", "#", "~", "T", "R", "=", "%", "-", "O"]
+
+var source := ""
+var title := ""
+## A time-of-day preset name, or "" for the scene's own light.
+var time_of_day := ""
+## True for maps where Ulun can attack from the start (the deer clearing).
+var grants_sword := false
+## Scene played when the map first loads in a game.
+var start_scene := ""
+## Named arrival spots: name -> cell (column, row, counted from 0).
+var arrivals := {}
+## Each: {cells: Array[Vector2i], to, arrive, when, unless, hidden_as, closed_as}.
+var exits: Array[Dictionary] = []
+## Each: {cell: Vector2i, id, scenes: Array[{scene, when, unless}]}.
+var npcs: Array[Dictionary] = []
+## Each: {min: Vector2i, max: Vector2i, scene, when, unless}.
+var triggers: Array[Dictionary] = []
+var messages: Array[String] = []
+
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "arrivals", "exits", "npcs", "triggers"]
+
+
+## Reads and checks `json_text` against the grid. An empty text means the map
+## has no companion file. `source_name` is the file name used in messages.
+static func parse(json_text: String, grid: RefCounted, source_name: String) -> RefCounted:
+	var companion: RefCounted = (load("res://scripts/level/map_companion.gd") as GDScript).new()
+	companion.source = source_name
+	companion._parse(json_text, grid)
+	return companion
+
+
+## Reads levels/<level_name>.json, from `levels_dir` first when given, else
+## from the packed copy. A missing file is fine for a map that needs none.
+static func load_for(level_name: String, grid: RefCounted, levels_dir: String = "") -> RefCounted:
+	var file := level_name + ".json"
+	var path := ""
+	if levels_dir != "" and FileAccess.file_exists(levels_dir.path_join(file)):
+		path = levels_dir.path_join(file)
+	elif FileAccess.file_exists("res://levels/" + file):
+		path = "res://levels/" + file
+	return parse(FileAccess.get_file_as_string(path) if path != "" else "", grid, file)
+
+
+## "line 3, column 12" for a cell.
+static func describe(cell: Vector2i) -> String:
+	return "line %d, column %d" % [cell.y + 1, cell.x + 1]
+
+
+## The exit whose tiles include `cell`, or an empty dictionary.
+func exit_at(cell: Vector2i) -> Dictionary:
+	for entry in exits:
+		if cell in entry["cells"]:
+			return entry
+	return {}
+
+
+func npc_at(cell: Vector2i) -> Dictionary:
+	for entry in npcs:
+		if entry["cell"] == cell:
+			return entry
+	return {}
+
+
+func _parse(json_text: String, grid: RefCounted) -> void:
+	var data := {}
+	if json_text.strip_edges() != "":
+		var json := JSON.new()
+		if json.parse(json_text) != OK:
+			messages.append("%s: not valid JSON, line %d: %s" % [source, json.get_error_line(), json.get_error_message()])
+			_check_missing(grid)
+			return
+		if not json.data is Dictionary:
+			messages.append("%s: the file must hold one { ... } object" % source)
+			_check_missing(grid)
+			return
+		data = json.data
+	for key in data:
+		if not key in KNOWN_FIELDS:
+			messages.append("%s: unknown field \"%s\" (ignored)" % [source, key])
+	title = _text(data, "title")
+	time_of_day = _text(data, "time_of_day")
+	start_scene = _text(data, "start_scene")
+	grants_sword = data.get("grants_sword", false) == true
+	_read_arrivals(data.get("arrivals", {}), grid)
+	_read_exits(data.get("exits", []), grid)
+	_read_npcs(data.get("npcs", []), grid)
+	_read_triggers(data.get("triggers", []), grid)
+	_check_missing(grid)
+
+
+func _text(data: Dictionary, key: String) -> String:
+	var value: Variant = data.get(key, "")
+	if not value is String:
+		messages.append("%s: \"%s\" must be text" % [source, key])
+		return ""
+	return value
+
+
+## A [line, column] pair as a cell, or null (with a message) when it isn't one
+## or it sits outside the map. `what` names the entry in the message.
+func _cell(value: Variant, grid: RefCounted, what: String) -> Variant:
+	if not (value is Array and value.size() == 2 and _is_number(value[0]) and _is_number(value[1])):
+		messages.append("%s: %s needs a cell written as [line, column]" % [source, what])
+		return null
+	var cell := Vector2i(int(value[1]) - 1, int(value[0]) - 1)
+	if cell.x < 0 or cell.y < 0 or cell.x >= grid.width or cell.y >= grid.height:
+		messages.append("%s: %s, [%d, %d], is outside the map" % [source, what, int(value[0]), int(value[1])])
+		return null
+	return cell
+
+
+func _is_number(value: Variant) -> bool:
+	return value is float or value is int
+
+
+func _flags(entry: Dictionary, key: String, what: String) -> Array[String]:
+	var out: Array[String] = []
+	var value: Variant = entry.get(key, [])
+	if not value is Array:
+		messages.append("%s: %s: \"%s\" must be a list of story flags" % [source, what, key])
+		return out
+	for flag in value:
+		if flag is String and flag != "":
+			out.append(flag)
+		else:
+			messages.append("%s: %s: \"%s\" must hold only story flag names" % [source, what, key])
+	return out
+
+
+func _read_arrivals(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"arrivals\" must be { \"name\": [line, column], ... }" % source)
+		return
+	for arrival_name in value:
+		var cell: Variant = _cell(value[arrival_name], grid, "arrival \"%s\"" % arrival_name)
+		if cell == null:
+			continue
+		if grid.tile_at(cell.x, cell.y) == Grid.EXIT:
+			messages.append("%s: arrival \"%s\" at %s is on an exit tile; Ulun would land on it and bounce straight back" % [source, arrival_name, describe(cell)])
+			continue
+		arrivals[arrival_name] = cell
+
+
+func _read_exits(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"exits\" must be a list" % source)
+		return
+	var groups: Array = grid.exit_groups()
+	var claimed := {}
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every exit must be an { ... } object" % source)
+			continue
+		var cell: Variant = _cell(entry.get("at"), grid, "an exit's \"at\"")
+		if cell == null:
+			continue
+		if grid.tile_at(cell.x, cell.y) != Grid.EXIT:
+			messages.append("%s: the exit at %s is not on a '>' tile" % [source, describe(cell)])
+			continue
+		var group: Array = []
+		for candidate in groups:
+			if cell in candidate:
+				group = candidate
+		var key: Vector2i = group[0]
+		if claimed.has(key):
+			messages.append("%s: the exit at %s is described twice" % [source, describe(cell)])
+			continue
+		claimed[key] = true
+		var label := "the exit at %s" % describe(cell)
+		var to := _text(entry, "to")
+		if to == "":
+			messages.append("%s: %s needs a \"to\" (the map it leads to)" % [source, label])
+			continue
+		var hidden_as := _tile_name(entry, "hidden_as", label, ".")
+		var closed_as := _tile_name(entry, "closed_as", label, ".")
+		var cells: Array[Vector2i] = []
+		cells.assign(group)
+		exits.append({
+			"cells": cells, "to": to, "arrive": _text(entry, "arrive"),
+			"when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label),
+			"hidden_as": hidden_as, "closed_as": closed_as,
+		})
+
+
+func _tile_name(entry: Dictionary, key: String, what: String, fallback: String) -> String:
+	var value: Variant = entry.get(key, fallback)
+	if not (value is String and value in DRAW_AS):
+		messages.append("%s: %s: \"%s\" must be one of the tile characters %s" % [source, what, key, "".join(DRAW_AS)])
+		return fallback
+	return value
+
+
+func _read_npcs(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"npcs\" must be a list" % source)
+		return
+	var claimed := {}
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every villager must be an { ... } object" % source)
+			continue
+		var cell: Variant = _cell(entry.get("at"), grid, "a villager's \"at\"")
+		if cell == null:
+			continue
+		if grid.tile_at(cell.x, cell.y) != Grid.NPC:
+			messages.append("%s: the villager at %s is not on an 'N' tile" % [source, describe(cell)])
+			continue
+		if claimed.has(cell):
+			messages.append("%s: the villager at %s is described twice" % [source, describe(cell)])
+			continue
+		claimed[cell] = true
+		var label := "the villager at %s" % describe(cell)
+		var id := _text(entry, "id")
+		if id == "":
+			messages.append("%s: %s needs an \"id\"" % [source, label])
+			continue
+		var scenes: Array[Dictionary] = []
+		var listed: Variant = entry.get("scenes", [])
+		if not (listed is Array and not listed.is_empty()):
+			messages.append("%s: %s needs a \"scenes\" list" % [source, label])
+			continue
+		for item in listed:
+			if not (item is Dictionary and item.get("scene") is String):
+				messages.append("%s: %s: every scene entry needs a \"scene\" name" % [source, label])
+				continue
+			scenes.append({"scene": item["scene"], "when": _flags(item, "when", label), "unless": _flags(item, "unless", label)})
+		npcs.append({"cell": cell, "id": id, "scenes": scenes})
+
+
+func _read_triggers(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"triggers\" must be a list" % source)
+		return
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every trigger must be an { ... } object" % source)
+			continue
+		var corners: Variant = entry.get("cells")
+		if not (corners is Array and corners.size() == 2):
+			messages.append("%s: a trigger needs \"cells\": [[line, column], [line, column]] (two corners)" % source)
+			continue
+		var a: Variant = _cell(corners[0], grid, "a trigger corner")
+		var b: Variant = _cell(corners[1], grid, "a trigger corner")
+		var scene := _text(entry, "scene")
+		if a == null or b == null:
+			continue
+		if scene == "":
+			messages.append("%s: the trigger at %s needs a \"scene\"" % [source, describe(a)])
+			continue
+		var label := "the trigger at %s" % describe(a)
+		triggers.append({
+			"min": Vector2i(mini(a.x, b.x), mini(a.y, b.y)), "max": Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)),
+			"scene": scene, "when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label),
+		})
+
+
+## Every '>' and 'N' in the grid needs its entry.
+func _check_missing(grid: RefCounted) -> void:
+	for group in grid.exit_groups():
+		var covered := false
+		for entry in exits:
+			if group[0] in entry["cells"]:
+				covered = true
+		if not covered and not _mentioned(group):
+			messages.append("%s: the exit '>' at %s has no entry in \"exits\"" % [source, describe(group[0])])
+	for cell in grid.npcs:
+		if npc_at(cell).is_empty() and not _mentioned([cell]):
+			messages.append("%s: the villager 'N' at %s has no entry in \"npcs\"" % [source, describe(cell)])
+
+
+## True when an earlier message already complained about one of these cells,
+## so one mistake doesn't show twice.
+func _mentioned(cells: Array) -> bool:
+	for cell in cells:
+		for line in messages:
+			if line.contains(describe(cell)):
+				return true
+	return false

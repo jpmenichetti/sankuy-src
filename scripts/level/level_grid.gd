@@ -11,20 +11,37 @@ const ROCK := "R"
 const START := "P"
 ## A poisoned deer's starting spot. Drawn as floor; the game spawns the deer.
 const ENEMY := "E"
+## Crop rows: green, and grey and dry. Walkable.
+const CROP := "="
+const CROP_GREY := "%"
+## A fence and a well block walking but not sight.
+const FENCE := "-"
+const WELL := "O"
+## A villager's spot (who: the map's companion file). Drawn as floor; the game
+## places the villager.
+const NPC := "N"
+## One tile of an exit. Touching exit tiles are one exit (where to: the
+## companion file). Walkable.
+const EXIT := ">"
 ## Legend characters that later milestones build. Until then they are floor.
 const LATER := {
-	"N": "NPC", "C": "chest", "K": "key", "D": "door",
-	"B": "push block", "S": "floor switch", ">": "exit", "*": "sun carving",
+	"C": "chest", "K": "key", "D": "door",
+	"B": "push block", "S": "floor switch", "*": "sun carving", "A": "altar", "G": "broken guardian",
 }
 
 var source := ""
 var width := 0
 var height := 0
-## One string per row, padded to the width, with only . # ~ T R characters.
+## One string per row, padded to the width, with only the tile characters
+## (. # ~ T R = % - O N >).
 var rows: Array[String] = []
 var starts: Array[Vector2i] = []
 ## Deer starting spots, in reading order (row by row, left to right).
 var enemies: Array[Vector2i] = []
+## Villager spots (N), in reading order.
+var npcs: Array[Vector2i] = []
+## Every exit tile (>), in reading order.
+var exit_cells: Array[Vector2i] = []
 var errors: Array[String] = []
 var warnings: Array[String] = []
 var notes: Array[String] = []
@@ -61,6 +78,30 @@ func is_valid() -> bool:
 
 func start_cell() -> Vector2i:
 	return starts[0] if not starts.is_empty() else Vector2i.ZERO
+
+
+## The exits: each is the list of touching exit tiles (up, down, left, right),
+## in reading order, and the exits are listed by their first tile.
+func exit_groups() -> Array[Array]:
+	var groups: Array[Array] = []
+	var seen := {}
+	for start in exit_cells:
+		if seen.has(start):
+			continue
+		var group: Array[Vector2i] = []
+		var queue: Array[Vector2i] = [start]
+		seen[start] = true
+		while not queue.is_empty():
+			var cell: Vector2i = queue.pop_back()
+			group.append(cell)
+			for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var next: Vector2i = cell + step
+				if not seen.has(next) and tile_at(next.x, next.y) == EXIT:
+					seen[next] = true
+					queue.append(next)
+		group.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+		groups.append(group)
+	return groups
 
 
 func tile_at(column: int, row: int) -> String:
@@ -104,7 +145,13 @@ func _parse(text: String) -> void:
 		for c in line.length():
 			var ch := line[c]
 			match ch:
-				FLOOR, WALL, WATER, TREE, ROCK:
+				FLOOR, WALL, WATER, TREE, ROCK, CROP, CROP_GREY, FENCE, WELL:
+					out += ch
+				NPC:
+					npcs.append(Vector2i(c, r))
+					out += ch
+				EXIT:
+					exit_cells.append(Vector2i(c, r))
 					out += ch
 				START:
 					starts.append(Vector2i(c, r))

@@ -1,0 +1,95 @@
+extends "res://tests/test_case.gd"
+## The companion file next to a map, checked against its grid.
+
+const Grid := preload("res://scripts/level/level_grid.gd")
+const Companion := preload("res://scripts/level/map_companion.gd")
+
+
+func _grid(text: String) -> RefCounted:
+	return Grid.parse(text, "m.txt")
+
+
+func test_an_exit_entry_matches_any_tile_of_a_three_tile_exit() -> void:
+	var grid := _grid("P..>>>\n.....>\n......\n>.....")
+	var json := '{"exits": [{"at": [2, 6], "to": "village", "arrive": "from_farm"}, {"at": [4, 1], "to": "farm"}]}'
+	var companion := Companion.parse(json, grid, "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	assert_eq(companion.exits.size(), 2, "two exits")
+	assert_eq(companion.exits[0]["cells"].size(), 4, "the touching tiles form one exit")
+	assert_eq(companion.exit_at(Vector2i(3, 0))["to"], "village", "found from another tile of the exit")
+	assert_eq(companion.exit_at(Vector2i(0, 3))["to"], "farm", "the lone exit")
+
+
+func test_a_gt_with_no_companion_entry_names_its_line_and_column() -> void:
+	var companion := Companion.parse("", _grid("P..\n..>"), "m.json")
+	assert_eq(companion.messages.size(), 1, "one message")
+	assert_true(companion.messages[0].contains("line 2, column 3"), companion.messages[0])
+	assert_true(companion.messages[0].contains("m.json"), "names the file")
+
+
+func test_an_exit_pointing_at_a_floor_tile_is_an_error() -> void:
+	var companion := Companion.parse('{"exits": [{"at": [1, 1], "to": "x"}]}', _grid("P.>"), "m.json")
+	assert_true(companion.messages.any(func(l: String) -> bool: return l.contains("line 1, column 1") and l.contains("not on a '>' tile")), str(companion.messages))
+	assert_eq(companion.exits.size(), 0, "the exit is not kept")
+
+
+func test_a_villager_is_listed_at_its_cell_with_its_scenes() -> void:
+	var json := '{"npcs": [{"at": [1, 3], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}]}'
+	var companion := Companion.parse(json, _grid("P.N"), "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	var npc: Dictionary = companion.npc_at(Vector2i(2, 0))
+	assert_eq(npc["id"], "Ñay", "who")
+	assert_eq(npc["scenes"].size(), 2, "two scenes")
+	assert_eq(npc["scenes"][0]["when"], ["has_sword"] as Array[String], "when is a flag list")
+	assert_eq(npc["scenes"][1]["when"], [] as Array[String], "empty when")
+
+
+func test_when_and_unless_are_read_as_flag_lists() -> void:
+	var json := '{"exits": [{"at": [1, 3], "to": "ruins", "when": ["stairs_open"], "unless": ["ruins_collapsed"], "hidden_as": "%", "closed_as": "R"}]}'
+	var companion := Companion.parse(json, _grid("P.>"), "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	var entry: Dictionary = companion.exits[0]
+	assert_eq(entry["when"], ["stairs_open"] as Array[String], "when")
+	assert_eq(entry["unless"], ["ruins_collapsed"] as Array[String], "unless")
+	assert_eq(entry["hidden_as"], "%", "hidden_as")
+	assert_eq(entry["closed_as"], "R", "closed_as")
+
+
+func test_invalid_json_gives_one_message_naming_the_file_and_the_grid_still_loads() -> void:
+	var grid := _grid("P..")
+	var companion := Companion.parse("{ not json", grid, "broken.json")
+	assert_eq(companion.messages.size(), 1, "one message")
+	assert_true(companion.messages[0].contains("broken.json"), "names the file")
+	assert_true(grid.is_valid(), "the grid is fine")
+
+
+func test_an_arrival_on_an_exit_tile_is_an_error_naming_it() -> void:
+	var companion := Companion.parse('{"arrivals": {"here": [1, 3], "ok": [1, 2]}, "exits": [{"at": [1, 3], "to": "x"}]}', _grid("P.>"), "m.json")
+	assert_true(companion.messages.any(func(l: String) -> bool: return l.contains("here") and l.contains("exit tile")), str(companion.messages))
+	assert_false(companion.arrivals.has("here"), "the bad arrival is dropped")
+	assert_eq(companion.arrivals["ok"], Vector2i(1, 0), "a good one is kept, counted from the corner")
+
+
+func test_triggers_and_the_start_scene_are_read() -> void:
+	var json := '{"start_scene": "intro", "title": "Farm", "time_of_day": "morning", "triggers": [{"cells": [[3, 4], [1, 2]], "scene": "tremor", "when": ["a"]}]}'
+	var companion := Companion.parse(json, _grid("P...\n....\n...."), "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	assert_eq(companion.start_scene, "intro", "start scene")
+	assert_eq(companion.title, "Farm", "title")
+	assert_eq(companion.time_of_day, "morning", "preset")
+	assert_eq(companion.triggers[0]["min"], Vector2i(1, 0), "corners are sorted")
+	assert_eq(companion.triggers[0]["max"], Vector2i(3, 2), "corners are sorted")
+
+
+func test_a_villager_with_no_entry_and_a_cell_outside_the_map_are_reported() -> void:
+	var companion := Companion.parse('{"triggers": [{"cells": [[9, 9], [9, 9]], "scene": "x"}]}', _grid("PN"), "m.json")
+	assert_true(companion.messages.any(func(l: String) -> bool: return l.contains("'N' at line 1, column 2")), str(companion.messages))
+	assert_true(companion.messages.any(func(l: String) -> bool: return l.contains("outside the map")), str(companion.messages))
+
+
+func test_the_deer_clearing_companion_grants_the_sword_with_no_messages() -> void:
+	var grid := Grid.load_level("test_clearing")
+	var companion := Companion.load_for("test_clearing", grid)
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	assert_true(companion.grants_sword, "grants the sword")
+	assert_false(Companion.load_for("test_field", Grid.load_level("test_field")).grants_sword, "the field does not")
