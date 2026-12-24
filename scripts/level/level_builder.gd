@@ -10,7 +10,7 @@ const GRASS_TEXTURE := "res://assets/textures/grass.png"
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
 ## Tiles drawn as plain floor.
-const FLOOR_LIKE := [".", "T", "R", "N", ">", "-", "O"]
+const FLOOR_LIKE := [".", "T", "R", "N", "-", "O"]
 
 
 ## Builds the level under `parent` and returns its root node. `overrides` maps
@@ -28,10 +28,13 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var stone := _material(level.wall_color, STONE_TEXTURE, level.texture_tiling)
 	var water := _material(level.water_color, "", 0.0)
 	var soil := _material(level.soil_color, SOIL_TEXTURE, level.texture_tiling)
+	var path := _material(level.path_color, "", 0.0)
 	var plants := {}
 	for r in grid.height:
 		for run in _runs(grid, r, overrides, FLOOR_LIKE):
 			_add_flat(root, "Floor", run, r, 0.0, grass)
+		for run in _runs(grid, r, overrides, [">"]):
+			_add_flat(root, "Path", run, r, 0.01, path)
 		for run in _runs(grid, r, overrides, ["=", "%"]):
 			_add_flat(root, "Soil", run, r, 0.0, soil)
 		for run in _runs(grid, r, overrides, ["#"]):

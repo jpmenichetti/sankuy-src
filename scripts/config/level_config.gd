@@ -68,6 +68,8 @@ extends "res://scripts/config/config_base.gd"
 @export var rock_color: Color = Color(0.5, 0.5, 0.52)
 @export var water_color: Color = Color(0.25, 0.45, 0.7)
 @export var soil_color: Color = Color(0.4, 0.28, 0.18)
+## The sandy path drawn on exit tiles, so you can see where a map ends.
+@export var path_color: Color = Color(0.85, 0.74, 0.5)
 @export var crop_green_color: Color = Color(0.3, 0.62, 0.25)
 @export var crop_grey_color: Color = Color(0.58, 0.56, 0.52)
 @export var fence_color: Color = Color(0.5, 0.36, 0.22)
