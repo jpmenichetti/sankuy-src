@@ -1,5 +1,5 @@
 # Asset request: deer_views
-Status: requested            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M3 (the deer seen from every direction, like Ulun); M5 (the grey wood)
 Files to save in assets/incoming/:
@@ -30,7 +30,7 @@ Import:
 
 Why: the deer has pictures for side and front only, so it snaps between them and shows its side when it walks away from the camera. The game now picks the view from eight directions, like Ulun: side, the two diagonals, front and back, mirrored for the left. Until a view is drawn, the side picture stands in. Each image is used as soon as it arrives, with no code change, so they can come one at a time. Do the stills before their walk sheets: each sheet uses its still as the reference.
 
-Batch 1 (prompts 1 to 6) generated and checked on 2026-12-24 and in the game. Batch 2 is in progress.
+Both batches generated and checked on 2026-12-24; the originals are in `assets/incoming/` and the processed pictures and frames in `assets/characters/`.
 
 Notes for Claude Code:
 
