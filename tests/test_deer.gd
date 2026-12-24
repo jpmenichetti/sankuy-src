@@ -99,8 +99,10 @@ func test_a_healed_deer_stops_being_an_enemy_and_leaves() -> void:
 		deer.receive_hit(Vector3(0.5, 0, 1.5))
 	await _frames(1)
 	assert_false(deer.is_in_group("enemies"), "no longer an enemy")
-	await _seconds_until(func() -> bool: return not is_instance_valid(deer), 1.5)
-	assert_false(is_instance_valid(deer), "it left the room")
+	var gone: WeakRef = weakref(deer)
+	deer = null
+	await _seconds_until(func() -> bool: return gone.get_ref() == null, 1.5)
+	assert_true(gone.get_ref() == null, "it left the room")
 	_cleanup()
 
 
