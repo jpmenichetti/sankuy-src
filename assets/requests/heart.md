@@ -1,10 +1,12 @@
 # Asset request: heart
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                     # character / texture / ui
 Used in: M3 (Ulun's hearts in the corner of the screen)
 Files to save in assets/incoming/:
   - heart_full.png
   - heart_empty.png
+
+Images generated and checked on 2026-12-24; the originals are in `assets/incoming/` and the processed copies in `assets/ui/`. The status becomes `done` when M3 wires them into the hearts row.
 
 Why: Ulun's health shows as a row of hearts. Until these icons arrive, the game draws plain red and dark shapes in their place. When an image arrives it is used automatically.
 
