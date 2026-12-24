@@ -336,6 +336,10 @@ debug_toggle_gold={
 3d_physics/layer_1="solid"
 3d_physics/layer_2="blocks_sight"
 
+[physics]
+
+common/physics_interpolation=true
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true
