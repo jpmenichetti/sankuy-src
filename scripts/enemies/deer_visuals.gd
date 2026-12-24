@@ -4,6 +4,8 @@ extends Node3D
 ## shape a hidden deer shows in the fog, and shows sword hits: a white flash,
 ## a puff of grey ash, and the grey warming a step toward healthy each time.
 ## A dazed deer has stars and little clouds circling over its head.
+## While it moves it plays its drawn walk sheet, or hops once per step until
+## the sheets exist.
 ##
 ## Reveal states come from the enemy reveal pass: shown, fog or hidden.
 
@@ -13,6 +15,9 @@ const STAR_PATH := "res://assets/ui/daze_star.png"
 const CLOUD_PATH := "res://assets/ui/daze_cloud.png"
 ## Drawn over everything else, so the stars read even over a tree crown.
 const DAZE_RENDER_PRIORITY := 12
+## Each still picture and the walk sheet that goes with it, by file name.
+const WALK_SHEETS := {"poisoned_side": "walk_side", "poisoned_front": "walk_front", "healed_side": "walk_healed_side"}
+const WALK_FRAMES := 4
 ## Drawn after the dimming quad (which has priority 0), so fog shapes stay
 ## faint instead of disappearing under it.
 const FOG_RENDER_PRIORITY := 10
@@ -29,6 +34,10 @@ var config: Resource
 var reveal_state: int = EnemyReveal.SHOWN
 
 var _textures := {}
+var _cycles := {}
+var _view_key := "poisoned_side"
+var _step_time := 0.0
+var _step_height := 0.0
 var _sprite: Sprite3D
 var _fog: Sprite3D
 var _blocks: Node3D
@@ -56,6 +65,13 @@ func setup(deer_config: Resource) -> void:
 		var path := CHARACTER_DIR + "deer_%s.png" % key
 		if ResourceLoader.exists(path):
 			_textures[key] = load(path)
+		var frames: Array[Texture2D] = []
+		for i in WALK_FRAMES:
+			var frame_path := CHARACTER_DIR + "deer_%s_%d.png" % [WALK_SHEETS[key], i]
+			if ResourceLoader.exists(frame_path):
+				frames.append(load(frame_path))
+		if frames.size() == WALK_FRAMES:
+			_cycles[key] = frames
 	if _textures.has("poisoned_side"):
 		for texture in _textures.values():
 			_white_copy(texture) # made now, so the first hit doesn't stall
@@ -76,6 +92,12 @@ func show_hit(healing: float) -> void:
 	_ash.emitting = config.hit_ash_amount > 0
 	_ash_bursts += 1
 	_apply_tint()
+
+
+## How high the picture is hopping right now, in tiles (0 when still or
+## when a drawn walk sheet is playing).
+func step_height() -> float:
+	return _step_height
 
 
 ## True while the stars over a dazed deer's head are on screen.
@@ -103,9 +125,9 @@ func ash_bursts() -> int:
 	return _ash_bursts
 
 
-## Called every physics frame with the way the deer faces and its state.
-## `pose` is "warning", "dazed" or "" and only changes the squash.
-func update(facing: Vector2, pose: String, delta: float) -> void:
+## Called every physics frame with the way the deer faces, its state and its
+## speed. `pose` is "warning", "dazed", "charging" or "".
+func update(facing: Vector2, pose: String, speed: float, delta: float) -> void:
 	_pose_time = _pose_time + delta if pose == _pose else 0.0
 	_pose = pose
 	var squash := Vector3.ONE
@@ -125,8 +147,26 @@ func update(facing: Vector2, pose: String, delta: float) -> void:
 		_flash_left -= delta
 	_facing = facing
 	_update_daze(pose == "dazed", delta)
+	var moving := speed > 0.1
+	var charging := pose == "charging"
+	if moving:
+		_step_time += delta * (config.charge_steps_per_second if charging else config.walk_steps_per_second)
+	else:
+		_step_time = 0.0
+	_step_height = 0.0
 	if _sprite:
 		_show_view(facing)
+		if moving and _cycles.has(_view_key):
+			var fps: float = config.charge_fps if charging else config.walk_fps
+			var steps_per_second: float = config.charge_steps_per_second if charging else config.walk_steps_per_second
+			var frame := int(_step_time / steps_per_second * fps) % WALK_FRAMES
+			_set_texture(_cycles[_view_key][frame], _textures[_view_key])
+		elif moving:
+			var hop := absf(sin(_step_time * PI))
+			_step_height = hop * config.step_bob_height
+			squash *= Vector3(1.0 + hop * config.step_squash, 1.0 - hop * config.step_squash, 1.0)
+		for sprite in [_sprite, _fog, _flash]:
+			sprite.position.y = _step_height
 		_sprite.scale = squash
 		_fog.scale = squash
 		_flash.scale = squash
@@ -134,6 +174,9 @@ func update(facing: Vector2, pose: String, delta: float) -> void:
 		_flash.visible = _flash_left > 0.0 and reveal_state == EnemyReveal.SHOWN
 		_flash.modulate = Color(1, 1, 1, config.hit_flash_opacity * flash_t)
 	elif _blocks:
+		if moving:
+			_step_height = absf(sin(_step_time * PI)) * config.step_bob_height
+		_blocks.position.y = _step_height
 		_blocks.rotation.y = atan2(-facing.y, facing.x)
 		_blocks.scale = squash
 
@@ -176,6 +219,7 @@ func _show_view(facing: Vector2) -> void:
 	var key := "healed_side" if _healed and _textures.has("healed_side") else "poisoned_side"
 	if not _healed and toward_camera > 0.75 and _textures.has("poisoned_front"):
 		key = "poisoned_front"
+	_view_key = key
 	_set_texture(_textures[key])
 	if key != "poisoned_front":
 		_sprite.flip_h = across < 0.0
@@ -183,14 +227,18 @@ func _show_view(facing: Vector2) -> void:
 		_flash.flip_h = _sprite.flip_h
 
 
-func _set_texture(texture: Texture2D) -> void:
+## Shows `texture`, sized like `size_from` (its still picture), so walk
+## frames don't change the deer's height.
+func _set_texture(texture: Texture2D, size_from: Texture2D = null) -> void:
 	if _sprite.texture == texture:
 		return
+	if size_from == null:
+		size_from = texture
 	_sprite.texture = texture
 	_fog.texture = _blurred_copy(texture, ConfigStore.vision.fog_shape_blur)
 	_flash.texture = _white_copy(texture)
 	# Sized by the figure, not the canvas, so every view stands the same height.
-	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(texture)
+	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(size_from) * float(size_from.get_height()) / float(texture.get_height())
 	_fog.pixel_size = _sprite.pixel_size
 	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # hooves on the origin
 	_fog.offset = _sprite.offset

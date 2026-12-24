@@ -92,6 +92,19 @@ extends "res://scripts/config/config_base.gd"
 ## How much the deer swells for a moment as the grey burns off.
 @export var heal_pop: float = 0.15
 
+@export_group("Walking and running")
+## Steps per second while walking and while charging. Without drawn walk
+## sheets the picture hops once per step.
+@export var walk_steps_per_second: float = 2.2
+@export var charge_steps_per_second: float = 5.0
+## How high the picture hops on each step, and how much it squashes, while
+## there are no drawn walk sheets.
+@export var step_bob_height: float = 0.07
+@export var step_squash: float = 0.05
+## Frames per second of the drawn walk sheets, walking and charging.
+@export var walk_fps: float = 8.0
+@export var charge_fps: float = 16.0
+
 @export_group("Showing a hit")
 ## Seconds the white flash lasts when the sword hits.
 @export var hit_flash_seconds: float = 0.12
@@ -153,6 +166,12 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "warning_squash", 0.0, 0.5)
 	_clamp_field(report, "dazed_wobble", 0.0, 0.5)
 	_clamp_field(report, "heal_pop", 0.0, 1.0)
+	_clamp_field(report, "walk_steps_per_second", 0.1, 10.0)
+	_clamp_field(report, "charge_steps_per_second", 0.1, 15.0)
+	_clamp_field(report, "step_bob_height", 0.0, 0.5)
+	_clamp_field(report, "step_squash", 0.0, 0.3)
+	_clamp_field(report, "walk_fps", 1.0, 30.0)
+	_clamp_field(report, "charge_fps", 1.0, 40.0)
 	_clamp_field(report, "hit_flash_seconds", 0.0, 1.0)
 	_clamp_field(report, "hit_flash_opacity", 0.0, 1.0)
 	_clamp_field(report, "hit_ash_amount", 0, 64)

@@ -15,7 +15,7 @@ Notes for Claude Code:
 
 Suggested height in the game: about the same as Ulun, measured to the top of the head (ears included).
 The side view is the one the player sees most (wandering and charging), so do it first and use it as the reference for the other two.
-A 4-frame run sheet and the antlered stag (for the M5 herd) come later; add them here when M5 is planned.
+The walk sheets are requested in `deer_moves.md`. The antlered stag (for the M5 herd) comes later; add it here when M5 is planned.
 
 ## Prompt 1 — deer_poisoned_side.png
 Attach farmer_side.png as a reference image, then paste:

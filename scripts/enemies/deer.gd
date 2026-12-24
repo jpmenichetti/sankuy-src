@@ -108,7 +108,9 @@ func _physics_process(delta: float) -> void:
 			pose = "warning"
 		Brain.State.DAZED:
 			pose = "dazed"
-	visuals.update(brain.facing, pose, delta)
+		Brain.State.CHARGING:
+			pose = "charging"
+	visuals.update(brain.facing, pose, speed(), delta)
 	_update_debug()
 
 

@@ -186,6 +186,26 @@ func test_after_crashing_into_a_tree_the_deer_goes_around_it_instead_of_crashing
 	_cleanup()
 
 
+func test_a_moving_deer_steps_and_a_still_one_does_not() -> void:
+	_build("..........\n.E........\n..........")
+	var deer := _deer(Vector2(1.5, 1.5))
+	await _frames(2)
+	var still_high := 0.0
+	for i in 30:
+		await tree.physics_frame
+		still_high = maxf(still_high, deer.visuals.step_height())
+	assert_eq(still_high, 0.0, "no stepping while standing")
+	deer.brain.state = S.CHARGING
+	deer.brain.charge_direction = Vector2.RIGHT
+	deer.brain._charge_left = 6.0
+	var high := 0.0
+	for i in 30:
+		await tree.physics_frame
+		high = maxf(high, deer.visuals.step_height())
+	assert_true(high > deer.config.step_bob_height * 0.5, "the picture steps while the deer runs (peak %.3f)" % high)
+	_cleanup()
+
+
 # --- helpers ---
 
 func _build(text: String) -> void:
