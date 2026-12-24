@@ -14,6 +14,7 @@ const VisionConfig := preload("res://scripts/config/vision_config.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
+const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
 var _world: Node3D
 var _bus: Node
@@ -156,6 +157,32 @@ func test_a_dazed_deer_shows_stars_over_its_head_only_while_dazed_and_seen() -> 
 	await _seconds_until(func() -> bool: return deer.brain.state != S.DAZED, deer.config.dazed_seconds + 0.5)
 	await _frames(1)
 	assert_false(deer.visuals.daze_marker_shown(), "the stars go when the daze ends")
+	_cleanup()
+
+
+func test_after_crashing_into_a_tree_the_deer_goes_around_it_instead_of_crashing_again() -> void:
+	var level := "..........\n..........\n.E..T..P..\n..........\n.........."
+	_build(level)
+	var deer := _deer(Vector2(1.5, 2.5))
+	deer.terrain = DeerTerrain.new(Grid.parse(level), deer.config.body_radius, ConfigStore.level.solid_layer)
+	await _frames(1)
+	deer.brain.terrain = deer.terrain
+	var spot := Vector2(7.5, 2.5) # behind the tree, in line
+	_bus.make_noise(spot, 1.0, null)
+	await _seconds_until(func() -> bool: return deer.brain.state == S.DAZED, 2.0)
+	assert_eq(deer.brain.state, S.DAZED, "the first charge hits the tree, as before")
+	await _seconds_until(func() -> bool: return deer.brain.state == S.LISTENING, deer.config.dazed_seconds + 0.5)
+	_bus.make_noise(spot, 1.0, null)
+	var went_around := [false]
+	await _seconds_until(func() -> bool:
+		went_around[0] = went_around[0] or deer.brain.state == S.GOING_AROUND
+		return deer.brain.state == S.CHARGING, 6.0)
+	assert_true(went_around[0], "it walked around the tree")
+	assert_eq(deer.brain.state, S.CHARGING, "then charged once the way was clear")
+	await _seconds_until(func() -> bool: return deer.brain.state != S.CHARGING, 3.0)
+	var crashes := _noises.filter(func(n: Array) -> bool: return n[2] == deer)
+	assert_eq(crashes.size(), 1, "no second crash into the tree")
+	assert_true(deer.ground_position().distance_to(spot) < 3.0, "it reached the noise's spot (%.2f away)" % deer.ground_position().distance_to(spot))
 	_cleanup()
 
 

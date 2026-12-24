@@ -15,6 +15,9 @@ var config: Resource
 var noise_bus: Node
 ## The player, for charge contact. Set before adding the deer to the tree.
 var ulun: Node3D
+## The level's ground, for going around obstacles. Set before adding the
+## deer to the tree; without it the deer always charges straight.
+var terrain: RefCounted
 var brain: RefCounted
 
 @onready var visuals: Node3D = $Visuals
@@ -37,6 +40,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	brain = Brain.new(config, ground_position(), rng)
+	brain.terrain = terrain
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = config.body_radius
 	cylinder.height = config.body_height
@@ -83,6 +87,8 @@ func _on_noise(at: Vector2, loudness: float, source: Object) -> void:
 
 func _physics_process(delta: float) -> void:
 	brain.position = ground_position()
+	if terrain:
+		terrain.space = get_world_3d().direct_space_state
 	var move: Vector2 = brain.tick(delta)
 	velocity = Vector3(move.x, 0.0, move.y)
 	var charging: bool = brain.state == Brain.State.CHARGING

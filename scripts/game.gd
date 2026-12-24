@@ -11,6 +11,7 @@ const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const DEER_SCENE := preload("res://scenes/deer.tscn")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
+const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
 ## Set before adding the scene to the tree to open a different level.
 var level_name := ""
@@ -27,6 +28,8 @@ var level_root: Node3D
 var noise_bus: Node
 ## Holds the deer, so a room restart can replace them all.
 var deer_root: Node3D
+## What the deer know about this level's ground, shared by all of them.
+var deer_terrain: RefCounted
 
 @onready var ulun: CharacterBody3D = $Ulun
 @onready var camera: Camera3D = $Camera
@@ -54,6 +57,7 @@ func _ready() -> void:
 	noise_bus.name = "Noises"
 	add_child(noise_bus)
 	ulun.noise_bus = noise_bus
+	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
 	deer_root = Node3D.new()
 	deer_root.name = "Deer"
 	add_child(deer_root)
@@ -105,6 +109,7 @@ func _spawn_deer() -> void:
 		var deer: CharacterBody3D = DEER_SCENE.instantiate()
 		deer.noise_bus = noise_bus
 		deer.ulun = ulun
+		deer.terrain = deer_terrain
 		deer.position = Grid.world_position(cell)
 		deer_root.add_child(deer)
 

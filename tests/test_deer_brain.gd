@@ -171,7 +171,118 @@ func test_a_reloaded_dazed_time_applies_to_the_next_daze() -> void:
 	assert_eq(b.state, S.LISTENING, "the new, shorter dazed time")
 
 
+func test_a_deer_that_crashed_goes_around_what_blocks_its_next_charge() -> void:
+	var terrain := _terrain(false, [Vector2(0, 2), Vector2(2, 2)])
+	var b := _brain_on(terrain)
+	_crash_then_hear(b, Vector2(4, 0))
+	assert_eq(b.state, S.GOING_AROUND, "goes around instead of charging into the tree")
+	var velocity: Vector2 = b.tick(FRAME)
+	assert_almost(velocity.normalized().distance_to(Vector2(0, 1)), 0.0, 0.01, "walks toward the first step of the way around")
+	assert_almost(velocity.length(), config.go_around_speed, 0.001, "at the going-around speed")
+
+
+func test_once_its_run_is_clear_it_snorts_again_and_charges() -> void:
+	var terrain := _terrain(false, [Vector2(0, 2), Vector2(2, 2)])
+	var b := _brain_on(terrain)
+	_crash_then_hear(b, Vector2(4, 0))
+	b.take_events()
+	terrain.clear = true
+	b.tick(FRAME)
+	assert_eq(b.state, S.WARNING, "warns again once the way is clear")
+	assert_true("warning" in b.take_events(), "with a snort, so the charge is fair")
+	_run(b, config.warning_seconds + FRAME)
+	assert_eq(b.state, S.CHARGING, "then charges")
+
+
+func test_a_deer_that_has_not_crashed_yet_charges_straight_even_when_blocked() -> void:
+	var b := _brain_on(_terrain(false, [Vector2(0, 2)]))
+	b.hear(Vector2(4, 0), 1.0)
+	_run(b, config.warning_seconds + FRAME)
+	assert_eq(b.state, S.CHARGING, "charges into the tree the first time")
+
+
+func test_with_go_around_always_on_it_never_charges_into_something_first() -> void:
+	var b := _brain_on(_terrain(false, [Vector2(0, 2)]))
+	config.always_go_around = true
+	b.hear(Vector2(4, 0), 1.0)
+	_run(b, config.warning_seconds + FRAME)
+	assert_eq(b.state, S.GOING_AROUND, "goes around from the start")
+
+
+func test_a_deer_forgets_the_lesson_when_it_calms_down() -> void:
+	var b := _brain_on(_terrain(false, [Vector2(0, 2)]))
+	_crash_then_hear(b, Vector2(4, 0))
+	assert_eq(b.state, S.GOING_AROUND, "setup: wary after the crash")
+	_run(b, config.max_go_around_seconds + 0.1)
+	_run(b, config.lose_seconds + 0.1)
+	assert_eq(b.state, S.CALM, "calmed down")
+	b.hear(Vector2(4, 0), 1.0)
+	_run(b, config.warning_seconds + FRAME)
+	assert_eq(b.state, S.CHARGING, "charges straight again, like a fresh deer")
+
+
+func test_with_no_way_around_the_deer_listens_instead() -> void:
+	var b := _brain_on(_terrain(false, []))
+	_crash_then_hear(b, Vector2(4, 0))
+	assert_eq(b.state, S.LISTENING, "nowhere to go: it waits and listens")
+
+
+func test_a_newer_noise_while_going_around_sets_a_new_way() -> void:
+	var terrain := _terrain(false, [Vector2(0, 2)])
+	var b := _brain_on(terrain)
+	_crash_then_hear(b, Vector2(4, 0))
+	assert_true(b.hear(Vector2(0, 5), 1.0), "still hears while going around")
+	assert_eq(b.target, Vector2(0, 5), "new target")
+	assert_eq(terrain.asked_paths, 2, "asked for a new way")
+
+
+func test_going_around_too_long_gives_up_and_listens() -> void:
+	var b := _brain_on(_terrain(false, [Vector2(0, 50)]))
+	_crash_then_hear(b, Vector2(4, 0))
+	_run(b, config.max_go_around_seconds + 0.1)
+	assert_eq(b.state, S.LISTENING, "gave up")
+
+
 # --- helpers ---
+
+const TERRAIN_STUB := """extends RefCounted
+var clear := false
+var way := PackedVector2Array()
+var asked_paths := 0
+func is_clear(_from: Vector2, _to: Vector2) -> bool:
+	return clear
+func way_around(_from: Vector2, _to: Vector2) -> PackedVector2Array:
+	asked_paths += 1
+	return way
+"""
+
+
+func _terrain(clear: bool, way: Array) -> RefCounted:
+	var script := GDScript.new()
+	script.source_code = TERRAIN_STUB
+	script.reload()
+	var terrain: RefCounted = script.new()
+	terrain.clear = clear
+	terrain.way = PackedVector2Array(way)
+	return terrain
+
+
+func _brain_on(terrain: RefCounted) -> RefCounted:
+	var b := _brain()
+	b.terrain = terrain
+	return b
+
+
+## Charges toward `spot`, crashes, recovers, then hears a noise at `spot`
+## again and finishes the warning.
+func _crash_then_hear(b: RefCounted, spot: Vector2) -> void:
+	b.hear(spot, 1.0)
+	_run(b, config.warning_seconds + FRAME)
+	b.crashed()
+	_run(b, config.dazed_seconds + FRAME)
+	b.hear(spot, 1.0)
+	_run(b, config.warning_seconds + FRAME)
+
 
 func _brain() -> RefCounted:
 	config = DeerConfig.new()

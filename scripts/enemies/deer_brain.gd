@@ -8,12 +8,19 @@ extends RefCounted
 ## Running into something dazes it. After a charge it listens, and if it hears
 ## nothing for a while it loses Ulun and calms down. Enough sword hits heal it,
 ## and it runs away.
+##
+## A deer that has crashed learns: for the rest of that hunt, when something
+## stands between it and the noise, it walks around it before charging. It
+## forgets once it calms down.
 
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 
-enum State { CALM, WARNING, CHARGING, DAZED, LISTENING, HURT, HEALED }
+enum State { CALM, WARNING, CHARGING, DAZED, LISTENING, HURT, HEALED, GOING_AROUND }
 
 var config: Resource
+## Knows the ground: is_clear(from, to) and way_around(from, to). Without it
+## the deer always charges straight.
+var terrain: RefCounted
 var state: State = State.CALM
 ## Where the deer started; it wanders near here.
 var spawn := Vector2.ZERO
@@ -35,6 +42,9 @@ var _push := Vector2.ZERO
 var _hit_from := Vector2.ZERO
 var _wander_to: Variant = null
 var _done := false
+## True after a crash, until the deer calms down.
+var _wary := false
+var _way := PackedVector2Array()
 var _events: Array[String] = []
 
 
@@ -48,13 +58,15 @@ func _init(deer_config: Resource, start: Vector2, rng: RandomNumberGenerator) ->
 
 ## A noise at `at`. Returns true when the deer heard it and reacted.
 func hear(at: Vector2, loudness: float) -> bool:
-	if not state in [State.CALM, State.WARNING, State.LISTENING]:
+	if not state in [State.CALM, State.WARNING, State.LISTENING, State.GOING_AROUND]:
 		return false
 	if not NoiseBus.can_hear(position.distance_to(at), loudness, config.hearing_range_tiles):
 		return false
 	target = at
 	_quiet = 0.0
-	if state != State.WARNING:
+	if state == State.GOING_AROUND:
+		_go_around()
+	elif state != State.WARNING:
 		_warn()
 	_face(at)
 	return true
@@ -86,9 +98,12 @@ func tick(delta: float) -> Vector2:
 			_quiet += delta
 			if _quiet >= config.lose_seconds:
 				state = State.CALM
+				_wary = false
 				_wander_to = null
 				_timer = _pause()
 			return Vector2.ZERO
+		State.GOING_AROUND:
+			return _follow_way(delta)
 		State.HURT:
 			_timer -= delta
 			if _timer <= 0.0:
@@ -112,6 +127,7 @@ func crashed() -> void:
 		return
 	state = State.DAZED
 	_timer = config.dazed_seconds
+	_wary = true
 	_events.append("crash")
 
 
@@ -167,11 +183,44 @@ func _warn() -> void:
 
 
 func _start_charge() -> void:
+	if terrain and (_wary or config.always_go_around) and not terrain.is_clear(position, target):
+		_go_around()
+		return
 	var to_target := target - position
 	charge_direction = to_target.normalized() if to_target.length() > 0.001 else facing
 	facing = charge_direction
 	_charge_left = minf(to_target.length() + config.charge_overshoot_tiles, config.max_charge_tiles)
 	state = State.CHARGING
+
+
+## Asks the terrain for a way toward the target that bends around obstacles.
+func _go_around() -> void:
+	_way = terrain.way_around(position, target)
+	if _way.is_empty():
+		_listen()
+		return
+	if state != State.GOING_AROUND:
+		_timer = config.max_go_around_seconds
+	state = State.GOING_AROUND
+
+
+## Walks the way around until the run to the target is clear, then snorts and
+## charges as usual.
+func _follow_way(delta: float) -> Vector2:
+	_timer -= delta
+	if terrain.is_clear(position, target):
+		_face(target)
+		_warn()
+		return Vector2.ZERO
+	if _timer <= 0.0 or _way.is_empty():
+		_listen()
+		return Vector2.ZERO
+	var to := _way[0] - position
+	if to.length() <= maxf(config.go_around_speed * delta, 0.1):
+		_way.remove_at(0)
+		return Vector2.ZERO
+	facing = to.normalized()
+	return facing * config.go_around_speed
 
 
 func _listen() -> void:

@@ -31,6 +31,17 @@ extends "res://scripts/config/config_base.gd"
 ## How close a charging deer must get to Ulun to hit him.
 @export var contact_radius_tiles: float = 0.7
 
+@export_group("Going around obstacles")
+## Once a deer has crashed, it walks around whatever stands between it and
+## the noise before charging again (until it calms down). With this on, it
+## does so from the very first charge and never charges into an obstacle on
+## its way to Ulun.
+@export var always_go_around: bool = false
+## How fast a deer walks around an obstacle.
+@export var go_around_speed: float = 2.5
+## Seconds a deer keeps trying to get around before it gives up and listens.
+@export var max_go_around_seconds: float = 6.0
+
 @export_group("After a charge")
 ## Seconds a deer stays dazed after a crash.
 @export var dazed_seconds: float = 2.5
@@ -120,6 +131,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "max_charge_tiles", 1.0, 40.0)
 	_clamp_field(report, "crash_head_on_dot", 0.0, 1.0)
 	_clamp_field(report, "contact_radius_tiles", 0.1, 2.0)
+	_clamp_field(report, "go_around_speed", 0.1, 10.0)
+	_clamp_field(report, "max_go_around_seconds", 0.5, 30.0)
 	_clamp_field(report, "dazed_seconds", 0.0, 15.0)
 	_clamp_field(report, "lose_seconds", 0.1, 30.0)
 	_clamp_field(report, "hits_to_heal", 1, 20)
