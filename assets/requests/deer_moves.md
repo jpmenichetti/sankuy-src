@@ -1,5 +1,5 @@
 # Asset request: deer_moves
-Status: requested            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M3 (the poisoned deer walking, wandering and charging; the healed deer running off)
 Files to save in assets/incoming/:
@@ -12,6 +12,8 @@ Import:
   - deer_walk_healed_side.png: frames=4
 
 Why: the deer has only still pictures, so for now the game makes it hop once per step while it moves. When a walk sheet arrives, the game plays it instead, with no code change: slower while the deer wanders, faster while it charges. Left-facing versions are mirrored by the code. Do the side sheet first; it is the one seen most. The other two can follow one at a time.
+
+Images generated and checked on 2026-12-24; the originals are in `assets/incoming/` and the processed frames in `assets/characters/`. The two side sheets came out 3:1 with the figures packed unevenly, so the import cuts them at the gaps between the figures.
 
 Notes for Claude Code:
 

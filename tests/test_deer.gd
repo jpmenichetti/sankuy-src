@@ -190,19 +190,30 @@ func test_a_moving_deer_steps_and_a_still_one_does_not() -> void:
 	_build("..........\n.E........\n..........")
 	var deer := _deer(Vector2(1.5, 1.5))
 	await _frames(2)
+	var still_pictures := {}
 	var still_high := 0.0
 	for i in 30:
 		await tree.physics_frame
 		still_high = maxf(still_high, deer.visuals.step_height())
-	assert_eq(still_high, 0.0, "no stepping while standing")
+		still_pictures[deer.visuals.shown_texture()] = true
+	assert_eq(still_high, 0.0, "no hopping while standing")
+	assert_eq(still_pictures.size(), 1, "one still picture while standing")
 	deer.brain.state = S.CHARGING
 	deer.brain.charge_direction = Vector2.RIGHT
 	deer.brain._charge_left = 6.0
 	var high := 0.0
+	var tallest := 0.0
+	var pictures := {}
 	for i in 30:
 		await tree.physics_frame
 		high = maxf(high, deer.visuals.step_height())
-	assert_true(high > deer.config.step_bob_height * 0.5, "the picture steps while the deer runs (peak %.3f)" % high)
+		tallest = maxf(tallest, deer.visuals.shown_figure_height())
+		pictures[deer.visuals.shown_texture()] = true
+	if deer.visuals.has_walk_sheet():
+		assert_true(pictures.size() >= 3, "the drawn walk plays while the deer runs (%d pictures)" % pictures.size())
+		assert_almost(tallest, deer.config.sprite_height_tiles, deer.config.sprite_height_tiles * 0.03, "the walk stands as tall as the still picture")
+	else:
+		assert_true(high > deer.config.step_bob_height * 0.5, "the picture hops while the deer runs (peak %.3f)" % high)
 	_cleanup()
 
 

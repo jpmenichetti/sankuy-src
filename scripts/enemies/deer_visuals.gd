@@ -35,6 +35,9 @@ var reveal_state: int = EnemyReveal.SHOWN
 
 var _textures := {}
 var _cycles := {}
+## Per walk sheet: how much to size its frames so the tallest frame stands as
+## tall as the still picture.
+var _cycle_fit := {}
 var _view_key := "poisoned_side"
 var _step_time := 0.0
 var _step_height := 0.0
@@ -70,8 +73,12 @@ func setup(deer_config: Resource) -> void:
 			var frame_path := CHARACTER_DIR + "deer_%s_%d.png" % [WALK_SHEETS[key], i]
 			if ResourceLoader.exists(frame_path):
 				frames.append(load(frame_path))
-		if frames.size() == WALK_FRAMES:
+		if frames.size() == WALK_FRAMES and _textures.has(key):
 			_cycles[key] = frames
+			var tallest := 0.0
+			for frame in frames:
+				tallest = maxf(tallest, _figure_height(frame))
+			_cycle_fit[key] = _figure_height(_textures[key]) / tallest
 	if _textures.has("poisoned_side"):
 		for texture in _textures.values():
 			_white_copy(texture) # made now, so the first hit doesn't stall
@@ -98,6 +105,20 @@ func show_hit(healing: float) -> void:
 ## when a drawn walk sheet is playing).
 func step_height() -> float:
 	return _step_height
+
+
+## True when the deer has drawn walk sheets.
+func has_walk_sheet() -> bool:
+	return not _cycles.is_empty()
+
+
+## The picture shown right now, and how tall its figure stands, in tiles.
+func shown_texture() -> Texture2D:
+	return _sprite.texture if _sprite else null
+
+
+func shown_figure_height() -> float:
+	return _figure_height(_sprite.texture) * _sprite.pixel_size if _sprite else 0.0
 
 
 ## True while the stars over a dazed deer's head are on screen.
@@ -160,7 +181,7 @@ func update(facing: Vector2, pose: String, speed: float, delta: float) -> void:
 			var fps: float = config.charge_fps if charging else config.walk_fps
 			var steps_per_second: float = config.charge_steps_per_second if charging else config.walk_steps_per_second
 			var frame := int(_step_time / steps_per_second * fps) % WALK_FRAMES
-			_set_texture(_cycles[_view_key][frame], _textures[_view_key])
+			_set_texture(_cycles[_view_key][frame], _textures[_view_key], _cycle_fit[_view_key])
 		elif moving:
 			var hop := absf(sin(_step_time * PI))
 			_step_height = hop * config.step_bob_height
@@ -227,9 +248,9 @@ func _show_view(facing: Vector2) -> void:
 		_flash.flip_h = _sprite.flip_h
 
 
-## Shows `texture`, sized like `size_from` (its still picture), so walk
-## frames don't change the deer's height.
-func _set_texture(texture: Texture2D, size_from: Texture2D = null) -> void:
+## Shows `texture`, sized like `size_from` (its still picture) times `fit`,
+## so walk frames don't change the deer's height.
+func _set_texture(texture: Texture2D, size_from: Texture2D = null, fit: float = 1.0) -> void:
 	if _sprite.texture == texture:
 		return
 	if size_from == null:
@@ -238,7 +259,7 @@ func _set_texture(texture: Texture2D, size_from: Texture2D = null) -> void:
 	_fog.texture = _blurred_copy(texture, ConfigStore.vision.fog_shape_blur)
 	_flash.texture = _white_copy(texture)
 	# Sized by the figure, not the canvas, so every view stands the same height.
-	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(size_from) * float(size_from.get_height()) / float(texture.get_height())
+	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(size_from) * float(size_from.get_height()) / float(texture.get_height()) * fit
 	_fog.pixel_size = _sprite.pixel_size
 	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # hooves on the origin
 	_fog.offset = _sprite.offset
