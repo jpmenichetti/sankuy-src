@@ -16,6 +16,10 @@ const WALK_FRAMES := 4
 const MOVING_SPEED := 0.1
 
 @export var config: PlayerConfig
+## Where Ulun's footsteps and swings are heard. Set by the game scene.
+var noise_bus: Node
+## Hearing values (footstep interval and loudness). Defaults to the store's.
+var deer_config: Resource
 
 ## Where Ulun looks now, as a unit vector on the ground.
 var look: LookInput
@@ -31,11 +35,14 @@ var _listener: AudioListener3D
 
 var _bob_time := 0.0
 var _moving := false
+var _step_time := 0.0
 
 
 func _ready() -> void:
 	if config == null:
 		config = ConfigStore.player
+	if deer_config == null:
+		deer_config = ConfigStore.deer
 	look = LookInput.new(config)
 	facing = Facing.new(config)
 	collision_layer = 0
@@ -78,6 +85,7 @@ func _physics_process(delta: float) -> void:
 	velocity = (right * input.x + back * input.y) * config.move_speed
 	move_and_slide()
 	_moving = input.length() > 0.0 and velocity.length() > MOVING_SPEED
+	_update_footsteps(delta)
 
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0)
 	var previous_device := look.device
@@ -86,6 +94,23 @@ func _physics_process(delta: float) -> void:
 		_show_cursor(look.device == LookInput.Device.MOUSE)
 	facing.update(look.direction, yaw)
 	_update_sprite(delta)
+
+
+## Where Ulun stands, as (x, z) on the ground.
+func ground_position() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
+
+
+## A footstep noise every interval while walking; standing still is silent.
+func _update_footsteps(delta: float) -> void:
+	if not _moving:
+		_step_time = 0.0
+		return
+	_step_time += delta
+	if _step_time >= deer_config.footstep_noise_interval:
+		_step_time -= deer_config.footstep_noise_interval
+		if noise_bus:
+			noise_bus.make_noise(ground_position(), deer_config.footstep_loudness, self)
 
 
 ## The cursor's spot on the plane at sight height, as (x, z), or null.

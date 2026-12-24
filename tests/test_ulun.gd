@@ -8,6 +8,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const LevelConfig := preload("res://scripts/config/level_config.gd")
 const VisionConfig := preload("res://scripts/config/vision_config.gd")
+const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 
 var _world: Node3D
 
@@ -178,7 +179,39 @@ func test_sounds_are_heard_from_ulun_turned_like_the_screen() -> void:
 	_cleanup()
 
 
+func test_walking_makes_footstep_noises_where_ulun_steps() -> void:
+	var ulun := await _spawn(4.0)
+	var noises := _listen(ulun)
+	ulun.deer_config.footstep_noise_interval = 0.4
+	await _hold_action("move_right", 1.0)
+	assert_true(noises.size() >= 2 and noises.size() <= 3, "two or three footsteps in a second (got %d)" % noises.size())
+	for noise in noises:
+		assert_almost(noise[1], ulun.deer_config.footstep_loudness, 0.001, "footstep loudness")
+		assert_true(noise[2] == ulun, "Ulun made it")
+	if noises.size() >= 2:
+		assert_true(noises[1][0].distance_to(noises[0][0]) > 1.0, "each step is where Ulun is at the time")
+	_cleanup()
+
+
+func test_standing_still_makes_no_noise() -> void:
+	var ulun := await _spawn(4.0)
+	var noises := _listen(ulun)
+	await _physics_seconds(3.0)
+	assert_eq(noises.size(), 0, "silent")
+	_cleanup()
+
+
 # --- helpers ---
+
+func _listen(ulun: CharacterBody3D) -> Array:
+	var bus: Node = NoiseBus.new()
+	_world.add_child(bus)
+	ulun.noise_bus = bus
+	ulun.deer_config = DeerConfig.new()
+	var noises := []
+	bus.noise_made.connect(func(at: Vector2, loudness: float, source: Object) -> void: noises.append([at, loudness, source]))
+	return noises
+
 
 func _spawn(speed: float, level_text: String = "") -> CharacterBody3D:
 	_world = Node3D.new()
