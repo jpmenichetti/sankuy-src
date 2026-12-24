@@ -30,6 +30,8 @@ Import:
 
 Why: the deer has pictures for side and front only, so it snaps between them and shows its side when it walks away from the camera. The game now picks the view from eight directions, like Ulun: side, the two diagonals, front and back, mirrored for the left. Until a view is drawn, the side picture stands in. Each image is used as soon as it arrives, with no code change, so they can come one at a time. Do the stills before their walk sheets: each sheet uses its still as the reference.
 
+Batch 1 (prompts 1 to 6) generated and checked on 2026-12-24 and in the game. Batch 2 is in progress.
+
 Notes for Claude Code:
 
 Each walk sheet is sized from its still picture (the tallest frame stands as tall as the still). The import cuts unevenly packed sheets at the gaps between figures, so 3:1 sheets are fine as long as the figures don't touch.
