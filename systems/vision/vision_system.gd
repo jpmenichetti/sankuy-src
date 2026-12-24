@@ -14,6 +14,8 @@ signal visibility_updated(visibility: RefCounted)
 
 var target: Node3D
 var vision: Resource
+## The dimming shader's material. When set, every scan pushes its values.
+var post_material: ShaderMaterial
 var visibility: RefCounted = Visibility.new()
 ## The cone's tint right now, between the pale and gold colors.
 var cone_color := Color.WHITE
@@ -23,6 +25,7 @@ var _gold := false
 var _mix := 0.0
 var _caster: Object
 var _fan_mesh: MeshInstance3D
+var _padded := PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -55,7 +58,31 @@ func refresh(caster: Object = null) -> void:
 	var look: Vector3 = target.look_direction()
 	var origin := Vector2(target.global_position.x, target.global_position.z)
 	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision)
+	_push_uniforms()
 	visibility_updated.emit(visibility)
+
+
+func _push_uniforms() -> void:
+	if post_material == null:
+		return
+	var m := post_material
+	m.set_shader_parameter("player_position", visibility.origin)
+	m.set_shader_parameter("facing", visibility.facing)
+	m.set_shader_parameter("half_angle", visibility.half_angle)
+	m.set_shader_parameter("cone_range", visibility.range_tiles)
+	m.set_shader_parameter("near_radius", visibility.near_radius)
+	m.set_shader_parameter("wall_bleed", visibility.wall_bleed)
+	m.set_shader_parameter("edge_softness", vision.edge_softness_tiles)
+	m.set_shader_parameter("angle_softness", deg_to_rad(vision.angle_softness_degrees))
+	m.set_shader_parameter("dimming", vision.dimming)
+	m.set_shader_parameter("desaturation", vision.desaturation)
+	m.set_shader_parameter("cone_color", Vector3(cone_color.r, cone_color.g, cone_color.b))
+	m.set_shader_parameter("tint_strength", vision.tint_strength)
+	m.set_shader_parameter("ray_count", visibility.ray_count())
+	_padded.resize(vision.MAX_RAYS)
+	for i in visibility.ray_count():
+		_padded[i] = visibility.distances[i]
+	m.set_shader_parameter("distances", _padded)
 
 
 func _physics_process(delta: float) -> void:

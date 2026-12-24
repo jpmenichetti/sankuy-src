@@ -86,3 +86,32 @@ func _stub(at: Vector3) -> Node3D:
 	_world.add_child(node)
 	node.global_position = at
 	return node
+
+
+func test_shader_uniforms_follow_the_vision_system_and_config() -> void:
+	var vision := VisionConfig.new()
+	_world = Node3D.new()
+	tree.root.add_child(_world)
+	var target := _stub(Vector3(2.5, 0, 3.5))
+	var material := ShaderMaterial.new()
+	material.shader = load("res://systems/vision/vision_post.gdshader")
+	var system: Node3D = VisionSystem.new()
+	system.vision = vision
+	system.target = target
+	system.post_material = material
+	_world.add_child(system)
+	await tree.physics_frame
+	await tree.physics_frame
+	var grid := Grid.parse("......\n......\n......\n......\n......\n......", "open")
+	system.refresh(GridCaster.new(grid))
+	assert_eq(material.get_shader_parameter("ray_count"), 181, "ray count")
+	assert_almost(material.get_shader_parameter("half_angle"), deg_to_rad(45.0), 0.0001, "half the cone angle in radians")
+	assert_eq(material.get_shader_parameter("cone_range"), 8.0, "range")
+	assert_eq(material.get_shader_parameter("player_position"), Vector2(2.5, 3.5), "player position")
+	var distances: PackedFloat32Array = material.get_shader_parameter("distances")
+	assert_eq(distances.size(), 256, "padded to the shader's array size")
+	assert_true(distances[0] > 0.0 and distances[180] > 0.0, "first and last rays are filled in")
+	vision.dimming = 0.9
+	system.refresh(GridCaster.new(grid))
+	assert_almost(material.get_shader_parameter("dimming"), 0.9, 0.0001, "dimming follows the config")
+	_world.queue_free()
