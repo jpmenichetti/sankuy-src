@@ -1,0 +1,126 @@
+extends RefCounted
+## A level read from a text grid in levels/. Pure parsing, no nodes.
+## One character per tile; see levels/README.md for the legend.
+## Column c, row r is the tile centered at world (c + 0.5, 0, r + 0.5).
+
+const FLOOR := "."
+const WALL := "#"
+const WATER := "~"
+const TREE := "T"
+const ROCK := "R"
+const START := "P"
+## Legend characters that later milestones build. Until then they are floor.
+const LATER := {
+	"E": "enemy", "N": "NPC", "C": "chest", "K": "key", "D": "door",
+	"B": "push block", "S": "floor switch", ">": "exit", "*": "sun carving",
+}
+
+var source := ""
+var width := 0
+var height := 0
+## One string per row, padded to the width, with only . # ~ T R characters.
+var rows: Array[String] = []
+var starts: Array[Vector2i] = []
+var errors: Array[String] = []
+var warnings: Array[String] = []
+var notes: Array[String] = []
+
+
+## Parses level text. `source` names the file in messages.
+static func parse(text: String, source_name: String = "level") -> RefCounted:
+	var grid: RefCounted = (load("res://scripts/level/level_grid.gd") as GDScript).new()
+	grid.source = source_name
+	grid._parse(text)
+	return grid
+
+
+## Reads levels/<name>.txt, from `levels_dir` first when given, else from the
+## packed copy. Returns the parsed grid; a missing file gives an error on it.
+static func load_level(level_name: String, levels_dir: String = "") -> RefCounted:
+	var file := level_name + ".txt"
+	var path := ""
+	if levels_dir != "" and FileAccess.file_exists(levels_dir.path_join(file)):
+		path = levels_dir.path_join(file)
+	elif FileAccess.file_exists("res://levels/" + file):
+		path = "res://levels/" + file
+	if path == "":
+		var grid: RefCounted = (load("res://scripts/level/level_grid.gd") as GDScript).new()
+		grid.source = file
+		grid.errors.append("%s: the level file was not found in the levels folder" % file)
+		return grid
+	return parse(FileAccess.get_file_as_string(path), file)
+
+
+func is_valid() -> bool:
+	return errors.is_empty()
+
+
+func start_cell() -> Vector2i:
+	return starts[0] if not starts.is_empty() else Vector2i.ZERO
+
+
+func tile_at(column: int, row: int) -> String:
+	if row < 0 or row >= height or column < 0 or column >= width:
+		return WALL
+	return rows[row][column]
+
+
+static func world_position(cell: Vector2i) -> Vector3:
+	return Vector3(cell.x + 0.5, 0.0, cell.y + 0.5)
+
+
+## A small open floor with the start in the middle, used behind an error
+## message so the camera, cone and keys still work.
+static func fallback() -> RefCounted:
+	var lines: Array[String] = []
+	for r in 15:
+		var line := ".".repeat(15)
+		if r == 7:
+			line[7] = START
+		lines.append(line)
+	return parse("\n".join(lines), "fallback")
+
+
+func _parse(text: String) -> void:
+	var lines := Array(text.replace("\r", "").split("\n"))
+	for i in lines.size():
+		lines[i] = String(lines[i]).rstrip(" \t")
+	while not lines.is_empty() and lines.back() == "":
+		lines.pop_back()
+	if lines.is_empty():
+		errors.append("%s: the level is empty" % source)
+		return
+	height = lines.size()
+	for line in lines:
+		width = maxi(width, String(line).length())
+	var later_seen := {}
+	for r in height:
+		var line: String = lines[r]
+		var out := ""
+		for c in line.length():
+			var ch := line[c]
+			match ch:
+				FLOOR, WALL, WATER, TREE, ROCK:
+					out += ch
+				START:
+					starts.append(Vector2i(c, r))
+					out += FLOOR
+				_:
+					out += FLOOR
+					if LATER.has(ch):
+						if not later_seen.has(ch):
+							later_seen[ch] = true
+							notes.append("%s: '%s' (%s) at line %d, column %d comes in a later milestone; drawn as floor" % [source, ch, LATER[ch], r + 1, c + 1])
+					else:
+						warnings.append("%s: unknown character '%s' at line %d, column %d, drawn as floor" % [source, ch, r + 1, c + 1])
+		if line.length() < width:
+			warnings.append("%s: line %d is %d characters, shorter than the widest line (%d); padded with floor" % [source, r + 1, line.length(), width])
+			out += FLOOR.repeat(width - line.length())
+		rows.append(out)
+	if starts.is_empty():
+		errors.append("%s: no player start 'P' found" % source)
+	elif starts.size() > 1:
+		var spots: Array[String] = []
+		for cell in starts:
+			spots.append("line %d, column %d" % [cell.y + 1, cell.x + 1])
+		errors.append("%s: %d player starts 'P' found (%s); keep only one" % [source, starts.size(), " and ".join(spots)])

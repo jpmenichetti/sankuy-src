@@ -1,0 +1,130 @@
+extends Node3D
+## Works out what the target can see each physics frame and publishes it.
+## It reads only a position and a look direction from the node it is given
+## (anything with look_direction()), so it knows nothing about Ulun.
+##
+## Also owns the cone's color, which fades between pale and gold.
+
+const Visibility := preload("res://systems/vision/visibility.gd")
+const RayFan := preload("res://systems/vision/ray_fan.gd")
+const PhysicsCaster := preload("res://systems/vision/physics_caster.gd")
+
+## Emitted after every scan with the new Visibility.
+signal visibility_updated(visibility: RefCounted)
+
+var target: Node3D
+var vision: Resource
+## The dimming shader's material. When set, every scan pushes its values.
+var post_material: ShaderMaterial
+var visibility: RefCounted = Visibility.new()
+## The cone's tint right now, between the pale and gold colors.
+var cone_color := Color.WHITE
+
+var _gold := false
+## 0 = pale, 1 = gold.
+var _mix := 0.0
+var _caster: Object
+var _caster_height := 0.0
+var _caster_layer := 0
+var _fan_mesh: MeshInstance3D
+var _padded := PackedFloat32Array()
+
+
+func _ready() -> void:
+	if vision == null:
+		vision = ConfigStore.vision
+	cone_color = vision.pale_color
+
+
+## Switches the cone toward gold (true) or pale (false) over the configured
+## transition time.
+func set_gold(on: bool) -> void:
+	_gold = on
+
+
+## Moves the cone color toward its goal. Called every physics frame.
+func advance_color(delta: float) -> void:
+	var goal := 1.0 if _gold else 0.0
+	var step: float = 1.0 if vision.color_transition_seconds <= 0.0 else delta / vision.color_transition_seconds
+	_mix = move_toward(_mix, goal, step)
+	cone_color = vision.pale_color.lerp(vision.gold_color, _mix)
+
+
+## Scans from the target's position along its look direction. `caster` may be
+## given to scan a different world (tests); otherwise the physics world is used.
+func refresh(caster: Object = null) -> void:
+	if target == null:
+		return
+	if caster == null:
+		caster = _physics_caster()
+	var look: Vector3 = target.look_direction()
+	var origin := Vector2(target.global_position.x, target.global_position.z)
+	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision)
+	_push_uniforms()
+	visibility_updated.emit(visibility)
+
+
+func _push_uniforms() -> void:
+	if post_material == null:
+		return
+	var m := post_material
+	m.set_shader_parameter("player_position", visibility.origin)
+	m.set_shader_parameter("facing", visibility.facing)
+	m.set_shader_parameter("half_angle", visibility.half_angle)
+	m.set_shader_parameter("cone_range", visibility.range_tiles)
+	m.set_shader_parameter("near_radius", visibility.near_radius)
+	m.set_shader_parameter("wall_bleed", visibility.wall_bleed)
+	m.set_shader_parameter("edge_softness", vision.edge_softness_tiles)
+	m.set_shader_parameter("angle_softness", deg_to_rad(vision.angle_softness_degrees))
+	m.set_shader_parameter("dimming", vision.dimming)
+	m.set_shader_parameter("desaturation", vision.desaturation)
+	m.set_shader_parameter("cone_color", Vector3(cone_color.r, cone_color.g, cone_color.b))
+	m.set_shader_parameter("tint_strength", vision.tint_strength)
+	m.set_shader_parameter("ray_count", visibility.ray_count())
+	_padded.resize(vision.MAX_RAYS)
+	for i in visibility.ray_count():
+		_padded[i] = visibility.distances[i]
+	m.set_shader_parameter("distances", _padded)
+
+
+func _physics_process(delta: float) -> void:
+	advance_color(delta)
+	refresh()
+	_update_fan_drawing()
+
+
+func _physics_caster() -> Object:
+	var space := get_world_3d().direct_space_state
+	var layer: int = ConfigStore.level.blocks_sight_layer
+	# Rebuilt when the space or the reloaded config changes what the rays use.
+	if _caster == null or _caster.space != space or _caster_height != vision.sight_height or _caster_layer != layer:
+		_caster = PhysicsCaster.new(space, vision.sight_height, layer)
+		_caster_height = vision.sight_height
+		_caster_layer = layer
+	return _caster
+
+
+func _update_fan_drawing() -> void:
+	if not ConfigStore.debug.show_vision_fan:
+		if _fan_mesh:
+			_fan_mesh.visible = false
+		return
+	if _fan_mesh == null:
+		_fan_mesh = MeshInstance3D.new()
+		_fan_mesh.mesh = ImmediateMesh.new()
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(1, 0.2, 0.2)
+		_fan_mesh.material_override = material
+		_fan_mesh.top_level = true
+		add_child(_fan_mesh)
+	_fan_mesh.visible = true
+	var mesh: ImmediateMesh = _fan_mesh.mesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	for i in visibility.ray_count():
+		var a: float = visibility.ray_angle(i)
+		var from := Vector3(visibility.origin.x, vision.sight_height, visibility.origin.y)
+		mesh.surface_add_vertex(from)
+		mesh.surface_add_vertex(from + Vector3(cos(a), 0, sin(a)) * visibility.distances[i])
+	mesh.surface_end()

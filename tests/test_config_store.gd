@@ -1,0 +1,168 @@
+extends "res://tests/test_case.gd"
+## The config store: loading, live reload, clamping, the override folder and
+## the dev keys that depend on it. Fixture folders live in user:// and are
+## injected into the store, so nothing touches the project's real configs.
+
+const Store := preload("res://scripts/autoload/config_store.gd")
+const DevKeysScript := preload("res://scripts/autoload/dev_keys.gd")
+const OverlayScript := preload("res://scripts/ui/message_overlay.gd")
+const VisionConfig := preload("res://scripts/config/vision_config.gd")
+const PlayerConfig := preload("res://scripts/config/player_config.gd")
+const CameraConfig := preload("res://scripts/config/camera_config.gd")
+const LevelConfig := preload("res://scripts/config/level_config.gd")
+const DebugConfig := preload("res://scripts/config/debug_config.gd")
+
+const FIXTURE := "user://config_fixture"
+
+
+func test_project_configs_load_with_the_right_types_and_in_range_values() -> void:
+	var store := Store.new()
+	var report := store.reload_all()
+	assert_true(store.vision is VisionConfig, "vision type")
+	assert_true(store.player is PlayerConfig, "player type")
+	assert_true(store.camera is CameraConfig, "camera type")
+	assert_true(store.level is LevelConfig, "level type")
+	assert_true(store.debug is DebugConfig, "debug type")
+	for key in report["files"]:
+		assert_true(report["files"][key]["ok"], "%s loads" % key)
+		assert_eq(report["files"][key]["clamped"].size(), 0, "%s needs no clamping" % key)
+	assert_eq(store.vision.cone_angle_degrees, 90.0, "vision value comes from the file")
+	assert_eq(store.player.look_deadzone, 0.25, "player value comes from the file")
+
+
+func test_reload_updates_the_object_an_earlier_holder_references() -> void:
+	var store := Store.new()
+	store.reload_all()
+	var held := store.vision
+	var changes := [0]
+	held.changed.connect(func() -> void: changes[0] += 1)
+	_write_override("vision", _vision_text("cone_angle_degrees = 120.0"))
+	store.override_dir = _fixture_dir()
+	var report := store.reload_all()
+	assert_true(report["files"]["vision"]["ok"], "vision reloads")
+	assert_eq(held.cone_angle_degrees, 120.0, "held reference sees the new value")
+	assert_eq(changes[0], 1, "changed fires once")
+	_clean()
+
+
+func test_syntax_error_keeps_old_values_and_names_the_file() -> void:
+	var store := Store.new()
+	store.reload_all()
+	_write_override("vision", "[gd_resource type=\"Resource\"\nthis is not valid ][")
+	store.override_dir = _fixture_dir()
+	var report: Dictionary = expect_engine_errors(func(): return store.reload_all())
+	assert_false(report["files"]["vision"]["ok"], "vision reload fails")
+	assert_eq(store.vision.cone_angle_degrees, 90.0, "old value is kept")
+	assert_true("\n".join(Store.describe(report)).contains("vision.tres not reloaded"), "message names the file")
+	_clean()
+
+
+func test_wrong_resource_type_is_rejected() -> void:
+	var store := Store.new()
+	store.reload_all()
+	var camera_text := FileAccess.get_file_as_string("res://config/camera.tres")
+	_write_override("vision", camera_text)
+	store.override_dir = _fixture_dir()
+	var report := store.reload_all()
+	assert_false(report["files"]["vision"]["ok"], "a camera config saved as vision.tres is rejected")
+	assert_eq(store.vision.cone_angle_degrees, 90.0, "old value is kept")
+	_clean()
+
+
+func test_out_of_range_values_are_clamped_and_reported() -> void:
+	var store := Store.new()
+	_write_override("vision", _vision_text("cone_angle_degrees = 400.0\ncone_range_tiles = -2.0\nray_count = 1000"))
+	store.override_dir = _fixture_dir()
+	var report := store.reload_all()
+	assert_eq(store.vision.cone_angle_degrees, 360.0, "angle clamps to the maximum")
+	assert_eq(store.vision.cone_range_tiles, 1.0, "range clamps to the minimum")
+	assert_eq(store.vision.ray_count, 256, "ray count clamps to 256")
+	var text := "\n".join(Store.describe(report))
+	assert_true(text.contains("cone_angle_degrees"), "report lists the angle")
+	assert_true(text.contains("cone_range_tiles"), "report lists the range")
+	assert_true(text.contains("ray_count"), "report lists the ray count")
+	_clean()
+
+
+func test_override_folder_wins_and_a_missing_folder_falls_back_to_the_packed_copy() -> void:
+	var store := Store.new()
+	_write_override("vision", _vision_text("cone_angle_degrees = 100.0"))
+	store.override_dir = _fixture_dir()
+	var report := store.reload_all()
+	assert_eq(store.vision.cone_angle_degrees, 100.0, "reads the override folder")
+	assert_eq(report["source"], _fixture_dir(), "report names the folder it read")
+	assert_eq(store.player.move_speed, 4.0, "a file missing from the override folder uses the packed copy")
+	store.vision.cone_angle_degrees = 123.0 # the packed copy must overwrite this
+	store.override_dir = _fixture_dir() + "_absent"
+	report = store.reload_all()
+	assert_eq(store.vision.cone_angle_degrees, 90.0, "absent folder reads the packed copy")
+	assert_eq(report["source"], "res://config", "report names the packed folder")
+	_clean()
+
+
+func test_debug_flag_is_never_read_from_the_override_folder() -> void:
+	var store := Store.new()
+	_write_override("debug", FileAccess.get_file_as_string("res://config/debug.tres").replace(
+		"dev_tools_enabled = true", "dev_tools_enabled = false"))
+	store.override_dir = _fixture_dir()
+	store.reload_all()
+	assert_true(store.debug.dev_tools_enabled, "dev tools stay on: the override's debug.tres is ignored")
+	_clean()
+
+
+func test_dev_keys_do_nothing_when_dev_tools_are_off() -> void:
+	var store := Store.new()
+	store.reload_all()
+	var overlay := OverlayScript.new()
+	var keys := DevKeysScript.new()
+	keys.store = store
+	keys.messages = overlay
+	var gold_signals := [0]
+	keys.gold_preview_changed.connect(func(_on: bool) -> void: gold_signals[0] += 1)
+	store.debug.dev_tools_enabled = false
+	assert_false(keys.reload_configs(), "reload is ignored")
+	assert_false(keys.toggle_gold(), "gold toggle is ignored")
+	assert_eq(gold_signals[0], 0, "no gold signal")
+	assert_eq(overlay.lines().size(), 0, "no message")
+	store.debug.dev_tools_enabled = true
+	assert_true(keys.toggle_gold(), "gold toggle works with dev tools on")
+	assert_true(keys.gold_preview, "gold preview is on")
+	assert_true(keys.reload_configs(), "reload works with dev tools on")
+	assert_true(overlay.lines().any(func(l: String) -> bool: return l.begins_with("Configs reloaded")), "reload shows its report")
+	overlay.free()
+	keys.free()
+
+
+# --- helpers ---
+
+func _fixture_dir() -> String:
+	return ProjectSettings.globalize_path(FIXTURE)
+
+
+func _vision_text(overrides: String) -> String:
+	## The project's vision.tres with some lines appended; a later assignment
+	## of the same name wins when Godot reads the file.
+	var base := FileAccess.get_file_as_string("res://config/vision.tres")
+	var keys := {}
+	for line in overrides.split("\n"):
+		keys[line.split(" = ")[0]] = line
+	var out: Array[String] = []
+	for line in base.split("\n"):
+		var name := line.split(" = ")[0]
+		out.append(keys[name] if keys.has(name) else line)
+	return "\n".join(out)
+
+
+func _write_override(name: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(_fixture_dir())
+	var file := FileAccess.open(_fixture_dir().path_join(name + ".tres"), FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _clean() -> void:
+	var dir := DirAccess.open(_fixture_dir())
+	if dir == null:
+		return
+	for file in dir.get_files():
+		dir.remove(file)

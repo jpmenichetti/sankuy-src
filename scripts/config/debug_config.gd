@@ -1,7 +1,28 @@
 class_name DebugConfig
-extends Resource
+extends "res://scripts/config/config_base.gd"
 ## Tunable values for developer tools. Edit config/debug.tres.
+## This file is always read from inside the game, never from the config
+## folder next to the app, so a shipped build can turn the tools off here.
 
 ## Frames to wait before taking a screenshot, so the scene has settled and
 ## shaders have compiled.
 @export var screenshot_wait_frames: int = 30
+## Test-only keys (F5 reloads configs, G or the Back button previews the gold
+## cone) work only while this is on.
+@export var dev_tools_enabled: bool = true
+## Draws the sight rays as lines, to see where they stop.
+@export var show_vision_fan: bool = false
+## How long messages stay on screen, in seconds.
+@export var message_seconds: float = 3.0
+## Size of the text in on-screen messages.
+@export var overlay_font_size: int = 16
+## Color behind on-screen messages.
+@export var overlay_backing_color: Color = Color(0.05, 0.05, 0.08, 0.75)
+
+
+func clamp_values() -> Array[String]:
+	var report: Array[String] = []
+	_clamp_field(report, "screenshot_wait_frames", 1, 600)
+	_clamp_field(report, "message_seconds", 0.5, 30.0)
+	_clamp_field(report, "overlay_font_size", 8, 48)
+	return report

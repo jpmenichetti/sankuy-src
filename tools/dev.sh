@@ -33,8 +33,16 @@ require_godot() {
 
 strip_colors() { sed -E $'s/\x1B\\[[0-9;]*[A-Za-z]//g'; }
 
+# Removes the lines a test marked as expected engine errors (see
+# expect_engine_errors in tests/test_case.gd), so only real errors remain.
+drop_expected_errors() {
+	awk '/EXPECTED_ENGINE_ERRORS_BEGIN/ { skip = 1; next }
+	     /EXPECTED_ENGINE_ERRORS_END/ { skip = 0; next }
+	     !skip { print }' "$1"
+}
+
 # Runs Godot with the given args, saves the log, prints it, and fails on a
-# non-zero exit or on any error line.
+# non-zero exit or on any error line outside expected-error markers.
 run_godot_checked() {
 	local label="$1"; shift
 	mkdir -p "$LOG_DIR"
@@ -42,10 +50,12 @@ run_godot_checked() {
 	"$GODOT" "$@" 2>&1 | strip_colors > "$log"
 	local status=${PIPESTATUS[0]}
 	cat "$log"
-	if grep -Eq "$ERROR_PATTERN" "$log"; then
+	local real_errors
+	real_errors="$(drop_expected_errors "$log" | grep -E -A1 "$ERROR_PATTERN")"
+	if [ -n "$real_errors" ]; then
 		echo
 		echo "dev.sh: $label reported errors:" >&2
-		grep -E -A1 "$ERROR_PATTERN" "$log" >&2
+		echo "$real_errors" >&2
 		return 1
 	fi
 	if [ "$status" -ne 0 ]; then

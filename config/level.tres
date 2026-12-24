@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="LevelConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/level_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+start_level = "test_field"
+wall_height = 1.0
+tree_height = 1.2
+rock_height = 0.6
+water_depth = 0.3
+tree_radius = 0.4
+rock_size = 0.9
+water_collider_height = 1.0
+trunk_top_radius = 0.15
+trunk_bottom_radius = 0.2
+trunk_height_share = 0.7
+texture_tiling = 0.25
+solid_layer = 1
+blocks_sight_layer = 2
+floor_color = Color(0.56, 0.68, 0.4, 1)
+wall_color = Color(0.62, 0.6, 0.56, 1)
+trunk_color = Color(0.42, 0.3, 0.2, 1)
+crown_color = Color(0.25, 0.5, 0.25, 1)
+rock_color = Color(0.5, 0.5, 0.52, 1)
+water_color = Color(0.25, 0.45, 0.7, 1)

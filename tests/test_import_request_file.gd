@@ -44,7 +44,7 @@ func test_parses_the_real_farmer_request() -> void:
 	var request := RequestFile.parse(FileAccess.get_file_as_string("res://assets/requests/farmer.md"))
 	assert_false(request.has("error"), str(request.get("error", "")))
 	assert_eq(request.get("kind"), "character", "kind")
-	assert_eq(request.get("status"), "received", "status")
+	assert_eq(request.get("status"), "done", "status")
 	assert_eq(request.get("files"), ["farmer_front.png", "farmer_back.png", "farmer_side.png", "farmer_walk_side.png"], "files")
 	var fixes: Dictionary = request.get("fixes", {})
 	assert_eq(fixes.get("farmer_back.png", {}).get("mirror"), true, "back view is mirrored")

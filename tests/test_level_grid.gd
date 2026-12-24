@@ -1,0 +1,70 @@
+extends "res://tests/test_case.gd"
+## The pure level parser.
+
+const Grid := preload("res://scripts/level/level_grid.gd")
+
+
+func test_small_room_parses_walls_and_start() -> void:
+	var grid := Grid.parse("###\n#P#\n###", "room.txt")
+	assert_true(grid.is_valid(), "no errors")
+	var walls := 0
+	for row in grid.rows:
+		walls += row.count("#")
+	assert_eq(walls, 8, "eight walls")
+	assert_eq(grid.start_cell(), Vector2i(1, 1), "start cell")
+	assert_eq(Grid.world_position(grid.start_cell()), Vector3(1.5, 0, 1.5), "start world position")
+
+
+func test_crlf_matches_lf() -> void:
+	var lf := Grid.parse("###\n#P#\n###")
+	var crlf := Grid.parse("###\r\n#P#  \r\n###\r\n")
+	assert_eq(crlf.rows, lf.rows, "same rows")
+	assert_eq(crlf.start_cell(), lf.start_cell(), "same start")
+	assert_eq(crlf.warnings.size(), 0, "trailing spaces are not a warning")
+
+
+func test_missing_start_is_an_error_naming_the_file() -> void:
+	var grid := Grid.parse("###\n#.#\n###", "a.txt")
+	assert_false(grid.is_valid(), "invalid")
+	assert_true(grid.errors[0].contains("a.txt"), "names the file")
+
+
+func test_two_starts_report_both_positions() -> void:
+	var grid := Grid.parse("P..\n..P", "b.txt")
+	assert_false(grid.is_valid(), "invalid")
+	assert_true(grid.errors[0].contains("line 1, column 1"), "first position")
+	assert_true(grid.errors[0].contains("line 2, column 3"), "second position")
+
+
+func test_unknown_character_warns_with_line_and_column_and_becomes_floor() -> void:
+	var grid := Grid.parse("P....\n.....\n....X", "c.txt")
+	assert_true(grid.warnings[0].contains("unknown character 'X' at line 3, column 5"), grid.warnings[0])
+	assert_eq(grid.tile_at(4, 2), ".", "becomes floor")
+	assert_true(grid.is_valid(), "still valid")
+
+
+func test_ragged_row_is_padded_with_a_warning() -> void:
+	var grid := Grid.parse("P...\n..\n....", "d.txt")
+	assert_eq(grid.rows[1], "....", "padded")
+	assert_true(grid.warnings[0].contains("line 2"), "warning names the line")
+
+
+func test_later_milestone_characters_are_floor_with_a_note() -> void:
+	var grid := Grid.parse("P.E", "e.txt")
+	assert_true(grid.is_valid(), "not an error")
+	assert_eq(grid.warnings.size(), 0, "not a warning")
+	assert_eq(grid.tile_at(2, 0), ".", "floor")
+	assert_true(grid.notes[0].contains("later milestone"), "note")
+
+
+func test_the_real_test_field_is_valid_with_one_start() -> void:
+	var grid := Grid.load_level("test_field")
+	assert_eq(grid.errors, [] as Array[String], "no errors")
+	assert_eq(grid.warnings, [] as Array[String], "no warnings")
+	assert_eq(grid.starts.size(), 1, "one start")
+
+
+func test_missing_level_file_is_an_error() -> void:
+	var grid := Grid.load_level("does_not_exist")
+	assert_false(grid.is_valid(), "invalid")
+	assert_true(grid.errors[0].contains("does_not_exist.txt"), "names the file")

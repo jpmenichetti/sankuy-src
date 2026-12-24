@@ -5,3 +5,16 @@
 [resource]
 script = ExtResource("1_cfg")
 move_speed = 4.0
+body_radius = 0.35
+body_height = 1.6
+look_deadzone = 0.25
+turn_speed = 18.0
+springback_drop = 0.35
+mouse_takeover_pixels = 6.0
+mouse_min_radius_tiles = 0.6
+facing_hysteresis_degrees = 10.0
+sprite_height_tiles = 1.4
+walk_fps = 9.0
+bob_amplitude = 0.06
+walk_squash = 0.06
+bob_hz = 2.0

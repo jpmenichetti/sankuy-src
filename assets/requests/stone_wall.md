@@ -1,5 +1,5 @@
 # Asset request: stone_wall
-Status: requested            # requested / received / done
+Status: done                # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M2 (walls of the test level; later the ruins and the shrine)
 Files to save in assets/incoming/:

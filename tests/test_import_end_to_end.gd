@@ -116,7 +116,7 @@ func test_real_farmer_art_imports_cleanly() -> void:
 	var report := Importer.run(request_path, "res://assets/incoming", dirs.out, config)
 	assert_eq(report.failed, [], "no failures")
 	assert_eq(report.missing, [], "nothing missing")
-	assert_eq(report.status, "received", "status stays received")
+	assert_eq(report.status, "done", "status stays done")
 	assert_eq(FileAccess.get_file_as_string(request_path), request_text, "request file unchanged")
 	for name in ["farmer_front", "farmer_back", "farmer_side", "farmer_walk_side_0", "farmer_walk_side_1", "farmer_walk_side_2", "farmer_walk_side_3"]:
 		var image := Image.load_from_file(dirs.out.path_join("characters/%s.png" % name))
