@@ -7,6 +7,8 @@ const DEER_SCENE := "res://scenes/deer.tscn"
 const Brain := preload("res://scripts/enemies/deer_brain.gd")
 const S := Brain.State
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
+const Grid := preload("res://scripts/level/level_grid.gd")
+const GAME := "res://scenes/game.tscn"
 
 var _world: Node3D
 var _bus: Node
@@ -87,7 +89,81 @@ func test_enough_swings_on_a_dazed_deer_heal_it() -> void:
 	_cleanup()
 
 
+func test_the_game_opens_the_clearing_with_three_deer_and_full_hearts() -> void:
+	var game := await _game()
+	assert_eq(game.level_name, "test_clearing", "the clearing opens by default")
+	assert_eq(tree.get_nodes_in_group("enemies").size(), 3, "three deer")
+	assert_eq(game.hearts_hud.full_count(), ConfigStore.combat.max_hearts, "every heart full")
+	assert_eq(game.hearts_hud.empty_count(), 0, "none empty")
+	await _stop(game)
+
+
+func test_a_hit_shows_an_empty_heart() -> void:
+	var game := await _game()
+	game.ulun.take_charge(game.ulun.global_position + Vector3(1, 0, 0))
+	await tree.process_frame
+	assert_eq(game.hearts_hud.full_count(), ConfigStore.combat.max_hearts - 1, "one heart fewer")
+	assert_eq(game.hearts_hud.empty_count(), 1, "one empty")
+	await _stop(game)
+
+
+func test_dying_restarts_the_room_once_with_every_deer_poisoned_again() -> void:
+	var game := await _game()
+	var restarts := [0]
+	game.room_restarted.connect(func() -> void: restarts[0] += 1)
+	var start: Vector3 = Grid.world_position(game.grid.start_cell())
+	var first: Node = tree.get_nodes_in_group("enemies")[0]
+	for i in first.config.hits_to_heal:
+		first.receive_hit(first.global_position + Vector3(1, 0, 0))
+	await tree.physics_frame
+	assert_eq(tree.get_nodes_in_group("enemies").size(), 2, "setup: one deer healed")
+	game.ulun.global_position = start + Vector3(2, 0, 0)
+	game.ulun.health.take(ConfigStore.combat.max_hearts)
+	assert_false(game.ulun.controls_enabled, "controls stop on death")
+	await _seconds(ConfigStore.combat.fade_seconds * 0.5)
+	game.ulun.take_charge(game.ulun.global_position + Vector3(1, 0, 0))
+	assert_eq(game.ulun.health.hearts, 0, "no damage during the fade")
+	assert_eq(restarts[0], 0, "not restarted before the delay")
+	await _seconds(ConfigStore.combat.fade_seconds * 2.0 + ConfigStore.combat.respawn_delay_seconds + 0.3)
+	assert_eq(restarts[0], 1, "restarted once")
+	assert_almost(game.ulun.global_position.distance_to(start), 0.0, 0.01, "Ulun is back on the start")
+	assert_eq(game.ulun.health.hearts, ConfigStore.combat.max_hearts, "full hearts")
+	assert_true(game.ulun.controls_enabled, "controls work again")
+	var deer := tree.get_nodes_in_group("enemies")
+	assert_eq(deer.size(), 3, "three deer again, the healed one included")
+	for d in deer:
+		assert_eq(d.brain.hits, 0, "poisoned and unhurt")
+	await _stop(game)
+
+
+func test_the_m2_field_still_opens_with_no_deer() -> void:
+	var game := await _game("test_field")
+	assert_eq(tree.get_nodes_in_group("enemies").size(), 0, "no deer")
+	assert_eq(MessageOverlay.lines().size(), 0, "no level messages")
+	await _stop(game)
+
+
 # --- helpers ---
+
+func _game(level_name: String = "") -> Node:
+	MessageOverlay.clear_all()
+	var game: Node = load(GAME).instantiate()
+	game.level_name = level_name
+	tree.root.add_child(game)
+	await tree.physics_frame
+	await tree.physics_frame
+	return game
+
+
+func _stop(game: Node) -> void:
+	game.queue_free()
+	await tree.process_frame
+
+
+func _seconds(seconds: float) -> void:
+	for i in roundi(seconds * Engine.physics_ticks_per_second):
+		await tree.physics_frame
+
 
 func _setup() -> void:
 	_world = Node3D.new()
