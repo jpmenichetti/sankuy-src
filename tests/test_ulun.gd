@@ -118,13 +118,27 @@ func test_gamepad_look_turns_the_picture() -> void:
 	_cleanup()
 
 
-func test_front_view_hops_and_squashes_while_walking_until_a_walk_cycle_exists() -> void:
+func test_a_drawn_walk_cycle_plays_in_the_front_view() -> void:
 	var ulun := await _spawn(4.0)
 	Input.action_press("look_down")
 	await _physics_seconds(1.0)
 	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	assert_true(sprite.sprite_frames.has_animation("walk_front"), "the front walk sheet is loaded")
+	Input.action_press("move_right")
+	await _physics_seconds(0.3)
+	Input.action_release("move_right")
+	assert_eq(sprite.animation, "walk_front", "front walk cycle while moving")
+	assert_eq(sprite.position.y, 0.0, "no code hop on top of a drawn cycle")
+	_cleanup()
+
+
+func test_a_view_without_a_walk_cycle_hops_and_squashes() -> void:
+	var ulun := await _spawn(4.0)
+	Input.action_press("look_down")
+	await _physics_seconds(1.0)
+	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	sprite.sprite_frames.remove_animation("walk_front") # as if the art were missing
 	assert_eq(sprite.animation, "front", "front view")
-	assert_false(sprite.sprite_frames.has_animation("walk_front"), "no drawn front walk cycle yet")
 	Input.action_press("move_right")
 	var highest := 0.0
 	var squashed := false
