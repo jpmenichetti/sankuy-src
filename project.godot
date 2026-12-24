@@ -331,6 +331,11 @@ debug_toggle_gold={
 )]
 }
 
+[layer_names]
+
+3d_physics/layer_1="solid"
+3d_physics/layer_2="blocks_sight"
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true

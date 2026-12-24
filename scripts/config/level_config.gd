@@ -21,6 +21,11 @@ extends "res://scripts/config/config_base.gd"
 ## Layer number of things that block sight.
 @export var blocks_sight_layer: int = 2
 
+@export_group("Textures")
+## How many times a grass or stone image repeats per tile (0.25 = one image
+## covers four tiles). Used once the real images are in assets/textures/.
+@export var texture_tiling: float = 0.25
+
 @export_group("Stand-in colors")
 ## Used until the real grass and stone images arrive.
 @export var floor_color: Color = Color(0.56, 0.68, 0.4)
@@ -37,6 +42,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "tree_height", 0.3, 4.0)
 	_clamp_field(report, "rock_height", 0.3, 4.0)
 	_clamp_field(report, "water_depth", 0.05, 2.0)
+	_clamp_field(report, "texture_tiling", 0.05, 4.0)
 	_clamp_field(report, "solid_layer", 1, 32)
 	_clamp_field(report, "blocks_sight_layer", 1, 32)
 	return report
