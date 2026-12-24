@@ -23,7 +23,7 @@ extends "res://scripts/config/config_base.gd"
 @export var facing_hysteresis_degrees: float = 10.0
 
 @export_group("Drawing")
-## How tall Ulun stands on screen, in tiles.
+## How tall Ulun's picture is, in tiles.
 @export var sprite_height_tiles: float = 1.4
 ## Frames per second of the side walk cycle.
 @export var walk_fps: float = 9.0
