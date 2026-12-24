@@ -1,0 +1,119 @@
+extends RefCounted
+## Short sounds for the fight, built in code until real recordings exist.
+## A file named like the sound in assets/audio/ (for example
+## assets/audio/deer_snort.wav or .ogg) is used instead, with no code change.
+## Each clip is made once and reused.
+
+const AUDIO_DIR := "res://assets/audio/"
+const MIX_RATE := 22050
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_heal", "sword_swing", "ulun_hurt"]
+
+static var _cache := {}
+
+
+## The sound with this name, or null for an unknown name.
+static func stream(sound_name: String) -> AudioStream:
+	if not sound_name in NAMES:
+		return null
+	if _cache.has(sound_name):
+		return _cache[sound_name]
+	var result: AudioStream = null
+	for extension in [".wav", ".ogg"]:
+		var path: String = AUDIO_DIR + sound_name + extension
+		if ResourceLoader.exists(path):
+			result = load(path)
+			break
+	if result == null:
+		result = _build(sound_name)
+	_cache[sound_name] = result
+	return result
+
+
+## The volume to play a sound at, in decibels, from the sound config.
+static func volume_db(sound_name: String, config: Resource) -> float:
+	return config.master_volume_db + float(config.get(sound_name + "_volume_db"))
+
+
+static func _build(sound_name: String) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(sound_name)
+	var samples := PackedFloat32Array()
+	match sound_name:
+		"deer_hoof":
+			samples = _noise(rng, 0.07, 0.25, 40.0)
+		"deer_snort":
+			samples = _noise(rng, 0.35, 0.12, 6.0)
+			_shape(samples, func(t: float) -> float: return minf(t / 0.04, 1.0))
+		"deer_crash":
+			samples = _mix(_tone(0.45, 70.0, 35.0, 7.0), _noise(rng, 0.3, 0.3, 12.0))
+		"deer_heal":
+			samples = _mix(_tone(0.7, 880.0, 880.0, 4.0), _tone(0.7, 1320.0, 1320.0, 5.0))
+		"sword_swing":
+			samples = _noise(rng, 0.18, 0.6, 2.0)
+			_shape(samples, func(t: float) -> float: return sin(PI * clampf(t / 0.18, 0.0, 1.0)))
+		"ulun_hurt":
+			samples = _square(0.16, 240.0, 150.0)
+	return _to_wav(samples)
+
+
+## White noise smoothed by a one-pole filter (smaller `smoothing` is duller),
+## fading out at `decay` per second.
+static func _noise(rng: RandomNumberGenerator, seconds: float, smoothing: float, decay: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(seconds * MIX_RATE))
+	var value := 0.0
+	for i in out.size():
+		value += (rng.randf_range(-1.0, 1.0) - value) * smoothing
+		out[i] = value * exp(-decay * float(i) / MIX_RATE) * 2.0
+	return out
+
+
+## A sine that slides from one pitch to another and fades out.
+static func _tone(seconds: float, from_hz: float, to_hz: float, decay: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(seconds * MIX_RATE))
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / MIX_RATE
+		phase += TAU * lerpf(from_hz, to_hz, t / seconds) / MIX_RATE
+		out[i] = sin(phase) * exp(-decay * t) * 0.8
+	return out
+
+
+static func _square(seconds: float, from_hz: float, to_hz: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(seconds * MIX_RATE))
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / MIX_RATE
+		phase += lerpf(from_hz, to_hz, t / seconds) / MIX_RATE
+		out[i] = (0.35 if fmod(phase, 1.0) < 0.5 else -0.35) * (1.0 - t / seconds)
+	return out
+
+
+static func _mix(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32Array:
+	var out := a.duplicate()
+	if b.size() > out.size():
+		out.resize(b.size())
+	for i in b.size():
+		out[i] += b[i]
+	return out
+
+
+## Multiplies each sample by `envelope(time in seconds)`.
+static func _shape(samples: PackedFloat32Array, envelope: Callable) -> void:
+	for i in samples.size():
+		samples[i] *= envelope.call(float(i) / MIX_RATE)
+
+
+static func _to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for i in samples.size():
+		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = MIX_RATE
+	wav.stereo = false
+	wav.data = bytes
+	return wav

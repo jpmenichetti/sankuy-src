@@ -25,6 +25,9 @@ var cursor_hidden := false
 
 @onready var _sprite: AnimatedSprite3D = $Sprite
 @onready var _shape: CollisionShape3D = $Collision
+## Sounds are heard from where Ulun stands, turned like the screen, so a sound
+## to his right on screen comes from the right speaker.
+var _listener: AudioListener3D
 
 var _bob_time := 0.0
 var _moving := false
@@ -38,6 +41,10 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 << (ConfigStore.level.solid_layer - 1)
 	_build_sprite()
+	_listener = AudioListener3D.new()
+	_listener.name = "Listener"
+	add_child(_listener)
+	_listener.make_current()
 	_apply_config()
 	config.changed.connect(_apply_config)
 
@@ -65,6 +72,7 @@ func _physics_process(delta: float) -> void:
 		right = _flat(camera.global_basis.x)
 		back = _flat(camera.global_basis.z)
 		yaw = atan2(-right.z, right.x)
+	_listener.global_basis = Basis(right, Vector3.UP, back)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = (right * input.x + back * input.y) * config.move_speed

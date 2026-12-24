@@ -167,6 +167,17 @@ func test_diagonal_look_picks_a_three_quarter_view_with_a_stand_in_picture() -> 
 	_cleanup()
 
 
+func test_sounds_are_heard_from_ulun_turned_like_the_screen() -> void:
+	var ulun := await _spawn(4.0)
+	var listener: AudioListener3D = ulun.get_node("Listener")
+	assert_true(listener.is_current(), "Ulun's listener is the current one")
+	var camera := _world.get_viewport().get_camera_3d()
+	var right := _flat(camera.global_basis.x)
+	assert_almost(_flat(listener.global_basis.x).distance_to(right), 0.0, 0.01, "listener's right is the screen's right")
+	assert_almost(listener.global_basis.y.distance_to(Vector3.UP), 0.0, 0.01, "listener stays upright")
+	_cleanup()
+
+
 # --- helpers ---
 
 func _spawn(speed: float, level_text: String = "") -> CharacterBody3D:
