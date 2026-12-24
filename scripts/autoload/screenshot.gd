@@ -4,7 +4,6 @@ extends Node
 ## waits a few frames, saves the window's image to that path and quits.
 ## Without the argument it does nothing. Needs a window (not --headless).
 
-const DebugConfig := preload("res://scripts/config/debug_config.gd")
 const ARGUMENT := "--screenshot="
 
 
@@ -30,8 +29,7 @@ static func parse_target(args: PackedStringArray) -> Dictionary:
 
 
 func _take(path: String) -> void:
-	var config := load("res://config/debug.tres") as DebugConfig
-	for i in config.screenshot_wait_frames:
+	for i in ConfigStore.debug.screenshot_wait_frames:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()

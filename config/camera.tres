@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CameraConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/camera_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+orthographic_size = 16.0
+follow_speed = 6.0
+lead_tiles = 1.0
+yaw_degrees = 45.0
+pitch_degrees = -35.264
+distance_tiles = 30.0

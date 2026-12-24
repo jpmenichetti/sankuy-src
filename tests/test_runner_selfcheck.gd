@@ -24,6 +24,20 @@ func test_runner_fails_on_failing_assertion() -> void:
 	assert_true(result.output.contains("test_fixture_failing.gd::test_breaks"), "failure names the test")
 
 
+func test_dev_sh_test_ignores_errors_inside_expected_markers_only() -> void:
+	_write(FIXTURE_DIR.path_join("test_fixture_expected.gd"),
+		"extends \"res://tests/test_case.gd\"\nfunc test_expected() -> void:\n\texpect_engine_errors(func(): push_error(\"planted expected\"))\n")
+	var inside := _run_dev_test()
+	_remove(FIXTURE_DIR.path_join("test_fixture_expected.gd"))
+	assert_eq(inside.code, 0, "an error inside the markers passes the gate")
+	_write(FIXTURE_DIR.path_join("test_fixture_unexpected.gd"),
+		"extends \"res://tests/test_case.gd\"\nfunc test_unexpected() -> void:\n\tpush_error(\"planted unexpected\")\n")
+	var outside := _run_dev_test()
+	_remove(FIXTURE_DIR.path_join("test_fixture_unexpected.gd"))
+	assert_true(outside.code != 0, "the same error outside the markers fails the gate")
+	assert_true(outside.output.contains("planted unexpected"), "the failure shows the error")
+
+
 func test_check_catches_parse_error() -> void:
 	_write(BROKEN_SCRIPT, "extends Node\nfunc broken(:\n")
 	var result := _run_check()
@@ -50,6 +64,12 @@ func _run_runner() -> Dictionary:
 	var args := ["--headless", "--path", ProjectSettings.globalize_path("res://"),
 		"--script", "res://tests/run_tests.gd", "--", "--dir=" + FIXTURE_DIR]
 	var code := OS.execute(OS.get_executable_path(), args, output, true)
+	return {"code": code, "output": "\n".join(output)}
+
+
+func _run_dev_test() -> Dictionary:
+	var output: Array = []
+	var code := OS.execute("bash", [ProjectSettings.globalize_path("res://tools/dev.sh"), "test", "--dir=" + FIXTURE_DIR], output, true)
 	return {"code": code, "output": "\n".join(output)}
 
 

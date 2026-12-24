@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VisionConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/vision_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+cone_angle_degrees = 90.0
+cone_range_tiles = 8.0
+near_radius_tiles = 1.0
+sight_height = 0.5
+ray_count = 181
+dimming = 0.6
+desaturation = 0.6
+edge_softness_tiles = 0.3
+angle_softness_degrees = 4.0
+wall_bleed_tiles = 0.75
+pale_color = Color(0.85, 0.92, 1, 1)
+gold_color = Color(1, 0.82, 0.35, 1)
+tint_strength = 0.25
+color_transition_seconds = 1.0

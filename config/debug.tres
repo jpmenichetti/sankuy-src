@@ -5,3 +5,8 @@
 [resource]
 script = ExtResource("1_cfg")
 screenshot_wait_frames = 30
+dev_tools_enabled = true
+show_vision_fan = false
+message_seconds = 3.0
+overlay_font_size = 16
+overlay_backing_color = Color(0.05, 0.05, 0.08, 0.75)
