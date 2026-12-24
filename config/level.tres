@@ -5,6 +5,13 @@
 [resource]
 script = ExtResource("1_cfg")
 start_level = "test_clearing"
+map_fade_seconds = 0.4
+plants_per_tile = 6
+plant_height = 0.28
+plant_width = 0.14
+fence_height = 0.55
+well_height = 0.6
+well_radius = 0.42
 wall_height = 1.0
 tree_height = 1.2
 rock_height = 0.6
@@ -25,3 +32,9 @@ trunk_color = Color(0.42, 0.3, 0.2, 1)
 crown_color = Color(0.25, 0.5, 0.25, 1)
 rock_color = Color(0.5, 0.5, 0.52, 1)
 water_color = Color(0.25, 0.45, 0.7, 1)
+soil_color = Color(0.4, 0.28, 0.18, 1)
+crop_green_color = Color(0.3, 0.62, 0.25, 1)
+crop_grey_color = Color(0.58, 0.56, 0.52, 1)
+fence_color = Color(0.5, 0.36, 0.22, 1)
+well_color = Color(0.55, 0.54, 0.52, 1)
+well_water_color = Color(0.12, 0.2, 0.3, 1)

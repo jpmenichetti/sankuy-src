@@ -62,6 +62,55 @@ func test_tile_positions_use_top_left_origin() -> void:
 	_free(root)
 
 
+func test_a_fence_tile_blocks_walking_and_not_sight() -> void:
+	var root := _build("P-.")
+	var level := LevelConfig.new()
+	var fence := _body(root, "Fence")
+	assert_eq(fence.collision_layer, 1 << (level.solid_layer - 1), "solid only")
+	_free(root)
+
+
+func test_a_well_tile_blocks_walking_and_not_sight() -> void:
+	var root := _build("PO.")
+	var level := LevelConfig.new()
+	assert_eq(_body(root, "Well").collision_layer, 1 << (level.solid_layer - 1), "solid only")
+	_free(root)
+
+
+func test_green_and_grey_crop_tiles_make_no_collision_and_draw_plants() -> void:
+	var root := _build("P=%")
+	for child in root.get_children():
+		assert_false(child is StaticBody3D, "no body for crops (found %s)" % child.name)
+	assert_true(root.get_node_or_null("GreenPlants") != null, "green plants")
+	assert_true(root.get_node_or_null("GreyPlants") != null, "grey plants")
+	assert_eq(root.get_node("GreenPlants").multimesh.instance_count, LevelConfig.new().plants_per_tile, "plants per tile")
+	assert_true(root.get_node_or_null("Soil") != null, "soil under the crops")
+	_free(root)
+
+
+func test_villager_and_exit_tiles_build_as_floor_with_no_body() -> void:
+	var root := _build("PN>")
+	for child in root.get_children():
+		assert_false(child is StaticBody3D, "no body (found %s)" % child.name)
+	_free(root)
+
+
+func test_an_override_draws_another_tile_in_a_cell() -> void:
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var grid := Grid.parse("P>.")
+	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new(), {Vector2i(1, 0): "R"})
+	assert_true(_body(root, "Rock") != null, "the exit shows as a rock")
+	assert_true(root.get_node_or_null("GreenPlants") == null, "no plants")
+	parent.queue_free()
+
+
+func test_a_grid_with_every_round_one_tile_builds() -> void:
+	var root := _build("######\n#P=%-O\n#N>..~\n#TR...")
+	assert_true(root.get_child_count() > 5, "built")
+	_free(root)
+
+
 func _build(text: String, level: LevelConfig = null) -> Node3D:
 	var parent := Node3D.new()
 	tree.root.add_child(parent)
