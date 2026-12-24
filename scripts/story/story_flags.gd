@@ -1,0 +1,47 @@
+extends RefCounted
+## How far the story has gone: a small set of named flags such as has_sword,
+## stairs_open, ruins_collapsed and seen:<scene>. The game owns one; it lives
+## in memory only (saving comes later). Pure, no nodes.
+
+var _flags := {}
+
+
+func set_flag(flag: String) -> void:
+	_flags[flag] = true
+
+
+func clear_flag(flag: String) -> void:
+	_flags.erase(flag)
+
+
+func has(flag: String) -> bool:
+	return _flags.has(flag)
+
+
+## True when every flag in `when` is set and none in `unless` is. An empty
+## list always passes.
+func passes(when: Array, unless: Array) -> bool:
+	for flag in when:
+		if not has(flag):
+			return false
+	for flag in unless:
+		if has(flag):
+			return false
+	return true
+
+
+func mark_seen(scene_id: String) -> void:
+	set_flag("seen:" + scene_id)
+
+
+func seen(scene_id: String) -> bool:
+	return has("seen:" + scene_id)
+
+
+## Every set flag, sorted, for messages and tests.
+func all_flags() -> Array[String]:
+	var out: Array[String] = []
+	for flag in _flags:
+		out.append(flag)
+	out.sort()
+	return out
