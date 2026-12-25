@@ -10,7 +10,7 @@ const PACKED_DIR := "res://library"
 const BOOK_FILE := "library.txt"
 const MAP_FILE := "valley.json"
 
-## {"book": library book, "map": valley map, "errors": Array[String], "dir": String}
+## {"book": library book, "map": valley map, "errors": Array[String]}
 ## `terms` resolves the {Name} tags. `folder` overrides where to read (tests).
 
 
@@ -23,7 +23,7 @@ static func load_all(terms: RefCounted, folder: String = "") -> Dictionary:
 	var valley: RefCounted = ValleyMap.parse(map_text if map_text != "" else "{}", MAP_FILE)
 	errors.append_array(book.errors)
 	errors.append_array(valley.errors)
-	return {"book": book, "map": valley, "errors": errors, "dir": dir}
+	return {"book": book, "map": valley, "errors": errors}
 
 
 ## The repo's library folder next to the exported app (build/Sankuy.app ->

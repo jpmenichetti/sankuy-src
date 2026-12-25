@@ -4,6 +4,14 @@
 
 [resource]
 script = ExtResource("1_cfg")
+panel_border_width = 3
+panel_corner_radius = 18
+panel_padding = 24
+row_spacing = 10
+reference_width = 1280.0
+reference_height = 720.0
+portrait_aspect = 0.8
+named_place_alpha = 0.6
 list_width = 360.0
 item_size = 28
 title_size = 36
@@ -21,3 +29,7 @@ border_color = Color(0.85, 0.72, 0.4, 1)
 text_color = Color(0.96, 0.94, 0.88, 1)
 highlight_color = Color(1, 0.85, 0.45, 1)
 fog_color = Color(0.62, 0.6, 0.56, 1)
+place_label_color = Color(0.12, 0.09, 0.05, 1)
+place_outline_color = Color(1, 1, 1, 0.8)
+map_fallback_color = Color(0.78, 0.72, 0.58, 1)
+plain_portrait_color = Color(0.2, 0.18, 0.24, 1)

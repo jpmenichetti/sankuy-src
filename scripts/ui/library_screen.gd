@@ -10,7 +10,6 @@ extends Control
 signal back_requested
 
 const Terms := preload("res://scripts/dialog/terms.gd")
-const DialogBox := preload("res://scripts/ui/dialog_box.gd")
 const PICTURE_DIR := "res://assets/illustrations/"
 const CHARACTER_DIR := "res://assets/characters/"
 
@@ -40,7 +39,7 @@ func setup(cfg: Resource, book: RefCounted, story: RefCounted) -> void:
 	var margin: float = cfg.screen_margin
 	var root := HBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(margin))
-	root.add_theme_constant_override("separation", 28)
+	root.add_theme_constant_override("separation", _cfg.panel_padding + 4)
 	add_child(root)
 	root.add_child(_build_list())
 	root.add_child(_build_page())
@@ -75,14 +74,14 @@ func page_text() -> String:
 func _build_list() -> Control:
 	var holder := VBoxContainer.new()
 	holder.custom_minimum_size.x = size_hint_width()
-	holder.add_theme_constant_override("separation", 8)
+	holder.add_theme_constant_override("separation", _cfg.row_spacing)
 	var heading := Label.new()
 	heading.text = "Library"
 	heading.add_theme_font_size_override("font_size", _cfg.title_size)
 	heading.add_theme_color_override("font_color", _cfg.highlight_color)
 	holder.add_child(heading)
 	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 6)
+	_list.add_theme_constant_override("separation", _cfg.row_spacing)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -117,7 +116,7 @@ func _build_list() -> Control:
 
 
 func size_hint_width() -> float:
-	return maxf(size.x, 1280.0) * _cfg.list_share
+	return maxf(size.x, _cfg.reference_width) * _cfg.list_share
 
 
 func _back_button() -> Button:
@@ -127,13 +126,13 @@ func _back_button() -> Button:
 func _build_page() -> Control:
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 10)
+	page.add_theme_constant_override("separation", _cfg.row_spacing)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 24)
-	top.custom_minimum_size.y = maxf(size.y, 720.0) * _cfg.portrait_share
+	top.add_theme_constant_override("separation", _cfg.panel_padding)
+	top.custom_minimum_size.y = maxf(size.y, _cfg.reference_height) * _cfg.portrait_share
 	page.add_child(top)
 	var frame := Control.new()
-	frame.custom_minimum_size.x = top.custom_minimum_size.y * 0.8
+	frame.custom_minimum_size.x = top.custom_minimum_size.y * _cfg.portrait_aspect
 	top.add_child(frame)
 	_portrait = TextureRect.new()
 	_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -141,7 +140,7 @@ func _build_page() -> Control:
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(_portrait)
 	_plain_portrait = ColorRect.new()
-	_plain_portrait.color = Color(0.2, 0.18, 0.24)
+	_plain_portrait.color = _cfg.plain_portrait_color
 	_plain_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.add_child(_plain_portrait)
 	var names := VBoxContainer.new()
@@ -221,12 +220,12 @@ func _enter_text() -> void:
 
 
 func _on_list_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_right") or event.is_action_pressed("menu_right"):
+	if event.is_action_pressed("ui_right"):
 		_enter_text()
 		accept_event()
 
 
 func _on_text_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") or event.is_action_pressed("menu_back") or event.is_action_pressed("menu_left"):
+	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") or event.is_action_pressed("menu_back"):
 		_buttons[_selected].grab_focus()
 		_text.accept_event()

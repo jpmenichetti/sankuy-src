@@ -11,7 +11,6 @@ const PICTURE_DIR := "res://assets/illustrations/"
 const MARKER_PICTURE := "res://assets/ui/icon_ulun.png"
 ## Used when the map picture is missing.
 const FALLBACK_ASPECT := 1.5
-const FALLBACK_COLOR := Color(0.78, 0.72, 0.58)
 
 var _cfg: Resource
 var _canvas: Control
@@ -80,7 +79,7 @@ func _add_picture(picture: String) -> void:
 	else:
 		used_fallback = true
 		var plain := ColorRect.new()
-		plain.color = FALLBACK_COLOR
+		plain.color = _cfg.map_fallback_color
 		holder = plain
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,12 +114,12 @@ func _add_place(place: Dictionary, terms: RefCounted) -> void:
 	var label := Label.new()
 	label.text = name_text
 	label.add_theme_font_size_override("font_size", _cfg.text_size)
-	label.add_theme_color_override("font_color", Color(0.12, 0.09, 0.05))
-	label.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.8))
+	label.add_theme_color_override("font_color", _cfg.place_label_color)
+	label.add_theme_color_override("font_outline_color", _cfg.place_outline_color)
 	label.add_theme_constant_override("outline_size", 6)
 	row.add_child(label)
 	if not place["visited"]:
-		row.modulate.a = 0.6
+		row.modulate.a = _cfg.named_place_alpha
 	_canvas.add_child(row)
 	_pins.append({"node": row, "at": place["at"]})
 	place_names.append(name_text)

@@ -2,6 +2,22 @@ class_name MenuConfig
 extends "res://scripts/config/config_base.gd"
 ## Tunable values for the pause menu, the map and the library. Edit config/menu.tres.
 
+@export_group("Look")
+## Border width and corner roundness of the panels, in pixels.
+@export var panel_border_width: int = 3
+@export var panel_corner_radius: int = 18
+## Space inside a panel, in pixels.
+@export var panel_padding: int = 24
+## Space between rows in lists, in pixels.
+@export var row_spacing: int = 10
+## Width and height the library is laid out for before the window size is known.
+@export var reference_width: float = 1280.0
+@export var reference_height: float = 720.0
+## Width of a portrait as a share of its height.
+@export var portrait_aspect: float = 0.8
+## How see-through a place is that is only named, not yet visited (1 = solid).
+@export var named_place_alpha: float = 0.6
+
 @export_group("Menu")
 ## Width of the main list's panel, in pixels.
 @export var list_width: float = 360.0
@@ -38,10 +54,24 @@ extends "res://scripts/config/config_base.gd"
 @export var text_color: Color = Color(0.96, 0.94, 0.88, 1.0)
 @export var highlight_color: Color = Color(1.0, 0.85, 0.45, 1.0)
 @export var fog_color: Color = Color(0.62, 0.6, 0.56, 1.0)
+@export var place_label_color: Color = Color(0.12, 0.09, 0.05, 1.0)
+@export var place_outline_color: Color = Color(1.0, 1.0, 1.0, 0.8)
+## Shown in place of the map picture when it is missing.
+@export var map_fallback_color: Color = Color(0.78, 0.72, 0.58, 1.0)
+## Shown in place of a portrait when there is none.
+@export var plain_portrait_color: Color = Color(0.2, 0.18, 0.24, 1.0)
 
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
+	_clamp_field(report, "panel_border_width", 0, 20)
+	_clamp_field(report, "panel_corner_radius", 0, 60)
+	_clamp_field(report, "panel_padding", 0, 100)
+	_clamp_field(report, "row_spacing", 0, 60)
+	_clamp_field(report, "reference_width", 320.0, 7680.0)
+	_clamp_field(report, "reference_height", 240.0, 4320.0)
+	_clamp_field(report, "portrait_aspect", 0.3, 2.0)
+	_clamp_field(report, "named_place_alpha", 0.1, 1.0)
 	_clamp_field(report, "list_width", 160.0, 1200.0)
 	_clamp_field(report, "item_size", 10, 72)
 	_clamp_field(report, "title_size", 10, 96)

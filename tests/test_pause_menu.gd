@@ -171,16 +171,27 @@ func test_the_games_move_and_interact_controls_steer_the_menu() -> void:
 	await _stop(game)
 
 
-func test_circle_and_the_dpad_work_on_the_menu() -> void:
+func _pad_button(index: int) -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = index
+	event.pressed = true
+	return event
+
+
+func test_circle_is_bound_to_back() -> void:
+	for pair in [["menu_back", JOY_BUTTON_B]]:
+		assert_true(InputMap.has_action(pair[0]), "%s exists" % pair[0])
+		assert_true(InputMap.event_is_action(_pad_button(pair[1]), pair[0]), "%s answers to the right button" % pair[0])
+
+
+func test_real_cross_and_circle_presses_steer_the_menu() -> void:
 	var game := await _start()
 	game._unhandled_input(_key("pause"))
-	game.menu._unhandled_input(_key("menu_down"))
-	await tree.process_frame
-	await tree.process_frame
-	assert_eq(game.menu.focused_item(), "map", "d-pad down moves")
 	game.menu.choose("map")
-	game.menu._unhandled_input(_key("menu_back"))
-	assert_eq(game.menu.state_name(), "main", "circle goes back from a screen")
-	game.menu._unhandled_input(_key("menu_back"))
-	assert_false(game.menu.is_open(), "and resumes from the list")
+	game.menu._unhandled_input(_pad_button(JOY_BUTTON_A))
+	await tree.process_frame
+	await tree.process_frame
+	assert_eq(game.menu.state_name(), "main", "cross presses the focused Back button")
+	game.menu._unhandled_input(_pad_button(JOY_BUTTON_B))
+	assert_false(game.menu.is_open(), "circle goes back again and resumes")
 	await _stop(game)

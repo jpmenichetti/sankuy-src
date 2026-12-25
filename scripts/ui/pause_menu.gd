@@ -8,8 +8,6 @@ extends Control
 
 ## The player confirmed Quit.
 signal quit_requested
-## The menu closed and the game runs again.
-signal closed
 
 enum State { MAIN, SCREEN, CONFIRM }
 
@@ -17,13 +15,12 @@ const ITEMS := [["resume", "Resume"], ["map", "Map"], ["library", "Library"], ["
 
 ## The story flags the screens read. Set by the game.
 var story: RefCounted
-## Builds the screen for "map" or "library": a Control with a `back_requested`
-## signal, called with the menu's config. Set by the game; tests may swap it.
+## Builds the screen for "map" or "library": called with that id, returns a
+## Control with a `back_requested` signal. Set by the game; tests may swap it.
 var screen_factory: Callable = Callable()
 
 var _state := State.MAIN
 var _screen_name := ""
-var _opener := "resume"
 var _buttons := {}
 var _screen: Control
 var _main_box: Control
@@ -75,7 +72,6 @@ func focused_item() -> String:
 
 
 func open() -> void:
-	_opener = "resume"
 	_enter_main("resume")
 	visible = true
 	get_tree().paused = true
@@ -87,7 +83,6 @@ func close() -> void:
 	_drop_screen()
 	visible = false
 	get_tree().paused = false
-	closed.emit()
 
 
 ## What pressing a list item does. Also how the buttons and tests act.
@@ -121,19 +116,16 @@ func go_back() -> void:
 			_enter_main("quit")
 
 
-## The game's own controls (and the menu_* gamepad buttons: d-pad and circle)
-## and the menu actions they also stand for, so the gamepad steers the menu
-## even where Godot's built-in menu controls aren't bound to it.
+## The game's own controls and the menu actions they also stand for. Godot's
+## built-in menu controls have no gamepad face buttons on this Mac build (only
+## the d-pad and left stick), so interact (cross) accepts, and menu_back
+## (circle) goes back. Events the built-in controls already answer are left to them.
 const STAND_INS := {
 	"move_up": "ui_up",
 	"move_down": "ui_down",
 	"move_left": "ui_left",
 	"move_right": "ui_right",
 	"interact": "ui_accept",
-	"menu_up": "ui_up",
-	"menu_down": "ui_down",
-	"menu_left": "ui_left",
-	"menu_right": "ui_right",
 }
 
 
@@ -164,7 +156,6 @@ func _send(action: String, pressed: bool) -> void:
 
 func _enter_main(focus_id: String) -> void:
 	_state = State.MAIN
-	_opener = focus_id
 	_main_box.visible = true
 	_confirm_box.visible = false
 	_screen_host.visible = false
@@ -210,12 +201,12 @@ func _build_list(title: String, items: Array) -> Control:
 	var style := StyleBoxFlat.new()
 	style.bg_color = _cfg.panel_color
 	style.border_color = _cfg.border_color
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(18)
-	style.set_content_margin_all(24)
+	style.set_border_width_all(_cfg.panel_border_width)
+	style.set_corner_radius_all(_cfg.panel_corner_radius)
+	style.set_content_margin_all(_cfg.panel_padding)
 	panel.add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", _cfg.row_spacing)
 	panel.add_child(column)
 	var heading := Label.new()
 	heading.text = title

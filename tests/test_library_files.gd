@@ -33,7 +33,7 @@ func test_reads_again_each_time() -> void:
 	assert_eq(Files.load_all(terms, folder)["book"].entries.size(), 1)
 	_fixture("[Ulun]\npicture: a\nmeaning: x\n@always\nOne.\n[Ulun]\npicture: b\nmeaning: y\n@always\nTwo.\n", '{"areas": []}')
 	var again := Files.load_all(terms, folder)
-	assert_true(again["book"].entries.size() >= 1)
+	assert_eq(again["book"].entries.size(), 2, "the edit shows up on the next read")
 
 
 func test_missing_folder_reports_both_files() -> void:
