@@ -8,6 +8,7 @@ extends Node
 ## packed copy.
 
 const Parser := preload("res://scripts/dialog/dialog_parser.gd")
+const Objectives := preload("res://scripts/story/objective_router.gd")
 const Terms := preload("res://scripts/dialog/terms.gd")
 const PACKED_DIR := "res://dialog"
 
@@ -16,6 +17,8 @@ signal reloaded
 ## scene id -> {"id", "file", "line", "items"}
 var scenes := {}
 var terms: RefCounted = Terms.parse('{"terms": []}')
+## The objective steps from objectives.json (an empty router when the file is missing).
+var objectives: RefCounted = Objectives.parse('{"steps": []}')
 ## Every problem found in the files, as lines naming file and line.
 var errors: Array[String] = []
 ## The folder read right now.
@@ -56,6 +59,12 @@ func load_from(folder: String) -> Array[String]:
 	else:
 		terms = Terms.parse('{"terms": []}')
 		errors.append("terms.json was not found in %s" % folder)
+	var objectives_path := folder.path_join("objectives.json")
+	if FileAccess.file_exists(objectives_path):
+		objectives = Objectives.parse(FileAccess.get_file_as_string(objectives_path), "objectives.json", terms)
+		errors.append_array(objectives.errors)
+	else:
+		objectives = Objectives.parse('{"steps": []}')
 	var files: Array[String] = []
 	var listing := DirAccess.open(folder)
 	if listing:

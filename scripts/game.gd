@@ -21,6 +21,7 @@ const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
+const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const TextTheme := preload("res://scripts/ui/text_theme.gd")
@@ -70,6 +71,9 @@ var talk_target: Node
 var talk_prompt: Control
 ## The pause menu (Resume, Map, Library, Quit).
 var menu: Control
+## The objective line and its red marker.
+var objective_hud: Control
+var _companions := {}
 
 @onready var ulun: CharacterBody3D = $Ulun
 @onready var camera: Camera3D = $Camera
@@ -138,11 +142,16 @@ func _ready() -> void:
 	talk_prompt.name = "TalkPrompt"
 	$Hud.add_child(talk_prompt)
 	$Hud.move_child(talk_prompt, _fade.get_index())
+	objective_hud = ObjectiveHud.new()
+	objective_hud.name = "ObjectiveHud"
+	$Hud.add_child(objective_hud)
+	$Hud.move_child(objective_hud, _fade.get_index())
 	menu = PauseMenu.new()
 	menu.name = "PauseMenu"
 	menu.story = story
 	menu.screen_factory = _make_menu_screen
 	menu.quit_requested.connect(_quit)
+	menu.opened.connect(objective_hud.hide)
 	$Hud.add_child(menu)
 	$Hud.move_child(menu, _fade.get_index())
 	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
@@ -181,6 +190,7 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if runner == null:
 		return
+	_update_objective()
 	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
 	if runner.is_playing():
 		talk_prompt.hide_prompt()
@@ -193,6 +203,42 @@ func _process(_delta: float) -> void:
 		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size)
 	else:
 		talk_prompt.hide_prompt()
+
+
+## The companion of any map by name (read once), for finding the exit toward a
+## target on another map. Null when the map has none.
+func _companion_of(map_name: String) -> Variant:
+	if map_name == level_name:
+		return companion
+	if not _companions.has(map_name):
+		var levels: String = levels_dir if levels_dir != "" else Store.exported_app_levels_dir()
+		_companions[map_name] = MapLoader.load_map(map_name, levels)["companion"] if MapLoader.exists(map_name, levels) else null
+	return _companions[map_name]
+
+
+## Shows the objective text and puts a marker over each target on this map
+## (or on the exit toward it). Both hide during a scene, a map change and in the menu.
+func _update_objective() -> void:
+	var router: RefCounted = dialog_store.objectives
+	var step: Dictionary = router.current_step(story)
+	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or step.is_empty()
+	objective_hud.visible = not hidden
+	if hidden:
+		return
+	objective_hud.set_text(_plain_text(step["text"]))
+	var points: Array[Vector2] = []
+	for cell in router.marker_points(step, story, level_name, _companion_of):
+		var world := Vector3(cell.x, ConfigStore.objective.height_tiles, cell.y)
+		points.append(camera.unproject_position(world))
+	objective_hud.show_markers(points, get_viewport().get_visible_rect())
+
+
+## Text with its {Name} tags written as "icon Name".
+func _plain_text(text: String) -> String:
+	var out := ""
+	for piece in dialog_store.terms.split(text, "objective", [] as Array[String]):
+		out += piece["text"] if piece["kind"] == "text" else "%s %s" % [piece["icon"], piece["name"]]
+	return out
 
 
 ## Who is speaking: the villager with that name, else Ulun (he is also the
@@ -517,6 +563,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	grid = loaded["grid"]
 	companion = loaded["companion"]
 	level_name = map_name
+	_companions.clear()
 	if map_root:
 		remove_child(map_root)
 		map_root.queue_free()
