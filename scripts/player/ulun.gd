@@ -8,6 +8,7 @@ const Facing := preload("res://scripts/player/facing.gd")
 const PlayerConfig := preload("res://scripts/config/player_config.gd")
 const Sword := preload("res://scripts/combat/sword.gd")
 const Health := preload("res://scripts/combat/health.gd")
+const HeldSword := preload("res://scripts/player/held_sword.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 
 const CHARACTER_DIR := "res://assets/characters/"
@@ -57,6 +58,10 @@ var _listener: AudioListener3D
 var _bob_time := 0.0
 var _moving := false
 var _walk: Array[Vector3] = []
+var _yaw := 0.0
+var _swing_elapsed := 0.0
+## The sword in his hand (shown while he can attack).
+var held_sword: Node3D
 var _step_time := 0.0
 var _knock := Vector3.ZERO
 var _knock_left := 0.0
@@ -82,6 +87,8 @@ func _ready() -> void:
 	_voice.name = "Voice"
 	add_child(_voice)
 	_build_arc()
+	held_sword = HeldSword.new()
+	add_child(held_sword)
 	look = LookInput.new(config)
 	facing = Facing.new(config)
 	collision_layer = 0
@@ -118,6 +125,7 @@ func _physics_process(delta: float) -> void:
 		right = _flat(camera.global_basis.x)
 		back = _flat(camera.global_basis.z)
 		yaw = atan2(-right.z, right.x)
+	_yaw = yaw
 	_listener.global_basis = Basis(right, Vector3.UP, back)
 
 	health.tick(delta)
@@ -242,7 +250,9 @@ func _may_attack() -> bool:
 ## nothing blocking sight in between, takes a hit. The swing makes a noise.
 func _swing() -> void:
 	_swing_left = combat_config.swing_show_seconds
+	_swing_elapsed = 0.0
 	_play("sword_swing")
+	held_sword.start_sweep(_screen_look())
 	_show_arc()
 	if noise_bus:
 		noise_bus.make_noise(ground_position(), deer_config.swing_loudness, self)
@@ -284,21 +294,34 @@ func _build_arc() -> void:
 	add_child(_arc)
 
 
-## A flat crescent on the ground showing where the swing reaches.
-func _show_arc() -> void:
-	_arc.material_override.albedo_color = combat_config.swing_arc_color
+## Where Ulun looks on the screen (x right, y down).
+func _screen_look() -> Vector2:
+	var right := Vector2(cos(_yaw), -sin(_yaw))
+	var back := Vector2(sin(_yaw), cos(_yaw))
+	return Vector2(look.direction.dot(right), look.direction.dot(back))
+
+
+## A flat crescent on the ground showing where the swing reaches. It grows
+## with the sweep (`progress` 0..1) and is drawn in the gold trail color.
+func _show_arc(progress := 1.0) -> void:
+	var trail: Color = ConfigStore.sword_look.trail_color
+	var fade: float = ConfigStore.sword_look.trail_fade_seconds
+	if fade > 0.0 and _swing_left < fade:
+		trail.a *= clampf(_swing_left / fade, 0.0, 1.0)
+	_arc.material_override.albedo_color = trail
 	var mesh: ImmediateMesh = _arc.mesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var center := global_position + Vector3(0, 0.08, 0)
 	var half := deg_to_rad(combat_config.swing_arc_degrees) / 2.0
 	var base := look.direction.angle()
+	var sweep_end := -half + 2.0 * half * clampf(progress, 0.0, 1.0)
 	var reach: float = combat_config.swing_range_tiles
 	var inner: float = combat_config.swing_arc_inner_fraction
 	var steps := 16
 	for i in steps:
-		var a0 := base - half + 2.0 * half * i / steps
-		var a1 := base - half + 2.0 * half * (i + 1) / steps
+		var a0 := base - half + (sweep_end + half) * i / steps
+		var a1 := base - half + (sweep_end + half) * (i + 1) / steps
 		var inner0 := center + Vector3(cos(a0), 0, sin(a0)) * reach * inner
 		var inner1 := center + Vector3(cos(a1), 0, sin(a1)) * reach * inner
 		var outer0 := center + Vector3(cos(a0), 0, sin(a0)) * reach
@@ -362,8 +385,11 @@ func _update_sprite(delta: float) -> void:
 		_swing_left -= delta
 		var squash: float = combat_config.swing_squash
 		_sprite.scale *= Vector3(1.0 + squash, 1.0 - squash, 1.0)
+		_swing_elapsed += delta
 		if _swing_left <= 0.0:
 			_arc.visible = false
+		else:
+			_show_arc(_swing_elapsed / ConfigStore.sword_look.sweep_seconds)
 	# Blinks while he can't be hurt; pictures can't fade, so it turns on and off.
 	if health.is_unhurtable():
 		_blink_time += delta
@@ -371,6 +397,20 @@ func _update_sprite(delta: float) -> void:
 	else:
 		_blink_time = 0.0
 		_sprite.visible = true
+	_update_held_sword(delta)
+
+
+func _update_held_sword(delta: float) -> void:
+	held_sword.visible = _may_attack() and _sprite.visible
+	if not held_sword.visible:
+		return
+	var phase := -1.0
+	if _sprite.animation.begins_with("walk_") and _moving:
+		phase = (float(_sprite.frame) + _sprite.frame_progress) / float(WALK_FRAMES)
+	elif _moving:
+		phase = fposmod(_bob_time * config.bob_hz * 0.5, 1.0)
+	held_sword.camera = get_viewport().get_camera_3d()
+	held_sword.update_pose(global_position, _sprite.position.y, facing.view, facing.flipped, phase, delta)
 
 
 func _apply_config() -> void:
