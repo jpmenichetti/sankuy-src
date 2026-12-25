@@ -16,13 +16,19 @@ const LEAVES_TEXTURE := "res://assets/textures/leaves.png"
 const CROP_GREEN_TEXTURE := "res://assets/textures/crop_green.png"
 const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
 ## Tiles drawn as plain floor.
-const FLOOR_LIKE := [".", "T", "R", "N", "-", "O"]
+const FLOOR_LIKE := [".", "T", "R", "N", "-", "O", "A", "G", "D", "*"]
+const SealedWall := preload("res://scripts/props/sealed_wall.gd")
+const Altar := preload("res://scripts/props/altar.gd")
+const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
+const SunCarving := preload("res://scripts/props/sun_carving.gd")
+const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
 
 ## Builds the level under `parent` and returns its root node. `overrides` maps
 ## a cell (Vector2i) to the tile character to draw there instead of the
 ## grid's, for exits that are hidden or closed.
-static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resource, overrides: Dictionary = {}) -> Node3D:
+## `companion` links carvings to the sealed walls they open and the altar to its scene.
+static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resource, overrides: Dictionary = {}, companion: RefCounted = null) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Level"
 	parent.add_child(root)
@@ -66,6 +72,17 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 					_add_fence(root, grid, overrides, c, r, level)
 				"O":
 					_add_well(root, c, r, solid_bit, level)
+				"A":
+					_add_altar(root, c, r, solid_bit, stone, companion)
+				"G":
+					_add_guardian(root, grid, c, r, solid_bit)
+				"D":
+					var sealed := SealedWall.new()
+					sealed.setup(Vector2i(c, r), maxf(level.wall_height, min_height), both, stone)
+					sealed.add_to_group("sealed_walls")
+					root.add_child(sealed)
+				"*":
+					_add_carving(root, grid, overrides, c, r, maxf(level.wall_height, min_height), both, stone, companion)
 				"T":
 					_add_tree(root, c, r, maxf(level.tree_height, min_height), both, level)
 				"R":
@@ -73,6 +90,7 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 					_add_box(root, "Rock", Vector3(level.rock_size, h, level.rock_size),
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both, _material(level.rock_color, "", 0.0))
 	_add_plant_meshes(root, plants, level)
+	_link_carvings(root)
 	return root
 
 
@@ -174,6 +192,56 @@ static func _add_tree(root: Node3D, c: int, r: int, height: float, layers: int, 
 	crown_node.mesh = crown
 	crown_node.position.y = height / 2.0 - crown.height / 2.0
 	body.add_child(crown_node)
+
+
+static func _add_altar(root: Node3D, c: int, r: int, solid_bit: int, stone: Material, companion: RefCounted) -> void:
+	var altar := Altar.new()
+	altar.setup(Vector2i(c, r), solid_bit, stone)
+	if companion != null and not companion.altar.is_empty() and companion.altar["cell"] == Vector2i(c, r):
+		altar.entry = companion.altar
+	root.add_child(altar)
+
+
+static func _add_guardian(root: Node3D, grid: RefCounted, c: int, r: int, solid_bit: int) -> void:
+	var altar: Variant = grid.altars[0] if not grid.altars.is_empty() else null
+	var guardian := BrokenGuardian.new()
+	guardian.setup(Vector2i(c, r), altar, solid_bit)
+	root.add_child(guardian)
+
+
+static func _add_carving(root: Node3D, grid: RefCounted, overrides: Dictionary, c: int, r: int, height: float, layers: int, stone: Material, companion: RefCounted) -> void:
+	var carving := SunCarving.new()
+	carving.setup(Vector2i(c, r), _floor_side(grid, overrides, c, r), height, layers, stone, ConfigStore.vision.carving_rest_seconds)
+	carving.add_to_group("carvings")
+	if companion != null:
+		var entry: Dictionary = companion.carving_at(Vector2i(c, r))
+		if not entry.is_empty():
+			carving.scene = entry["scene"]
+			carving.set_meta("opens", entry["opens"])
+			carving.set_meta("entry", entry)
+	root.add_child(carving)
+
+
+## The direction (on the ground) from a wall tile toward the neighbour that is
+## floor, so a carving's face looks into the room. Down when none is.
+static func _floor_side(grid: RefCounted, overrides: Dictionary, c: int, r: int) -> Vector2:
+	for step in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var tile := _tile(grid, overrides, c + step.x, r + step.y)
+		if not tile in DeerTerrain.BLOCKING:
+			return Vector2(step.x, step.y)
+	return Vector2.DOWN
+
+
+static func _link_carvings(root: Node3D) -> void:
+	var by_cell := {}
+	for wall in root.get_children():
+		if wall is SealedWall:
+			by_cell[wall.cell] = wall
+	for carving in root.get_children():
+		if carving is SunCarving and carving.has_meta("opens"):
+			for cell in carving.get_meta("opens"):
+				if by_cell.has(cell):
+					carving.walls.append(by_cell[cell])
 
 
 ## Remembers where the plants of a crop tile stand; `_add_plant_meshes` draws

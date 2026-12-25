@@ -1,0 +1,77 @@
+[ruins_entrance]
+ULUN: Carvings on every wall. A serpent... and a sun with an eye.
+ULUN: Someone built this place to be found. Or to never be found.
+
+[ruins_statues]
+# broken stone guardians line the hall; all of them face the altar
+ULUN: Statues. Guards, maybe. All broken. The tremor must have done this.
+ULUN: Strange. They're all facing the same way. Toward the far end.
+
+[ruins_find_sword]
+# a sword rests on a stone altar; the stone in its hilt is dull, like a closed eye
+ULUN: A sword. The stone in the hilt looks like a closed eye.
+ULUN: {Kalnal} said to leave buried things alone.
+> choice: Take it -> ruins_sword_wakes | Leave it -> ruins_find_sword_leave
+
+[ruins_find_sword_leave]
+ULUN: Not mine to take.
+# [shake] the ground shakes; dust pours from the ceiling
+# [rubble] rubble falls near the stairs; the altar's light flickers
+ULUN: The whole place is coming down.
+ULUN: ...Fine. If I'm going to be buried down here, I'm not going empty-handed.
+# [goto ruins_sword_wakes] Ulun turns back to the altar
+
+[ruins_sword_wakes]
+# [draw_sword] Ulun draws the sword; the eye stone opens and glows; the cone shifts from pale white to warm gold
+ULUN: It's warm. And everything I look at... it's brighter.
+KALUNUYKI: Light. After so long... light.
+ULUN: Who's there? Show yourself!
+KALUNUYKI: Peace, farmer. You cannot see me. I am in the blade you hold.
+KALUNUYKI: I am {Kalunuyki}. I was guardian of {Nilpauyki}, the eye of the sun, when this valley was young.
+KALUNUYKI: I was laid here with it, to keep it until it was needed.
+ULUN: You're... a ghost?
+KALUNUYKI: A memory, mostly. And a poor one. My eyes are stone. I see only what {Nilpauyki}'s light shows me.
+KALUNUYKI: Turn your head. Yes. What you look at, I see.
+KALUNUYKI: Tell me, farmer. Does the valley wither?
+ULUN: Grey. In the fields, in the well. It's spreading.
+KALUNUYKI: Then the seals are failing, and {Sanki}'s sight is going dark. It begins again.
+ULUN: {Yalan} told a story about that. A priest who wanted the serpent's sight.
+KALUNUYKI: ...Old stories grow strange in the telling. What matters is what comes next.
+# [goto ruins_collapse] both choices lead on to the collapse
+
+[ruins_collapse]
+# [collapse] a final tremor: the seal on Nilpaumpa breaks completely; the stairs collapse behind Ulun
+ULUN: The stairs! We're trapped.
+KALUNUYKI: No. There is another way. Look at the walls, farmer. Find the sun.
+
+[ruins_sun_carving]
+# a faint sun carving on the wall; when the gold cone falls on it, it glows and the wall slides open
+ULUN: It opened... because I looked at it?
+KALUNUYKI: {Nilpauyki}'s light opens what the old priests closed. Remember that.
+ULUN: You know this place well, for a guardian.
+KALUNUYKI: I had a long time to learn it.
+
+[ruins_statues_after]
+# the passage leads back through the hall of broken statues, now lit gold
+ULUN: These statues. Their blades all point inward. At the altar. At the sword.
+KALUNUYKI: They guarded {Nilpauyki} for an age. The tremor was cruel to them.
+ULUN: Guarded it... facing it?
+KALUNUYKI: Toward what they protected, farmer. Come. We have little time.
+
+[ruins_call_to_shrine]
+KALUNUYKI: {Sanki}'s sight lies in its {scale}s, sealed in shrines across the land. The poison leaks from them now.
+KALUNUYKI: The first rests in {Siltikalun}, the old shrine beyond the river.
+ULUN: The one in {Yalan}'s story.
+KALUNUYKI: {Nilpauyki}'s light can burn the poison from a {scale}. Each one you recover will return a little of {Sanki}'s sight. And of mine.
+ULUN: And then the grey stops?
+KALUNUYKI: Then the serpent sees again, and the valley heals.
+KALUNUYKI: A stone guardian watches each shrine. If the poison has reached it, it will not know friend from foe.
+KALUNUYKI: Go quickly. We have waited long enough.
+ULUN: "We"?
+KALUNUYKI: The valley and I, farmer. The valley and I.
+
+[ruins_passage_end]
+# the passage narrows and climbs; damp stone, the sound of dripping water; a circle of daylight above
+ULUN: Water. And light, up there. A shaft...
+ULUN: This is the village well.
+# Ulun climbs out of the well in Sankan; continues to [village_kalnal_after]

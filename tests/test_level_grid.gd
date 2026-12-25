@@ -113,3 +113,15 @@ func test_touching_exit_tiles_are_one_exit() -> void:
 func test_villager_spots_are_listed_in_reading_order() -> void:
 	var grid := Grid.parse("P.N\nN..", "n.txt")
 	assert_eq(grid.npcs, [Vector2i(2, 0), Vector2i(0, 1)] as Array[Vector2i], "both spots")
+
+
+func test_the_ruins_tiles_parse_with_no_later_note() -> void:
+	var grid: RefCounted = Grid.parse("P.AG\n.D*.\n", "r.txt")
+	assert_true(grid.is_valid(), "valid")
+	assert_eq(grid.notes.size(), 0, "no later-milestone note")
+	assert_eq(grid.warnings.size(), 0, "no warnings")
+	assert_eq(grid.altars, [Vector2i(2, 0)] as Array[Vector2i], "the altar")
+	assert_eq(grid.guardians, [Vector2i(3, 0)] as Array[Vector2i], "the guardian")
+	assert_eq(grid.sealed_cells, [Vector2i(1, 1)] as Array[Vector2i], "the sealed wall")
+	assert_eq(grid.carvings, [Vector2i(2, 1)] as Array[Vector2i], "the carving")
+	assert_eq(grid.tile_at(2, 0), "A", "the row keeps the character")

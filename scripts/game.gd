@@ -18,6 +18,7 @@ const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const StoryFlags := preload("res://scripts/story/story_flags.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
@@ -70,6 +71,8 @@ var talk_prompt: Control
 @onready var hearts_hud: HBoxContainer = $Hud/Hearts
 @onready var dialog_box: Control = $Hud/DialogBox
 @onready var _fade: ColorRect = $Hud/Fade
+@onready var _environment: Environment = $WorldEnvironment.environment
+@onready var _sun: DirectionalLight3D = $Sun
 
 var _restarting := false
 var _changing_map := false
@@ -79,6 +82,11 @@ var _pending_start_scene := ""
 var _intro_walk: Array[Vector3] = []
 var _walking_in := false
 var _walk_scene := ""
+## The light that travels with Ulun (only on in dark places).
+var carried_light: OmniLight3D
+## The preset the open map uses, or "" for the scene's own lighting.
+var time_of_day := ""
+var _default_light := {}
 var _talking: Node
 ## An exit that leads nowhere, so it isn't tried again every frame.
 var _broken_exit: Dictionary = {}
@@ -95,6 +103,14 @@ func _ready() -> void:
 	ulun.noise_bus = noise_bus
 	ulun.can_attack = can_attack
 	ulun.walk_finished.connect(_on_walk_finished)
+	_remember_default_light()
+	carried_light = OmniLight3D.new()
+	carried_light.name = "CarriedLight"
+	carried_light.shadow_enabled = false
+	carried_light.position.y = 1.2
+	carried_light.visible = false
+	ulun.add_child(carried_light)
+	ConfigStore.reloaded.connect(func(_report: Dictionary) -> void: _apply_time_of_day())
 	camera.target = ulun
 	camera.make_current()
 	vision.target = ulun
@@ -131,6 +147,7 @@ func _physics_process(_delta: float) -> void:
 		_clear_talk_target()
 		return
 	_update_talk_target()
+	_update_carvings(_delta)
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -197,6 +214,119 @@ func _unhandled_input(event: InputEvent) -> void:
 			runner.move_choice(1)
 
 
+# --- the level's props: the altar and the sun carvings ---
+
+func _build_level() -> void:
+	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides, companion)
+	_restore_props()
+
+
+## The flag that remembers a carving was opened (so a rebuilt map keeps it).
+func carving_flag(carving: Node) -> String:
+	return "carving:%s:%d,%d" % [level_name, carving.cell.x, carving.cell.y]
+
+
+## Puts the props back as the story left them: opened carvings stay open and
+## the altar's sword is gone once it has been drawn.
+func _restore_props() -> void:
+	for carving in get_tree().get_nodes_in_group("carvings"):
+		if level_root.is_ancestor_of(carving) and story.has(carving_flag(carving)):
+			_open_carving(carving, true)
+	_update_altar()
+
+
+func _update_altar() -> void:
+	if level_root == null:
+		return
+	for altar in get_tree().get_nodes_in_group("npcs"):
+		if altar.has_method("set_sword_present") and level_root.is_ancestor_of(altar):
+			altar.set_sword_present(not story.has("has_sword"))
+
+
+## Each frame: a carving the gold cone is resting on counts up, and opens
+## when it has rested long enough.
+func _update_carvings(delta: float) -> void:
+	for carving in get_tree().get_nodes_in_group("carvings"):
+		if carving.timer.is_open or not level_root.is_ancestor_of(carving):
+			continue
+		var seen: bool = vision.visibility.is_point_visible(carving.sight_point())
+		if carving.timer.step(vision.is_gold(), seen, delta):
+			_open_carving(carving, false)
+
+
+func _open_carving(carving: Node, quietly: bool) -> void:
+	carving.timer.is_open = true
+	var seconds: float = 0.0 if quietly else ConfigStore.vision.door_open_seconds
+	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength)
+	for wall in carving.walls:
+		wall.open(seconds)
+	if quietly:
+		return
+	story.set_flag(carving_flag(carving))
+	play_sound("stone_scrape")
+	if carving.scene != "":
+		var entry: Dictionary = carving.get_meta("entry", {})
+		if story.passes(entry.get("when", []), entry.get("unless", [])) and not story.seen(carving.scene):
+			runner.play(carving.scene)
+
+
+## Plays one of the placeholder sounds (or its real recording) once.
+func play_sound(sound_name: String) -> void:
+	var player := AudioStreamPlayer.new()
+	player.stream = Sounds.stream(sound_name)
+	player.volume_db = Sounds.volume_db(sound_name, ConfigStore.sound)
+	add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
+
+
+# --- the light ---
+
+func _remember_default_light() -> void:
+	_default_light = {
+		"sky": _environment.background_color, "ambient": _environment.ambient_light_color,
+		"ambient_energy": _environment.ambient_light_energy, "fog": _environment.fog_enabled,
+		"sun_color": _sun.light_color, "sun_energy": _sun.light_energy, "sun_basis": _sun.basis,
+	}
+
+
+## Lights the open map with its time-of-day preset: the sky, the ambient light,
+## the haze, the sun and the cone's dimming and reach. A map with no preset
+## keeps the scene's own lighting and vision.tres.
+func _apply_time_of_day() -> void:
+	time_of_day = companion.time_of_day if companion != null else ""
+	var preset: Resource = ConfigStore.time_of_day.get(time_of_day)
+	if time_of_day != "" and preset == null:
+		MessageOverlay.add_persistent("%s: there is no time of day called \"%s\"; using the default light" % [companion.source, time_of_day])
+	if preset == null:
+		_environment.background_color = _default_light["sky"]
+		_environment.ambient_light_color = _default_light["ambient"]
+		_environment.ambient_light_energy = _default_light["ambient_energy"]
+		_environment.fog_enabled = _default_light["fog"]
+		_sun.light_color = _default_light["sun_color"]
+		_sun.light_energy = _default_light["sun_energy"]
+		_sun.basis = _default_light["sun_basis"]
+		_sun.visible = true
+		vision.clear_overrides()
+		carried_light.visible = false
+		return
+	_environment.background_color = preset.sky_color
+	_environment.ambient_light_color = preset.ambient_color
+	_environment.ambient_light_energy = preset.ambient_energy
+	_environment.fog_enabled = preset.fog_enabled
+	_environment.fog_light_color = preset.fog_color
+	_environment.fog_density = preset.fog_density
+	_sun.light_color = preset.sun_color
+	_sun.light_energy = preset.sun_energy
+	_sun.visible = preset.sun_energy > 0.0
+	_sun.basis = Basis.from_euler(Vector3(-deg_to_rad(preset.sun_height_degrees), deg_to_rad(preset.sun_direction_degrees), 0.0))
+	vision.set_overrides(preset.dimming, preset.cone_range_tiles)
+	carried_light.visible = preset.carried_light_energy > 0.0
+	carried_light.light_energy = preset.carried_light_energy
+	carried_light.light_color = preset.carried_light_color
+	carried_light.omni_range = preset.cone_range_tiles
+
+
 # --- the sword ---
 
 ## True when Ulun can attack: the sword is drawn, or this map grants it.
@@ -214,6 +344,7 @@ func toggle_sword() -> void:
 
 func _apply_sword_state() -> void:
 	vision.set_gold(can_attack())
+	_update_altar()
 
 
 func _on_flag_changed(flag: String, _on: bool) -> void:
@@ -252,7 +383,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	map_root.name = "Map"
 	add_child(map_root)
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides)
+	_build_level()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
 	npc_root = Node3D.new()
 	npc_root.name = "Villagers"
@@ -280,6 +411,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_broken_exit = {}
 	talk_target = null
 	_talking = null
+	_apply_time_of_day()
 	_apply_sword_state()
 	$Hud/Label.text = _label_text()
 	if not story.has("visited:" + map_name):
@@ -362,7 +494,7 @@ func _refresh_exits() -> void:
 	_exit_overrides = overrides
 	map_root.remove_child(level_root)
 	level_root.queue_free()
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides)
+	_build_level()
 	map_root.move_child(level_root, 0)
 
 
@@ -409,10 +541,97 @@ func _on_scene_finished(_scene_id: String) -> void:
 	_refresh_controls()
 
 
-## The game's event table. Round one knows none beyond the runner's own
-## `set` and `goto`.
-func _on_event(_event_name: String, _args: Array, _done: Callable) -> bool:
-	return false
+## The game's event table (the runner does `set` and `goto` itself). Returns
+## false for an event it doesn't know; otherwise calls `done` when the event is
+## over, so a shake or the sword waking finishes before the next line.
+func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
+	match event_name:
+		"shake":
+			_shake_then(done)
+		"open_stairs":
+			story.set_flag("stairs_open")
+			done.call()
+		"rubble":
+			_drop_rubble()
+			get_tree().create_timer(ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
+		"draw_sword":
+			story.set_flag("has_sword")
+			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
+		"collapse":
+			story.set_flag("ruins_collapsed")
+			_shake_then(done)
+		_:
+			return false
+	return true
+
+
+## Rumbles and shakes the picture; calls `done` when the shake ends.
+func _shake_then(done: Callable) -> void:
+	play_sound("rumble")
+	camera.shake_finished.connect(done, CONNECT_ONE_SHOT)
+	camera.shake()
+
+
+## Drops rubble blocks (and dust) on the companion's `rubble` cells.
+func _drop_rubble() -> void:
+	var solid_bit: int = 1 << (ConfigStore.level.solid_layer - 1)
+	var sight_bit: int = 1 << (ConfigStore.level.blocks_sight_layer - 1)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = ConfigStore.level.rock_color
+	var index := 0
+	for cell in companion.rubble:
+		var size := ConfigStore.level.rock_size
+		var height := maxf(ConfigStore.level.rock_height, ConfigStore.vision.sight_height + 0.1)
+		var body := StaticBody3D.new()
+		body.name = "Rubble"
+		body.collision_layer = solid_bit | sight_bit
+		body.collision_mask = 0
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(size, height, size)
+		shape.shape = box
+		body.add_child(shape)
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(size, height, size)
+		mesh.material = material
+		var block := MeshInstance3D.new()
+		block.mesh = mesh
+		body.add_child(block)
+		body.position = Vector3(cell.x + 0.5, height / 2.0 + ConfigStore.level.rubble_drop_tiles, cell.y + 0.5)
+		map_root.add_child(body)
+		var tween := create_tween()
+		tween.tween_interval(ConfigStore.level.rubble_stagger_seconds * index)
+		tween.tween_property(body, "position:y", height / 2.0, ConfigStore.level.rubble_fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), ConfigStore.level.rubble_stagger_seconds * index + ConfigStore.level.rubble_fall_seconds)
+		index += 1
+
+
+func _add_dust(at: Vector3, delay: float) -> void:
+	var dust := CPUParticles3D.new()
+	dust.name = "Dust"
+	dust.emitting = false
+	dust.one_shot = true
+	dust.amount = 16
+	dust.lifetime = ConfigStore.level.dust_seconds
+	dust.explosiveness = 0.9
+	dust.direction = Vector3.UP
+	dust.spread = 60.0
+	dust.initial_velocity_min = 0.6
+	dust.initial_velocity_max = 1.6
+	dust.gravity = Vector3(0, -0.5, 0)
+	var puff := SphereMesh.new()
+	puff.radius = 0.12
+	puff.height = 0.24
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.7, 0.66, 0.6)
+	puff.material = material
+	dust.mesh = puff
+	dust.position = at
+	map_root.add_child(dust)
+	get_tree().create_timer(delay).timeout.connect(func() -> void:
+		if is_instance_valid(dust):
+			dust.emitting = true
+			get_tree().create_timer(2.0).timeout.connect(dust.queue_free))
 
 
 ## Ulun's controls are off while a scene plays, a map is changing or he is

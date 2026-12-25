@@ -14,7 +14,7 @@ func cast(from: Vector2, direction: Vector2, max_distance: float) -> float:
 	while d <= max_distance:
 		var p := from + direction * d
 		var tile: String = grid.tile_at(floori(p.x), floori(p.y))
-		if tile in ["#", "T", "R"]:
+		if tile in ["#", "T", "R", "D", "*"]:
 			return d
 		d += 0.01
 	return -1.0

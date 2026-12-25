@@ -1,0 +1,154 @@
+{
+  "title": "Nilpaumpa",
+  "time_of_day": "interior_dark",
+  "arrivals": {
+    "from_farm": [
+      7,
+      5
+    ]
+  },
+  "exits": [
+    {
+      "at": [
+        7,
+        2
+      ],
+      "to": "farm",
+      "arrive": "from_ruins",
+      "unless": [
+        "ruins_collapsed"
+      ],
+      "closed_as": "R"
+    },
+    {
+      "at": [
+        18,
+        5
+      ],
+      "to": "village",
+      "arrive": "from_well"
+    }
+  ],
+  "triggers": [
+    {
+      "cells": [
+        [
+          5,
+          4
+        ],
+        [
+          9,
+          7
+        ]
+      ],
+      "scene": "ruins_entrance"
+    },
+    {
+      "cells": [
+        [
+          5,
+          8
+        ],
+        [
+          9,
+          10
+        ]
+      ],
+      "scene": "ruins_statues"
+    },
+    {
+      "cells": [
+        [
+          11,
+          28
+        ],
+        [
+          13,
+          31
+        ]
+      ],
+      "scene": "ruins_statues_after",
+      "when": [
+        "has_sword"
+      ]
+    },
+    {
+      "cells": [
+        [
+          14,
+          5
+        ],
+        [
+          15,
+          5
+        ]
+      ],
+      "scene": "ruins_call_to_shrine",
+      "when": [
+        "has_sword"
+      ]
+    },
+    {
+      "cells": [
+        [
+          16,
+          5
+        ],
+        [
+          17,
+          5
+        ]
+      ],
+      "scene": "ruins_passage_end",
+      "when": [
+        "has_sword"
+      ]
+    }
+  ],
+  "altar": {
+    "at": [
+      7,
+      31
+    ],
+    "scene": "ruins_find_sword",
+    "unless": [
+      "has_sword"
+    ]
+  },
+  "carvings": [
+    {
+      "at": [
+        4,
+        28
+      ],
+      "opens": [
+        [
+          10,
+          29
+        ],
+        [
+          10,
+          30
+        ]
+      ],
+      "scene": "ruins_sun_carving",
+      "when": [
+        "has_sword"
+      ]
+    }
+  ],
+  "rubble": [
+    [
+      6,
+      4
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      8,
+      4
+    ]
+  ]
+}

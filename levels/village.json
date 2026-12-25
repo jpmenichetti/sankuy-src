@@ -58,5 +58,23 @@
         }
       ]
     }
+  ],
+  "triggers": [
+    {
+      "cells": [
+        [
+          15,
+          19
+        ],
+        [
+          15,
+          19
+        ]
+      ],
+      "scene": "village_kalnal_after",
+      "when": [
+        "has_sword"
+      ]
+    }
   ]
 }

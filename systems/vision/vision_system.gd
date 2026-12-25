@@ -21,6 +21,10 @@ var visibility: RefCounted = Visibility.new()
 var cone_color := Color.WHITE
 
 var _gold := false
+## A map's time-of-day preset can replace the dimming and the cone's reach.
+## Below zero means "use vision.tres".
+var _dimming_override := -1.0
+var _range_override := -1.0
 ## 0 = pale, 1 = gold.
 var _mix := 0.0
 var _caster: Object
@@ -42,6 +46,27 @@ func set_gold(on: bool) -> void:
 	_gold = on
 
 
+## True once the cone has finished turning gold.
+func is_gold() -> bool:
+	return _gold and _mix >= 0.999
+
+
+## Replaces the dimming and the cone's reach until clear_overrides().
+func set_overrides(dimming: float, cone_range: float) -> void:
+	_dimming_override = dimming
+	_range_override = cone_range
+
+
+func clear_overrides() -> void:
+	_dimming_override = -1.0
+	_range_override = -1.0
+
+
+## The dimming outside the cone right now.
+func current_dimming() -> float:
+	return vision.dimming if _dimming_override < 0.0 else _dimming_override
+
+
 ## Moves the cone color toward its goal. Called every physics frame.
 func advance_color(delta: float) -> void:
 	var goal := 1.0 if _gold else 0.0
@@ -59,7 +84,7 @@ func refresh(caster: Object = null) -> void:
 		caster = _physics_caster()
 	var look: Vector3 = target.look_direction()
 	var origin := Vector2(target.global_position.x, target.global_position.z)
-	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision)
+	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
 
@@ -76,7 +101,7 @@ func _push_uniforms() -> void:
 	m.set_shader_parameter("wall_bleed", visibility.wall_bleed)
 	m.set_shader_parameter("edge_softness", vision.edge_softness_tiles)
 	m.set_shader_parameter("angle_softness", deg_to_rad(vision.angle_softness_degrees))
-	m.set_shader_parameter("dimming", vision.dimming)
+	m.set_shader_parameter("dimming", current_dimming())
 	m.set_shader_parameter("desaturation", vision.desaturation)
 	m.set_shader_parameter("cone_color", Vector3(cone_color.r, cone_color.g, cone_color.b))
 	m.set_shader_parameter("tint_strength", vision.tint_strength)

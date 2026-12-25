@@ -18,6 +18,10 @@ one tile is one step of walking (one world unit).
 | `O` | Well (blocks walking, you can see over it) |
 | `N` | A villager stands here. Who it is goes in the companion file. |
 | `>` | Exit. Touching `>` tiles are one exit. Where it leads goes in the companion file. |
+| `A` | Altar with the dull sword on it (blocks walking, not sight). Its scene goes in `altar` in the companion file. |
+| `G` | Broken stone guardian (blocks walking, not sight). It is mirrored so its blade points at the altar. |
+| `D` | Sealed wall (blocks walking and sight) until a sun carving opens it. |
+| `*` | Sun carving on a wall (blocks walking and sight). Which `D` walls it opens goes in `carvings`. |
 
 `C K D B S * A G` are for later milestones. For now they are drawn as floor.
 
@@ -33,13 +37,15 @@ still opens.
 | Field | What it does |
 |---|---|
 | `title` | Name shown in the top-left corner |
-| `time_of_day` | Light preset (later in this milestone) |
+| `time_of_day` | Light preset: `morning` or `interior_dark` (files in `config/time_of_day/`) |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |
 | `intro_from` | Name of an arrival: the first time, Ulun starts there and walks to `P` before the start scene |
 | `arrivals` | Named spots where Ulun can land: `{"from_farm": [12, 3]}`. Never on a `>` |
 | `exits` | `{"at": [16, 46], "to": "village", "arrive": "from_farm"}`. `at` is any tile of the exit. Optional `when` and `unless` (story flags), `hidden_as` and `closed_as` (the tile drawn while it isn't open) |
 | `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played |
+| `carvings` | `{"at": [3, 12], "opens": [[5, 12], [6, 12]], "scene": "name"}`: a `*` and the `D` walls it opens when the gold cone rests on it. `scene` is optional. Every `*` needs an entry |
+| `altar` | `{"at": [4, 20], "scene": "ruins_find_sword", "unless": ["has_sword"]}`: what pressing Interact at the `A` plays |
 | `triggers` | `{"cells": [[a, b], [c, d]], "scene": "name"}`: two corners of a rectangle. Plays once when Ulun steps in. Optional `when` and `unless` |
 
 A villager's `id` is a name from `dialog/terms.json`. Its pictures are found

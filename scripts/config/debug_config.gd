@@ -12,7 +12,7 @@ extends "res://scripts/config/config_base.gd"
 ## work only while this is on.
 @export var dev_tools_enabled: bool = true
 ## The maps F6 jumps between, in order, each at its first arrival spot.
-@export var dev_maps: PackedStringArray = PackedStringArray(["farm", "village", "test_clearing"])
+@export var dev_maps: PackedStringArray = PackedStringArray(["farm", "village", "ruins", "test_clearing"])
 ## Draws the sight rays as lines, to see where they stop.
 @export var show_vision_fan: bool = false
 ## Draws each deer's hearing range as a circle and its state above it.

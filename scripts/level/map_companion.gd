@@ -32,9 +32,17 @@ var exits: Array[Dictionary] = []
 var npcs: Array[Dictionary] = []
 ## Each: {min: Vector2i, max: Vector2i, scene, when, unless}.
 var triggers: Array[Dictionary] = []
+## Each: {cell: Vector2i, opens: Array[Vector2i], scene, when, unless}. A sun
+## carving and the sealed walls (D) it opens.
+var carvings: Array[Dictionary] = []
+## {cell: Vector2i, scene, when, unless}, or empty: what pressing Interact at
+## the altar plays.
+var altar: Dictionary = {}
+## Cells where rubble falls when a scene says so.
+var rubble: Array[Vector2i] = []
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -106,6 +114,9 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 		messages.append("%s: \"intro_from\" names \"%s\", which is not one of the arrivals (ignored)" % [source, intro_from])
 		intro_from = ""
 	_read_triggers(data.get("triggers", []), grid)
+	_read_carvings(data.get("carvings", []), grid)
+	_read_altar(data.get("altar", {}), grid)
+	_read_rubble(data.get("rubble", []), grid)
 	_check_missing(grid)
 
 
@@ -275,7 +286,78 @@ func _read_triggers(value: Variant, grid: RefCounted) -> void:
 		})
 
 
-## Every '>' and 'N' in the grid needs its entry.
+func _read_carvings(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"carvings\" must be a list" % source)
+		return
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every carving must be an { ... } object" % source)
+			continue
+		var cell: Variant = _cell(entry.get("at"), grid, "a carving's \"at\"")
+		if cell == null:
+			continue
+		if grid.tile_at(cell.x, cell.y) != Grid.CARVING:
+			messages.append("%s: the carving at %s is not on a '*' tile" % [source, describe(cell)])
+			continue
+		var label := "the carving at %s" % describe(cell)
+		var opens: Array[Vector2i] = []
+		var listed: Variant = entry.get("opens", [])
+		if not (listed is Array and not listed.is_empty()):
+			messages.append("%s: %s needs an \"opens\" list of sealed-wall cells" % [source, label])
+			continue
+		for item in listed:
+			var target: Variant = _cell(item, grid, "%s: an \"opens\" cell" % label)
+			if target == null:
+				continue
+			if grid.tile_at(target.x, target.y) != Grid.SEALED:
+				messages.append("%s: %s opens %s, which is not a 'D' (sealed wall) tile" % [source, label, describe(target)])
+				continue
+			opens.append(target)
+		carvings.append({
+			"cell": cell, "opens": opens, "scene": _text(entry, "scene"),
+			"when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label),
+		})
+
+
+func _read_altar(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"altar\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var cell: Variant = _cell(value.get("at"), grid, "the altar's \"at\"")
+	if cell == null:
+		return
+	if grid.tile_at(cell.x, cell.y) != Grid.ALTAR:
+		messages.append("%s: the altar at %s is not on an 'A' tile" % [source, describe(cell)])
+		return
+	var label := "the altar at %s" % describe(cell)
+	var scene := _text(value, "scene")
+	if scene == "":
+		messages.append("%s: %s needs a \"scene\"" % [source, label])
+		return
+	altar = {"cell": cell, "scene": scene, "when": _flags(value, "when", label), "unless": _flags(value, "unless", label)}
+
+
+func _read_rubble(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"rubble\" must be a list of cells" % source)
+		return
+	for item in value:
+		var cell: Variant = _cell(item, grid, "a \"rubble\" cell")
+		if cell != null:
+			rubble.append(cell)
+
+
+func carving_at(cell: Vector2i) -> Dictionary:
+	for entry in carvings:
+		if entry["cell"] == cell:
+			return entry
+	return {}
+
+
+## Every '>', 'N', '*' and 'A' in the grid needs its entry.
 func _check_missing(grid: RefCounted) -> void:
 	for group in grid.exit_groups():
 		var covered := false
@@ -287,6 +369,12 @@ func _check_missing(grid: RefCounted) -> void:
 	for cell in grid.npcs:
 		if npc_at(cell).is_empty() and not _mentioned([cell]):
 			messages.append("%s: the villager 'N' at %s has no entry in \"npcs\"" % [source, describe(cell)])
+	for cell in grid.carvings:
+		if carving_at(cell).is_empty() and not _mentioned([cell]):
+			messages.append("%s: the sun carving '*' at %s has no entry in \"carvings\"" % [source, describe(cell)])
+	for cell in grid.altars:
+		if (altar.is_empty() or altar["cell"] != cell) and not _mentioned([cell]):
+			messages.append("%s: the altar 'A' at %s has no \"altar\" entry" % [source, describe(cell)])
 
 
 ## True when an earlier message already complained about one of these cells,

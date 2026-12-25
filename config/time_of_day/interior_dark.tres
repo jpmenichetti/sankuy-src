@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TimeOfDayConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/time_of_day_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+sky_color = Color(0.02, 0.02, 0.04, 1)
+ambient_color = Color(0.35, 0.4, 0.6, 1)
+ambient_energy = 0.12
+fog_enabled = false
+fog_color = Color(0.05, 0.06, 0.1, 1)
+fog_density = 0.01
+sun_color = Color(0.5, 0.55, 0.8, 1)
+sun_energy = 0.0
+sun_height_degrees = 40.0
+sun_direction_degrees = 30.0
+dimming = 0.8
+cone_range_tiles = 8.0
+carried_light_energy = 1.4
+carried_light_color = Color(0.9, 0.92, 1, 1)

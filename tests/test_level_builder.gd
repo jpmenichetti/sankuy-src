@@ -132,3 +132,42 @@ func _body(root: Node3D, prefix: String) -> StaticBody3D:
 
 func _free(root: Node3D) -> void:
 	root.get_parent().queue_free()
+
+
+func test_ruins_props_block_walking_and_sight_as_the_plan_says() -> void:
+	var root := _build("PAGD*")
+	var solid := 1 << (LevelConfig.new().solid_layer - 1)
+	var sight := 1 << (LevelConfig.new().blocks_sight_layer - 1)
+	var layers := {}
+	for child in root.get_children():
+		if child.name in ["Altar", "Guardian", "SealedWall"]:
+			layers[child.name] = child.collision_layer
+		if child.name == "SunCarving":
+			layers["Carving"] = child.get_node("Wall").collision_layer
+	assert_eq(layers["Altar"], solid, "the altar blocks walking only")
+	assert_eq(layers["Guardian"], solid, "a guardian blocks walking only")
+	assert_eq(layers["SealedWall"], solid | sight, "a sealed wall blocks walking and sight")
+	assert_eq(layers["Carving"], solid | sight, "a carving blocks walking and sight")
+	_free(root)
+
+
+func test_a_guardian_left_of_the_altar_is_not_flipped_and_one_on_the_right_is() -> void:
+	var root := _build("GPAG")
+	var flips := []
+	for child in root.get_children():
+		if "flipped" in child:
+			flips.append([child.cell.x, child.flipped])
+	flips.sort()
+	assert_eq(flips, [[0, false], [3, true]], "mirrored so both blades point at the altar")
+	_free(root)
+
+
+func test_a_carving_faces_the_side_that_touches_floor() -> void:
+	var root := _build("###\n#*#\n#.#\nP##")
+	var carving: Node = null
+	for child in root.get_children():
+		if child.name == "SunCarving":
+			carving = child
+	assert_eq(carving.face, Vector2(0, 1), "its face looks down, into the floor tile")
+	assert_true(carving.sight_point().y > carving.position.z, "the sight point is in front of the face")
+	_free(root)
