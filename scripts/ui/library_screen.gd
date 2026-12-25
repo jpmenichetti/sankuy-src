@@ -221,12 +221,12 @@ func _enter_text() -> void:
 
 
 func _on_list_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_right"):
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("menu_right"):
 		_enter_text()
 		accept_event()
 
 
 func _on_text_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") or event.is_action_pressed("menu_back") or event.is_action_pressed("menu_left"):
 		_buttons[_selected].grab_focus()
 		_text.accept_event()

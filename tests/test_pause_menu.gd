@@ -169,3 +169,18 @@ func test_the_games_move_and_interact_controls_steer_the_menu() -> void:
 	await tree.process_frame
 	assert_eq(game.menu.state_name(), "map", "interact picks it")
 	await _stop(game)
+
+
+func test_circle_and_the_dpad_work_on_the_menu() -> void:
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	game.menu._unhandled_input(_key("menu_down"))
+	await tree.process_frame
+	await tree.process_frame
+	assert_eq(game.menu.focused_item(), "map", "d-pad down moves")
+	game.menu.choose("map")
+	game.menu._unhandled_input(_key("menu_back"))
+	assert_eq(game.menu.state_name(), "main", "circle goes back from a screen")
+	game.menu._unhandled_input(_key("menu_back"))
+	assert_false(game.menu.is_open(), "and resumes from the list")
+	await _stop(game)

@@ -121,22 +121,26 @@ func go_back() -> void:
 			_enter_main("quit")
 
 
-## The game's own controls and the menu's actions they also stand for, so the
-## stick and the interact button (A) steer the menu even where Godot's built-in
-## menu controls aren't bound to the player's gamepad.
+## The game's own controls (and the menu_* gamepad buttons: d-pad and circle)
+## and the menu actions they also stand for, so the gamepad steers the menu
+## even where Godot's built-in menu controls aren't bound to it.
 const STAND_INS := {
 	"move_up": "ui_up",
 	"move_down": "ui_down",
 	"move_left": "ui_left",
 	"move_right": "ui_right",
 	"interact": "ui_accept",
+	"menu_up": "ui_up",
+	"menu_down": "ui_down",
+	"menu_left": "ui_left",
+	"menu_right": "ui_right",
 }
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back"):
 		go_back()
 		get_viewport().set_input_as_handled()
 		return
