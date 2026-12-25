@@ -1,5 +1,5 @@
 # Asset request: villager_adult
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character                # character / texture / ui / illustration
 Used in: M4c round 3 (the adult villager design)
 Files to save in assets/incoming/:

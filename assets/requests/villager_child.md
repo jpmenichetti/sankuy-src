@@ -1,5 +1,5 @@
 # Asset request: villager_child
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character                # character / texture / ui / illustration
 Used in: M4c round 3 (the child villager design)
 Files to save in assets/incoming/:
