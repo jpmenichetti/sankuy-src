@@ -331,14 +331,16 @@ func _update_carvings(delta: float) -> void:
 		if carving.timer.is_open or not level_root.is_ancestor_of(carving):
 			continue
 		var seen: bool = vision.visibility.is_point_visible(carving.sight_point())
-		if carving.timer.step(vision.is_gold(), seen, delta):
+		var opened: bool = carving.timer.step(vision.is_gold(), seen, delta)
+		carving.show_progress(carving.timer.progress, carving.timer.rest_seconds)
+		if opened:
 			_open_carving(carving, false)
 
 
 func _open_carving(carving: Node, quietly: bool) -> void:
 	carving.timer.is_open = true
 	var seconds: float = 0.0 if quietly else ConfigStore.vision.door_open_seconds
-	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength)
+	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength, quietly)
 	for wall in carving.walls:
 		wall.open(seconds)
 	if quietly:
