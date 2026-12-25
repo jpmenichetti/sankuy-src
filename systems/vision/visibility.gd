@@ -54,3 +54,19 @@ func _distance_at(a: float) -> float:
 	var t := (a + half_angle) / (2.0 * half_angle) * float(n - 1)
 	var i := clampi(int(floor(t)), 0, n - 2)
 	return lerpf(distances[i], distances[i + 1], clampf(t - float(i), 0.0, 1.0))
+
+
+## The ground point the dimming shader uses to decide how lit a surface point
+## is. Floor points use themselves. A point on a solid (higher than
+## `solid_height`) uses the middle of its tile, so a whole face is lit or
+## dimmed together; a side face is first pushed `nudge` tiles into the solid
+## (against `normal`, which faces the camera) so a point on the tile's edge
+## lands in the right tile. The shader does the same math.
+static func lit_point(world: Vector3, normal: Vector3, solid_height: float, nudge: float) -> Vector2:
+	var ground := Vector2(world.x, world.z)
+	if world.y <= solid_height:
+		return ground
+	var inside := ground
+	if absf(normal.y) < 0.5:
+		inside -= (Vector2(normal.x, normal.z) + Vector2(0.0001, 0.0001)).normalized() * nudge
+	return Vector2(floorf(inside.x) + 0.5, floorf(inside.y) + 0.5)

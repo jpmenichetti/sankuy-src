@@ -23,6 +23,12 @@ uniform float desaturation = 0.6;
 uniform vec3 cone_color = vec3(0.85, 0.92, 1.0);
 uniform float tint_strength = 0.25;
 uniform int ray_count = 3;
+// Anything higher than this above the floor is a solid (wall, rock, tree).
+// Its visibility is decided once per tile so a whole face is lit or dimmed
+// together instead of splitting at the cone's edge.
+uniform float solid_height = 0.08;
+// How far a side face's point is pushed into the solid before finding its tile.
+uniform float face_nudge = 0.3;
 uniform float distances[256];
 
 void vertex() {
@@ -58,7 +64,20 @@ void fragment() {
 		vec4 view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 		view.xyz /= view.w;
 		vec3 world = (INV_VIEW_MATRIX * vec4(view.xyz, 1.0)).xyz;
-		visible = visible_amount(world.xz);
+		vec2 ground = world.xz;
+		if (world.y > solid_height) {
+			// The surface's direction, from how the position changes across the screen.
+			vec3 normal = normalize(cross(dFdx(world), dFdy(world)));
+			if (dot(normal, CAMERA_DIRECTION_WORLD) > 0.0) {
+				normal = -normal; // face the camera
+			}
+			vec2 inside = world.xz;
+			if (abs(normal.y) < 0.5) {
+				inside -= normalize(normal.xz + vec2(0.0001)) * face_nudge;
+			}
+			ground = floor(inside) + 0.5;
+		}
+		visible = visible_amount(ground);
 	}
 	float luminance = dot(color, vec3(0.299, 0.587, 0.114));
 	vec3 outside = mix(color, vec3(luminance), desaturation) * (1.0 - dimming);

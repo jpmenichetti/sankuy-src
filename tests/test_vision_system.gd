@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const Grid := preload("res://scripts/level/level_grid.gd")
 const GridCaster := preload("res://tests/grid_caster.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
+const Visibility := preload("res://systems/vision/visibility.gd")
 const VisionSystem := preload("res://systems/vision/vision_system.gd")
 const VisionConfig := preload("res://scripts/config/vision_config.gd")
 const LevelConfig := preload("res://scripts/config/level_config.gd")
@@ -133,3 +134,37 @@ func test_shader_uniforms_follow_the_vision_system_and_config() -> void:
 	system.refresh(GridCaster.new(grid))
 	assert_almost(material.get_shader_parameter("dimming"), 0.9, 0.0001, "dimming follows the config")
 	_world.queue_free()
+
+
+func test_two_points_on_one_wall_face_use_the_same_tile_even_at_the_cones_edge() -> void:
+	var vision := VisionConfig.new()
+	# A rock (0.9 wide) in tile (5, 3): its face toward the camera sits 0.05 inside the tile.
+	var normal := Vector3(0, 0, 1)
+	var a := Visibility.lit_point(Vector3(5.2, 0.4, 3.95), normal, vision.solid_height, vision.face_nudge)
+	var b := Visibility.lit_point(Vector3(5.8, 0.9, 3.95), normal, vision.solid_height, vision.face_nudge)
+	assert_eq(a, b, "the whole face is judged from one tile")
+	assert_eq(a, Vector2(5.5, 3.5), "the middle of the rock's tile")
+	var wall_a := Visibility.lit_point(Vector3(5.1, 0.4, 4.0), normal, vision.solid_height, vision.face_nudge)
+	assert_eq(wall_a, Vector2(5.5, 3.5), "a full wall's face on the tile edge goes into the wall")
+
+
+func test_a_floor_point_keeps_its_own_position_so_the_soft_edge_stays() -> void:
+	var vision := VisionConfig.new()
+	var p := Visibility.lit_point(Vector3(5.2, 0.0, 3.7), Vector3.UP, vision.solid_height, vision.face_nudge)
+	assert_eq(p, Vector2(5.2, 3.7), "the floor is not snapped")
+
+
+func test_the_top_of_a_solid_uses_its_tile_center() -> void:
+	var vision := VisionConfig.new()
+	var p := Visibility.lit_point(Vector3(5.9, 1.2, 3.1), Vector3.UP, vision.solid_height, vision.face_nudge)
+	assert_eq(p, Vector2(5.5, 3.5), "tile center")
+
+
+func test_the_dimming_shader_loads_and_takes_the_solid_settings() -> void:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://systems/vision/vision_post.gdshader")
+	var names: Array = material.shader.get_shader_uniform_list().map(func(u: Dictionary) -> String: return u["name"])
+	assert_true("solid_height" in names and "face_nudge" in names, "the shader has the new settings")
+	var config := VisionConfig.new()
+	config.face_nudge = 5.0
+	assert_true(config.clamp_values().size() >= 1, "an out-of-range nudge is clamped")
