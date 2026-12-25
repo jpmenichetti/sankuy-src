@@ -244,3 +244,48 @@ func test_vines_are_grey_in_the_hall_and_green_in_a_corridor_section() -> void:
 	assert_true(grey_seen, "the hall's vines are grey")
 	assert_true(green_seen, "the corridor's are green")
 	parent.queue_free()
+
+
+const Rock := preload("res://scripts/props/rock.gd")
+
+
+func test_the_same_cell_always_makes_the_same_rock_and_neighbors_differ() -> void:
+	var level := LevelConfig.new()
+	var a := Rock.look(Vector2i(4, 4), level)
+	assert_eq(a, Rock.look(Vector2i(4, 4), level), "same cell, same rock")
+	var b := Rock.look(Vector2i(5, 4), level)
+	assert_true(a["size"] != b["size"] or a["turn"] != b["turn"] or a["lean"] != b["lean"], "a neighbour differs in size or rotation")
+
+
+func test_a_rocks_collider_stays_inside_its_tile_and_blocks_walking_and_sight() -> void:
+	var root := _build("R")
+	var rock := _body(root, "Rock")
+	var level := LevelConfig.new()
+	var solid := 1 << (level.solid_layer - 1)
+	var sight := 1 << (level.blocks_sight_layer - 1)
+	assert_eq(rock.collision_layer, solid | sight, "blocks walking and sight")
+	var shape: BoxShape3D = rock.get_child(0).shape
+	assert_true(shape.size.x <= 1.0 and shape.size.z <= 1.0, "inside the tile")
+	assert_true(rock.position.y + shape.size.y / 2.0 >= VisionConfig.new().sight_height + 0.1 - 0.0001, "reaches the ray height")
+	assert_true(rock.get_node_or_null("RockLook") != null, "the worn picture is there")
+	_free(root)
+
+
+func test_only_the_stones_in_the_ring_use_the_ring_variant() -> void:
+	var grid := Grid.parse("R.....R\n.......\n...P...")
+	var json := '{"grey_ground": {"at": [1, 1], "radius": 2, "falloff": 3}}'
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new(), {}, Companion.parse(json, grid, "m.json"))
+	var ring := 0
+	var plain := 0
+	for child in root.get_children():
+		if child.has_meta("ring"):
+			if child.get_meta("ring"):
+				ring += 1
+				assert_true(child.get_node("RockLook/Moss") != null, "ring stones have moss")
+			else:
+				plain += 1
+	assert_eq(ring, 1, "the stone near the centre")
+	assert_eq(plain, 1, "the far one is an ordinary rock")
+	parent.queue_free()

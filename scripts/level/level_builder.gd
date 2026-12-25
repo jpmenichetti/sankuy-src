@@ -21,6 +21,7 @@ const HiddenArea := preload("res://scripts/props/hidden_area.gd")
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
 const RuinDressing := preload("res://scripts/props/ruin_dressing.gd")
 const RUIN_FLOOR_TEXTURE := "res://assets/textures/ruin_floor.png"
+const Rock := preload("res://scripts/props/rock.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
@@ -177,9 +178,14 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				"T":
 					_add_tree(root, c, r, maxf(level.tree_height, min_height), both, level)
 				"R":
-					var h := maxf(level.rock_height, min_height)
-					_add_box(root, "Rock", Vector3(level.rock_size, h, level.rock_size),
-						Vector3(c + 0.5, h / 2.0, r + 0.5), both, _material(level.rock_color, "", 0.0))
+					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
+					var h := maxf(level.ring_rock_height if ring else level.rock_height, min_height)
+					var rock := _add_body(root, "Rock", _box_shape(Vector3(level.rock_size, h, level.rock_size)),
+						Vector3(c + 0.5, h / 2.0, r + 0.5), both)
+					var look := Rock.make_visual(Vector2i(c, r), h, level, ring)
+					look.position.y = -h / 2.0
+					rock.add_child(look)
+					rock.set_meta("ring", ring)
 	_add_plant_meshes(root, plants, level)
 	_link_carvings(root)
 

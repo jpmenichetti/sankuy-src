@@ -43,9 +43,13 @@ var rubble: Array[Vector2i] = []
 ## Each: {reveal: String, sections: Array[{min, max, enter_min, enter_max}]}. Stone
 ## that hides parts of the map until the `reveal` flag is set (a carving's flag).
 var hidden_areas: Array[Dictionary] = []
+## {center: Vector2i, radius: float, falloff: float}, or empty: the ring of old
+## stones and the grey, dry ground inside it. The stones within `radius` tiles
+## of the centre are the ring; the grey ground fades out over `falloff` more.
+var grey_ground: Dictionary = {}
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -121,6 +125,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_altar(data.get("altar", {}), grid)
 	_read_rubble(data.get("rubble", []), grid)
 	_read_hidden_areas(data.get("hidden_areas", []), grid)
+	_read_grey_ground(data.get("grey_ground", {}), grid)
 	_check_missing(grid)
 
 
@@ -419,6 +424,30 @@ func _read_section(item: Variant, grid: RefCounted, used: Dictionary) -> Diction
 		messages.append("%s: %s: \"green\" must be a number from 0 to 1" % [source, label])
 		green = 0.0
 	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high, "green": clampf(float(green), 0.0, 1.0)}
+
+
+func _read_grey_ground(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"grey_ground\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var cell: Variant = _cell(value.get("at"), grid, "the grey ground's \"at\"")
+	if cell == null:
+		return
+	var radius: Variant = value.get("radius", 5.0)
+	var falloff: Variant = value.get("falloff", 4.0)
+	if not (_is_number(radius) and _is_number(falloff) and radius > 0 and falloff >= 0):
+		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(cell)])
+		return
+	grey_ground = {"center": cell, "radius": float(radius), "falloff": float(falloff)}
+
+
+## True when the tile `cell` is one of the ring of old stones.
+func in_ring(cell: Vector2i) -> bool:
+	if grey_ground.is_empty():
+		return false
+	return Vector2(cell).distance_to(Vector2(grey_ground["center"])) <= grey_ground["radius"]
 
 
 func carving_at(cell: Vector2i) -> Dictionary:
