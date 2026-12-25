@@ -21,6 +21,12 @@ extends "res://scripts/config/config_base.gd"
 @export var shake_seconds: float = 1.2
 @export var shake_tiles: float = 0.3
 
+## The look-at cue (a wall opening): how long the camera holds on the spot, how
+## far the wall shakes in tiles, and how long it shakes before it slides down.
+@export var look_hold_seconds: float = 2.0
+@export var look_shake_tiles: float = 0.06
+@export var look_shake_seconds: float = 0.8
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -32,4 +38,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "distance_tiles", 5.0, 100.0)
 	_clamp_field(report, "shake_seconds", 0.0, 10.0)
 	_clamp_field(report, "shake_tiles", 0.0, 3.0)
+	_clamp_field(report, "look_hold_seconds", 0.0, 10.0)
+	_clamp_field(report, "look_shake_tiles", 0.0, 0.5)
+	_clamp_field(report, "look_shake_seconds", 0.0, 5.0)
 	return report

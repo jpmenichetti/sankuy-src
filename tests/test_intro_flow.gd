@@ -305,12 +305,16 @@ func _finish_the_way_out(game: Node) -> void:
 	game.ulun.look.hold = Vector2.UP
 	await _wait(1.8)
 	assert_true(carving.timer.is_open, "looking at the carving with the gold cone opens it")
-	assert_eq(game.runner.current_scene, "ruins_sun_carving", "its scene plays")
+	assert_true(game.camera.is_looking() and not game.ulun.controls_enabled, "the camera shows the wall and Ulun waits")
+	var area: Node = tree.get_nodes_in_group("hidden_areas")[0]
+	assert_false(area.revealed, "the corridor is still hidden")
+	await _wait(ConfigStore.camera.look_hold_seconds + 0.3)
+	assert_eq(game.runner.current_scene, "ruins_sun_carving", "its scene plays once the cue is over")
 	await _play_out(game)
-	await _wait(ConfigStore.vision.door_open_seconds + 0.2)
 	assert_eq(carving.walls[0].collision_layer, 0, "the wall no longer blocks")
+	assert_true(area.revealed, "the corridor is uncovered")
 	game.ulun.look.hold = null
-	_stand_on(game, Vector2i(28, 11))
+	_stand_on(game, Vector2i(28, 8))
 	await _wait(0.2)
 	assert_eq(game.runner.current_scene, "ruins_statues_after", "the statues-after scene")
 	await _play_out(game)

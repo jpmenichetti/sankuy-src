@@ -88,6 +88,8 @@ var _pending_start_scene := ""
 ## Spots Ulun walks through to reach the start before the opening scene.
 var _intro_walk: Array[Vector3] = []
 var _walking_in := false
+## True while the camera shows a wall opening.
+var _cue_active := false
 var _walk_scene := ""
 ## The light that travels with Ulun (only on in dark places).
 var carried_light: OmniLight3D
@@ -165,6 +167,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_update_talk_target()
 	_update_carvings(_delta)
+	_update_hidden_areas()
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -313,7 +316,30 @@ func _restore_props() -> void:
 	for carving in get_tree().get_nodes_in_group("carvings"):
 		if level_root.is_ancestor_of(carving) and story.has(carving_flag(carving)):
 			_open_carving(carving, true)
+	for area in get_tree().get_nodes_in_group("hidden_areas"):
+		if level_root.is_ancestor_of(area) and story.has(area.reveal_flag):
+			area.reveal()
+			for i in area.sections.size():
+				if story.has(_section_flag(area, i)):
+					area.show_section(i)
 	_update_altar()
+
+
+func _section_flag(area: Node, index: int) -> String:
+	return "hidden:%s:%s:%d" % [level_name, area.reveal_flag, index]
+
+
+## Switches on the hidden sections Ulun has walked up to and remembers them.
+func _update_hidden_areas() -> void:
+	if level_root == null:
+		return
+	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
+	for area in get_tree().get_nodes_in_group("hidden_areas"):
+		if level_root.is_ancestor_of(area) and area.revealed:
+			area.visit(cell)
+			for i in area.sections.size():
+				if area.sections[i]["shown"]:
+					story.set_flag(_section_flag(area, i))
 
 
 func _update_altar() -> void:
@@ -341,16 +367,48 @@ func _open_carving(carving: Node, quietly: bool) -> void:
 	carving.timer.is_open = true
 	var seconds: float = 0.0 if quietly else ConfigStore.vision.door_open_seconds
 	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength, quietly)
-	for wall in carving.walls:
-		wall.open(seconds)
 	if quietly:
+		for wall in carving.walls:
+			wall.open(0.0)
 		return
 	story.set_flag(carving_flag(carving))
-	play_sound("stone_scrape")
-	if carving.scene != "":
-		var entry: Dictionary = carving.get_meta("entry", {})
-		if story.passes(entry.get("when", []), entry.get("unless", [])) and not story.seen(carving.scene):
-			runner.play(carving.scene)
+	_reveal_cue(carving, func() -> void:
+		if carving.scene != "":
+			var entry: Dictionary = carving.get_meta("entry", {})
+			if story.passes(entry.get("when", []), entry.get("unless", [])) and not story.seen(carving.scene):
+				runner.play(carving.scene))
+
+
+## The camera goes to the wall, the wall shakes and sheds dust, and then it
+## slides down; hidden areas this carving reveals appear, the camera returns
+## and `done` runs. Ulun can't move meanwhile.
+func _reveal_cue(carving: Node, done: Callable) -> void:
+	if carving.walls.is_empty():
+		play_sound("stone_scrape")
+		done.call()
+		return
+	var wall: Node = carving.walls[0]
+	_cue_active = true
+	_refresh_controls()
+	camera.look_at_point(wall.global_position * Vector3(1, 0, 1))
+	var level := ConfigStore.camera
+	camera.look_finished.connect(func() -> void:
+		_cue_active = false
+		_refresh_controls()
+		done.call(), CONNECT_ONE_SHOT)
+	play_sound("rumble")
+	for each in carving.walls:
+		_add_dust(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
+	var seconds: float = ConfigStore.vision.door_open_seconds
+	wall.shake(level.look_shake_seconds, level.look_shake_tiles, func() -> void:
+		play_sound("stone_scrape")
+		for each in carving.walls:
+			each.open(seconds)
+		var flag := carving_flag(carving)
+		get_tree().create_timer(seconds).timeout.connect(func() -> void:
+			for area in get_tree().get_nodes_in_group("hidden_areas"):
+				if is_instance_valid(area) and area.reveal_flag == flag:
+					area.reveal()))
 
 
 ## Plays one of the placeholder sounds (or its real recording) once.
@@ -720,7 +778,7 @@ func _add_dust(at: Vector3, delay: float) -> void:
 ## Ulun's controls are off while a scene plays, a map is changing or he is
 ## being sent back to the start.
 func _refresh_controls() -> void:
-	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting or _walking_in)
+	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting or _walking_in or _cue_active)
 
 
 # --- dying ---

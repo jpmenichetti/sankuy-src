@@ -40,9 +40,12 @@ var carvings: Array[Dictionary] = []
 var altar: Dictionary = {}
 ## Cells where rubble falls when a scene says so.
 var rubble: Array[Vector2i] = []
+## Each: {reveal: String, sections: Array[{min, max, enter_min, enter_max}]}. Stone
+## that hides parts of the map until the `reveal` flag is set (a carving's flag).
+var hidden_areas: Array[Dictionary] = []
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -117,6 +120,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_carvings(data.get("carvings", []), grid)
 	_read_altar(data.get("altar", {}), grid)
 	_read_rubble(data.get("rubble", []), grid)
+	_read_hidden_areas(data.get("hidden_areas", []), grid)
 	_check_missing(grid)
 
 
@@ -348,6 +352,69 @@ func _read_rubble(value: Variant, grid: RefCounted) -> void:
 		var cell: Variant = _cell(item, grid, "a \"rubble\" cell")
 		if cell != null:
 			rubble.append(cell)
+
+
+func _read_hidden_areas(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"hidden_areas\" must be a list" % source)
+		return
+	var used := {}
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every hidden area must be an { ... } object" % source)
+			continue
+		var reveal := _text(entry, "reveal")
+		var listed: Variant = entry.get("sections", [])
+		if reveal == "" or not (listed is Array and not listed.is_empty()):
+			messages.append("%s: a hidden area needs a \"reveal\" flag and a \"sections\" list" % source)
+			continue
+		var sections: Array[Dictionary] = []
+		for item in listed:
+			var section := _read_section(item, grid, used)
+			if not section.is_empty():
+				sections.append(section)
+		if not sections.is_empty():
+			hidden_areas.append({"reveal": reveal, "sections": sections})
+
+
+## One section of a hidden area: the cells it covers and the rectangle Ulun
+## enters to make it appear (the whole section when "enter" is left out).
+func _read_section(item: Variant, grid: RefCounted, used: Dictionary) -> Dictionary:
+	if not (item is Dictionary and item.get("cells") is Array and item["cells"].size() == 2):
+		messages.append("%s: a hidden section needs \"cells\": [[line, column], [line, column]] (two corners)" % source)
+		return {}
+	var a: Variant = _cell(item["cells"][0], grid, "a hidden section corner")
+	var b: Variant = _cell(item["cells"][1], grid, "a hidden section corner")
+	if a == null or b == null:
+		return {}
+	var low := Vector2i(mini(a.x, b.x), mini(a.y, b.y))
+	var high := Vector2i(maxi(a.x, b.x), maxi(a.y, b.y))
+	var label := "the hidden section at %s" % describe(low)
+	var enter_low := low
+	var enter_high := high
+	if item.has("enter"):
+		var enter: Variant = item["enter"]
+		if not (enter is Array and enter.size() == 2):
+			messages.append("%s: %s: \"enter\" needs two corners" % [source, label])
+			return {}
+		var c: Variant = _cell(enter[0], grid, label + ": an \"enter\" corner")
+		var d: Variant = _cell(enter[1], grid, label + ": an \"enter\" corner")
+		if c == null or d == null:
+			return {}
+		enter_low = Vector2i(mini(c.x, d.x), mini(c.y, d.y))
+		enter_high = Vector2i(maxi(c.x, d.x), maxi(c.y, d.y))
+		if enter_low.x < low.x or enter_low.y < low.y or enter_high.x > high.x or enter_high.y > high.y:
+			messages.append("%s: %s: \"enter\" must lie inside the section" % [source, label])
+			return {}
+	for y in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			if used.has(Vector2i(x, y)):
+				messages.append("%s: %s overlaps another hidden section at %s (ignored)" % [source, label, describe(Vector2i(x, y))])
+				return {}
+	for y in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			used[Vector2i(x, y)] = true
+	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high}
 
 
 func carving_at(cell: Vector2i) -> Dictionary:

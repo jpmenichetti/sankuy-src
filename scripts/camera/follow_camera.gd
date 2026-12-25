@@ -12,12 +12,16 @@ var target: Node3D
 
 ## Emitted when a shake ends.
 signal shake_finished
+## Emitted when a look-at cue ends and the camera heads back to its target.
+signal look_finished
 
 var _focus := Vector3.ZERO
 var _snapped := false
 var _shake_left := 0.0
 var _offset := Vector3.ZERO
 var _shake_total := 0.0
+var _look_left := 0.0
+var _look_point := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 
 
@@ -43,6 +47,21 @@ func shake() -> void:
 		shake_finished.emit()
 
 
+## Moves the picture to `point` (ground), holds there for `seconds` (the
+## camera config's look_hold_seconds when negative), then eases back to the
+## target and emits `look_finished`.
+func look_at_point(point: Vector3, seconds: float = -1.0) -> void:
+	_look_point = point
+	_look_left = config.look_hold_seconds if seconds < 0.0 else seconds
+	if _look_left <= 0.0:
+		_look_left = 0.0
+		look_finished.emit()
+
+
+func is_looking() -> bool:
+	return _look_left > 0.0
+
+
 func is_shaking() -> bool:
 	return _shake_left > 0.0
 
@@ -63,6 +82,12 @@ func _physics_process(delta: float) -> void:
 	var wanted := target.global_position
 	if target.has_method("look_direction"):
 		wanted += target.look_direction() * config.lead_tiles
+	if _look_left > 0.0:
+		wanted = _look_point
+		_look_left -= delta
+		if _look_left <= 0.0:
+			_look_left = 0.0
+			look_finished.emit()
 	if not _snapped:
 		_snapped = true
 		_focus = wanted
