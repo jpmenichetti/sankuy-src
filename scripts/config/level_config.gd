@@ -19,6 +19,18 @@ extends "res://scripts/config/config_base.gd"
 ## How far the water surface sits below the floor, in tiles.
 @export var water_depth: float = 0.3
 
+@export_group("Rubble")
+## How high above the floor a falling rubble block starts, in tiles.
+@export var rubble_drop_tiles: float = 4.0
+## How long a block takes to fall, in seconds.
+@export var rubble_fall_seconds: float = 0.35
+## The wait between one block starting to fall and the next, in seconds.
+@export var rubble_stagger_seconds: float = 0.08
+## How long the scene waits for the blocks to land, in seconds.
+@export var rubble_settle_seconds: float = 0.9
+## How long the dust cloud from a block lasts, in seconds.
+@export var dust_seconds: float = 1.0
+
 @export_group("Sizes")
 ## Radius of a tree, in tiles (blocking shape and crown).
 @export var tree_radius: float = 0.4
@@ -87,6 +99,11 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "tree_height", 0.3, 4.0)
 	_clamp_field(report, "rock_height", 0.3, 4.0)
 	_clamp_field(report, "water_depth", 0.05, 2.0)
+	_clamp_field(report, "rubble_drop_tiles", 0.5, 20.0)
+	_clamp_field(report, "rubble_fall_seconds", 0.05, 3.0)
+	_clamp_field(report, "rubble_stagger_seconds", 0.0, 1.0)
+	_clamp_field(report, "rubble_settle_seconds", 0.1, 5.0)
+	_clamp_field(report, "dust_seconds", 0.2, 4.0)
 	_clamp_field(report, "tree_radius", 0.1, 0.49)
 	_clamp_field(report, "rock_size", 0.2, 1.0)
 	_clamp_field(report, "water_collider_height", 0.3, 4.0)

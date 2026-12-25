@@ -81,8 +81,6 @@ var _pending_start_scene := ""
 ## Spots Ulun walks through to reach the start before the opening scene.
 var _intro_walk: Array[Vector3] = []
 var _walking_in := false
-## How long the rubble scene waits for the blocks to land.
-const RUBBLE_SECONDS := 0.9
 var _walk_scene := ""
 ## The light that travels with Ulun (only on in dark places).
 var carried_light: OmniLight3D
@@ -555,7 +553,7 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 			done.call()
 		"rubble":
 			_drop_rubble()
-			get_tree().create_timer(RUBBLE_SECONDS).timeout.connect(done)
+			get_tree().create_timer(ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
 		"draw_sword":
 			story.set_flag("has_sword")
 			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
@@ -599,12 +597,12 @@ func _drop_rubble() -> void:
 		var block := MeshInstance3D.new()
 		block.mesh = mesh
 		body.add_child(block)
-		body.position = Vector3(cell.x + 0.5, height / 2.0 + 4.0, cell.y + 0.5)
+		body.position = Vector3(cell.x + 0.5, height / 2.0 + ConfigStore.level.rubble_drop_tiles, cell.y + 0.5)
 		map_root.add_child(body)
 		var tween := create_tween()
-		tween.tween_interval(0.08 * index)
-		tween.tween_property(body, "position:y", height / 2.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), 0.08 * index + 0.3)
+		tween.tween_interval(ConfigStore.level.rubble_stagger_seconds * index)
+		tween.tween_property(body, "position:y", height / 2.0, ConfigStore.level.rubble_fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), ConfigStore.level.rubble_stagger_seconds * index + ConfigStore.level.rubble_fall_seconds)
 		index += 1
 
 
@@ -614,7 +612,7 @@ func _add_dust(at: Vector3, delay: float) -> void:
 	dust.emitting = false
 	dust.one_shot = true
 	dust.amount = 16
-	dust.lifetime = 1.0
+	dust.lifetime = ConfigStore.level.dust_seconds
 	dust.explosiveness = 0.9
 	dust.direction = Vector3.UP
 	dust.spread = 60.0
