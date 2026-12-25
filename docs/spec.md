@@ -1,6 +1,6 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.9)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.10)
 
-*Project: Game 101 · Last updated: 2026-12-24*
+*Project: Game 101 · Last updated: 2026-12-25*
 
 A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a mythical sword and sets out to find a sacred serpent that has been corrupted. The signature mechanic is a **field of view**: the farmer sees clearly only where he looks, and enemies outside his sight are hidden.
 
@@ -517,6 +517,17 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Your part:** generate the map and the library pictures; check that the map is easy to read.
 **Start with:** `/ce-plan M4b — Menu, map & library (docs/spec.md section 5b, docs/library.md)`
 
+### M4c — First scenes rework
+Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is the reference:** details, approved dialog changes, checks and image prompts. Built after M4b, in three rounds, with a playtest after each.
+**Build:**
+- **Round 1, story flow and text:** permanent objective text and red marker, the tremor only after talking to all three villagers, the secret corridor hidden until it opens, a sun carving that matches the sword, one tremor per choice, no statues in the corridor, and the Macondo font, 50% larger and scaling with the screen.
+- **Round 2, ☀️ Nilpaumpa and the old stones:** ruins that look ancient, real hidden stairs, a real collapse, varied rocks, and even lighting on stones and walls.
+- **Round 3, 🏡 Sankan and the farm:** houses, a proper well, trails, 8 unnamed villagers, varied trees in natural positions, and crops that stand up from the soil.
+
+**Done when:** every check in section 3 of `m4c-first-scenes.md` passes.
+**Your part:** generate the 23 images; playtest after each round.
+**Start with:** `/ce-plan M4c — First scenes rework (docs/m4c-first-scenes.md), in three rounds`
+
 ### M5 — First dungeon
 **Build:**
 - The river crossing and the **grey wood**: one deer alone, then a herd of three in a clearing (one charges, then two, then three). Dying restarts at the edge of the clearing.
@@ -574,6 +585,13 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 ## 11. Open questions
 
 - None right now. Everything needed before M5 is decided.
+
+### Decided (2026-12-25)
+- New milestone M4c, after M4b: rework of the first scenes from the M4 playtest (`m4c-first-scenes.md`)
+- The village is no longer optional: Ulun talks to 🌸 Ñay, 🌧️ Yalan and 🪣 Kalnal before the tremor
+- Permanent objective text and red marker, except where finding the way is the puzzle
+- Houses, ruins, trees and stairs are built in code, not from model packs
+- Font for all text: Macondo
 
 ### Decided (2026-12-24)
 - New milestone M4b, after M4: a pause menu with a fogged valley map and a character library (section 5b)
