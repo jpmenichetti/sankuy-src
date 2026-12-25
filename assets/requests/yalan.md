@@ -1,12 +1,12 @@
 # Asset request: yalan
-Status: requested           # requested / received / done
+Status: received  # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M4 (villager: the storyteller)
 Files to save in assets/incoming/:
   - yalan_front.png
-  - yalan_side.png        (done)
-  - yalan_front_side.png
-  - yalan_back_side.png
+  - yalan_side.png
+  - yalan_front_side.png        # received
+  - yalan_back_side.png        # received
 
 Images generated and checked on 2026-12-21; the originals are already in `assets/incoming/`.
 

@@ -1,12 +1,12 @@
 # Asset request: kalnal
-Status: requested           # requested / received / done
+Status: requested # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M4 (villager: the well-keeper)
 Files to save in assets/incoming/:
   - kalnal_front.png
-  - kalnal_side.png        (done)
-  - kalnal_front_side.png
-  - kalnal_back_side.png
+  - kalnal_side.png
+  - kalnal_front_side.png        # received
+  - kalnal_back_side.png        # still to generate
 
 Images generated and checked on 2026-12-21; the originals are already in `assets/incoming/`.
 

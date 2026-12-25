@@ -1,12 +1,12 @@
 # Asset request: nay
-Status: requested           # requested / received / done
+Status: received  # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M4 (villager: the neighbor)
 Files to save in assets/incoming/:
   - nay_front.png
-  - nay_side.png        (done)
-  - nay_front_side.png
-  - nay_back_side.png
+  - nay_side.png
+  - nay_front_side.png        # received
+  - nay_back_side.png        # received
 
 Images generated and checked on 2026-12-21; the originals are already in `assets/incoming/`.
 
