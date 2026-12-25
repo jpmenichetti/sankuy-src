@@ -23,6 +23,7 @@ const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+const TextTheme := preload("res://scripts/ui/text_theme.gd")
 const MapScreen := preload("res://scripts/ui/map_screen.gd")
 const LibraryScreen := preload("res://scripts/ui/library_screen.gd")
 const LibraryFiles := preload("res://scripts/library/library_files.gd")
@@ -151,6 +152,8 @@ func _ready() -> void:
 	var spec := MapLoader.split_spec(level_name)
 	load_map(spec[0], spec[1])
 	_play_pending_start_scene()
+	_apply_text_theme()
+	ConfigStore.reloaded.connect(func(_report: Dictionary) -> void: _apply_text_theme())
 	_apply_screenshot_arguments()
 
 
@@ -191,6 +194,14 @@ func _process(_delta: float) -> void:
 
 ## Who is speaking: the villager with that name, else Ulun (he is also the
 ## one whose sword Kalunuyki speaks from).
+## Gives all game text the font from config/text.tres and sizes the map name.
+func _apply_text_theme() -> void:
+	TextTheme.apply(get_window(), ConfigStore.text)
+	TextTheme.apply_to_layer($Hud, ConfigStore.text)
+	var settings: LabelSettings = $Hud/Label.label_settings
+	settings.font_size = ConfigStore.text.label_size
+
+
 func _speaker_node(speaker_id: String) -> Node3D:
 	for villager in get_tree().get_nodes_in_group("npcs"):
 		if villager.id == speaker_id:
@@ -212,6 +223,16 @@ func _apply_screenshot_arguments() -> void:
 	var args := OS.get_cmdline_user_args()
 	for flag in Screenshot.parse_story(args):
 		story.set_flag(flag)
+	var play := Screenshot.parse_play(args)
+	if not play.is_empty():
+		for i in 10:
+			await get_tree().physics_frame
+		ConfigStore.dialog.characters_per_second = 0.0
+		if runner.is_playing():
+			runner.skip()
+		runner.play(play["scene"])
+		for i in play["lines"]:
+			runner.interact()
 	var screen := Screenshot.parse_menu(args)
 	if screen != "":
 		for i in 10:
