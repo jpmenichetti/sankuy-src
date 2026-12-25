@@ -1,13 +1,13 @@
 # Asset request: valley_map
-Status: requested            # requested / received / done
-Kind: ui                     # character / texture / ui
+Status: done                # requested / received / done
+Kind: illustration           # character / texture / ui / illustration
 Used in: M4b (the map in the menu)
 Files to save in assets/incoming/:
   - valley_map.png
 
 Notes for Claude Code:
 
-- Don't use the import tool's output. `Kind: ui` is only there because the tool has no kind for illustrations: it would shrink the map to 256 px. Work from a copy of `assets/incoming/valley_map.png`, or add an illustration kind.
+- The import tool keeps this picture whole (the `illustration` kind): same shape, long side capped by `illustration_max_size` in `config/import.tres`, nothing made transparent. The result is `assets/illustrations/valley_map.png`.
 - The picture shows the whole valley, including the hills and the streams. The game covers it with fog and lifts it area by area (spec, section 5b). The hills and the streams must stay fully hidden until the first scale's vision.
 - The game draws the place icons, names and Ulun's marker on top. Positions go in the map's data file, once the final picture is chosen.
 - The layout is an illustration. The story gives no compass directions, so the picture decides them.

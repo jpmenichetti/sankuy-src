@@ -10,7 +10,7 @@ const Canvas := preload("res://tools/import/canvas.gd")
 const Sheet := preload("res://tools/import/sheet.gd")
 const RequestFile := preload("res://tools/import/request_file.gd")
 
-const OUTPUT_FOLDERS := {"character": "characters", "texture": "textures", "ui": "ui"}
+const OUTPUT_FOLDERS := {"character": "characters", "texture": "textures", "ui": "ui", "illustration": "illustrations"}
 ## Character files with this in their name are sprite sheets (spec: *_walk_side.png).
 const SHEET_NAME_MARKER := "_walk_"
 
@@ -64,6 +64,12 @@ static func _process(source_path: String, kind: String, fixes: Dictionary, out_d
 
 	if kind == "texture":
 		images.append(Canvas.texture(original, config))
+		names.append(stem)
+	elif kind == "illustration":
+		var picture := Canvas.illustration(original, config)
+		if picture == null:
+			return {"error": "the image is empty after removing the background"}
+		images.append(picture)
 		names.append(stem)
 	else:
 		var clean := Background.remove(original, config)

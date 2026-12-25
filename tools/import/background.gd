@@ -35,6 +35,30 @@ static func has_transparent_border(image: Image, config: ImportConfig) -> bool:
 	return total > 0 and float(clear) / total >= config.transparent_border_share
 
 
+## True when enough of the image's border pixels are the flat key color, so
+## the image is a figure on a keyed background and not a whole picture.
+static func has_key_border(image: Image, config: ImportConfig) -> bool:
+	var w := image.get_width()
+	var h := image.get_height()
+	var key := config.key_color
+	var total := 0
+	var matching := 0
+	var border: Array[Vector2i] = []
+	for x in w:
+		border.append(Vector2i(x, 0))
+		border.append(Vector2i(x, h - 1))
+	for y in range(1, h - 1):
+		border.append(Vector2i(0, y))
+		border.append(Vector2i(w - 1, y))
+	for cell in border:
+		var c := image.get_pixelv(cell)
+		var d := sqrt(pow(c.r - key.r, 2) + pow(c.g - key.g, 2) + pow(c.b - key.b, 2)) / sqrt(3.0)
+		total += 1
+		if d < config.key_hard_distance:
+			matching += 1
+	return total > 0 and float(matching) / total >= config.transparent_border_share
+
+
 static func _key_out(image: Image, config: ImportConfig) -> void:
 	var w := image.get_width()
 	var h := image.get_height()

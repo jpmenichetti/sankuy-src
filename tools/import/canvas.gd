@@ -2,6 +2,7 @@ extends RefCounted
 ## Trimming, scaling and placing figures on the standard canvases.
 
 const ImportConfig := preload("res://scripts/config/import_config.gd")
+const Background := preload("res://tools/import/background.gd")
 
 
 ## Crops the image to its non-transparent pixels. Returns null if it is empty.
@@ -78,3 +79,27 @@ static func texture(image: Image, config: ImportConfig) -> Image:
 	var square := image.get_region(Rect2i(origin, Vector2i(side, side)))
 	square.resize(config.texture_size, config.texture_size, Image.INTERPOLATE_LANCZOS)
 	return square
+
+
+## A picture that is shown whole (a map) or as a figure (a portrait). An image
+## with no transparency and no key-colored border is kept as it is. Any other
+## has its background removed, which also cleans a leftover key color at the edges, and
+## is trimmed to its figure. Either way it keeps its aspect ratio, is scaled
+## down so its long side is at most `illustration_max_size`, and is never
+## scaled up. Returns null for an image that is empty after cleaning.
+static func illustration(image: Image, config: ImportConfig) -> Image:
+	var picture: Image
+	if image.detect_alpha() == Image.ALPHA_NONE and not Background.has_key_border(image, config):
+		picture = image.duplicate() as Image
+	else:
+		picture = trim(Background.remove(image, config))
+		if picture == null:
+			return null
+	var longest := maxi(picture.get_width(), picture.get_height())
+	if longest > config.illustration_max_size:
+		var factor := float(config.illustration_max_size) / longest
+		if picture.detect_alpha() == Image.ALPHA_NONE:
+			picture.resize(roundi(picture.get_width() * factor), roundi(picture.get_height() * factor), Image.INTERPOLATE_LANCZOS)
+		else:
+			picture = scaled(picture, factor)
+	return picture
