@@ -131,3 +131,27 @@ func test_ulun_does_not_move_while_it_is_open() -> void:
 	Input.action_release("move_right")
 	assert_eq(game.ulun.global_position, before, "frozen")
 	await _stop(game)
+
+
+func test_the_real_map_and_library_screens_open_from_the_menu() -> void:
+	var game := await _start()
+	game.story.set_flag("visited:farm")
+	game._unhandled_input(_key("pause"))
+	game.menu.choose("map")
+	assert_eq(game.menu._screen.get_script().resource_path, "res://scripts/ui/map_screen.gd", "the map screen")
+	assert_true(game.menu._screen.lifted.has("farm"), "the farm is lifted for this story")
+	game.menu.go_back()
+	game.menu.choose("library")
+	assert_eq(game.menu._screen.get_script().resource_path, "res://scripts/ui/library_screen.gd", "the library screen")
+	assert_true(game.menu._screen.shown_names.has("Ulun"), "Ulun is listed")
+	game.menu.go_back()
+	assert_eq(game.menu.state_name(), "main", "back on the list")
+	await _stop(game)
+
+
+func test_a_new_game_map_has_nothing_lifted() -> void:
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	game.menu.choose("map")
+	assert_false(game.menu._screen.lifted.has("village"), "the village is still fogged")
+	await _stop(game)

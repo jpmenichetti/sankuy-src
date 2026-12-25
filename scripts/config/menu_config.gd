@@ -18,8 +18,8 @@ extends "res://scripts/config/config_base.gd"
 ## Size of the fog mask picture, in pixels along its long side. Smaller is
 ## softer and cheaper.
 @export var fog_mask_size: int = 192
-## How much a lifted area still shows through the fog edge (0 = hard edge).
-@export var fog_edge_softness: float = 0.012
+## How soft the fog's edge is (0.01 = hard, 0.5 = very soft).
+@export var fog_edge_softness: float = 0.25
 ## Size of the place icons, in pixels.
 @export var place_icon_size: int = 34
 ## Size of the marker showing where Ulun is, in pixels.
@@ -48,7 +48,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "text_size", 10, 64)
 	_clamp_field(report, "screen_margin", 0.0, 300.0)
 	_clamp_field(report, "fog_mask_size", 16, 1024)
-	_clamp_field(report, "fog_edge_softness", 0.0, 0.2)
+	_clamp_field(report, "fog_edge_softness", 0.01, 0.5)
 	_clamp_field(report, "place_icon_size", 8, 128)
 	_clamp_field(report, "marker_size", 8, 128)
 	_clamp_field(report, "list_share", 0.1, 0.6)

@@ -23,6 +23,9 @@ const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+const MapScreen := preload("res://scripts/ui/map_screen.gd")
+const LibraryScreen := preload("res://scripts/ui/library_screen.gd")
+const LibraryFiles := preload("res://scripts/library/library_files.gd")
 const DEER_SCENE := preload("res://scenes/deer.tscn")
 const VILLAGER_SCENE := preload("res://scenes/villager.tscn")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
@@ -135,6 +138,7 @@ func _ready() -> void:
 	menu = PauseMenu.new()
 	menu.name = "PauseMenu"
 	menu.story = story
+	menu.screen_factory = _make_menu_screen
 	menu.quit_requested.connect(_quit)
 	$Hud.add_child(menu)
 	$Hud.move_child(menu, _fade.get_index())
@@ -215,6 +219,21 @@ func _apply_screenshot_arguments() -> void:
 		menu.open()
 		if screen != "main":
 			menu.choose(screen)
+
+
+## Builds the Map or Library screen. The files are read again each time, and
+## any mistakes in them go on screen.
+func _make_menu_screen(id: String) -> Control:
+	var loaded := LibraryFiles.load_all(dialog_store.terms)
+	for line in loaded["errors"]:
+		MessageOverlay.add_persistent(line)
+	if id == "map":
+		var screen := MapScreen.new()
+		screen.setup(ConfigStore.menu, loaded["map"], story, dialog_store.terms, level_name)
+		return screen
+	var library := LibraryScreen.new()
+	library.setup(ConfigStore.menu, loaded["book"], story)
+	return library
 
 
 func _quit() -> void:
