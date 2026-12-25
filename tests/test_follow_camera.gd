@@ -98,3 +98,24 @@ func _cleanup() -> void:
 		Input.action_release(action)
 	_world.queue_free()
 	_world = null
+
+
+func test_a_shake_moves_the_picture_but_not_the_focus_and_ends() -> void:
+	var rig := await _spawn(Vector3(3, 0, 3), 0.0)
+	rig.config.shake_seconds = 0.5
+	rig.config.shake_tiles = 0.4
+	await _physics_seconds(0.3)
+	var calm: Vector3 = rig.camera.global_position
+	var focus_before: Vector3 = rig.camera.focus_point()
+	var ended := [false]
+	rig.camera.shake_finished.connect(func() -> void: ended[0] = true)
+	rig.camera.shake()
+	await _physics_frames(5)
+	assert_true(rig.camera.is_shaking(), "shaking")
+	assert_true(rig.camera.global_position.distance_to(calm) > 0.001, "the picture moved")
+	assert_almost(rig.camera.focus_point().distance_to(focus_before), 0.0, 0.001, "the focus did not")
+	await _physics_seconds(0.7)
+	assert_true(ended[0], "the shake ended")
+	assert_false(rig.camera.is_shaking(), "not shaking any more")
+	assert_almost(rig.camera.global_position.distance_to(calm), 0.0, 0.01, "back where it was")
+	_cleanup()

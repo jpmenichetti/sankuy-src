@@ -10,8 +10,15 @@ const CameraConfig := preload("res://scripts/config/camera_config.gd")
 ## toward that direction.
 var target: Node3D
 
+## Emitted when a shake ends.
+signal shake_finished
+
 var _focus := Vector3.ZERO
 var _snapped := false
+var _shake_left := 0.0
+var _offset := Vector3.ZERO
+var _shake_total := 0.0
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -25,6 +32,24 @@ func _ready() -> void:
 ## Jumps straight to the target on the next frame instead of easing there.
 func snap() -> void:
 	_snapped = false
+
+
+## Shakes the picture for `shake_seconds` (from config.camera). The focus
+## point is not moved, so sight and the cone stay steady.
+func shake() -> void:
+	_shake_total = config.shake_seconds
+	_shake_left = _shake_total
+	if _shake_total <= 0.0:
+		shake_finished.emit()
+
+
+func is_shaking() -> bool:
+	return _shake_left > 0.0
+
+
+## How far the picture is moved from its follow position right now.
+func shake_offset() -> Vector3:
+	return _offset
 
 
 ## The ground point the camera is aimed at right now.
@@ -43,7 +68,16 @@ func _physics_process(delta: float) -> void:
 		_focus = wanted
 	else:
 		_focus = _focus.lerp(wanted, 1.0 - exp(-config.follow_speed * delta))
-	global_position = _focus + global_basis.z * config.distance_tiles
+	_offset = Vector3.ZERO
+	if _shake_left > 0.0:
+		_shake_left -= delta
+		var strength := config.shake_tiles * clampf(_shake_left / _shake_total, 0.0, 1.0)
+		_offset = (global_basis.x * _rng.randf_range(-1.0, 1.0) + global_basis.y * _rng.randf_range(-1.0, 1.0)) * strength
+		if _shake_left <= 0.0:
+			_shake_left = 0.0
+			_offset = Vector3.ZERO
+			shake_finished.emit()
+	global_position = _focus + global_basis.z * config.distance_tiles + _offset
 
 
 func _apply_config() -> void:

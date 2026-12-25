@@ -81,6 +81,8 @@ var _pending_start_scene := ""
 ## Spots Ulun walks through to reach the start before the opening scene.
 var _intro_walk: Array[Vector3] = []
 var _walking_in := false
+## How long the rubble scene waits for the blocks to land.
+const RUBBLE_SECONDS := 0.9
 var _walk_scene := ""
 ## The light that travels with Ulun (only on in dark places).
 var carried_light: OmniLight3D
@@ -541,10 +543,97 @@ func _on_scene_finished(_scene_id: String) -> void:
 	_refresh_controls()
 
 
-## The game's event table. Round one knows none beyond the runner's own
-## `set` and `goto`.
-func _on_event(_event_name: String, _args: Array, _done: Callable) -> bool:
-	return false
+## The game's event table (the runner does `set` and `goto` itself). Returns
+## false for an event it doesn't know; otherwise calls `done` when the event is
+## over, so a shake or the sword waking finishes before the next line.
+func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
+	match event_name:
+		"shake":
+			_shake_then(done)
+		"open_stairs":
+			story.set_flag("stairs_open")
+			done.call()
+		"rubble":
+			_drop_rubble()
+			get_tree().create_timer(RUBBLE_SECONDS).timeout.connect(done)
+		"draw_sword":
+			story.set_flag("has_sword")
+			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
+		"collapse":
+			story.set_flag("ruins_collapsed")
+			_shake_then(done)
+		_:
+			return false
+	return true
+
+
+## Rumbles and shakes the picture; calls `done` when the shake ends.
+func _shake_then(done: Callable) -> void:
+	play_sound("rumble")
+	camera.shake_finished.connect(done, CONNECT_ONE_SHOT)
+	camera.shake()
+
+
+## Drops rubble blocks (and dust) on the companion's `rubble` cells.
+func _drop_rubble() -> void:
+	var solid_bit: int = 1 << (ConfigStore.level.solid_layer - 1)
+	var sight_bit: int = 1 << (ConfigStore.level.blocks_sight_layer - 1)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = ConfigStore.level.rock_color
+	var index := 0
+	for cell in companion.rubble:
+		var size := ConfigStore.level.rock_size
+		var height := maxf(ConfigStore.level.rock_height, ConfigStore.vision.sight_height + 0.1)
+		var body := StaticBody3D.new()
+		body.name = "Rubble"
+		body.collision_layer = solid_bit | sight_bit
+		body.collision_mask = 0
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(size, height, size)
+		shape.shape = box
+		body.add_child(shape)
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(size, height, size)
+		mesh.material = material
+		var block := MeshInstance3D.new()
+		block.mesh = mesh
+		body.add_child(block)
+		body.position = Vector3(cell.x + 0.5, height / 2.0 + 4.0, cell.y + 0.5)
+		map_root.add_child(body)
+		var tween := create_tween()
+		tween.tween_interval(0.08 * index)
+		tween.tween_property(body, "position:y", height / 2.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), 0.08 * index + 0.3)
+		index += 1
+
+
+func _add_dust(at: Vector3, delay: float) -> void:
+	var dust := CPUParticles3D.new()
+	dust.name = "Dust"
+	dust.emitting = false
+	dust.one_shot = true
+	dust.amount = 16
+	dust.lifetime = 1.0
+	dust.explosiveness = 0.9
+	dust.direction = Vector3.UP
+	dust.spread = 60.0
+	dust.initial_velocity_min = 0.6
+	dust.initial_velocity_max = 1.6
+	dust.gravity = Vector3(0, -0.5, 0)
+	var puff := SphereMesh.new()
+	puff.radius = 0.12
+	puff.height = 0.24
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.7, 0.66, 0.6)
+	puff.material = material
+	dust.mesh = puff
+	dust.position = at
+	map_root.add_child(dust)
+	get_tree().create_timer(delay).timeout.connect(func() -> void:
+		if is_instance_valid(dust):
+			dust.emitting = true
+			get_tree().create_timer(2.0).timeout.connect(dust.queue_free))
 
 
 ## Ulun's controls are off while a scene plays, a map is changing or he is

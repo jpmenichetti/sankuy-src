@@ -38,9 +38,11 @@ var carvings: Array[Dictionary] = []
 ## {cell: Vector2i, scene, when, unless}, or empty: what pressing Interact at
 ## the altar plays.
 var altar: Dictionary = {}
+## Cells where rubble falls when a scene says so.
+var rubble: Array[Vector2i] = []
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -114,6 +116,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_triggers(data.get("triggers", []), grid)
 	_read_carvings(data.get("carvings", []), grid)
 	_read_altar(data.get("altar", {}), grid)
+	_read_rubble(data.get("rubble", []), grid)
 	_check_missing(grid)
 
 
@@ -335,6 +338,16 @@ func _read_altar(value: Variant, grid: RefCounted) -> void:
 		messages.append("%s: %s needs a \"scene\"" % [source, label])
 		return
 	altar = {"cell": cell, "scene": scene, "when": _flags(value, "when", label), "unless": _flags(value, "unless", label)}
+
+
+func _read_rubble(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"rubble\" must be a list of cells" % source)
+		return
+	for item in value:
+		var cell: Variant = _cell(item, grid, "a \"rubble\" cell")
+		if cell != null:
+			rubble.append(cell)
 
 
 func carving_at(cell: Vector2i) -> Dictionary:

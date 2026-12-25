@@ -16,6 +16,11 @@ extends "res://scripts/config/config_base.gd"
 ## How far the camera sits from what it follows, in tiles.
 @export var distance_tiles: float = 30.0
 
+## The camera shake of a tremor: how long it lasts and how far the picture
+## moves at its strongest, in tiles. The cone and the sight don't move.
+@export var shake_seconds: float = 1.2
+@export var shake_tiles: float = 0.3
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -25,4 +30,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "yaw_degrees", -360.0, 360.0)
 	_clamp_field(report, "pitch_degrees", -89.0, -5.0)
 	_clamp_field(report, "distance_tiles", 5.0, 100.0)
+	_clamp_field(report, "shake_seconds", 0.0, 10.0)
+	_clamp_field(report, "shake_tiles", 0.0, 3.0)
 	return report
