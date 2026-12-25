@@ -7,6 +7,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const Loader := preload("res://scripts/level/map_loader.gd")
 
 var _saved_fade := 0.0
+var _tremors := 0
 
 
 ## Opens the game. By default Ulun's walk to the start is skipped, so the
@@ -222,7 +223,10 @@ func _to_the_altar_and_back(choice: int) -> Node:
 	# Before the tremor the stairs are grey crops and can't be used.
 	var stairs := Vector2i(33, 19)
 	assert_eq(game._exit_overrides.get(stairs, ""), "%", "the stairs look like grey crops")
-	# Reaching the grey patch by the old stones plays the tremor and opens them.
+	# Reaching the grey patch by the old stones plays the tremor and opens them,
+	# once the village talks are done.
+	for flag in ["seen:village_yalan_legend", "seen:village_kalnal_before", "seen:village_both_done"]:
+		game.story.set_flag(flag)
 	_stand_on(game, Vector2i(31, 18))
 	await _wait(0.2)
 	assert_eq(game.runner.current_scene, "field_tremor", "the tremor plays")
@@ -255,6 +259,8 @@ func _to_the_altar_and_back(choice: int) -> Node:
 	game._talk_to(altar)
 	await _wait(0.2)
 	assert_eq(game.runner.current_scene, "ruins_find_sword", "the choice scene")
+	_tremors = 0
+	game.camera.shake_finished.connect(func() -> void: _tremors += 1)
 	await _play_out(game, choice, 40.0)
 	return game
 
@@ -266,7 +272,9 @@ func test_take_it_draws_the_sword_collapses_the_stairs_and_the_carving_opens_the
 	assert_true(game.can_attack(), "he can attack")
 	assert_true(game.vision.is_gold(), "the cone is gold")
 	assert_true(game.story.seen("ruins_sword_wakes") and game.story.seen("ruins_collapse"), "both scenes played")
+	assert_true(game.story.seen("ruins_guide"), "Kalunuyki's answer plays")
 	assert_false(game.story.seen("ruins_find_sword_leave"), "not the leave scene")
+	assert_eq(_tremors, 1, "exactly one tremor on the Take path")
 	await _finish_the_way_out(game)
 	await _stop(game)
 
@@ -280,6 +288,8 @@ func test_leave_it_plays_its_lines_and_the_rubble_then_the_same_ending() -> void
 			rubble += 1
 	assert_eq(rubble, 3, "rubble fell near the stairs")
 	assert_true(game.story.has("has_sword") and game.story.has("ruins_collapsed"), "the sword was drawn and the ruins collapsed")
+	assert_eq(_tremors, 1, "exactly one tremor on the Leave path")
+	assert_true(game.story.seen("ruins_guide"), "Kalunuyki's answer plays after he wakes")
 	await _finish_the_way_out(game)
 	await _stop(game)
 
@@ -333,3 +343,30 @@ func test_the_pale_cone_does_not_open_the_carving_before_the_sword() -> void:
 	await _wait(1.5)
 	assert_false(carving.timer.is_open, "the wall stays shut with the pale cone")
 	await _stop(game)
+
+
+func test_the_old_stones_say_it_is_too_early_until_all_three_talks_are_done() -> void:
+	var game := await _game()
+	_read_through(game)
+	game.story.set_flag("seen:village_yalan_legend")
+	_stand_on(game, Vector2i(31, 18))
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "field_too_early", "too early with Kalnal still to talk to")
+	await _play_out(game)
+	assert_false(game.story.has("stairs_open"), "no tremor")
+	assert_false(game.story.seen("field_tremor"), "the tremor did not play")
+	await _stop(game)
+
+
+func test_the_second_village_talk_plays_both_done_in_either_order() -> void:
+	for first in ["village_kalnal_before", "village_yalan_legend"]:
+		var second := "village_yalan_legend" if first == "village_kalnal_before" else "village_kalnal_before"
+		var game := await _game()
+		_read_through(game)
+		game.runner.play(first)
+		await _play_out(game)
+		assert_false(game.story.seen("village_both_done"), "not after only %s" % first)
+		game.runner.play(second)
+		await _play_out(game)
+		assert_true(game.story.seen("village_both_done"), "after %s then %s" % [first, second])
+		await _stop(game)

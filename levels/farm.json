@@ -71,7 +71,28 @@
           39
         ]
       ],
-      "scene": "field_tremor"
+      "scene": "field_tremor",
+      "when": [
+        "seen:farm_nay_intro",
+        "seen:village_yalan_legend",
+        "seen:village_kalnal_before"
+      ]
+    },
+    {
+      "cells": [
+        [
+          19,
+          28
+        ],
+        [
+          24,
+          39
+        ]
+      ],
+      "scene": "field_too_early",
+      "unless": [
+        "seen:village_both_done"
+      ]
     }
   ]
 }

@@ -17,6 +17,7 @@ YALAN: Then the grey comes. Field by field.
 ULUN: You think that's what's happening?
 YALAN: I think I'm an old woman who tells stories. Mostly.
 YALAN: Ask {Kalnal} about his water. The well knows things before we do. @unless seen:village_kalnal_before
+# [goto village_both_done] when Kalnal was already seen, this is the second talk @when seen:village_kalnal_before @unless seen:village_both_done
 
 [village_kalnal_before]
 KALNAL: Water's low. Lower every day.
@@ -26,6 +27,7 @@ KALNAL: You live by the old stones, don't you? The ones in your field.
 ULUN: They've always been there.
 KALNAL: Yes. Buried. Leave them that way.
 KALNAL: Nothing good was ever buried for no reason.
+# [goto village_both_done] when Yalan was already seen, this is the second talk @when seen:village_yalan_legend @unless seen:village_both_done
 
 [village_yalan_after]
 YALAN: Let me see. Oh... {Nilpauyki}. The eye of the sun.
