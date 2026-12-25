@@ -6,7 +6,7 @@
 script = ExtResource("1_cfg")
 start_level = "farm"
 map_fade_seconds = 0.4
-crop_tiling = 0.5
+crop_tiling = 0.4
 plants_per_tile = 6
 plant_height = 0.28
 plant_width = 0.14
