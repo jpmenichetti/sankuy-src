@@ -9,7 +9,9 @@ const Loader := preload("res://scripts/level/map_loader.gd")
 var _saved_fade := 0.0
 
 
-func _game(map_name: String = "") -> Node:
+## Opens the game. By default Ulun's walk to the start is skipped, so the
+## opening scene is already playing.
+func _game(map_name: String = "", skip_walk := true) -> Node:
 	MessageOverlay.clear_all()
 	_saved_fade = ConfigStore.level.map_fade_seconds
 	ConfigStore.level.map_fade_seconds = 0.05
@@ -18,6 +20,8 @@ func _game(map_name: String = "") -> Node:
 	tree.root.add_child(game)
 	await tree.physics_frame
 	await tree.physics_frame
+	if skip_walk:
+		game.ulun.finish_walk()
 	return game
 
 
@@ -77,20 +81,62 @@ func test_the_farm_and_village_files_are_valid_with_no_messages() -> void:
 	assert_eq(Loader.load_map("village")["companion"].start_scene, "", "the village has no opening scene")
 
 
-func test_the_game_opens_on_the_farm_and_plays_nays_opening_at_once() -> void:
-	var game := await _game()
+func test_the_game_opens_on_the_farm_walks_ulun_in_then_plays_nays_opening() -> void:
+	var game := await _game("", false)
 	assert_eq(game.level_name, "farm", "the farm opens by default")
-	assert_true(game.runner.is_playing(), "Ñay's opening is playing")
+	var start_spot: Vector3 = Grid.world_position(game.grid.start_cell())
+	assert_false(game.runner.is_playing(), "the scene waits while he walks")
+	assert_false(game.ulun.controls_enabled, "he can't be steered on the way")
+	assert_true(game.ulun.is_walking(), "he is walking in")
+	assert_true(game.ulun.global_position.distance_to(start_spot) > 5.0, "he starts far from P")
+	await _wait(1.0)
+	assert_true(game.ulun.look_direction().x < -0.3, "he looks where he walks (west)")
+	for i in 1200:
+		if game.runner.is_playing():
+			break
+		await tree.physics_frame
+	assert_true(game.runner.is_playing(), "Ñay's opening plays once he arrives")
 	assert_eq(game.runner.current_scene, "farm_nay_intro", "the right scene")
+	assert_true(game.ulun.global_position.distance_to(start_spot) < 0.5, "he stands on P")
 	assert_false(game.ulun.controls_enabled, "Ulun can't move meanwhile")
-	var start: Vector3 = game.ulun.global_position
-	await _wait(0.3)
-	assert_eq(game.ulun.global_position, start, "he stays put")
+	var nay: Node = _villager("Ñay")
+	var toward := Vector2(nay.global_position.x - game.ulun.global_position.x, nay.global_position.z - game.ulun.global_position.z).normalized()
+	await _wait(0.8)
+	var look := Vector2(game.ulun.look_direction().x, game.ulun.look_direction().z)
+	assert_true(look.dot(toward) > 0.95, "Ulun turns toward Ñay")
+	assert_eq(nay.wanted_view != "", true, "Ñay turns toward Ulun")
 	_read_through(game)
 	assert_false(game.runner.is_playing(), "the scene ended")
 	assert_true(game.ulun.controls_enabled, "he can move again")
 	assert_false(game.can_attack(), "no sword on the farm")
 	assert_eq(MessageOverlay.lines().size(), 0, "no messages")
+	await _stop(game)
+
+
+func test_pause_skips_the_walk_in() -> void:
+	var game := await _game("", false)
+	var press := InputEventAction.new()
+	press.action = "pause"
+	press.pressed = true
+	game._unhandled_input(press)
+	await tree.physics_frame
+	assert_true(game.runner.is_playing(), "the scene starts right away")
+	assert_true(game.ulun.global_position.distance_to(Grid.world_position(game.grid.start_cell())) < 0.5, "he is on P")
+	await _stop(game)
+
+
+func test_talking_turns_ulun_toward_the_villager() -> void:
+	var game := await _game()
+	_read_through(game)
+	var nay: Node = _villager("Ñay")
+	game.ulun.teleport(nay.global_position + Vector3(-1.0, 0.0, 1.0))
+	game._talk_to(nay)
+	await _wait(0.8)
+	var toward := Vector2(nay.global_position.x - game.ulun.global_position.x, nay.global_position.z - game.ulun.global_position.z).normalized()
+	var look := Vector2(game.ulun.look_direction().x, game.ulun.look_direction().z)
+	assert_true(look.dot(toward) > 0.95, "Ulun faces Ñay")
+	_read_through(game)
+	assert_true(game.ulun.look.hold == null, "he looks freely again afterwards")
 	await _stop(game)
 
 

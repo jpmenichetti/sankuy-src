@@ -21,6 +21,9 @@ var time_of_day := ""
 var grants_sword := false
 ## Scene played when the map first loads in a game.
 var start_scene := ""
+## Name of the arrival spot Ulun walks in from to the start 'P' before the
+## start scene plays, the first time he is on this map. Empty: he just starts at P.
+var intro_from := ""
 ## Named arrival spots: name -> cell (column, row, counted from 0).
 var arrivals := {}
 ## Each: {cells: Array[Vector2i], to, arrive, when, unless, hidden_as, closed_as}.
@@ -31,7 +34,7 @@ var npcs: Array[Dictionary] = []
 var triggers: Array[Dictionary] = []
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "arrivals", "exits", "npcs", "triggers"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -94,10 +97,14 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	title = _text(data, "title")
 	time_of_day = _text(data, "time_of_day")
 	start_scene = _text(data, "start_scene")
+	intro_from = _text(data, "intro_from")
 	grants_sword = data.get("grants_sword", false) == true
 	_read_arrivals(data.get("arrivals", {}), grid)
 	_read_exits(data.get("exits", []), grid)
 	_read_npcs(data.get("npcs", []), grid)
+	if intro_from != "" and not arrivals.has(intro_from):
+		messages.append("%s: \"intro_from\" names \"%s\", which is not one of the arrivals (ignored)" % [source, intro_from])
+		intro_from = ""
 	_read_triggers(data.get("triggers", []), grid)
 	_check_missing(grid)
 

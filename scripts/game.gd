@@ -11,6 +11,7 @@ extends Node3D
 ## decides whether he can attack and whether the cone is gold.
 
 const Grid := preload("res://scripts/level/level_grid.gd")
+const GridPath := preload("res://scripts/level/grid_path.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
@@ -74,6 +75,10 @@ var _restarting := false
 var _changing_map := false
 var _exit_overrides := {}
 var _pending_start_scene := ""
+## Spots Ulun walks through to reach the start before the opening scene.
+var _intro_walk: Array[Vector3] = []
+var _walking_in := false
+var _walk_scene := ""
 var _talking: Node
 ## An exit that leads nowhere, so it isn't tried again every frame.
 var _broken_exit: Dictionary = {}
@@ -89,6 +94,7 @@ func _ready() -> void:
 	add_child(noise_bus)
 	ulun.noise_bus = noise_bus
 	ulun.can_attack = can_attack
+	ulun.walk_finished.connect(_on_walk_finished)
 	camera.target = ulun
 	camera.make_current()
 	vision.target = ulun
@@ -168,7 +174,10 @@ func _head_height(node: Node3D) -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if runner.is_playing() and event.is_action_pressed("pause"):
+	if _walking_in and event.is_action_pressed("pause"):
+		ulun.finish_walk()
+		get_viewport().set_input_as_handled()
+	elif runner.is_playing() and event.is_action_pressed("pause"):
 		runner.skip()
 		get_viewport().set_input_as_handled()
 	elif runner.is_playing() and event.is_action_pressed("ui_accept"):
@@ -253,7 +262,18 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	deer_root.name = "Deer"
 	map_root.add_child(deer_root)
 	_spawn_deer()
-	ulun.teleport(Grid.world_position(MapLoader.arrival_cell(grid, companion, arrival, map_name, messages)))
+	_walking_in = false
+	ulun.cancel_walk()
+	var first_visit: bool = not story.has("visited:" + map_name)
+	_intro_walk.clear()
+	var arrival_at: Vector2i = MapLoader.arrival_cell(grid, companion, arrival, map_name, messages)
+	if first_visit and companion.start_scene != "" and companion.intro_from != "":
+		var route := GridPath.find(grid, companion.arrivals[companion.intro_from], grid.start_cell())
+		if route.size() > 1:
+			arrival_at = route[0]
+			for cell in route.slice(1):
+				_intro_walk.append(Grid.world_position(cell))
+	ulun.teleport(Grid.world_position(arrival_at))
 	camera.snap()
 	for line in messages:
 		MessageOverlay.add_persistent(line)
@@ -271,8 +291,41 @@ func load_map(map_name: String, arrival: String = "") -> void:
 func _play_pending_start_scene() -> void:
 	var scene := _pending_start_scene
 	_pending_start_scene = ""
-	if scene != "":
-		runner.play(scene)
+	if scene == "":
+		return
+	if _intro_walk.is_empty():
+		_play_start_scene(scene)
+		return
+	_walking_in = true
+	_walk_scene = scene
+	_refresh_controls()
+	ulun.walk_along(_intro_walk.duplicate())
+	_intro_walk.clear()
+
+
+func _on_walk_finished() -> void:
+	if not _walking_in:
+		return
+	_walking_in = false
+	_play_start_scene(_walk_scene)
+
+
+## Plays the map's opening scene, with Ulun and the nearest villager turned
+## toward each other.
+func _play_start_scene(scene: String) -> void:
+	var nearest: Node = null
+	var best := INF
+	for villager in get_tree().get_nodes_in_group("npcs"):
+		var distance: float = villager.global_position.distance_to(ulun.global_position)
+		if distance < best:
+			best = distance
+			nearest = villager
+	if runner.play(scene):
+		if nearest != null:
+			_talking = nearest
+			nearest.face(ulun.global_position)
+			ulun.look_toward(nearest.global_position)
+	_refresh_controls()
 
 
 func _use_exit(entry: Dictionary) -> void:
@@ -343,11 +396,13 @@ func _talk_to(villager: Node) -> void:
 	villager.face(ulun.global_position)
 	if runner.play(scene):
 		_talking = villager
+		ulun.look_toward(villager.global_position)
 	else:
 		villager.stop_facing()
 
 
 func _on_scene_finished(_scene_id: String) -> void:
+	ulun.stop_looking()
 	if _talking != null and is_instance_valid(_talking):
 		_talking.stop_facing()
 	_talking = null
@@ -363,7 +418,7 @@ func _on_event(_event_name: String, _args: Array, _done: Callable) -> bool:
 ## Ulun's controls are off while a scene plays, a map is changing or he is
 ## being sent back to the start.
 func _refresh_controls() -> void:
-	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting)
+	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting or _walking_in)
 
 
 # --- dying ---
