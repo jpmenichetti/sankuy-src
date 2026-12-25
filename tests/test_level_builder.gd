@@ -220,7 +220,8 @@ func test_a_dark_map_has_no_grass_and_builds_without_any_pictures() -> void:
 	var root := _build_dark("#####\n#P..#\n#####")
 	var floor_node: MeshInstance3D = root.get_node("Floor")
 	var material := (floor_node.mesh as PlaneMesh).material as StandardMaterial3D
-	assert_eq(material.albedo_color, LevelConfig.new().ruin_floor_color, "the stand-in slab color, not grass")
+	var expected: Color = Color.WHITE if ResourceLoader.exists("res://assets/textures/ruin_floor.png") else LevelConfig.new().ruin_floor_color
+	assert_eq(material.albedo_color, expected, "the slab picture or stand-in color, not grass")
 	_free(root)
 
 

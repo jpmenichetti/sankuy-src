@@ -1,5 +1,5 @@
 # Asset request: serpent_carving
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4c round 2 (serpent reliefs on the ruin walls)
 Files to save in assets/incoming/:

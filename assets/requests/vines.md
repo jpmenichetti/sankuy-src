@@ -1,5 +1,5 @@
 # Asset request: vines
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4c round 2 (vines in the ruins)
 Files to save in assets/incoming/:

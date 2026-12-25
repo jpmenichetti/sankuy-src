@@ -1,5 +1,5 @@
 # Asset request: objective_marker
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4c round 1 (the red marker that shows where to go)
 Files to save in assets/incoming/:

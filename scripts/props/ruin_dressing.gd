@@ -7,11 +7,12 @@ extends RefCounted
 const Wall := preload("res://scripts/props/ancient_wall.gd")
 
 
-static func _flat(color: Color, picture_path: String) -> StandardMaterial3D:
+static func _flat(color: Color, picture_path: String, tint := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	if ResourceLoader.exists(picture_path):
-		m.albedo_color = Color.WHITE
+		# A tinted picture keeps the color (vines go from grey to green).
+		m.albedo_color = color if tint else Color.WHITE
 		m.albedo_texture = load(picture_path)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	return m
@@ -54,7 +55,7 @@ static func dress_face(root: Node3D, cell: Vector2i, toward: Vector2i, height: f
 		var vine := MeshInstance3D.new()
 		vine.name = "Vine"
 		vine.mesh = strip
-		vine.material_override = _flat(config.ruin_vine_grey.lerp(config.ruin_vine_green, clampf(green, 0.0, 1.0)), Wall.VINES_PICTURE)
+		vine.material_override = _flat(config.ruin_vine_grey.lerp(config.ruin_vine_green, clampf(green, 0.0, 1.0)), Wall.VINES_PICTURE, true)
 		vine.position = face * 0.52 + along * rng.randf_range(-0.35, 0.35) + Vector3(0, height * 0.85 - length / 2.0 - height / 2.0, 0)
 		vine.rotation.y = spin
 		root.add_child(vine)
