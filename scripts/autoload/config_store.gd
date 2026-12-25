@@ -18,6 +18,7 @@ const SoundConfig := preload("res://scripts/config/sound_config.gd")
 const DialogConfig := preload("res://scripts/config/dialog_config.gd")
 const NpcConfig := preload("res://scripts/config/npc_config.gd")
 const SwordLookConfig := preload("res://scripts/config/sword_look_config.gd")
+const MenuConfig := preload("res://scripts/config/menu_config.gd")
 const TimeOfDayConfig := preload("res://scripts/config/time_of_day_config.gd")
 
 const PACKED_DIR := "res://config"
@@ -39,6 +40,7 @@ var sound := SoundConfig.new()
 var dialog := DialogConfig.new()
 var npc := NpcConfig.new()
 var sword_look := SwordLookConfig.new()
+var menu := MenuConfig.new()
 ## The time-of-day presets by name ("morning", "interior_dark"): each one is
 ## config/time_of_day/<name>.tres.
 var time_of_day := {}
@@ -60,6 +62,7 @@ var _kinds := {
 	"dialog": DialogConfig,
 	"npc": NpcConfig,
 	"sword_look": SwordLookConfig,
+	"menu": MenuConfig,
 }
 
 ## The presets a map can name.

@@ -1,0 +1,133 @@
+extends "res://tests/test_case.gd"
+## The pause menu: opening freezes the game, the main list, going back and the
+## Quit question. Whether it may open at all (during a scene, a map change,
+## a walk-in) is checked through the game scene.
+
+const GAME := "res://scenes/game.tscn"
+const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+
+
+func _key(action: String) -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return event
+
+
+func _start() -> Node:
+	MessageOverlay.clear_all()
+	var game: Node = load(GAME).instantiate()
+	game.level_name = "test_clearing"
+	tree.root.add_child(game)
+	await tree.physics_frame
+	await tree.physics_frame
+	return game
+
+
+func _stop(game: Node) -> void:
+	tree.paused = false
+	game.queue_free()
+	await tree.process_frame
+
+
+func test_pause_opens_the_menu_and_freezes_the_game() -> void:
+	var game := await _start()
+	assert_false(game.menu.is_open(), "closed at the start")
+	game._unhandled_input(_key("pause"))
+	assert_true(game.menu.is_open(), "pause opens it")
+	assert_true(tree.paused, "the game is frozen")
+	assert_eq(game.menu.focused_item(), "resume", "Resume is highlighted first")
+	await _stop(game)
+
+
+func test_back_from_the_main_list_resumes() -> void:
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	game.menu._unhandled_input(_key("pause"))
+	assert_false(game.menu.is_open(), "closed")
+	assert_false(tree.paused, "the game runs again")
+	await _stop(game)
+
+
+func test_cancel_also_goes_back() -> void:
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	game.menu._unhandled_input(_key("ui_cancel"))
+	assert_false(game.menu.is_open(), "closed by cancel")
+	await _stop(game)
+
+
+func test_resume_item_closes_it() -> void:
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	game.menu.choose("resume")
+	assert_false(game.menu.is_open(), "closed")
+	assert_false(tree.paused, "unfrozen")
+	await _stop(game)
+
+
+func test_map_and_library_open_and_back_returns_to_the_list() -> void:
+	var game := await _start()
+	for item in ["map", "library"]:
+		if not game.menu.is_open():
+			game._unhandled_input(_key("pause"))
+		game.menu.choose(item)
+		assert_eq(game.menu.state_name(), item, "%s screen is showing" % item)
+		game.menu._unhandled_input(_key("pause"))
+		assert_eq(game.menu.state_name(), "main", "back from %s lands on the list" % item)
+		assert_eq(game.menu.focused_item(), item, "the opener is highlighted again")
+		assert_true(game.menu.is_open(), "still open")
+	await _stop(game)
+
+
+func test_quit_asks_first_and_no_is_the_default() -> void:
+	var game := await _start()
+	var quits := [0]
+	game.menu.quit_requested.disconnect(game._quit)
+	game.menu.quit_requested.connect(func() -> void: quits[0] += 1)
+	game._unhandled_input(_key("pause"))
+	game.menu.choose("quit")
+	assert_eq(game.menu.state_name(), "confirm", "asks first")
+	assert_eq(quits[0], 0, "nothing quit yet")
+	assert_eq(game.menu.focused_item(), "no", "No is highlighted")
+	game.menu._unhandled_input(_key("ui_cancel"))
+	assert_eq(game.menu.state_name(), "main", "cancel answers no")
+	assert_eq(quits[0], 0, "still playing")
+	game.menu.choose("quit")
+	game.menu.choose("yes")
+	assert_eq(quits[0], 1, "yes quits")
+	await _stop(game)
+
+
+func test_it_does_not_open_during_a_scene() -> void:
+	var game := await _start()
+	game.runner.play("farm_nay_intro")
+	assert_true(game.runner.is_playing(), "a scene is playing")
+	game._unhandled_input(_key("pause"))
+	assert_false(game.menu.is_open(), "pause skips the scene instead")
+	await _stop(game)
+
+
+func test_it_does_not_open_while_the_map_changes_or_ulun_respawns() -> void:
+	var game := await _start()
+	game._changing_map = true
+	game._unhandled_input(_key("pause"))
+	assert_false(game.menu.is_open(), "not while changing map")
+	game._changing_map = false
+	game._restarting = true
+	game._unhandled_input(_key("pause"))
+	assert_false(game.menu.is_open(), "not while respawning")
+	game._restarting = false
+	await _stop(game)
+
+
+func test_ulun_does_not_move_while_it_is_open() -> void:
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	var before: Vector3 = game.ulun.global_position
+	Input.action_press("move_right")
+	await tree.physics_frame
+	await tree.physics_frame
+	Input.action_release("move_right")
+	assert_eq(game.ulun.global_position, before, "frozen")
+	await _stop(game)

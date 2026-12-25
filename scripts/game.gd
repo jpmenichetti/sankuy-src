@@ -22,6 +22,7 @@ const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
+const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const DEER_SCENE := preload("res://scenes/deer.tscn")
 const VILLAGER_SCENE := preload("res://scenes/villager.tscn")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
@@ -63,6 +64,8 @@ var runner: RefCounted
 var talk_target: Node
 ## The "Talk" bubble drawn over the villager Ulun can talk to.
 var talk_prompt: Control
+## The pause menu (Resume, Map, Library, Quit).
+var menu: Control
 
 @onready var ulun: CharacterBody3D = $Ulun
 @onready var camera: Camera3D = $Camera
@@ -129,6 +132,12 @@ func _ready() -> void:
 	talk_prompt.name = "TalkPrompt"
 	$Hud.add_child(talk_prompt)
 	$Hud.move_child(talk_prompt, _fade.get_index())
+	menu = PauseMenu.new()
+	menu.name = "PauseMenu"
+	menu.story = story
+	menu.quit_requested.connect(_quit)
+	$Hud.add_child(menu)
+	$Hud.move_child(menu, _fade.get_index())
 	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
 	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
 	runner.scene_finished.connect(_on_scene_finished)
@@ -138,6 +147,7 @@ func _ready() -> void:
 	var spec := MapLoader.split_spec(level_name)
 	load_map(spec[0], spec[1])
 	_play_pending_start_scene()
+	_apply_screenshot_arguments()
 
 
 func _physics_process(_delta: float) -> void:
@@ -190,6 +200,34 @@ func _head_height(node: Node3D) -> float:
 	return node.head_height() + 0.1
 
 
+## --story= and --menu= (see Screenshot): set flags and open the menu, so a
+## screenshot can show a screen at a chosen point in the story.
+func _apply_screenshot_arguments() -> void:
+	if not ConfigStore.debug.dev_tools_enabled:
+		return
+	var args := OS.get_cmdline_user_args()
+	for flag in Screenshot.parse_story(args):
+		story.set_flag(flag)
+	var screen := Screenshot.parse_menu(args)
+	if screen != "":
+		for i in 10:
+			await get_tree().physics_frame
+		menu.open()
+		if screen != "main":
+			menu.choose(screen)
+
+
+func _quit() -> void:
+	get_tree().quit()
+
+
+## The menu opens only when nothing else is in charge: no scene, map change,
+## respawn or walk-in. (Timers keep running while the game is paused, so
+## these gates are what keep those from finishing behind the menu.)
+func _can_open_menu() -> bool:
+	return not (runner.is_playing() or _changing_map or _restarting or _walking_in or menu.is_open())
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _walking_in and event.is_action_pressed("pause"):
 		ulun.finish_walk()
@@ -199,6 +237,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif runner.is_playing() and event.is_action_pressed("ui_accept"):
 		runner.interact()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pause") and _can_open_menu():
+		menu.open()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
 		if runner.is_playing():
