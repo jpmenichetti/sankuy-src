@@ -52,7 +52,7 @@ Juan Pablo is not a programmer. He edits text files and judges by playing, so li
 - R6. Fog covers every area not yet discovered. An area's fog lifts on the first visit to its map (`visited:<map>`) and stays lifted.
 - R7. A marker with Ulun's icon sits on the area he is in. On a map that has no area on the valley picture, no marker shows.
 - R8. A place that has been named but not visited shows as a faint icon in the fog with its name. 🏛️ Siltikalun is named by `seen:village_yalan_legend` or `seen:ruins_call_to_shrine`.
-- R9. The hills, the river crossing, the grey wood, the marsh, the forest and the mountain stay fully fogged in M4b. The three streams and the hills are prepared to lift together on `shrine_scale`, and the marsh, forest and mountain stay fogged after it (M5). Nothing in M4b ever reveals the hills.
+- R9. The hills, the river crossing, the grey wood, the marsh, the forest and the mountain stay fully fogged in M4b. The three streams and the hills are prepared to lift together on `seen:shrine_scale`, and the marsh, forest and mountain stay fogged after it (M5). Nothing in M4b ever reveals the hills.
 - R10. Fog areas, their outlines, icon positions, names and unlock flags live in a data file, not in code.
 
 **Library**
@@ -106,7 +106,7 @@ Juan Pablo is not a programmer. He edits text files and judges by playing, so li
 - KTD1. **The menu freezes the game by pausing the scene tree.** The menu is a child of the game's `Hud` layer and keeps running while everything else is paused. This stops Ulun, the deer, the carving timers and the sounds without each one needing a check. Rejected: turning off Ulun's controls (`_refresh_controls`), which would leave deer, timers and audio running. Governs R1.
 - KTD2. **Library and map data are read from files every time the menu opens.** No reload key or cache is needed, and in the exported .app the files come from the repo folder next to the app when it exists, as dialog does. Governs R13, R10.
 - KTD3. **The library file reuses the dialog file's habits.** It is plain text with `{Name}` tags resolved through `dialog/terms.json` (`scripts/dialog/terms.gd`), so a name always shows its icon and a mistake shows a message naming the file and line. Each entry has a name meaning and a picture id. Each paragraph carries a condition made of flags, where `|` separates alternatives of which any one is enough. Governs R11–R13, R15.
-- KTD4. **What is shown is computed from story flags, never stored.** Entries come from `seen:<scene>` and story flags, fog from `visited:<map>` and `shrine_scale`. The menu keeps no state of its own, so M6 saving carries only the flags it already carries. A fog fade-out or a "last viewed" memory is not built (Scope Boundaries). Governs R6, R12, R18.
+- KTD4. **What is shown is computed from story flags, never stored.** Entries come from `seen:<scene>` and story flags, fog from `visited:<map>` and `seen:shrine_scale`. The menu keeps no state of its own, so M6 saving carries only the flags it already carries. A fog fade-out or a "last viewed" memory is not built (Scope Boundaries). Governs R6, R12, R18.
 - KTD5. **Fog is a small mask image stretched over the picture.** Each lifted area's outline is drawn into a low-resolution image, and linear filtering gives soft edges. A small shader tints the fogged part. A lifted area is simply clear whenever the map opens. The picture itself is never altered, so fogged hills cannot show through. Rejected: one fog sprite per area (hard edges, many nodes). Governs R6, R9.
 - KTD6. **The map picture is processed as an illustration, not a UI icon.** The import tool gets a new `illustration` kind that keeps the aspect ratio and caps the long side from `config/import.tres`, and does not remove a background color. The valley map and the six library pictures use it. Rejected: working from a hand-made copy outside the tool (not repeatable, and the request files expect the tool). Governs R11, R16.
 - KTD7. **Quit asks first.** There is no saving until M6, so one stray press would lose the whole playthrough. A small yes/no with No chosen keeps it cheap. Governs R3.
@@ -172,7 +172,7 @@ The two parsers are pure objects with no nodes, like `scripts/story/story_flags.
 - **Dependencies:** U1
 - **Files:** `library/library.txt`, `library/valley.json`, `library/README.md`, `scripts/library/library_book.gd`, `scripts/library/valley_map.gd`, `scripts/story/story_flags.gd`, `tests/test_library_book.gd`, `tests/test_valley_map.gd`, `tests/test_library_matches_approved.gd`
 - **Approach:**
-  - Write `library/library.txt` from `docs/library.md`: six entries, each with its picture id, the name's meaning and paragraphs with their conditions. Flags use the game's real names, such as `seen:farm_nay_intro`, `has_sword` and `shrine_scale`.
+  - Write `library/library.txt` from `docs/library.md`: six entries, each with its picture id, the name's meaning and paragraphs with their conditions. Flags use the game's real names, such as `seen:farm_nay_intro`, `has_sword` and `seen:shrine_scale`.
   - Add an "any of these flags" check to `story_flags.gd` next to `passes`, used for the `|` alternatives. Conditions in one paragraph are alternatives only; a single flag is the common case.
   - `library_book.gd` parses the file, reports problems as lines naming file and line (as the dialog parser does), and answers: which entries are visible for a story, and which paragraphs each shows, in file order.
   - `valley.json` lists areas: id, outline points as fractions of the picture, which maps they belong to, the flags that lift them, optional icon term and spot, and the flags that name them. `valley_map.gd` answers: which areas are lifted, which icons show (full when visited, faint when only named), and which area holds a given map.
@@ -332,7 +332,7 @@ The two parsers are pure objects with no nodes, like `scripts/story/story_flags.
 - **The summary for Juan Pablo, in plain language, covers:**
   - what to test, mapped to the seven spec checks, with both devices;
   - where things live: `library/library.txt` for the book, `library/valley.json` for the map's areas, icons and unlock flags, `config/menu.tres` for look and timing, and that reopening the menu reads edits;
-  - the flag names M5 must set (`shrine_scale`, `seen:village_nay_first_scale`, `seen:village_yalan_first_scale`, `seen:river_kalnal`, `seen:shrine_first_memory`);
+  - the flag names M5 must set (`seen:shrine_scale`, `seen:village_nay_first_scale`, `seen:village_yalan_first_scale`, `seen:river_kalnal`, `seen:shrine_first_memory`);
   - the questions to answer: is the map easy to read, and do the library pictures look right?
 
 ---
