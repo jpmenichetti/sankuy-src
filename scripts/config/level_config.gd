@@ -112,6 +112,23 @@ extends "res://scripts/config/config_base.gd"
 @export var ruin_vine_green: Color = Color(0.25, 0.5, 0.2)
 @export var ruin_root_color: Color = Color(0.35, 0.24, 0.15)
 
+@export_group("Stairs")
+## The hidden stairs: how deep the hole is, how many steps, and how long the
+## ground takes to crack, the steps to rise and the slabs to fall, in seconds.
+@export var hole_depth: float = 0.9
+@export var hole_steps: int = 6
+@export var crack_seconds: float = 0.9
+@export var slab_fall_seconds: float = 0.5
+@export var steps_rise_seconds: float = 0.7
+## Colors of the pit, its worn steps and the faint light in the doorway.
+@export var hole_wall_color: Color = Color(0.3, 0.27, 0.24)
+@export var hole_step_color: Color = Color(0.5, 0.47, 0.43)
+@export var hole_light_color: Color = Color(1.0, 0.8, 0.45)
+@export var soil_edge_color: Color = Color(0.3, 0.22, 0.15)
+## The grey, dry ground inside the ring of stones.
+@export var grey_ground_color: Color = Color(0.6, 0.58, 0.53)
+@export var grey_ground_strength: float = 0.9
+
 @export_group("Rocks")
 ## How far a rock leans, at most, in degrees, and how much its size and color vary.
 @export var rock_lean_degrees: float = 12.0
@@ -155,6 +172,12 @@ func clamp_values() -> Array[String]:
 		_clamp_field(report, key, 0.0, 1.0)
 	_clamp_field(report, "ruin_block_min_share", 0.2, 1.0)
 	_clamp_field(report, "ruin_tint_range", 0.0, 0.4)
+	_clamp_field(report, "hole_depth", 0.3, 3.0)
+	_clamp_field(report, "hole_steps", 2, 20)
+	_clamp_field(report, "crack_seconds", 0.0, 5.0)
+	_clamp_field(report, "slab_fall_seconds", 0.05, 3.0)
+	_clamp_field(report, "steps_rise_seconds", 0.0, 5.0)
+	_clamp_field(report, "grey_ground_strength", 0.0, 1.0)
 	_clamp_field(report, "rock_lean_degrees", 0.0, 40.0)
 	_clamp_field(report, "rock_size_variation", 0.0, 0.5)
 	_clamp_field(report, "rock_tint_range", 0.0, 0.4)

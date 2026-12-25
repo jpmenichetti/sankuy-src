@@ -35,7 +35,7 @@
       "unless": [
         "ruins_collapsed"
       ],
-      "hidden_as": "%",
+      "hidden_as": ".",
       "closed_as": "R"
     }
   ],
@@ -102,5 +102,23 @@
     ],
     "radius": 5,
     "falloff": 4
+  },
+  "stairs_hole": {
+    "cells": [
+      [
+        20,
+        33
+      ],
+      [
+        21,
+        35
+      ]
+    ],
+    "when": [
+      "stairs_open"
+    ],
+    "collapsed": [
+      "ruins_collapsed"
+    ]
   }
 }

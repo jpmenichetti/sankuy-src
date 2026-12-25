@@ -177,6 +177,7 @@ func _physics_process(_delta: float) -> void:
 	_update_talk_target()
 	_update_carvings(_delta)
 	_update_hidden_areas()
+	_lower_ulun_on_steps()
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -369,6 +370,15 @@ func _restore_props() -> void:
 				if story.has(_section_flag(area, i)):
 					area.show_section(i)
 	_update_altar()
+
+
+## Ulun's picture sinks as he walks down the steps of a hole.
+func _lower_ulun_on_steps() -> void:
+	var drop := 0.0
+	for built in get_tree().get_nodes_in_group("stairs_hole"):
+		if level_root != null and level_root.is_ancestor_of(built):
+			drop = built.drop_at(ulun.global_position)
+	ulun.visual_drop = drop
 
 
 func _section_flag(area: Node, index: int) -> String:
@@ -737,8 +747,7 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 		"shake":
 			_shake_then(done)
 		"open_stairs":
-			story.set_flag("stairs_open")
-			done.call()
+			_open_stairs(done)
 		"rubble":
 			_drop_rubble()
 			get_tree().create_timer(ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
@@ -751,6 +760,52 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 		_:
 			return false
 	return true
+
+
+## The field cracks open: cracks run out from the hole, slabs and soil drop in
+## with dust, then the flag is set (the hole is built) and the steps rise.
+func _open_stairs(done: Callable) -> void:
+	var hole: Dictionary = companion.stairs_hole
+	if hole.is_empty():
+		story.set_flag("stairs_open")
+		done.call()
+		return
+	var level := ConfigStore.level
+	var centre := (Vector2(hole["min"]) + Vector2(hole["max"]) + Vector2.ONE) / 2.0
+	play_sound("rumble")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hole["min"].x * 31 + hole["min"].y
+	var cracks := Node3D.new()
+	cracks.name = "Cracks"
+	map_root.add_child(cracks)
+	var crack_material := StandardMaterial3D.new()
+	crack_material.albedo_color = level.soil_edge_color.darkened(0.5)
+	for i in 9:
+		var angle := rng.randf() * TAU
+		var length := rng.randf_range(2.0, 4.5)
+		var crack := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.06, 0.02, 1.0)
+		crack.mesh = mesh
+		crack.material_override = crack_material
+		crack.position = Vector3(centre.x, 0.01, centre.y)
+		crack.rotation.y = angle
+		crack.scale = Vector3(1, 1, 0.01)
+		cracks.add_child(crack)
+		var tween := create_tween()
+		tween.tween_property(crack, "scale:z", length, level.crack_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(crack, "position", Vector3(centre.x, 0.01, centre.y) + Vector3(sin(angle), 0, cos(angle)) * length / 2.0, level.crack_seconds)
+	for i in 5:
+		var at := Vector3(rng.randf_range(hole["min"].x, hole["max"].x + 1.0), 0.0, rng.randf_range(hole["min"].y, hole["max"].y + 1.0))
+		_add_dust(at + Vector3(0, 0.1, 0), level.crack_seconds * 0.6 + rng.randf() * level.slab_fall_seconds)
+	get_tree().create_timer(level.crack_seconds + level.slab_fall_seconds).timeout.connect(func() -> void:
+		if not is_instance_valid(cracks):
+			return
+		cracks.queue_free()
+		story.set_flag("stairs_open")
+		for built in get_tree().get_nodes_in_group("stairs_hole"):
+			built.rise(level.steps_rise_seconds)
+		get_tree().create_timer(level.steps_rise_seconds).timeout.connect(done))
 
 
 ## Rumbles and shakes the picture; calls `done` when the shake ends.

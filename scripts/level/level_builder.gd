@@ -22,6 +22,8 @@ const AncientWall := preload("res://scripts/props/ancient_wall.gd")
 const RuinDressing := preload("res://scripts/props/ruin_dressing.gd")
 const RUIN_FLOOR_TEXTURE := "res://assets/textures/ruin_floor.png"
 const Rock := preload("res://scripts/props/rock.gd")
+const StairsHole := preload("res://scripts/props/stairs_hole.gd")
+const GreyGround := preload("res://scripts/props/grey_ground.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
@@ -50,6 +52,19 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
+	if companion != null and not companion.grey_ground.is_empty():
+		var hole_rect := Rect2()
+		if not companion.stairs_hole.is_empty() and overrides.get(companion.stairs_hole["min"], "") in ["H", "C"]:
+			hole_rect = Rect2(Vector2(companion.stairs_hole["min"]), Vector2(companion.stairs_hole["max"] - companion.stairs_hole["min"] + Vector2i.ONE))
+		var grey := GreyGround.new()
+		grey.setup(companion.grey_ground, level, hole_rect)
+		root.add_child(grey)
+	if companion != null and not companion.stairs_hole.is_empty():
+		var hole: Dictionary = companion.stairs_hole
+		if overrides.get(hole["min"], "") == "H":
+			var open_hole := StairsHole.new()
+			open_hole.setup(hole["min"], hole["max"], level)
+			root.add_child(open_hole)
 	return root
 
 
