@@ -18,6 +18,9 @@ const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
 ## Tiles drawn as plain floor.
 const FLOOR_LIKE := [".", "T", "R", "N", "-", "O", "A", "G", "D", "*"]
 const HiddenArea := preload("res://scripts/props/hidden_area.gd")
+const AncientWall := preload("res://scripts/props/ancient_wall.gd")
+const RuinDressing := preload("res://scripts/props/ruin_dressing.gd")
+const RUIN_FLOOR_TEXTURE := "res://assets/textures/ruin_floor.png"
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
@@ -41,10 +44,23 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			for section in area["sections"]:
 				for cell in _rect_cells(section["min"], section["max"]):
 					main_overrides[cell] = NOTHING
-	_fill(root, grid, level, vision, main_overrides, companion)
+	var ancient: bool = companion != null and companion.time_of_day == "interior_dark"
+	var greens := _vine_greens(areas)
+	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
 	for area in areas:
-		_add_hidden_area(root, grid, level, vision, overrides, area)
+		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
 	return root
+
+
+## How green the vines are on each cell: a section's "green" for every cell
+## in it and the ring of walls around it (the most when sections touch).
+static func _vine_greens(areas: Array) -> Dictionary:
+	var out := {}
+	for area in areas:
+		for section in area["sections"]:
+			for cell in _rect_cells(section["min"] - Vector2i.ONE, section["max"] + Vector2i.ONE):
+				out[cell] = maxf(out.get(cell, 0.0), section["green"])
+	return out
 
 
 ## A tile that draws nothing: the cell is left to something else.
@@ -62,7 +78,7 @@ static func _rect_cells(low: Vector2i, high: Vector2i) -> Array[Vector2i]:
 ## The cover (solid stone over every section's cells) and one node per
 ## section holding the real map there. The section and cover nodes are built
 ## the same way as the rest of the level.
-static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, area: Dictionary) -> void:
+static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, area: Dictionary, ancient: bool, greens: Dictionary) -> void:
 	var union := {}
 	for section in area["sections"]:
 		for cell in _rect_cells(section["min"], section["max"]):
@@ -73,7 +89,7 @@ static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vi
 			cover_overrides[Vector2i(c, r)] = "#" if union.has(Vector2i(c, r)) else NOTHING
 	var cover := Node3D.new()
 	cover.name = "Cover"
-	_fill(cover, grid, level, vision, cover_overrides, null)
+	_fill(cover, grid, level, vision, cover_overrides, null, ancient, greens, true)
 	var node := HiddenArea.new()
 	node.setup(area["reveal"], cover)
 	root.add_child(node)
@@ -85,18 +101,23 @@ static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vi
 					section_overrides[Vector2i(c, r)] = NOTHING
 		var part := Node3D.new()
 		part.name = "Section"
-		_fill(part, grid, level, vision, section_overrides, null)
+		_fill(part, grid, level, vision, section_overrides, null, ancient, greens)
 		node.add_section(part, section["enter_min"], section["enter_max"])
 
 
 ## Draws the tiles of the grid (as changed by `overrides`) under `root`.
-static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, companion: RefCounted) -> void:
+static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, companion: RefCounted, ancient := false, greens := {}, every_wall := false) -> void:
 	var min_height: float = vision.sight_height + 0.1
 	var solid_bit: int = 1 << (level.solid_layer - 1)
 	var sight_bit: int = 1 << (level.blocks_sight_layer - 1)
 	var both: int = solid_bit | sight_bit
-	var grass := _material(level.floor_color, GRASS_TEXTURE, level.texture_tiling)
-	var stone := _material(level.wall_color, STONE_TEXTURE, level.texture_tiling)
+	var grass := _material(level.ruin_floor_color, RUIN_FLOOR_TEXTURE, level.texture_tiling) if ancient else _material(level.floor_color, GRASS_TEXTURE, level.texture_tiling)
+	var stone := _material(level.ruin_wall_color if ancient else level.wall_color, STONE_TEXTURE, level.texture_tiling)
+	var worn: Array[StandardMaterial3D] = []
+	var detailed := {}
+	if ancient:
+		worn = AncientWall.tinted(stone, level.ruin_tint_range)
+		detailed = _worn_cells(grid, overrides, every_wall)
 	var water := _material(level.water_color, "", 0.0)
 	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling)
 	# Crop rows: a picture with the plants painted on it, else bare soil with
@@ -115,7 +136,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 			_add_flat(root, "Soil", run, r, 0.0, crop_green if painted_crops else soil)
 		for run in _runs(grid, r, overrides, ["%"]):
 			_add_flat(root, "Soil", run, r, 0.0, crop_grey if painted_crops else soil)
-		for run in _runs(grid, r, overrides, ["#"]):
+		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
 		for run in _runs(grid, r, overrides, ["~"]):
@@ -123,6 +144,12 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 			_add_body(root, "WaterBlock", _box_shape(Vector3(run.y, level.water_collider_height, 1.0)),
 				_center(run, r, level.water_collider_height), solid_bit)
 		for c in grid.width:
+			if ancient and _tile(grid, overrides, c, r) == ".":
+				var wall_side := _side_where(grid, overrides, c, r, ["#"])
+				if wall_side != Vector2i.ZERO:
+					var column := RuinDressing.fallen_column(Vector2i(c, r), wall_side, level, worn[1])
+					if column != null:
+						root.add_child(column)
 			match _tile(grid, overrides, c, r):
 				"=", "%":
 					if not painted_crops:
@@ -135,9 +162,14 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					_add_altar(root, c, r, solid_bit, stone, companion)
 				"G":
 					_add_guardian(root, grid, c, r, solid_bit)
+				"#":
+					if detailed.has(Vector2i(c, r)):
+						_add_worn_wall(root, grid, overrides, Vector2i(c, r), maxf(level.wall_height, min_height), both, worn, level, greens.get(Vector2i(c, r), 0.0))
 				"D":
 					var sealed := SealedWall.new()
 					sealed.setup(Vector2i(c, r), maxf(level.wall_height, min_height), both, stone)
+					if ancient:
+						sealed.set_visual(AncientWall.make_visual(Vector2i(c, r), maxf(level.wall_height, min_height), level, worn, Vector2i.ZERO))
 					sealed.add_to_group("sealed_walls")
 					root.add_child(sealed)
 				"*":
@@ -157,13 +189,46 @@ static func _tile(grid: RefCounted, overrides: Dictionary, c: int, r: int) -> St
 	return overrides.get(Vector2i(c, r), grid.tile_at(c, r))
 
 
+## Wall tiles that get the worn look: those with open floor beside them (or
+## all of them when `every_wall`).
+static func _worn_cells(grid: RefCounted, overrides: Dictionary, every_wall: bool) -> Dictionary:
+	var out := {}
+	for r in grid.height:
+		for c in grid.width:
+			if _tile(grid, overrides, c, r) == "#" and (every_wall or _side_where(grid, overrides, c, r, OPEN) != Vector2i.ZERO):
+				out[Vector2i(c, r)] = true
+	return out
+
+
+## Tiles that count as open floor beside a wall.
+const OPEN := ["P", ".", "T", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%"]
+
+
+## The first of the four directions whose neighbour's tile is in `chars`, or zero.
+static func _side_where(grid: RefCounted, overrides: Dictionary, c: int, r: int, chars: Array) -> Vector2i:
+	for step in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		if _tile(grid, overrides, c + step.x, r + step.y) in chars:
+			return step
+	return Vector2i.ZERO
+
+
+## A wall tile in the worn look: the same full box for walking and sight, with
+## uneven blocks, rubble, panels, roots and vines on the sides that face the floor.
+static func _add_worn_wall(root: Node3D, grid: RefCounted, overrides: Dictionary, cell: Vector2i, height: float, layers: int, worn: Array[StandardMaterial3D], level: Resource, green: float) -> void:
+	var body := _add_body(root, "Walls", _box_shape(Vector3(1.0, height, 1.0)), Vector3(cell.x + 0.5, height / 2.0, cell.y + 0.5), layers)
+	body.add_child(AncientWall.make_visual(cell, height, level, worn, _side_where(grid, overrides, cell.x, cell.y, OPEN)))
+	for step in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		if _tile(grid, overrides, cell.x + step.x, cell.y + step.y) in OPEN:
+			RuinDressing.dress_face(body, cell, step, height, level, green)
+
+
 ## Runs of consecutive tiles in row r whose character is in `chars`, as
 ## Vector2i(start column, length).
-static func _runs(grid: RefCounted, r: int, overrides: Dictionary, chars: Array) -> Array[Vector2i]:
+static func _runs(grid: RefCounted, r: int, overrides: Dictionary, chars: Array, skip: Dictionary = {}) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var start := -1
 	for c in grid.width + 1:
-		var hit: bool = c < grid.width and _tile(grid, overrides, c, r) in chars
+		var hit: bool = c < grid.width and _tile(grid, overrides, c, r) in chars and not skip.has(Vector2i(c, r))
 		if hit and start < 0:
 			start = c
 		elif not hit and start >= 0:

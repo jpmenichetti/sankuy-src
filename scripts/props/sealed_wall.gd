@@ -34,6 +34,14 @@ func setup(at: Vector2i, height: float, layers: int, material: Material) -> void
 	add_child(_mesh)
 
 
+## Swaps the plain block's picture for another (the worn look of old ruins).
+func set_visual(node: Node3D) -> void:
+	if _mesh != null:
+		_mesh.queue_free()
+	_mesh = null
+	add_child(node)
+
+
 ## Trembles in place for `seconds` (moving up to `tiles` sideways), then calls
 ## `done`. Nothing moves when either is zero.
 func shake(seconds: float, tiles: float, done: Callable) -> void:

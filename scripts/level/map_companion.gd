@@ -414,7 +414,11 @@ func _read_section(item: Variant, grid: RefCounted, used: Dictionary) -> Diction
 	for y in range(low.y, high.y + 1):
 		for x in range(low.x, high.x + 1):
 			used[Vector2i(x, y)] = true
-	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high}
+	var green: Variant = item.get("green", 0.0)
+	if not _is_number(green):
+		messages.append("%s: %s: \"green\" must be a number from 0 to 1" % [source, label])
+		green = 0.0
+	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high, "green": clampf(float(green), 0.0, 1.0)}
 
 
 func carving_at(cell: Vector2i) -> Dictionary:
