@@ -16,6 +16,8 @@ ULUN: And when they break?
 YALAN: Then the grey comes. Field by field.
 ULUN: You think that's what's happening?
 YALAN: I think I'm an old woman who tells stories. Mostly.
+YALAN: Ask {Kalnal} about his water. The well knows things before we do. @unless seen:village_kalnal_before
+# [goto village_both_done] when Kalnal was already seen, this is the second talk @when seen:village_kalnal_before @unless seen:village_both_done
 
 [village_kalnal_before]
 KALNAL: Water's low. Lower every day.
@@ -25,6 +27,7 @@ KALNAL: You live by the old stones, don't you? The ones in your field.
 ULUN: They've always been there.
 KALNAL: Yes. Buried. Leave them that way.
 KALNAL: Nothing good was ever buried for no reason.
+# [goto village_both_done] when Yalan was already seen, this is the second talk @when seen:village_yalan_legend @unless seen:village_both_done
 
 [village_yalan_after]
 YALAN: Let me see. Oh... {Nilpauyki}. The eye of the sun.
@@ -42,3 +45,31 @@ KALNAL: I told you. Nothing good is buried for no reason.
 ULUN: This might fix the well.
 KALNAL: Might. That thing looks at you when you're not looking at it. I don't like it.
 KALNAL: Go if you must. But watch it as closely as it watches you.
+
+[village_both_done]
+# plays right after the second of the two village talks (Yalan and Kalnal, either order)
+ULUN: The old stones. I'd better go and look.
+
+[villager_adult_1]
+VILLAGER: My beans are fine. I check them every hour, but they're fine.
+
+[villager_adult_2]
+VILLAGER: We boil the water now. It still tastes of stone.
+
+[villager_adult_3]
+VILLAGER: Good morning, {Ulun}. Well. Morning, anyway.
+
+[villager_adult_4]
+VILLAGER: If the harvest fails, my brother says we should leave. Leave for where?
+
+[villager_adult_5]
+VILLAGER: {Yalan} told me that story when I was small. I slept badly for a week.
+
+[villager_child_1]
+VILLAGER: I touched a grey leaf and it fell apart. Don't tell my mother.
+
+[villager_child_2]
+VILLAGER: The birds don't come to the fields anymore. Did you notice?
+
+[villager_child_3]
+VILLAGER: I'm not scared of the grey. I'm only walking fast.

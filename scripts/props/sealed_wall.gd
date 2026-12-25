@@ -34,6 +34,22 @@ func setup(at: Vector2i, height: float, layers: int, material: Material) -> void
 	add_child(_mesh)
 
 
+## Trembles in place for `seconds` (moving up to `tiles` sideways), then calls
+## `done`. Nothing moves when either is zero.
+func shake(seconds: float, tiles: float, done: Callable) -> void:
+	if seconds <= 0.0 or tiles <= 0.0 or not is_inside_tree():
+		done.call()
+		return
+	var home := position
+	var tween := create_tween()
+	var steps := maxi(2, int(seconds / 0.05))
+	for i in steps:
+		var jitter := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * tiles
+		tween.tween_property(self, "position", home + jitter, seconds / steps)
+	tween.tween_property(self, "position", home, 0.02)
+	tween.tween_callback(done)
+
+
 ## Slides down into the floor. Walking and sight are free once it is down.
 func open(seconds: float) -> void:
 	if is_open:

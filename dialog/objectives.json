@@ -1,0 +1,57 @@
+{
+  "steps": [
+    {
+      "id": "talk_to_nay",
+      "text": "Talk to {Ñay}",
+      "targets": [
+        {"map": "farm", "npc": "Ñay", "unless": ["seen:farm_nay_intro"]}
+      ]
+    },
+    {
+      "id": "ask_about_the_grey",
+      "when": ["seen:farm_nay_intro"],
+      "text": "Ask about the grey in {Sankan}",
+      "targets": [
+        {"map": "village", "npc": "Yalan", "unless": ["seen:village_yalan_legend"]},
+        {"map": "village", "npc": "Kalnal", "unless": ["seen:village_kalnal_before"]}
+      ]
+    },
+    {
+      "id": "check_the_stones",
+      "when": ["seen:village_yalan_legend", "seen:village_kalnal_before"],
+      "text": "Check the old stones in your field",
+      "targets": [
+        {"map": "farm", "cell": [22, 34]}
+      ]
+    },
+    {
+      "id": "go_down_the_stairs",
+      "when": ["stairs_open"],
+      "text": "Go down the stairs",
+      "targets": [
+        {"map": "farm", "exit": "ruins"}
+      ]
+    },
+    {
+      "id": "look_around_the_ruins",
+      "when": ["visited:ruins"],
+      "unless": ["ruins_collapsed"],
+      "text": "Look around the ruins",
+      "targets": [
+        {"map": "ruins", "altar": true, "when": ["seen:ruins_statues"], "unless": ["has_sword"]}
+      ]
+    },
+    {
+      "id": "find_another_way_out",
+      "when": ["ruins_collapsed"],
+      "text": "Find another way out",
+      "targets": []
+    },
+    {
+      "id": "take_the_sword_to_siltikalun",
+      "when": ["seen:village_kalnal_after"],
+      "text": "Take {Nilpauyki} to {Siltikalun}",
+      "targets": []
+    }
+  ]
+}

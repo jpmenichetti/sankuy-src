@@ -12,3 +12,6 @@ pitch_degrees = -35.264
 distance_tiles = 30.0
 shake_seconds = 1.2
 shake_tiles = 0.3
+look_hold_seconds = 2.0
+look_shake_tiles = 0.06
+look_shake_seconds = 0.8

@@ -8,7 +8,7 @@ ULUN: ...It crumbles. Like ash.
 ULUN: I saw grey on the edge of my field too. Near the old stones.
 ÑAY: Then it's moving. If it takes the harvest, {Sankan} goes hungry this winter.
 ÑAY: {Yalan} keeps saying the valley is "losing its sight." Old stories. Stories won't feed us.
-ÑAY: Go and check your field. If it's spreading, I want to know how fast.
+ÑAY: But go and ask her. Ask {Kalnal} too, his well's gone strange. Somebody in {Sankan} must know something.
 
 [field_tremor]
 ULUN: The grey's reached the old stones. It's worse than {Ñay}'s...
@@ -24,3 +24,12 @@ ULUN: Under my field. There were stairs.
 ÑAY: Stairs. Under your field. Of course there were.
 ULUN: It says the grey will stop if I take it to {Siltikalun}.
 ÑAY: "It says"? ...You know what, I don't care. If it saves the beans, go.
+
+[field_too_early]
+# plays when Ulun reaches the old stones before the village talks are done; no tremor
+ULUN: The grey's thick here. I should ask in the village before I go poking at it.
+
+[field_collapsed]
+# plays once, with the sword, when Ulun walks up to the collapsed hole in the field
+ULUN: Buried again. Twice as deep.
+KALUNUYKI: Good. Let it stay buried.

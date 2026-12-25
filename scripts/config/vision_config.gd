@@ -23,6 +23,10 @@ extends "res://scripts/config/config_base.gd"
 ## The carving's color and brightness once it glows.
 @export var carving_glow_color: Color = Color(1.0, 0.78, 0.3)
 @export var carving_glow_strength: float = 2.5
+## Width of the medallion picture, in tiles.
+@export var carving_size_tiles: float = 0.8
+## How long the eye takes to open once the carving is lit, in seconds.
+@export var carving_eye_seconds: float = 0.3
 
 @export_group("Look of the dimming")
 ## How much the world outside the cone is darkened (0 = not at all, 1 = black).
@@ -81,6 +85,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "carving_rest_seconds", 0.05, 10.0)
 	_clamp_field(report, "door_open_seconds", 0.0, 10.0)
 	_clamp_field(report, "carving_glow_strength", 0.0, 10.0)
+	_clamp_field(report, "carving_size_tiles", 0.2, 1.0)
+	_clamp_field(report, "carving_eye_seconds", 0.0, 3.0)
 	_clamp_field(report, "desaturation", 0.0, 1.0)
 	_clamp_field(report, "edge_softness_tiles", 0.0, 3.0)
 	_clamp_field(report, "angle_softness_degrees", 0.0, 30.0)

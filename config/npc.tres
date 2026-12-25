@@ -11,5 +11,5 @@ bob_hz = 0.45
 bob_height_tiles = 0.03
 bob_squash = 0.015
 prompt_gap_pixels = 10.0
-prompt_size = 22
+prompt_size = 33
 stand_in_color = Color(0.75, 0.6, 0.35, 1)

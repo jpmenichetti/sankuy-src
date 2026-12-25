@@ -123,3 +123,28 @@ func test_an_altar_entry_is_read_with_its_scene() -> void:
 	assert_eq(companion.messages, [] as Array[String], "no messages")
 	assert_eq(companion.altar["scene"], "ruins_find_sword", "the scene")
 	assert_eq(companion.altar["unless"], ["has_sword"] as Array[String], "its condition")
+
+
+func test_a_hidden_area_is_read_with_its_sections() -> void:
+	var grid := _grid("P.....\n......\n......\n......")
+	var json := '{"hidden_areas": [{"reveal": "carving:m:1,0", "sections": [{"cells": [[2, 1], [3, 6]], "enter": [[2, 1], [2, 3]]}, {"cells": [[4, 1], [4, 2]]}]}]}'
+	var companion := Companion.parse(json, grid, "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	assert_eq(companion.hidden_areas.size(), 1, "one area")
+	var sections: Array = companion.hidden_areas[0]["sections"]
+	assert_eq(sections.size(), 2, "two sections")
+	assert_eq(sections[0]["min"], Vector2i(0, 1), "first corner")
+	assert_eq(sections[0]["enter_max"], Vector2i(2, 1), "enter rectangle")
+	assert_eq(sections[1]["enter_min"], sections[1]["min"], "enter defaults to the section")
+
+
+func test_a_bad_hidden_area_names_its_cell_and_the_map_still_loads() -> void:
+	var grid := _grid("P.....\n......\n......")
+	var json := '{"hidden_areas": [{"reveal": "f", "sections": [{"cells": [[9, 9], [9, 10]]}, {"cells": [[2, 1], [3, 2]], "enter": [[1, 1], [2, 2]]}, {"cells": [[2, 1], [2, 2]]}, {"cells": [[2, 2], [3, 3]]}]}, {"sections": []}]}'
+	var companion := Companion.parse(json, grid, "m.json")
+	var text := "\n".join(companion.messages)
+	assert_true(text.contains("outside the map"), text)
+	assert_true(text.contains("must lie inside the section") and text.contains("line 2, column 1"), text)
+	assert_true(text.contains("overlaps another hidden section at line 2, column 2"), text)
+	assert_true(text.contains("needs a \"reveal\" flag"), text)
+	assert_eq(companion.hidden_areas[0]["sections"].size(), 1, "only the good section stays")

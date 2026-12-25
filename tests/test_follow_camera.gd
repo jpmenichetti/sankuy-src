@@ -119,3 +119,20 @@ func test_a_shake_moves_the_picture_but_not_the_focus_and_ends() -> void:
 	assert_false(rig.camera.is_shaking(), "not shaking any more")
 	assert_almost(rig.camera.global_position.distance_to(calm), 0.0, 0.01, "back where it was")
 	_cleanup()
+
+
+func test_a_look_cue_holds_on_the_point_then_returns_to_ulun() -> void:
+	var rig := await _spawn(Vector3(0, 0, 0), 0.0)
+	var finished := [0]
+	rig.camera.look_finished.connect(func() -> void: finished[0] += 1)
+	rig.camera.look_at_point(Vector3(10, 0, 0), 1.0)
+	assert_true(rig.camera.is_looking(), "looking")
+	await _physics_seconds(0.8)
+	assert_true(rig.camera.focus_point().distance_to(Vector3(10, 0, 0)) < 1.0, "on the point")
+	assert_eq(finished[0], 0, "still holding")
+	await _physics_seconds(0.5)
+	assert_eq(finished[0], 1, "finished once")
+	assert_false(rig.camera.is_looking(), "no longer looking")
+	await _physics_seconds(1.5)
+	assert_true(rig.camera.focus_point().distance_to(rig.ulun.global_position) < 0.1, "back on Ulun")
+	_cleanup()

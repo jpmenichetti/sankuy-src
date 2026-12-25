@@ -6,6 +6,8 @@ extends RefCounted
 ##   > choice: A -> a | B -> b   a choice; each option names the scene it plays
 ##   # [event args] prose      a stage direction that starts a game event
 ##   # prose                   a note for the reader, never shown or played
+## A line, choice or event may end with `@when flag,flag` and/or `@unless flag`:
+## it then plays only when every `when` flag is set and no `unless` flag is.
 ## Every problem becomes a line in `errors` naming the file and line.
 
 ## What parse() records for each item of a scene:
@@ -51,6 +53,8 @@ func _parse(text: String) -> void:
 		if current.is_empty():
 			errors.append("%s:%d: this line comes before any [scene_id]" % [source, number])
 			continue
+		var conditions := _take_conditions(line, number)
+		line = conditions["line"]
 		if line.begins_with("#"):
 			var event := direction.search(line)
 			if event:
@@ -68,6 +72,36 @@ func _parse(text: String) -> void:
 				errors.append("%s:%d: expected SPEAKER: text, a > choice, or a # direction, got \"%s\"" % [source, number, line])
 				continue
 			current["items"].append({"type": "line", "speaker": speech.get_string(1), "text": speech.get_string(2), "line": number})
+		_attach(current, conditions)
+
+
+## Cuts trailing `@when ...` / `@unless ...` off a line. Returns the line
+## without them and the flag lists found.
+func _take_conditions(line: String, number: int) -> Dictionary:
+	var out := {"line": line, "when": [], "unless": []}
+	var tail := RegEx.create_from_string("\\s@(when|unless)(?:\\s+(\\S+))?\\s*$")
+	var flag := RegEx.create_from_string("^[A-Za-z0-9_:.\\-]+(,[A-Za-z0-9_:.\\-]+)*$")
+	while true:
+		var found := tail.search(out["line"])
+		if found == null:
+			break
+		var value := found.get_string(2)
+		if value == "" or not flag.search(value):
+			errors.append("%s:%d: @%s needs flags like \"@%s has_sword,seen:x\" (got \"%s\")" % [source, number, found.get_string(1), found.get_string(1), value])
+		else:
+			out[found.get_string(1)].append_array(value.split(","))
+		out["line"] = out["line"].substr(0, found.get_start())
+	return out
+
+
+func _attach(scene: Dictionary, conditions: Dictionary) -> void:
+	if scene["items"].is_empty() or (conditions["when"].is_empty() and conditions["unless"].is_empty()):
+		return
+	var item: Dictionary = scene["items"].back()
+	if not conditions["when"].is_empty():
+		item["when"] = conditions["when"]
+	if not conditions["unless"].is_empty():
+		item["unless"] = conditions["unless"]
 
 
 func _parse_choice(line: String, number: int, scene: Dictionary) -> void:

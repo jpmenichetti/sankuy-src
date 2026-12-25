@@ -77,3 +77,10 @@ func test_the_real_terms_file_lists_every_name_from_the_spec() -> void:
 	for id in ["Ulun", "Kalunuyki", "Nilpauyki", "Sanki", "Yalan", "Ñay", "Kalnal", "Nalmuy", "Suntun", "Tilli",
 			"Sankan", "Nilpaumpa", "Siltikalun", "Nalliuyki", "Yawalumpa", "Yampumpa", "scale"]:
 		assert_true(terms.terms.has(id), "%s is listed" % id)
+
+
+func test_the_villager_speaker_is_unnamed_and_is_not_a_problem() -> void:
+	var problems: Array[String] = []
+	var speaker: Dictionary = _terms().resolve_speaker("VILLAGER", "x:1", problems)
+	assert_eq(speaker, {}, "no name and no icon")
+	assert_eq(problems, [] as Array[String], "no complaint")

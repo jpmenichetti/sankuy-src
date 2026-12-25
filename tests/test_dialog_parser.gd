@@ -77,3 +77,31 @@ func test_blank_lines_and_windows_line_endings_are_fine() -> void:
 	var parsed := Parser.parse("[a]\r\n\r\nULUN: hi\r\n\r\n", "x.txt")
 	assert_eq(parsed.errors, [] as Array[String], "no errors")
 	assert_eq(parsed.scenes["a"]["items"][0]["text"], "hi", "no stray carriage return")
+
+
+func test_a_line_can_carry_when_and_unless_flags_that_are_not_part_of_its_text() -> void:
+	var parsed := Parser.parse("[a]\nULUN: Hello. @when has_sword,seen:x @unless left_it\n", "x.txt")
+	assert_eq(parsed.errors, [] as Array[String], "no errors")
+	var item: Dictionary = parsed.scenes["a"]["items"][0]
+	assert_eq(item["text"], "Hello.", "the flags are cut from the text")
+	assert_eq(item["when"], ["has_sword", "seen:x"], "when flags")
+	assert_eq(item["unless"], ["left_it"], "unless flags")
+
+
+func test_an_event_can_carry_a_condition_too() -> void:
+	var parsed := Parser.parse("[a]\n# [goto b] on to the guide @when ruins_collapsed\n", "x.txt")
+	var item: Dictionary = parsed.scenes["a"]["items"][0]
+	assert_eq(item["type"], "event", "still an event")
+	assert_eq(item["args"], ["b"] as Array[String], "args are untouched")
+	assert_eq(item["when"], ["ruins_collapsed"], "the condition is read")
+
+
+func test_a_line_without_conditions_has_no_condition_keys() -> void:
+	var parsed := Parser.parse("[a]\nULUN: Hello.\n", "x.txt")
+	var item: Dictionary = parsed.scenes["a"]["items"][0]
+	assert_false(item.has("when") or item.has("unless"), "nothing added")
+
+
+func test_a_condition_without_a_flag_is_an_error_naming_the_line() -> void:
+	var parsed := Parser.parse("[a]\nULUN: Hello. @when\n", "x.txt")
+	assert_true(parsed.errors.size() == 1 and parsed.errors[0].begins_with("x.txt:2:"), "one error naming line 2")

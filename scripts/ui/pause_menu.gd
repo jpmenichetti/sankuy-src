@@ -8,6 +8,8 @@ extends Control
 
 ## The player confirmed Quit.
 signal quit_requested
+## Emitted when the menu opens.
+signal opened
 
 enum State { MAIN, SCREEN, CONFIRM }
 
@@ -75,6 +77,7 @@ func open() -> void:
 	_enter_main("resume")
 	visible = true
 	get_tree().paused = true
+	opened.emit()
 
 
 func close() -> void:

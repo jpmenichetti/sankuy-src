@@ -17,6 +17,7 @@ const CROP_GREEN_TEXTURE := "res://assets/textures/crop_green.png"
 const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
 ## Tiles drawn as plain floor.
 const FLOOR_LIKE := [".", "T", "R", "N", "-", "O", "A", "G", "D", "*"]
+const HiddenArea := preload("res://scripts/props/hidden_area.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
@@ -32,6 +33,64 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var root := Node3D.new()
 	root.name = "Level"
 	parent.add_child(root)
+	var areas: Array = companion.hidden_areas if companion != null else []
+	var main_overrides := overrides
+	if not areas.is_empty():
+		main_overrides = overrides.duplicate()
+		for area in areas:
+			for section in area["sections"]:
+				for cell in _rect_cells(section["min"], section["max"]):
+					main_overrides[cell] = NOTHING
+	_fill(root, grid, level, vision, main_overrides, companion)
+	for area in areas:
+		_add_hidden_area(root, grid, level, vision, overrides, area)
+	return root
+
+
+## A tile that draws nothing: the cell is left to something else.
+const NOTHING := " "
+
+
+static func _rect_cells(low: Vector2i, high: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			out.append(Vector2i(x, y))
+	return out
+
+
+## The cover (solid stone over every section's cells) and one node per
+## section holding the real map there. The section and cover nodes are built
+## the same way as the rest of the level.
+static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, area: Dictionary) -> void:
+	var union := {}
+	for section in area["sections"]:
+		for cell in _rect_cells(section["min"], section["max"]):
+			union[cell] = true
+	var cover_overrides := overrides.duplicate()
+	for r in grid.height:
+		for c in grid.width:
+			cover_overrides[Vector2i(c, r)] = "#" if union.has(Vector2i(c, r)) else NOTHING
+	var cover := Node3D.new()
+	cover.name = "Cover"
+	_fill(cover, grid, level, vision, cover_overrides, null)
+	var node := HiddenArea.new()
+	node.setup(area["reveal"], cover)
+	root.add_child(node)
+	for section in area["sections"]:
+		var section_overrides := overrides.duplicate()
+		for r in grid.height:
+			for c in grid.width:
+				if not (c >= section["min"].x and c <= section["max"].x and r >= section["min"].y and r <= section["max"].y):
+					section_overrides[Vector2i(c, r)] = NOTHING
+		var part := Node3D.new()
+		part.name = "Section"
+		_fill(part, grid, level, vision, section_overrides, null)
+		node.add_section(part, section["enter_min"], section["enter_max"])
+
+
+## Draws the tiles of the grid (as changed by `overrides`) under `root`.
+static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, companion: RefCounted) -> void:
 	var min_height: float = vision.sight_height + 0.1
 	var solid_bit: int = 1 << (level.solid_layer - 1)
 	var sight_bit: int = 1 << (level.blocks_sight_layer - 1)
@@ -91,7 +150,6 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both, _material(level.rock_color, "", 0.0))
 	_add_plant_meshes(root, plants, level)
 	_link_carvings(root)
-	return root
 
 
 ## The tile drawn at a cell: the override when there is one.

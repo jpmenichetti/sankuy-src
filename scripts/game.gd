@@ -21,8 +21,10 @@ const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
+const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+const TextTheme := preload("res://scripts/ui/text_theme.gd")
 const MapScreen := preload("res://scripts/ui/map_screen.gd")
 const LibraryScreen := preload("res://scripts/ui/library_screen.gd")
 const LibraryFiles := preload("res://scripts/library/library_files.gd")
@@ -69,6 +71,9 @@ var talk_target: Node
 var talk_prompt: Control
 ## The pause menu (Resume, Map, Library, Quit).
 var menu: Control
+## The objective line and its red marker.
+var objective_hud: Control
+var _companions := {}
 
 @onready var ulun: CharacterBody3D = $Ulun
 @onready var camera: Camera3D = $Camera
@@ -87,6 +92,8 @@ var _pending_start_scene := ""
 ## Spots Ulun walks through to reach the start before the opening scene.
 var _intro_walk: Array[Vector3] = []
 var _walking_in := false
+## True while the camera shows a wall opening.
+var _cue_active := false
 var _walk_scene := ""
 ## The light that travels with Ulun (only on in dark places).
 var carried_light: OmniLight3D
@@ -135,11 +142,16 @@ func _ready() -> void:
 	talk_prompt.name = "TalkPrompt"
 	$Hud.add_child(talk_prompt)
 	$Hud.move_child(talk_prompt, _fade.get_index())
+	objective_hud = ObjectiveHud.new()
+	objective_hud.name = "ObjectiveHud"
+	$Hud.add_child(objective_hud)
+	$Hud.move_child(objective_hud, _fade.get_index())
 	menu = PauseMenu.new()
 	menu.name = "PauseMenu"
 	menu.story = story
 	menu.screen_factory = _make_menu_screen
 	menu.quit_requested.connect(_quit)
+	menu.opened.connect(objective_hud.hide)
 	$Hud.add_child(menu)
 	$Hud.move_child(menu, _fade.get_index())
 	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
@@ -151,6 +163,8 @@ func _ready() -> void:
 	var spec := MapLoader.split_spec(level_name)
 	load_map(spec[0], spec[1])
 	_play_pending_start_scene()
+	_apply_text_theme()
+	ConfigStore.reloaded.connect(func(_report: Dictionary) -> void: _apply_text_theme())
 	_apply_screenshot_arguments()
 
 
@@ -162,6 +176,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_update_talk_target()
 	_update_carvings(_delta)
+	_update_hidden_areas()
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -175,6 +190,7 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if runner == null:
 		return
+	_update_objective()
 	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
 	if runner.is_playing():
 		talk_prompt.hide_prompt()
@@ -189,8 +205,52 @@ func _process(_delta: float) -> void:
 		talk_prompt.hide_prompt()
 
 
+## The companion of any map by name (read once), for finding the exit toward a
+## target on another map. Null when the map has none.
+func _companion_of(map_name: String) -> Variant:
+	if map_name == level_name:
+		return companion
+	if not _companions.has(map_name):
+		var levels: String = levels_dir if levels_dir != "" else Store.exported_app_levels_dir()
+		_companions[map_name] = MapLoader.load_map(map_name, levels)["companion"] if MapLoader.exists(map_name, levels) else null
+	return _companions[map_name]
+
+
+## Shows the objective text and puts a marker over each target on this map
+## (or on the exit toward it). Both hide during a scene, a map change and in the menu.
+func _update_objective() -> void:
+	var router: RefCounted = dialog_store.objectives
+	var step: Dictionary = router.current_step(story)
+	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or step.is_empty()
+	objective_hud.visible = not hidden
+	if hidden:
+		return
+	objective_hud.set_text(_plain_text(step["text"]))
+	var points: Array[Vector2] = []
+	for cell in router.marker_points(step, story, level_name, _companion_of):
+		var world := Vector3(cell.x, ConfigStore.objective.height_tiles, cell.y)
+		points.append(camera.unproject_position(world))
+	objective_hud.show_markers(points, get_viewport().get_visible_rect())
+
+
+## Text with its {Name} tags written as "icon Name".
+func _plain_text(text: String) -> String:
+	var out := ""
+	for piece in dialog_store.terms.split(text, "objective", [] as Array[String]):
+		out += piece["text"] if piece["kind"] == "text" else "%s %s" % [piece["icon"], piece["name"]]
+	return out
+
+
 ## Who is speaking: the villager with that name, else Ulun (he is also the
 ## one whose sword Kalunuyki speaks from).
+## Gives all game text the font from config/text.tres and sizes the map name.
+func _apply_text_theme() -> void:
+	TextTheme.apply(get_window(), ConfigStore.text)
+	TextTheme.apply_to_layer($Hud, ConfigStore.text)
+	var settings: LabelSettings = $Hud/Label.label_settings
+	settings.font_size = ConfigStore.text.label_size
+
+
 func _speaker_node(speaker_id: String) -> Node3D:
 	for villager in get_tree().get_nodes_in_group("npcs"):
 		if villager.id == speaker_id:
@@ -212,6 +272,16 @@ func _apply_screenshot_arguments() -> void:
 	var args := OS.get_cmdline_user_args()
 	for flag in Screenshot.parse_story(args):
 		story.set_flag(flag)
+	var play := Screenshot.parse_play(args)
+	if not play.is_empty():
+		for i in 10:
+			await get_tree().physics_frame
+		ConfigStore.dialog.characters_per_second = 0.0
+		if runner.is_playing():
+			runner.skip()
+		runner.play(play["scene"])
+		for i in play["lines"]:
+			runner.interact()
 	var screen := Screenshot.parse_menu(args)
 	if screen != "":
 		for i in 10:
@@ -292,7 +362,30 @@ func _restore_props() -> void:
 	for carving in get_tree().get_nodes_in_group("carvings"):
 		if level_root.is_ancestor_of(carving) and story.has(carving_flag(carving)):
 			_open_carving(carving, true)
+	for area in get_tree().get_nodes_in_group("hidden_areas"):
+		if level_root.is_ancestor_of(area) and story.has(area.reveal_flag):
+			area.reveal()
+			for i in area.sections.size():
+				if story.has(_section_flag(area, i)):
+					area.show_section(i)
 	_update_altar()
+
+
+func _section_flag(area: Node, index: int) -> String:
+	return "hidden:%s:%s:%d" % [level_name, area.reveal_flag, index]
+
+
+## Switches on the hidden sections Ulun has walked up to and remembers them.
+func _update_hidden_areas() -> void:
+	if level_root == null:
+		return
+	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
+	for area in get_tree().get_nodes_in_group("hidden_areas"):
+		if level_root.is_ancestor_of(area) and area.revealed:
+			area.visit(cell)
+			for i in area.sections.size():
+				if area.sections[i]["shown"]:
+					story.set_flag(_section_flag(area, i))
 
 
 func _update_altar() -> void:
@@ -310,24 +403,58 @@ func _update_carvings(delta: float) -> void:
 		if carving.timer.is_open or not level_root.is_ancestor_of(carving):
 			continue
 		var seen: bool = vision.visibility.is_point_visible(carving.sight_point())
-		if carving.timer.step(vision.is_gold(), seen, delta):
+		var opened: bool = carving.timer.step(vision.is_gold(), seen, delta)
+		carving.show_progress(carving.timer.progress, carving.timer.rest_seconds)
+		if opened:
 			_open_carving(carving, false)
 
 
 func _open_carving(carving: Node, quietly: bool) -> void:
 	carving.timer.is_open = true
 	var seconds: float = 0.0 if quietly else ConfigStore.vision.door_open_seconds
-	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength)
-	for wall in carving.walls:
-		wall.open(seconds)
+	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength, quietly)
 	if quietly:
+		for wall in carving.walls:
+			wall.open(0.0)
 		return
 	story.set_flag(carving_flag(carving))
-	play_sound("stone_scrape")
-	if carving.scene != "":
-		var entry: Dictionary = carving.get_meta("entry", {})
-		if story.passes(entry.get("when", []), entry.get("unless", [])) and not story.seen(carving.scene):
-			runner.play(carving.scene)
+	_reveal_cue(carving, func() -> void:
+		if carving.scene != "":
+			var entry: Dictionary = carving.get_meta("entry", {})
+			if story.passes(entry.get("when", []), entry.get("unless", [])) and not story.seen(carving.scene):
+				runner.play(carving.scene))
+
+
+## The camera goes to the wall, the wall shakes and sheds dust, and then it
+## slides down; hidden areas this carving reveals appear, the camera returns
+## and `done` runs. Ulun can't move meanwhile.
+func _reveal_cue(carving: Node, done: Callable) -> void:
+	if carving.walls.is_empty():
+		play_sound("stone_scrape")
+		done.call()
+		return
+	var wall: Node = carving.walls[0]
+	_cue_active = true
+	_refresh_controls()
+	var level := ConfigStore.camera
+	camera.look_finished.connect(func() -> void:
+		_cue_active = false
+		_refresh_controls()
+		done.call(), CONNECT_ONE_SHOT)
+	camera.look_at_point(wall.global_position * Vector3(1, 0, 1))
+	play_sound("rumble")
+	for each in carving.walls:
+		_add_dust(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
+	var seconds: float = ConfigStore.vision.door_open_seconds
+	wall.shake(level.look_shake_seconds, level.look_shake_tiles, func() -> void:
+		play_sound("stone_scrape")
+		for each in carving.walls:
+			each.open(seconds)
+		var flag := carving_flag(carving)
+		get_tree().create_timer(seconds).timeout.connect(func() -> void:
+			for area in get_tree().get_nodes_in_group("hidden_areas"):
+				if is_instance_valid(area) and area.reveal_flag == flag:
+					area.reveal()))
 
 
 ## Plays one of the placeholder sounds (or its real recording) once.
@@ -436,6 +563,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	grid = loaded["grid"]
 	companion = loaded["companion"]
 	level_name = map_name
+	_companions.clear()
 	if map_root:
 		remove_child(map_root)
 		map_root.queue_free()
@@ -697,7 +825,7 @@ func _add_dust(at: Vector3, delay: float) -> void:
 ## Ulun's controls are off while a scene plays, a map is changing or he is
 ## being sent back to the start.
 func _refresh_controls() -> void:
-	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting or _walking_in)
+	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting or _walking_in or _cue_active)
 
 
 # --- dying ---

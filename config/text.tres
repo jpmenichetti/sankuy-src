@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TextConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/text_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+font_path = "res://assets/fonts/Macondo-Regular.ttf"
+embolden = 0.35
+label_size = 27

@@ -40,6 +40,20 @@ static func parse_menu(args: PackedStringArray) -> String:
 	return ""
 
 
+## For screenshots of a dialog bubble (developer tools only):
+##   --play=scene_id[:lines]   plays that scene, with all text shown at once,
+##   after reading `lines` lines (0 when left out)
+## Returns {"scene": String, "lines": int}, or {} when not asked for.
+static func parse_play(args: PackedStringArray) -> Dictionary:
+	for arg in args:
+		if arg.begins_with("--play="):
+			var parts := arg.trim_prefix("--play=").strip_edges().split(":")
+			if parts[0] == "":
+				return {}
+			return {"scene": parts[0], "lines": int(parts[1]) if parts.size() > 1 else 0}
+	return {}
+
+
 static func parse_story(args: PackedStringArray) -> Array[String]:
 	var flags: Array[String] = []
 	for arg in args:

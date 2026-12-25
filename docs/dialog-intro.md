@@ -1,10 +1,11 @@
-# Sankuy — Intro dialog (M4) · v3
+# Sankuy — Intro dialog (M4, reworked in M4c) · v4
 
-*Last updated: 2026-12-21 (v3: collapse in both branches, hidden exit to the well) · Status: **approved by Juan Pablo** (2026-12-21).*
+*Last updated: 2026-12-25 (v4: M4c changes from `docs/m4c-first-scenes.md` section 2; v3: collapse in both branches, hidden exit to the well) · Status: **approved by Juan Pablo** (2026-12-21).*
 
 **How to read this draft**
 - Lines are shown as they will look in the game: the icon comes before every name, both as speaker and inside the text. In the real `dialog/` files, speaker labels are plain IDs (`ULUN:`) and names in the text are tags (`{Nilpauyki}`); `dialog/terms.json` adds the icons. Icons here are emoji stand-ins.
 - Lines starting with `#` are stage directions (events), never shown as text.
+- A line may end with `@when flag` or `@unless flag`: it plays only then. The suffix is not part of the text.
 - Each name has one form only (see story bible, section 7).
 - Cone color: **pale white** in scenes 1–5, **warm gold** from scene 6 on.
 
@@ -25,10 +26,10 @@ Opens the game. 🌸 Ñay is at the fence between the two farms.
 🌱 ULUN: I saw grey on the edge of my field too. Near the old stones.
 🌸 ÑAY: Then it's moving. If it takes the harvest, 🏡 Sankan goes hungry this winter.
 🌸 ÑAY: 🌧️ Yalan keeps saying the valley is "losing its sight." Old stories. Stories won't feed us.
-🌸 ÑAY: Go and check your field. If it's spreading, I want to know how fast.
+🌸 ÑAY: But go and ask her. Ask 🪣 Kalnal too, his well's gone strange. Somebody in 🏡 Sankan must know something.
 ```
 
-## 2. 🌧️ Yalan, the storyteller (optional, in the village)
+## 2. 🌧️ Yalan, the storyteller (in the village; one of the three talks before the tremor)
 ```
 [village_yalan_legend]
 🌧️ YALAN: 🌱 Ulun. Sit, sit. You have the face of someone who has touched a grey leaf.
@@ -48,6 +49,7 @@ Opens the game. 🌸 Ñay is at the fence between the two farms.
 🌧️ YALAN: Then the grey comes. Field by field.
 🌱 ULUN: You think that's what's happening?
 🌧️ YALAN: I think I'm an old woman who tells stories. Mostly.
+🌧️ YALAN: Ask 🪣 Kalnal about his water. The well knows things before we do. @unless seen:village_kalnal_before
 ```
 
 ## 3. 🪣 Kalnal, the well-keeper (before the sword)
@@ -62,7 +64,7 @@ Opens the game. 🌸 Ñay is at the fence between the two farms.
 🪣 KALNAL: Nothing good was ever buried for no reason.
 ```
 
-## 4. The tremor (when 🌱 Ulun reaches his field)
+## 4. The tremor (when 🌱 Ulun reaches his field, only after all three village talks: 🌸 Ñay, then 🌧️ Yalan and 🪣 Kalnal in either order)
 ```
 [field_tremor]
 🌱 ULUN: The grey's reached the old stones. It's worse than 🌸 Ñay's...
@@ -73,10 +75,25 @@ Opens the game. 🌸 Ñay is at the fence between the two farms.
 🌱 ULUN: There's a cold draft coming up. And... a faint light, far down.
 ```
 
+```
+[field_too_early]
+# plays when Ulun reaches the old stones before the village talks are done; no tremor
+🌱 ULUN: The grey's thick here. I should ask in the village before I go poking at it.
+
+[village_both_done]
+# plays right after the second of the two village talks (🌧️ Yalan and 🪣 Kalnal, either order)
+🌱 ULUN: The old stones. I'd better go and look.
+
+[field_collapsed]
+# plays once, with the sword, when Ulun walks up to the collapsed hole in the field
+🌱 ULUN: Buried again. Twice as deep.
+👁️ KALUNUYKI: Good. Let it stay buried.
+```
+
 ## 5. Inside ☀️ Nilpaumpa (pale cone; dark ruins, so the narrow cone matters)
 ```
 [ruins_entrance]
-🌱 ULUN: Carvings on every wall. A serpent... and a sun with an eye.
+🌱 ULUN: Carvings on every wall. Serpents, all of them. And one sun, with an eye.
 🌱 ULUN: Someone built this place to be found. Or to never be found.
 
 [ruins_statues]
@@ -92,10 +109,9 @@ Opens the game. 🌸 Ñay is at the fence between the two farms.
 
 [ruins_find_sword_leave]
 🌱 ULUN: Not mine to take.
-# the ground shakes; dust pours from the ceiling; rubble falls near the stairs; the altar's light flickers
+# rubble falls near the stairs; dust pours from the ceiling; the altar's light flickers
 🌱 ULUN: The whole place is coming down.
-🌱 ULUN: ...Fine. If I'm going to be buried down here, I'm not going empty-handed.
-# Ulun turns back to the altar; continues to [ruins_sword_wakes]
+# continues to [ruins_collapse]: the one tremor of this path comes there, before the sword
 ```
 
 ## 6. The sword wakes (the cone turns warm gold here)
@@ -116,14 +132,20 @@ Opens the game. 🌸 Ñay is at the fence between the two farms.
 👁️ KALUNUYKI: Then the seals are failing, and 🐍 Sanki's sight is going dark. It begins again.
 🌱 ULUN: 🌧️ Yalan told a story about that. A priest who wanted the serpent's sight.
 👁️ KALUNUYKI: ...Old stories grow strange in the telling. What matters is what comes next.
+# on the Leave path the collapse already happened: continues to [ruins_guide]; on the Take path, to [ruins_collapse]
 ```
 
 ## 7. Escaping ☀️ Nilpaumpa: the collapse, the hidden passage and the call
-Both choices lead here. The stairs collapse, and the only way out is a hidden passage opened by looking at a sun carving with the gold cone (first use of the mechanic). The passage climbs up into the village well.
+Both choices lead here, but never with two tremors. The stairs collapse, and the only way out is a hidden passage opened by looking at a sun carving with the gold cone (first use of the mechanic). The passage climbs up into the village well.
 ```
 [ruins_collapse]
-# a final tremor: the seal on Nilpaumpa breaks completely; the stairs collapse behind Ulun
-🌱 ULUN: The stairs! We're trapped.
+# a final tremor: the seal on Nilpaumpa breaks completely; the stairs collapse. Take it: after the sword wakes. Leave it: before the sword is drawn, and this is the only tremor on that path.
+🌱 ULUN: The stairs! We're trapped. @unless left_it
+🌱 ULUN: The stairs are gone. We're trapped. @when left_it
+🌱 ULUN: ...Fine. If I'm going to be buried down here, I'm not going empty-handed. @when left_it
+# on the Leave path Ulun turns back to the altar and draws the sword; continues to [ruins_sword_wakes], which ends in [ruins_guide]
+
+[ruins_guide]
 👁️ KALUNUYKI: No. There is another way. Look at the walls, farmer. Find the sun.
 
 [ruins_sun_carving]
@@ -134,7 +156,7 @@ Both choices lead here. The stairs collapse, and the only way out is a hidden pa
 👁️ KALUNUYKI: I had a long time to learn it.
 
 [ruins_statues_after]
-# the passage leads back through the hall of broken statues, now lit gold
+# plays in the main hall once the carving is open, just before Ulun enters the secret door; he turns back to look at the statues, then goes in
 🌱 ULUN: These statues. Their blades all point inward. At the altar. At the sword.
 👁️ KALUNUYKI: They guarded 🗡️ Nilpauyki for an age. The tremor was cruel to them.
 🌱 ULUN: Guarded it... facing it?
@@ -184,6 +206,34 @@ Both choices lead here. The stairs collapse, and the only way out is a hidden pa
 🌱 ULUN: This might fix the well.
 🪣 KALNAL: Might. That thing looks at you when you're not looking at it. I don't like it.
 🪣 KALNAL: Go if you must. But watch it as closely as it watches you.
+```
+
+## 9. Villagers of 🏡 Sankan (unnamed; the same before and after the sword)
+Spoken by `VILLAGER`: no name and no icon over the bubble.
+```
+[villager_adult_1]
+VILLAGER: My beans are fine. I check them every hour, but they're fine.
+
+[villager_adult_2]
+VILLAGER: We boil the water now. It still tastes of stone.
+
+[villager_adult_3]
+VILLAGER: Good morning, 🌱 Ulun. Well. Morning, anyway.
+
+[villager_adult_4]
+VILLAGER: If the harvest fails, my brother says we should leave. Leave for where?
+
+[villager_adult_5]
+VILLAGER: 🌧️ Yalan told me that story when I was small. I slept badly for a week.
+
+[villager_child_1]
+VILLAGER: I touched a grey leaf and it fell apart. Don't tell my mother.
+
+[villager_child_2]
+VILLAGER: The birds don't come to the fields anymore. Did you notice?
+
+[villager_child_3]
+VILLAGER: I'm not scared of the grey. I'm only walking fast.
 ```
 
 ---

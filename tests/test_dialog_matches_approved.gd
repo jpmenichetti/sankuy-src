@@ -16,10 +16,14 @@ const REQUIRED := [
 	"village_nay_after", "village_yalan_after", "village_kalnal_after",
 	"ruins_entrance", "ruins_statues", "ruins_find_sword", "ruins_find_sword_leave", "ruins_sword_wakes",
 	"ruins_collapse", "ruins_sun_carving", "ruins_statues_after", "ruins_call_to_shrine", "ruins_passage_end",
+	"ruins_guide", "field_too_early", "village_both_done", "field_collapsed",
+	"villager_adult_1", "villager_adult_2", "villager_adult_3", "villager_adult_4", "villager_adult_5",
+	"villager_child_1", "villager_child_2", "villager_child_3",
 ]
 
 
-## Approved scene id -> Array of [SPEAKER_ID_lowercase, text with {Tags}].
+## Approved scene id -> Array of [SPEAKER_ID_lowercase, text with {Tags}, when flags, unless flags].
+## A speaker with no icon in front (VILLAGER) is an unnamed one.
 func _approved(terms: RefCounted) -> Dictionary:
 	var out := {}
 	var parts := FileAccess.get_file_as_string(APPROVED).split("```")
@@ -33,10 +37,19 @@ func _approved(terms: RefCounted) -> Dictionary:
 				current = line.substr(1, line.length() - 2)
 				out[current] = []
 				continue
-			var found := RegEx.create_from_string("^\\S+ ([^\\s:]+): (.*)$").search(_drop_variation(line))
+			var found := RegEx.create_from_string("^(?:\\S+ )?([\\p{Lu}_]+): (.*)$").search(_drop_variation(line))
 			assert_true(found != null, "an approved line has the shape ICON SPEAKER: text: %s" % line)
 			if found:
-				out[current].append([found.get_string(1).to_lower(), _tag_names(found.get_string(2), terms)])
+				var text := found.get_string(2)
+				var when: Array = []
+				var unless: Array = []
+				var tail := RegEx.create_from_string("\\s@(when|unless)\\s+(\\S+)\\s*$")
+				var cut := tail.search(text)
+				while cut != null:
+					(when if cut.get_string(1) == "when" else unless).append_array(cut.get_string(2).split(","))
+					text = text.substr(0, cut.get_start())
+					cut = tail.search(text)
+				out[current].append([found.get_string(1).to_lower(), _tag_names(text, terms), when, unless])
 	return out
 
 
@@ -65,7 +78,7 @@ func test_every_required_scene_matches_the_approved_text_line_for_line() -> void
 		var written: Array = []
 		for item in store.scene(id)["items"]:
 			if item["type"] == "line":
-				written.append([item["speaker"].to_lower(), item["text"]])
+				written.append([item["speaker"].to_lower(), item["text"], item.get("when", []), item.get("unless", [])])
 		assert_eq(written.size(), approved[id].size(), "%s has the same number of lines" % id)
 		for n in mini(written.size(), approved[id].size()):
 			assert_eq(written[n], approved[id][n], "%s line %d" % [id, n + 1])
