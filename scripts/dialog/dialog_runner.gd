@@ -108,6 +108,9 @@ func _step() -> void:
 	while _index < _items.size():
 		var item: Dictionary = _items[_index]
 		_where = "%s:%d" % [store.scene(current_scene)["file"], item["line"]]
+		if not story.passes(item.get("when", []), item.get("unless", [])):
+			_index += 1
+			continue
 		match item["type"]:
 			"note":
 				_index += 1

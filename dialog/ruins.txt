@@ -1,5 +1,5 @@
 [ruins_entrance]
-ULUN: Carvings on every wall. A serpent... and a sun with an eye.
+ULUN: Carvings on every wall. Serpents, all of them. And one sun, with an eye.
 ULUN: Someone built this place to be found. Or to never be found.
 
 [ruins_statues]
@@ -15,11 +15,10 @@ ULUN: {Kalnal} said to leave buried things alone.
 
 [ruins_find_sword_leave]
 ULUN: Not mine to take.
-# [shake] the ground shakes; dust pours from the ceiling
+# [set left_it]
 # [rubble] rubble falls near the stairs; the altar's light flickers
 ULUN: The whole place is coming down.
-ULUN: ...Fine. If I'm going to be buried down here, I'm not going empty-handed.
-# [goto ruins_sword_wakes] Ulun turns back to the altar
+# [goto ruins_collapse] the one tremor of this path comes there, before the sword
 
 [ruins_sword_wakes]
 # [draw_sword] Ulun draws the sword; the eye stone opens and glows; the cone shifts from pale white to warm gold
@@ -37,11 +36,18 @@ ULUN: Grey. In the fields, in the well. It's spreading.
 KALUNUYKI: Then the seals are failing, and {Sanki}'s sight is going dark. It begins again.
 ULUN: {Yalan} told a story about that. A priest who wanted the serpent's sight.
 KALUNUYKI: ...Old stories grow strange in the telling. What matters is what comes next.
-# [goto ruins_collapse] both choices lead on to the collapse
+# [goto ruins_guide] the collapse already happened on the Leave path @when left_it
+# [goto ruins_collapse] on the Take path the collapse comes next
 
 [ruins_collapse]
 # [collapse] a final tremor: the seal on Nilpaumpa breaks completely; the stairs collapse behind Ulun
-ULUN: The stairs! We're trapped.
+ULUN: The stairs! We're trapped. @unless left_it
+ULUN: The stairs are gone. We're trapped. @when left_it
+ULUN: ...Fine. If I'm going to be buried down here, I'm not going empty-handed. @when left_it
+# [goto ruins_sword_wakes] turn back to the altar and draw the sword @when left_it
+# [goto ruins_guide]
+
+[ruins_guide]
 KALUNUYKI: No. There is another way. Look at the walls, farmer. Find the sun.
 
 [ruins_sun_carving]

@@ -259,3 +259,32 @@ func test_the_runner_says_who_is_speaking() -> void:
 	world["runner"].play("a")
 	assert_eq(world["runner"].current_speaker, "Ñay", "the speaker's name ID")
 	_cleanup(world)
+
+
+func test_a_line_with_a_condition_plays_only_when_its_flags_pass() -> void:
+	var world := _setup("[a]\nULUN: Always.\nULUN: Only with sword. @when has_sword\nULUN: Only without. @unless has_sword\n")
+	var runner: RefCounted = world["runner"]
+	var box: FakeBox = world["box"]
+	runner.play("a")
+	while runner.is_playing():
+		runner.interact()
+	assert_eq(box.shown, ["Ulun: Always.", "Ulun: Only without."] as Array[String], "the sword line is passed over")
+	world["story"].set_flag("has_sword")
+	runner.play("a")
+	while runner.is_playing():
+		runner.interact()
+	assert_eq(box.shown.slice(2), ["Ulun: Always.", "Ulun: Only with sword."] as Array[String], "now the other way round")
+	_cleanup(world)
+
+
+func test_a_goto_with_a_condition_is_taken_only_when_its_flags_pass() -> void:
+	var world := _setup("[a]\n# [goto b] @when left_it\n# [goto c]\n[b]\nULUN: In b.\n[c]\nULUN: In c.\n")
+	var runner: RefCounted = world["runner"]
+	runner.play("a")
+	assert_eq(world["box"].shown, ["Ulun: In c."] as Array[String], "no flag: goes to c")
+	while runner.is_playing():
+		runner.interact()
+	world["story"].set_flag("left_it")
+	runner.play("a")
+	assert_eq(world["box"].shown.back(), "Ulun: In b.", "flag set: goes to b")
+	_cleanup(world)

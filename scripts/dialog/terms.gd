@@ -10,6 +10,10 @@ var errors: Array[String] = []
 var source := ""
 
 
+## Speaks without a name or an icon: the villagers of Sankan.
+const UNNAMED_SPEAKER := "VILLAGER"
+
+
 static func parse(json_text: String, file_name: String = "terms.json") -> RefCounted:
 	var result: RefCounted = (load("res://scripts/dialog/terms.gd") as GDScript).new()
 	result.source = file_name
@@ -56,6 +60,8 @@ static func slug(id: String) -> String:
 ## `where` ("file:line") to `problems`.
 func resolve_speaker(label: String, where: String, problems: Array[String]) -> Dictionary:
 	var wanted := label.to_lower()
+	if wanted == UNNAMED_SPEAKER.to_lower():
+		return {} # an unnamed villager: no name, no icon
 	for id in terms:
 		if id.to_lower() == wanted:
 			if not terms[id]["speaks"]:
