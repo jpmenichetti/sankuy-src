@@ -1,5 +1,5 @@
 # Asset request: bark
-Status: requested           # requested / received / done
+Status: received           # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M2 and later (tree trunks; the trees are everywhere on the farm and in the woods)
 Files to save in assets/incoming/:

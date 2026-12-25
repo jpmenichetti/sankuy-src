@@ -33,7 +33,11 @@ extends "res://scripts/config/config_base.gd"
 @export var trunk_height_share: float = 0.7
 
 @export_group("Farm")
-## Plants drawn on each crop tile.
+## How much of the crop-row picture covers one tile (0.5 = the picture spans
+## two tiles, so about three plants across a tile).
+@export var crop_tiling: float = 0.5
+
+## Plants drawn on each crop tile when the crop pictures are missing.
 @export var plants_per_tile: int = 6
 ## Height of a crop plant, in tiles.
 @export var plant_height: float = 0.28
@@ -90,6 +94,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "trunk_bottom_radius", 0.02, 0.45)
 	_clamp_field(report, "trunk_height_share", 0.2, 0.9)
 	_clamp_field(report, "texture_tiling", 0.05, 4.0)
+	_clamp_field(report, "crop_tiling", 0.05, 4.0)
 	_clamp_field(report, "map_fade_seconds", 0.0, 5.0)
 	_clamp_field(report, "plants_per_tile", 1, 24)
 	_clamp_field(report, "plant_height", 0.05, 1.0)

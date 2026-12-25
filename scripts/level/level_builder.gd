@@ -9,6 +9,12 @@ extends RefCounted
 const GRASS_TEXTURE := "res://assets/textures/grass.png"
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
+const PATH_TEXTURE := "res://assets/textures/path.png"
+const WOOD_TEXTURE := "res://assets/textures/wood.png"
+const BARK_TEXTURE := "res://assets/textures/bark.png"
+const LEAVES_TEXTURE := "res://assets/textures/leaves.png"
+const CROP_GREEN_TEXTURE := "res://assets/textures/crop_green.png"
+const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
 ## Tiles drawn as plain floor.
 const FLOOR_LIKE := [".", "T", "R", "N", "-", "O"]
 
@@ -27,16 +33,23 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var grass := _material(level.floor_color, GRASS_TEXTURE, level.texture_tiling)
 	var stone := _material(level.wall_color, STONE_TEXTURE, level.texture_tiling)
 	var water := _material(level.water_color, "", 0.0)
+	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling)
+	# Crop rows: a picture with the plants painted on it, else bare soil with
+	# small 3D plant blocks on top.
+	var painted_crops := ResourceLoader.exists(CROP_GREEN_TEXTURE) and ResourceLoader.exists(CROP_GREY_TEXTURE)
 	var soil := _material(level.soil_color, SOIL_TEXTURE, level.texture_tiling)
-	var path := _material(level.path_color, "", 0.0)
+	var crop_green := _material(level.soil_color, CROP_GREEN_TEXTURE, level.crop_tiling)
+	var crop_grey := _material(level.soil_color, CROP_GREY_TEXTURE, level.crop_tiling)
 	var plants := {}
 	for r in grid.height:
 		for run in _runs(grid, r, overrides, FLOOR_LIKE):
 			_add_flat(root, "Floor", run, r, 0.0, grass)
 		for run in _runs(grid, r, overrides, [">"]):
 			_add_flat(root, "Path", run, r, 0.01, path)
-		for run in _runs(grid, r, overrides, ["=", "%"]):
-			_add_flat(root, "Soil", run, r, 0.0, soil)
+		for run in _runs(grid, r, overrides, ["="]):
+			_add_flat(root, "Soil", run, r, 0.0, crop_green if painted_crops else soil)
+		for run in _runs(grid, r, overrides, ["%"]):
+			_add_flat(root, "Soil", run, r, 0.0, crop_grey if painted_crops else soil)
 		for run in _runs(grid, r, overrides, ["#"]):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
@@ -47,7 +60,8 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		for c in grid.width:
 			match _tile(grid, overrides, c, r):
 				"=", "%":
-					_add_plants(plants, _tile(grid, overrides, c, r), c, r, level)
+					if not painted_crops:
+						_add_plants(plants, _tile(grid, overrides, c, r), c, r, level)
 				"-":
 					_add_fence(root, grid, overrides, c, r, level)
 				"O":
@@ -147,7 +161,7 @@ static func _add_tree(root: Node3D, c: int, r: int, height: float, layers: int, 
 	trunk.top_radius = level.trunk_top_radius
 	trunk.bottom_radius = level.trunk_bottom_radius
 	trunk.height = height * level.trunk_height_share
-	trunk.material = _material(level.trunk_color, "", 0.0)
+	trunk.material = _material(level.trunk_color, BARK_TEXTURE, level.texture_tiling * 2.0)
 	var trunk_node := MeshInstance3D.new()
 	trunk_node.mesh = trunk
 	trunk_node.position.y = -height / 2.0 + trunk.height / 2.0
@@ -155,7 +169,7 @@ static func _add_tree(root: Node3D, c: int, r: int, height: float, layers: int, 
 	var crown := SphereMesh.new()
 	crown.radius = level.tree_radius
 	crown.height = level.tree_radius * 1.6
-	crown.material = _material(level.crown_color, "", 0.0)
+	crown.material = _material(level.crown_color, LEAVES_TEXTURE, level.texture_tiling * 2.0)
 	var crown_node := MeshInstance3D.new()
 	crown_node.mesh = crown
 	crown_node.position.y = height / 2.0 - crown.height / 2.0
@@ -208,7 +222,7 @@ static func _add_fence(root: Node3D, grid: RefCounted, overrides: Dictionary, c:
 	var body := _add_body(root, "Fence", _box_shape(Vector3(1.0, h, 1.0)), Vector3(c + 0.5, h / 2.0, r + 0.5), solid_bit)
 	var along_x: bool = _tile(grid, overrides, c - 1, r) == "-" or _tile(grid, overrides, c + 1, r) == "-"
 	var along_z: bool = _tile(grid, overrides, c, r - 1) == "-" or _tile(grid, overrides, c, r + 1) == "-"
-	var material := _material(level.fence_color, "", 0.0)
+	var material := _material(level.fence_color, WOOD_TEXTURE, level.texture_tiling * 4.0)
 	var length := 1.0
 	for rail_y in [h * 0.35, h * 0.75]:
 		var rail := MeshInstance3D.new()
@@ -237,7 +251,7 @@ static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resou
 	ring.top_radius = level.well_radius
 	ring.bottom_radius = level.well_radius
 	ring.height = h
-	ring.material = _material(level.well_color, "", 0.0)
+	ring.material = _material(level.well_color, STONE_TEXTURE, level.texture_tiling)
 	var ring_node := MeshInstance3D.new()
 	ring_node.mesh = ring
 	body.add_child(ring_node)

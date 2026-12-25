@@ -77,14 +77,19 @@ func test_a_well_tile_blocks_walking_and_not_sight() -> void:
 	_free(root)
 
 
-func test_green_and_grey_crop_tiles_make_no_collision_and_draw_plants() -> void:
+func test_green_and_grey_crop_tiles_make_no_collision_and_use_the_painted_rows() -> void:
 	var root := _build("P=%")
 	for child in root.get_children():
 		assert_false(child is StaticBody3D, "no body for crops (found %s)" % child.name)
-	assert_true(root.get_node_or_null("GreenPlants") != null, "green plants")
-	assert_true(root.get_node_or_null("GreyPlants") != null, "grey plants")
-	assert_eq(root.get_node("GreenPlants").multimesh.instance_count, LevelConfig.new().plants_per_tile, "plants per tile")
-	assert_true(root.get_node_or_null("Soil") != null, "soil under the crops")
+	var textures := []
+	for child in root.get_children():
+		if child is MeshInstance3D and child.mesh is PlaneMesh and child.mesh.material.albedo_texture != null:
+			var file: String = child.mesh.material.albedo_texture.resource_path.get_file()
+			if file.begins_with("crop_"):
+				textures.append(file)
+	textures.sort()
+	assert_eq(textures, ["crop_green.png", "crop_grey.png"], "a painted picture under each kind of crop")
+	assert_true(root.get_node_or_null("GreenPlants") == null, "no plant blocks when the rows are painted")
 	_free(root)
 
 

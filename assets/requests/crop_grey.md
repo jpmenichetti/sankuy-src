@@ -1,5 +1,5 @@
 # Asset request: crop_grey
-Status: requested           # requested / received / done
+Status: received           # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M4 (withered crop rows (the grey, sick fields) on the farm)
 Files to save in assets/incoming/:

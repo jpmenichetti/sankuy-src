@@ -1,5 +1,5 @@
 # Asset request: wood
-Status: requested           # requested / received / done
+Status: received           # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M4 (fences around the farm; the well's frame and roof)
 Files to save in assets/incoming/:

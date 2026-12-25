@@ -1,5 +1,5 @@
 # Asset request: path
-Status: requested           # requested / received / done
+Status: received           # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M4 (the sandy path to each map's exit on the farm and the village; later any trail)
 Files to save in assets/incoming/:

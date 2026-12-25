@@ -1,5 +1,5 @@
 # Asset request: crop_green
-Status: requested           # requested / received / done
+Status: received           # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M4 (healthy crop rows on the farm)
 Files to save in assets/incoming/:

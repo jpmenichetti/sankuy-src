@@ -1,5 +1,5 @@
 # Asset request: leaves
-Status: requested           # requested / received / done
+Status: received           # requested / received / done
 Kind: texture                # character / texture / ui
 Used in: M2 and later (tree crowns)
 Files to save in assets/incoming/:
