@@ -17,6 +17,7 @@ const CombatConfig := preload("res://scripts/config/combat_config.gd")
 const SoundConfig := preload("res://scripts/config/sound_config.gd")
 const DialogConfig := preload("res://scripts/config/dialog_config.gd")
 const NpcConfig := preload("res://scripts/config/npc_config.gd")
+const TimeOfDayConfig := preload("res://scripts/config/time_of_day_config.gd")
 
 const PACKED_DIR := "res://config"
 const LEVELS_PACKED_DIR := "res://levels"
@@ -36,6 +37,9 @@ var combat := CombatConfig.new()
 var sound := SoundConfig.new()
 var dialog := DialogConfig.new()
 var npc := NpcConfig.new()
+## The time-of-day presets by name ("morning", "interior_dark"): each one is
+## config/time_of_day/<name>.tres.
+var time_of_day := {}
 
 ## Folder with config files that win over the packed copies. Empty means
 ## "use res://config". In the exported app this is the repo's config folder
@@ -54,6 +58,14 @@ var _kinds := {
 	"dialog": DialogConfig,
 	"npc": NpcConfig,
 }
+
+## The presets a map can name.
+const PRESETS := ["morning", "interior_dark"]
+
+
+func _init() -> void:
+	for preset in PRESETS:
+		time_of_day[preset] = TimeOfDayConfig.new()
 
 
 func _ready() -> void:
@@ -95,6 +107,9 @@ func reload_all() -> Dictionary:
 	for key in _kinds:
 		var dir: String = PACKED_DIR if key in ALWAYS_PACKED else report["source"]
 		report["files"][key] = _reload_one(key, dir)
+	for preset in PRESETS:
+		var dir: String = report["source"]
+		report["files"]["time_of_day/" + preset] = _reload_one("time_of_day/" + preset, dir)
 	reloaded.emit(report)
 	return report
 
@@ -127,13 +142,13 @@ func _reload_one(key: String, dir: String) -> Dictionary:
 	if loaded == null:
 		entry["error"] = "the file could not be read (check it for typos)"
 		return entry
-	var expected: Script = _kinds[key]
+	var expected: Script = _kinds.get(key, TimeOfDayConfig)
 	var script := loaded.get_script() as Script
 	if script == null or script.resource_path != expected.resource_path:
 		entry["error"] = "the file is not a %s config" % key
 		return entry
 	entry["clamped"] = loaded.clamp_values()
-	var live: Resource = get(key)
+	var live: Resource = time_of_day[key.trim_prefix("time_of_day/")] if key.begins_with("time_of_day/") else get(key)
 	live.copy_from(loaded)
 	live.emit_changed()
 	entry["ok"] = true

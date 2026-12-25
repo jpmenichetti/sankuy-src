@@ -70,6 +70,8 @@ var talk_prompt: Control
 @onready var hearts_hud: HBoxContainer = $Hud/Hearts
 @onready var dialog_box: Control = $Hud/DialogBox
 @onready var _fade: ColorRect = $Hud/Fade
+@onready var _environment: Environment = $WorldEnvironment.environment
+@onready var _sun: DirectionalLight3D = $Sun
 
 var _restarting := false
 var _changing_map := false
@@ -79,6 +81,11 @@ var _pending_start_scene := ""
 var _intro_walk: Array[Vector3] = []
 var _walking_in := false
 var _walk_scene := ""
+## The light that travels with Ulun (only on in dark places).
+var carried_light: OmniLight3D
+## The preset the open map uses, or "" for the scene's own lighting.
+var time_of_day := ""
+var _default_light := {}
 var _talking: Node
 ## An exit that leads nowhere, so it isn't tried again every frame.
 var _broken_exit: Dictionary = {}
@@ -95,6 +102,14 @@ func _ready() -> void:
 	ulun.noise_bus = noise_bus
 	ulun.can_attack = can_attack
 	ulun.walk_finished.connect(_on_walk_finished)
+	_remember_default_light()
+	carried_light = OmniLight3D.new()
+	carried_light.name = "CarriedLight"
+	carried_light.shadow_enabled = false
+	carried_light.position.y = 1.2
+	carried_light.visible = false
+	ulun.add_child(carried_light)
+	ConfigStore.reloaded.connect(func(_report: Dictionary) -> void: _apply_time_of_day())
 	camera.target = ulun
 	camera.make_current()
 	vision.target = ulun
@@ -197,6 +212,53 @@ func _unhandled_input(event: InputEvent) -> void:
 			runner.move_choice(1)
 
 
+# --- the light ---
+
+func _remember_default_light() -> void:
+	_default_light = {
+		"sky": _environment.background_color, "ambient": _environment.ambient_light_color,
+		"ambient_energy": _environment.ambient_light_energy, "fog": _environment.fog_enabled,
+		"sun_color": _sun.light_color, "sun_energy": _sun.light_energy, "sun_basis": _sun.basis,
+	}
+
+
+## Lights the open map with its time-of-day preset: the sky, the ambient light,
+## the haze, the sun and the cone's dimming and reach. A map with no preset
+## keeps the scene's own lighting and vision.tres.
+func _apply_time_of_day() -> void:
+	time_of_day = companion.time_of_day if companion != null else ""
+	var preset: Resource = ConfigStore.time_of_day.get(time_of_day)
+	if time_of_day != "" and preset == null:
+		MessageOverlay.add_persistent("%s: there is no time of day called \"%s\"; using the default light" % [companion.source, time_of_day])
+	if preset == null:
+		_environment.background_color = _default_light["sky"]
+		_environment.ambient_light_color = _default_light["ambient"]
+		_environment.ambient_light_energy = _default_light["ambient_energy"]
+		_environment.fog_enabled = _default_light["fog"]
+		_sun.light_color = _default_light["sun_color"]
+		_sun.light_energy = _default_light["sun_energy"]
+		_sun.basis = _default_light["sun_basis"]
+		_sun.visible = true
+		vision.clear_overrides()
+		carried_light.visible = false
+		return
+	_environment.background_color = preset.sky_color
+	_environment.ambient_light_color = preset.ambient_color
+	_environment.ambient_light_energy = preset.ambient_energy
+	_environment.fog_enabled = preset.fog_enabled
+	_environment.fog_light_color = preset.fog_color
+	_environment.fog_density = preset.fog_density
+	_sun.light_color = preset.sun_color
+	_sun.light_energy = preset.sun_energy
+	_sun.visible = preset.sun_energy > 0.0
+	_sun.basis = Basis.from_euler(Vector3(-deg_to_rad(preset.sun_height_degrees), deg_to_rad(preset.sun_direction_degrees), 0.0))
+	vision.set_overrides(preset.dimming, preset.cone_range_tiles)
+	carried_light.visible = preset.carried_light_energy > 0.0
+	carried_light.light_energy = preset.carried_light_energy
+	carried_light.light_color = preset.carried_light_color
+	carried_light.omni_range = preset.cone_range_tiles
+
+
 # --- the sword ---
 
 ## True when Ulun can attack: the sword is drawn, or this map grants it.
@@ -280,6 +342,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_broken_exit = {}
 	talk_target = null
 	_talking = null
+	_apply_time_of_day()
 	_apply_sword_state()
 	$Hud/Label.text = _label_text()
 	if not story.has("visited:" + map_name):
