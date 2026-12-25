@@ -24,6 +24,8 @@ const RUIN_FLOOR_TEXTURE := "res://assets/textures/ruin_floor.png"
 const Rock := preload("res://scripts/props/rock.gd")
 const StairsHole := preload("res://scripts/props/stairs_hole.gd")
 const GreyGround := preload("res://scripts/props/grey_ground.gd")
+const CollapsedHole := preload("res://scripts/props/collapsed_hole.gd")
+const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
@@ -65,6 +67,10 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			var open_hole := StairsHole.new()
 			open_hole.setup(hole["min"], hole["max"], level)
 			root.add_child(open_hole)
+		elif overrides.get(hole["min"], "") == "C":
+			var caved := CollapsedHole.new()
+			caved.setup(hole["min"], hole["max"], level)
+			root.add_child(caved)
 	return root
 
 
@@ -197,7 +203,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					var h := maxf(level.ring_rock_height if ring else level.rock_height, min_height)
 					var rock := _add_body(root, "Rock", _box_shape(Vector3(level.rock_size, h, level.rock_size)),
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both)
-					var look := Rock.make_visual(Vector2i(c, r), h, level, ring)
+					var look := StairsBlockage.make_visual(Vector2i(c, r), h, level) if ancient else Rock.make_visual(Vector2i(c, r), h, level, ring)
 					look.position.y = -h / 2.0
 					rock.add_child(look)
 					rock.set_meta("ring", ring)

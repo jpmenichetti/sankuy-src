@@ -14,6 +14,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const GridPath := preload("res://scripts/level/grid_path.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
+const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const StoryFlags := preload("res://scripts/story/story_flags.gd")
@@ -750,7 +751,7 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 			_open_stairs(done)
 		"rubble":
 			_drop_rubble()
-			get_tree().create_timer(ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
+			get_tree().create_timer(ConfigStore.level.ceiling_crack_seconds + ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
 		"draw_sword":
 			story.set_flag("has_sword")
 			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
@@ -815,37 +816,39 @@ func _shake_then(done: Callable) -> void:
 	camera.shake()
 
 
-## Drops rubble blocks (and dust) on the companion's `rubble` cells.
+## The ceiling cracks and trickles dust, then slabs of different sizes fall one
+## after another onto the companion's `rubble` cells and stay there, blocking
+## walking and sight.
 func _drop_rubble() -> void:
 	var solid_bit: int = 1 << (ConfigStore.level.solid_layer - 1)
 	var sight_bit: int = 1 << (ConfigStore.level.blocks_sight_layer - 1)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = ConfigStore.level.rock_color
+	var crack: float = ConfigStore.level.ceiling_crack_seconds
+	play_sound("rumble")
 	var index := 0
 	for cell in companion.rubble:
-		var size := ConfigStore.level.rock_size
 		var height := maxf(ConfigStore.level.rock_height, ConfigStore.vision.sight_height + 0.1)
 		var body := StaticBody3D.new()
 		body.name = "Rubble"
+		body.add_to_group("rubble")
 		body.collision_layer = solid_bit | sight_bit
 		body.collision_mask = 0
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(size, height, size)
+		box.size = Vector3(ConfigStore.level.rock_size, height, ConfigStore.level.rock_size)
 		shape.shape = box
 		body.add_child(shape)
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(size, height, size)
-		mesh.material = material
-		var block := MeshInstance3D.new()
-		block.mesh = mesh
-		body.add_child(block)
+		var look := StairsBlockage.make_visual(cell, height, ConfigStore.level)
+		look.position.y = -height / 2.0
+		body.add_child(look)
 		body.position = Vector3(cell.x + 0.5, height / 2.0 + ConfigStore.level.rubble_drop_tiles, cell.y + 0.5)
 		map_root.add_child(body)
+		var wait: float = crack + ConfigStore.level.rubble_stagger_seconds * index
 		var tween := create_tween()
-		tween.tween_interval(ConfigStore.level.rubble_stagger_seconds * index)
+		tween.tween_interval(wait)
 		tween.tween_property(body, "position:y", height / 2.0, ConfigStore.level.rubble_fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), ConfigStore.level.rubble_stagger_seconds * index + ConfigStore.level.rubble_fall_seconds)
+		# A trickle of dust from the cracking ceiling, then the burst on landing.
+		_add_dust(Vector3(cell.x + 0.5, height, cell.y + 0.5), 0.0)
+		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), wait + ConfigStore.level.rubble_fall_seconds)
 		index += 1
 
 

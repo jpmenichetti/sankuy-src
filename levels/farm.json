@@ -93,6 +93,23 @@
       "unless": [
         "seen:village_both_done"
       ]
+    },
+    {
+      "cells": [
+        [
+          18,
+          30
+        ],
+        [
+          24,
+          38
+        ]
+      ],
+      "scene": "field_collapsed",
+      "when": [
+        "has_sword",
+        "ruins_collapsed"
+      ]
     }
   ],
   "grey_ground": {

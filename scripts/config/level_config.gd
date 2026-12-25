@@ -120,6 +120,10 @@ extends "res://scripts/config/config_base.gd"
 @export var crack_seconds: float = 0.9
 @export var slab_fall_seconds: float = 0.5
 @export var steps_rise_seconds: float = 0.7
+## How deep the caved-in hole in the field is, and the pause of cracking in the
+## ruins ceiling before the first slab falls, in seconds.
+@export var collapsed_depth: float = 0.35
+@export var ceiling_crack_seconds: float = 0.8
 ## Colors of the pit, its worn steps and the faint light in the doorway.
 @export var hole_wall_color: Color = Color(0.3, 0.27, 0.24)
 @export var hole_step_color: Color = Color(0.5, 0.47, 0.43)
@@ -173,6 +177,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "ruin_block_min_share", 0.2, 1.0)
 	_clamp_field(report, "ruin_tint_range", 0.0, 0.4)
 	_clamp_field(report, "hole_depth", 0.3, 3.0)
+	_clamp_field(report, "collapsed_depth", 0.1, 2.0)
+	_clamp_field(report, "ceiling_crack_seconds", 0.0, 3.0)
 	_clamp_field(report, "hole_steps", 2, 20)
 	_clamp_field(report, "crack_seconds", 0.0, 5.0)
 	_clamp_field(report, "slab_fall_seconds", 0.05, 3.0)
