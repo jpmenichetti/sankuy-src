@@ -42,11 +42,24 @@ func _init(player_config: Resource) -> void:
 	config = player_config
 
 
-## `direction` is the look direction on the ground (x, z).
-func update(direction: Vector2, camera_yaw: float) -> void:
+## The screen angle (0 = right, 90 = down) of a direction on the ground (x, z).
+static func screen_angle(direction: Vector2, camera_yaw: float) -> float:
 	var right := Vector2(cos(camera_yaw), -sin(camera_yaw))
 	var back := Vector2(sin(camera_yaw), cos(camera_yaw))
-	var angle := rad_to_deg(atan2(direction.dot(back), direction.dot(right)))
+	return rad_to_deg(atan2(direction.dot(back), direction.dot(right)))
+
+
+## Which picture shows someone who faces `direction`, with no hysteresis (for
+## things that turn once, like a villager turning toward Ulun). Returns
+## {"view": String, "flipped": bool}.
+static func view_toward(direction: Vector2, camera_yaw: float) -> Dictionary:
+	var sector: Dictionary = SECTORS[_nearest_sector(screen_angle(direction, camera_yaw))]
+	return {"view": sector["view"], "flipped": sector["flipped"]}
+
+
+## `direction` is the look direction on the ground (x, z).
+func update(direction: Vector2, camera_yaw: float) -> void:
+	var angle := screen_angle(direction, camera_yaw)
 	var current_center: float = SECTORS[_sector]["center"]
 	if not _started or absf(angle_difference_deg(angle, current_center)) > HALF_SECTOR + config.facing_hysteresis_degrees:
 		_started = true

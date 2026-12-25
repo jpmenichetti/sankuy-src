@@ -6,7 +6,7 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick"]
 
 static var _cache := {}
 
@@ -60,6 +60,8 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 			_shape(samples, func(t: float) -> float: return sin(PI * clampf(t / 0.18, 0.0, 1.0)))
 		"ulun_hurt":
 			samples = _square(0.16, 240.0, 150.0)
+		"text_tick":
+			samples = _tone(0.035, 1400.0, 1000.0, 60.0)
 	return _to_wav(samples)
 
 

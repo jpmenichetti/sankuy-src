@@ -50,7 +50,7 @@ func test_ragged_row_is_padded_with_a_warning() -> void:
 
 
 func test_later_milestone_characters_are_floor_with_a_note() -> void:
-	var grid := Grid.parse("P.N", "e.txt")
+	var grid := Grid.parse("P.C", "e.txt")
 	assert_true(grid.is_valid(), "not an error")
 	assert_eq(grid.warnings.size(), 0, "not a warning")
 	assert_eq(grid.tile_at(2, 0), ".", "floor")
@@ -90,3 +90,26 @@ func test_missing_level_file_is_an_error() -> void:
 	var grid := Grid.load_level("does_not_exist")
 	assert_false(grid.is_valid(), "invalid")
 	assert_true(grid.errors[0].contains("does_not_exist.txt"), "names the file")
+
+
+func test_crops_fence_and_well_keep_their_characters_with_no_later_note() -> void:
+	var grid := Grid.parse("P=%-O", "farm.txt")
+	assert_true(grid.is_valid(), "valid")
+	assert_eq(grid.rows[0], ".=%-O", "rows keep the characters (the start is floor)")
+	assert_eq(grid.notes.size(), 0, "no 'later' note")
+	assert_eq(grid.warnings.size(), 0, "no warning")
+
+
+func test_touching_exit_tiles_are_one_exit() -> void:
+	var grid := Grid.parse("P..>>\n....>\n.....\n>....", "e.txt")
+	assert_eq(grid.exit_cells.size(), 4, "four exit tiles")
+	var groups: Array = grid.exit_groups()
+	assert_eq(groups.size(), 2, "two exits")
+	assert_eq(groups[0].size(), 3, "three touching tiles")
+	assert_eq(groups[0][0], Vector2i(3, 0), "listed from its first tile")
+	assert_eq(groups[1], [Vector2i(0, 3)] as Array[Vector2i], "the lone tile")
+
+
+func test_villager_spots_are_listed_in_reading_order() -> void:
+	var grid := Grid.parse("P.N\nN..", "n.txt")
+	assert_eq(grid.npcs, [Vector2i(2, 0), Vector2i(0, 1)] as Array[Vector2i], "both spots")

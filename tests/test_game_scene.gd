@@ -7,7 +7,7 @@ const FIXTURE := "user://levels_fixture"
 
 
 func test_game_builds_the_configured_level_and_wires_everything() -> void:
-	var game := await _start("")
+	var game := await _start("test_clearing")
 	var grid: RefCounted = game.grid
 	assert_true(grid.is_valid(), "test field is valid")
 	assert_eq(game.ulun.global_position, Grid.world_position(grid.start_cell()), "Ulun stands on P")

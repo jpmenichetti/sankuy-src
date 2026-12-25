@@ -13,6 +13,9 @@ var device: Device = Device.MOUSE
 ## Where Ulun looks now, as a unit vector on the ground (x, z).
 var direction := Vector2.RIGHT
 
+## While set (a ground direction), Ulun looks this way whatever the devices say.
+var hold: Variant = null
+
 var _target_angle := 0.0
 var _angle := 0.0
 var _previous_push := 0.0
@@ -58,7 +61,9 @@ func update(stick: Vector2, camera_yaw: float, cursor: Variant, player: Vector2,
 	var falling_fast: bool = _previous_push - push > config.springback_drop
 	_previous_push = push
 
-	if device == Device.GAMEPAD:
+	if hold != null:
+		_aim(hold)
+	elif device == Device.GAMEPAD:
 		if push > config.look_deadzone and not falling_fast:
 			_aim(screen_to_world(stick, camera_yaw))
 	elif cursor != null:

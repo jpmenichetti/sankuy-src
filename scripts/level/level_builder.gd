@@ -1,14 +1,28 @@
 extends RefCounted
-## Turns a LevelGrid into 3D nodes: floor, walls, trees, rocks and water.
-## Walls, trees and rocks block walking and sight; water blocks walking only.
-## Neighbouring wall and water tiles in a row merge into one body.
+## Turns a LevelGrid into 3D nodes: floor, walls, trees, rocks, water, crop
+## rows, fences and wells.
+## Walls, trees and rocks block walking and sight; water, fences and wells
+## block walking only; crops are walkable. Neighbouring wall and water tiles in
+## a row merge into one body. Villager and exit tiles are floor: the game
+## places the villagers and the exits.
 
 const GRASS_TEXTURE := "res://assets/textures/grass.png"
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
+const SOIL_TEXTURE := "res://assets/textures/soil.png"
+const PATH_TEXTURE := "res://assets/textures/path.png"
+const WOOD_TEXTURE := "res://assets/textures/wood.png"
+const BARK_TEXTURE := "res://assets/textures/bark.png"
+const LEAVES_TEXTURE := "res://assets/textures/leaves.png"
+const CROP_GREEN_TEXTURE := "res://assets/textures/crop_green.png"
+const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
+## Tiles drawn as plain floor.
+const FLOOR_LIKE := [".", "T", "R", "N", "-", "O"]
 
 
-## Builds the level under `parent` and returns its root node.
-static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resource) -> Node3D:
+## Builds the level under `parent` and returns its root node. `overrides` maps
+## a cell (Vector2i) to the tile character to draw there instead of the
+## grid's, for exits that are hidden or closed.
+static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resource, overrides: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Level"
 	parent.add_child(root)
@@ -19,34 +33,61 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var grass := _material(level.floor_color, GRASS_TEXTURE, level.texture_tiling)
 	var stone := _material(level.wall_color, STONE_TEXTURE, level.texture_tiling)
 	var water := _material(level.water_color, "", 0.0)
+	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling)
+	# Crop rows: a picture with the plants painted on it, else bare soil with
+	# small 3D plant blocks on top.
+	var painted_crops := ResourceLoader.exists(CROP_GREEN_TEXTURE) and ResourceLoader.exists(CROP_GREY_TEXTURE)
+	var soil := _material(level.soil_color, SOIL_TEXTURE, level.texture_tiling)
+	var crop_green := _material(level.soil_color, CROP_GREEN_TEXTURE, level.crop_tiling)
+	var crop_grey := _material(level.soil_color, CROP_GREY_TEXTURE, level.crop_tiling)
+	var plants := {}
 	for r in grid.height:
-		for run in _runs(grid, r, [".", "T", "R"]):
+		for run in _runs(grid, r, overrides, FLOOR_LIKE):
 			_add_flat(root, "Floor", run, r, 0.0, grass)
-		for run in _runs(grid, r, ["#"]):
+		for run in _runs(grid, r, overrides, [">"]):
+			_add_flat(root, "Path", run, r, 0.01, path)
+		for run in _runs(grid, r, overrides, ["="]):
+			_add_flat(root, "Soil", run, r, 0.0, crop_green if painted_crops else soil)
+		for run in _runs(grid, r, overrides, ["%"]):
+			_add_flat(root, "Soil", run, r, 0.0, crop_grey if painted_crops else soil)
+		for run in _runs(grid, r, overrides, ["#"]):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
-		for run in _runs(grid, r, ["~"]):
+		for run in _runs(grid, r, overrides, ["~"]):
 			_add_flat(root, "Water", run, r, -level.water_depth, water)
 			_add_body(root, "WaterBlock", _box_shape(Vector3(run.y, level.water_collider_height, 1.0)),
 				_center(run, r, level.water_collider_height), solid_bit)
 		for c in grid.width:
-			match grid.tile_at(c, r):
+			match _tile(grid, overrides, c, r):
+				"=", "%":
+					if not painted_crops:
+						_add_plants(plants, _tile(grid, overrides, c, r), c, r, level)
+				"-":
+					_add_fence(root, grid, overrides, c, r, level)
+				"O":
+					_add_well(root, c, r, solid_bit, level)
 				"T":
 					_add_tree(root, c, r, maxf(level.tree_height, min_height), both, level)
 				"R":
 					var h := maxf(level.rock_height, min_height)
 					_add_box(root, "Rock", Vector3(level.rock_size, h, level.rock_size),
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both, _material(level.rock_color, "", 0.0))
+	_add_plant_meshes(root, plants, level)
 	return root
+
+
+## The tile drawn at a cell: the override when there is one.
+static func _tile(grid: RefCounted, overrides: Dictionary, c: int, r: int) -> String:
+	return overrides.get(Vector2i(c, r), grid.tile_at(c, r))
 
 
 ## Runs of consecutive tiles in row r whose character is in `chars`, as
 ## Vector2i(start column, length).
-static func _runs(grid: RefCounted, r: int, chars: Array) -> Array[Vector2i]:
+static func _runs(grid: RefCounted, r: int, overrides: Dictionary, chars: Array) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var start := -1
 	for c in grid.width + 1:
-		var hit: bool = c < grid.width and grid.tile_at(c, r) in chars
+		var hit: bool = c < grid.width and _tile(grid, overrides, c, r) in chars
 		if hit and start < 0:
 			start = c
 		elif not hit and start >= 0:
@@ -120,7 +161,7 @@ static func _add_tree(root: Node3D, c: int, r: int, height: float, layers: int, 
 	trunk.top_radius = level.trunk_top_radius
 	trunk.bottom_radius = level.trunk_bottom_radius
 	trunk.height = height * level.trunk_height_share
-	trunk.material = _material(level.trunk_color, "", 0.0)
+	trunk.material = _material(level.trunk_color, BARK_TEXTURE, level.texture_tiling * 2.0)
 	var trunk_node := MeshInstance3D.new()
 	trunk_node.mesh = trunk
 	trunk_node.position.y = -height / 2.0 + trunk.height / 2.0
@@ -128,8 +169,98 @@ static func _add_tree(root: Node3D, c: int, r: int, height: float, layers: int, 
 	var crown := SphereMesh.new()
 	crown.radius = level.tree_radius
 	crown.height = level.tree_radius * 1.6
-	crown.material = _material(level.crown_color, "", 0.0)
+	crown.material = _material(level.crown_color, LEAVES_TEXTURE, level.texture_tiling * 2.0)
 	var crown_node := MeshInstance3D.new()
 	crown_node.mesh = crown
 	crown_node.position.y = height / 2.0 - crown.height / 2.0
 	body.add_child(crown_node)
+
+
+## Remembers where the plants of a crop tile stand; `_add_plant_meshes` draws
+## each color as one batch.
+static func _add_plants(plants: Dictionary, tile: String, c: int, r: int, level: Resource) -> void:
+	if not plants.has(tile):
+		plants[tile] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = c * 7919 + r * 104729
+	var count: int = level.plants_per_tile
+	for i in count:
+		# A loose grid of plants with a little wobble, the same every time.
+		var column := i % 3
+		var row: int = floori(i / 3.0)
+		var rows: int = maxi(1, ceili(count / 3.0))
+		var x := c + (column + 0.5) / 3.0 + rng.randf_range(-0.05, 0.05)
+		var z := r + (row + 0.5) / rows + rng.randf_range(-0.05, 0.05)
+		plants[tile].append(Vector3(x, 0.0, z))
+
+
+static func _add_plant_meshes(root: Node3D, plants: Dictionary, level: Resource) -> void:
+	for tile in plants:
+		var color: Color = level.crop_green_color if tile == "=" else level.crop_grey_color
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(level.plant_width, level.plant_height, level.plant_width)
+		mesh.material = _material(color, "", 0.0)
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.mesh = mesh
+		multi.instance_count = plants[tile].size()
+		for i in plants[tile].size():
+			var at: Vector3 = plants[tile][i]
+			at.y = level.plant_height / 2.0
+			multi.set_instance_transform(i, Transform3D(Basis(), at))
+		var node := MultiMeshInstance3D.new()
+		node.name = "GreenPlants" if tile == "=" else "GreyPlants"
+		node.multimesh = multi
+		root.add_child(node)
+
+
+## A low post-and-rail fence. It blocks walking on the whole tile and runs
+## along the neighbouring fence tiles.
+static func _add_fence(root: Node3D, grid: RefCounted, overrides: Dictionary, c: int, r: int, level: Resource) -> void:
+	var solid_bit: int = 1 << (level.solid_layer - 1)
+	var h: float = level.fence_height
+	var body := _add_body(root, "Fence", _box_shape(Vector3(1.0, h, 1.0)), Vector3(c + 0.5, h / 2.0, r + 0.5), solid_bit)
+	var along_x: bool = _tile(grid, overrides, c - 1, r) == "-" or _tile(grid, overrides, c + 1, r) == "-"
+	var along_z: bool = _tile(grid, overrides, c, r - 1) == "-" or _tile(grid, overrides, c, r + 1) == "-"
+	var material := _material(level.fence_color, WOOD_TEXTURE, level.texture_tiling * 4.0)
+	var length := 1.0
+	for rail_y in [h * 0.35, h * 0.75]:
+		var rail := MeshInstance3D.new()
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(length, 0.06, 0.06) if not (along_z and not along_x) else Vector3(0.06, 0.06, length)
+		rail_mesh.material = material
+		rail.mesh = rail_mesh
+		rail.position.y = rail_y - h / 2.0
+		body.add_child(rail)
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.1, h, 0.1)
+	post_mesh.material = material
+	var post := MeshInstance3D.new()
+	post.mesh = post_mesh
+	body.add_child(post)
+
+
+## A low round stone well with dark water inside.
+static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resource) -> void:
+	var h: float = level.well_height
+	var shape := CylinderShape3D.new()
+	shape.radius = level.well_radius
+	shape.height = h
+	var body := _add_body(root, "Well", shape, Vector3(c + 0.5, h / 2.0, r + 0.5), solid_bit)
+	var ring := CylinderMesh.new()
+	ring.top_radius = level.well_radius
+	ring.bottom_radius = level.well_radius
+	ring.height = h
+	ring.material = _material(level.well_color, STONE_TEXTURE, level.texture_tiling)
+	var ring_node := MeshInstance3D.new()
+	ring_node.mesh = ring
+	body.add_child(ring_node)
+	var water := CylinderMesh.new()
+	water.top_radius = level.well_radius * 0.72
+	water.bottom_radius = level.well_radius * 0.72
+	water.height = 0.02
+	water.material = _material(level.well_water_color, "", 0.0)
+	var water_node := MeshInstance3D.new()
+	water_node.mesh = water
+	water_node.position.y = h / 2.0 + 0.011
+	body.add_child(water_node)

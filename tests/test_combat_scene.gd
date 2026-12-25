@@ -91,7 +91,7 @@ func test_enough_swings_on_a_dazed_deer_heal_it() -> void:
 
 func test_the_game_opens_the_clearing_with_three_deer_and_full_hearts() -> void:
 	var game := await _game()
-	assert_eq(game.level_name, "test_clearing", "the clearing opens by default")
+	assert_eq(game.level_name, "test_clearing", "the clearing opens by name")
 	assert_eq(tree.get_nodes_in_group("enemies").size(), 3, "three deer")
 	assert_eq(game.hearts_hud.full_count(), ConfigStore.combat.max_hearts, "every heart full")
 	assert_eq(game.hearts_hud.empty_count(), 0, "none empty")
@@ -145,7 +145,7 @@ func test_the_m2_field_still_opens_with_no_deer() -> void:
 
 # --- helpers ---
 
-func _game(level_name: String = "") -> Node:
+func _game(level_name: String = "test_clearing") -> Node:
 	MessageOverlay.clear_all()
 	var game: Node = load(GAME).instantiate()
 	game.level_name = level_name

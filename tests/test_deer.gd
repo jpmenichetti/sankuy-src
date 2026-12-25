@@ -23,6 +23,7 @@ var _noises := []
 
 func test_the_clearing_spawns_three_deer_on_the_enemy_layer() -> void:
 	var game: Node = load(GAME).instantiate()
+	game.level_name = "test_clearing"
 	tree.root.add_child(game)
 	await tree.physics_frame
 	var deer := tree.get_nodes_in_group("enemies")

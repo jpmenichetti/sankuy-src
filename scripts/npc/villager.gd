@@ -1,0 +1,224 @@
+extends StaticBody3D
+## A villager: a small body that blocks walking (not sight), with a front and
+## a side picture. It stands with a slow idle bob, turns its side picture
+## toward Ulun while it talks. The game shows a "Talk" prompt over it when Ulun
+## is close enough and looking at it. Never in the "enemies" group, so the dimming
+## treats it like terrain: dimmed outside the cone, never hidden.
+##
+## Pictures are found by name from the ID: "Ñay" uses nay_front.png,
+## nay_side.png, nay_front_side.png, nay_back_side.png and nay_back.png in
+## assets/characters/, all facing right (mirrored in code for the left). While
+## talking, the villager shows the view that looks toward Ulun. A view that
+## hasn't been drawn yet shows the side picture instead, and every picture is
+## used as soon as it exists. With no picture at all, a colored capsule with
+## the name above it stands in.
+
+const Terms := preload("res://scripts/dialog/terms.gd")
+const Facing := preload("res://scripts/player/facing.gd")
+const CHARACTER_DIR := "res://assets/characters/"
+const VIEWS := ["front", "side", "front_side", "back_side", "back"]
+
+## Who this is: a name ID from dialog/terms.json.
+var id := ""
+## The scenes to play, first match wins: [{scene, when, unless}].
+var scenes: Array[Dictionary] = []
+var config: Resource
+## Where the pictures are read from. Tests point it elsewhere.
+var character_dir := CHARACTER_DIR
+var talking := false
+## The view looking toward Ulun while talking ("front", "side", "front_side",
+## "back_side" or "back"), whether or not it has been drawn yet.
+var wanted_view := "front"
+
+var _sprite: AnimatedSprite3D
+var _stand_in: MeshInstance3D
+var _time := 0.0
+var _base_scale := Vector3.ONE
+
+
+func _ready() -> void:
+	if config == null:
+		config = ConfigStore.npc
+	add_to_group("npcs")
+	collision_layer = 1 << (ConfigStore.level.solid_layer - 1)
+	collision_mask = 0
+	_build_shape()
+	_build_look()
+	config.changed.connect(_apply_config)
+	_apply_config()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	var lift := absf(sin(_time * PI * config.bob_hz))
+	var node: Node3D = _sprite if _sprite else _stand_in
+	node.position.y = lift * config.bob_height_tiles + _rest_height()
+	node.scale = _base_scale * Vector3(1.0 + lift * config.bob_squash, 1.0 - lift * config.bob_squash, 1.0)
+
+
+## Where the villager stands, as (x, z).
+func ground_position() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
+
+
+## The first scene whose conditions pass for this story, or "".
+func current_scene(story: RefCounted) -> String:
+	for entry in scenes:
+		if story.passes(entry["when"], entry["unless"]):
+			return entry["scene"]
+	return ""
+
+
+## Turns toward `target` while a scene plays: the picture that looks that way,
+## flipped when it is to the left on screen.
+func face(target: Vector3) -> void:
+	talking = true
+	var camera := get_viewport().get_camera_3d()
+	var yaw := 0.0
+	if camera:
+		var right := Vector2(camera.global_basis.x.x, camera.global_basis.x.z).normalized()
+		yaw = atan2(-right.y, right.x)
+	var to_target := Vector2(target.x - global_position.x, target.z - global_position.z)
+	var turned := Facing.view_toward(to_target, yaw)
+	wanted_view = turned["view"]
+	if _sprite == null:
+		return
+	_sprite.play(wanted_view if _sprite.sprite_frames.has_animation(wanted_view) else _stand_in_view(wanted_view))
+	_sprite.flip_h = turned["flipped"]
+
+
+func stop_facing() -> void:
+	talking = false
+	wanted_view = "front"
+	if _sprite:
+		_sprite.play("front")
+		_sprite.flip_h = false
+
+
+## How high the villager's head is above its feet, in tiles.
+func head_height() -> float:
+	return config.height_tiles
+
+
+func uses_picture() -> bool:
+	return _sprite != null
+
+
+## The picture showing right now ("front" or "side"), or "" for the stand-in.
+func shown_picture() -> String:
+	return _sprite.animation if _sprite else ""
+
+
+func is_flipped() -> bool:
+	return _sprite != null and _sprite.flip_h
+
+
+## True when a villager at `spot` can be talked to by someone standing at
+## `from` looking along `look`: close enough and within the talk angle.
+static func can_talk(from: Vector2, look: Vector2, spot: Vector2, cfg: Resource) -> bool:
+	var to_spot := spot - from
+	if to_spot.length() > cfg.talk_range_tiles:
+		return false
+	if to_spot.length() < 0.001:
+		return true
+	return absf(rad_to_deg(look.angle_to(to_spot))) <= cfg.talk_angle_degrees
+
+
+## Of the villagers in range, the one nearest to where `look` points, or null.
+static func pick(villagers: Array, from: Vector2, look: Vector2, cfg: Resource) -> Node:
+	var best: Node = null
+	var best_angle := INF
+	var best_distance := INF
+	for villager in villagers:
+		var spot: Vector2 = villager.ground_position()
+		if not can_talk(from, look, spot, cfg):
+			continue
+		var to_spot := spot - from
+		var angle := absf(look.angle_to(to_spot)) if to_spot.length() > 0.001 else 0.0
+		if angle < best_angle - 0.0001 or (absf(angle - best_angle) <= 0.0001 and to_spot.length() < best_distance):
+			best = villager
+			best_angle = angle
+			best_distance = to_spot.length()
+	return best
+
+
+func _rest_height() -> float:
+	return config.height_tiles / 2.0 if _stand_in else 0.0
+
+
+func _build_shape() -> void:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.0
+	var collision: CollisionShape3D = $Collision
+	collision.shape = capsule
+	collision.position.y = 0.5
+
+
+func _build_look() -> void:
+	var slug := Terms.slug(id)
+	var front := _picture("%s_front.png" % slug)
+	if front == null:
+		_build_stand_in()
+		return
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	for view in VIEWS:
+		var picture: Texture2D = front if view == "front" else _picture("%s_%s.png" % [slug, view])
+		if picture == null:
+			continue
+		frames.add_animation(view)
+		frames.set_animation_loop(view, false)
+		frames.add_frame(view, picture)
+	_sprite = AnimatedSprite3D.new()
+	_sprite.name = "Sprite"
+	_sprite.sprite_frames = frames
+	_sprite.centered = true
+	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	_sprite.shaded = false
+	_sprite.animation = "front"
+	add_child(_sprite)
+	var texture: Texture2D = front
+	_sprite.pixel_size = config.height_tiles / float(texture.get_height())
+	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # feet on the origin
+
+
+## The view shown while `view` hasn't been drawn: the side picture, or the
+## front one when there is no side picture either.
+func _stand_in_view(_view: String) -> String:
+	return "side" if _sprite.sprite_frames.has_animation("side") else "front"
+
+
+func _build_stand_in() -> void:
+	_stand_in = MeshInstance3D.new()
+	_stand_in.name = "StandIn"
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.3
+	mesh.height = config.height_tiles
+	var material := StandardMaterial3D.new()
+	material.albedo_color = config.stand_in_color
+	mesh.material = material
+	_stand_in.mesh = mesh
+	_stand_in.position.y = config.height_tiles / 2.0
+	add_child(_stand_in)
+	var label := Label3D.new()
+	label.text = id
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = config.height_tiles + 0.3
+	label.pixel_size = 0.01
+	label.no_depth_test = true
+	add_child(label)
+
+
+func _apply_config() -> void:
+	if _sprite and _sprite.sprite_frames:
+		var texture: Texture2D = _sprite.sprite_frames.get_frame_texture("front", 0)
+		_sprite.pixel_size = config.height_tiles / float(texture.get_height())
+	if _stand_in:
+		(_stand_in.mesh as CapsuleMesh).height = config.height_tiles
+
+
+func _picture(file: String) -> Texture2D:
+	var path := character_dir.path_join(file)
+	return load(path) if ResourceLoader.exists(path) else null

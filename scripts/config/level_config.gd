@@ -2,8 +2,12 @@ class_name LevelConfig
 extends "res://scripts/config/config_base.gd"
 ## Tunable values for building levels. Edit config/level.tres.
 
-## The level to open, without ".txt", from the levels/ folder.
-@export var start_level: String = "test_field"
+## The map to open, without ".txt", from the levels/ folder. Add "@name" to
+## land on one of the map's named arrival spots, for example "village@from_ruins".
+@export var start_level: String = "farm"
+## Seconds the screen takes to fade out, and again to fade in, when Ulun walks
+## onto an exit.
+@export var map_fade_seconds: float = 0.4
 
 @export_group("Heights")
 ## Height of walls, in tiles.
@@ -28,6 +32,24 @@ extends "res://scripts/config/config_base.gd"
 ## Share of the tree's height that is trunk (the rest is crown).
 @export var trunk_height_share: float = 0.7
 
+@export_group("Farm")
+## How much of the crop-row picture covers one tile (0.5 = the picture spans
+## two tiles, so about three plants across a tile).
+@export var crop_tiling: float = 0.5
+
+## Plants drawn on each crop tile when the crop pictures are missing.
+@export var plants_per_tile: int = 6
+## Height of a crop plant, in tiles.
+@export var plant_height: float = 0.28
+## Width of a crop plant, in tiles.
+@export var plant_width: float = 0.14
+## Height of a fence, in tiles.
+@export var fence_height: float = 0.55
+## Height of the well's stone ring, in tiles.
+@export var well_height: float = 0.6
+## Radius of the well, in tiles.
+@export var well_radius: float = 0.42
+
 @export_group("Physics layers")
 ## Layer number of things that block walking.
 @export var solid_layer: int = 1
@@ -49,6 +71,14 @@ extends "res://scripts/config/config_base.gd"
 @export var crown_color: Color = Color(0.25, 0.5, 0.25)
 @export var rock_color: Color = Color(0.5, 0.5, 0.52)
 @export var water_color: Color = Color(0.25, 0.45, 0.7)
+@export var soil_color: Color = Color(0.4, 0.28, 0.18)
+## The sandy path drawn on exit tiles, so you can see where a map ends.
+@export var path_color: Color = Color(0.85, 0.74, 0.5)
+@export var crop_green_color: Color = Color(0.3, 0.62, 0.25)
+@export var crop_grey_color: Color = Color(0.58, 0.56, 0.52)
+@export var fence_color: Color = Color(0.5, 0.36, 0.22)
+@export var well_color: Color = Color(0.55, 0.54, 0.52)
+@export var well_water_color: Color = Color(0.12, 0.2, 0.3)
 
 
 func clamp_values() -> Array[String]:
@@ -64,6 +94,14 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "trunk_bottom_radius", 0.02, 0.45)
 	_clamp_field(report, "trunk_height_share", 0.2, 0.9)
 	_clamp_field(report, "texture_tiling", 0.05, 4.0)
+	_clamp_field(report, "crop_tiling", 0.05, 4.0)
+	_clamp_field(report, "map_fade_seconds", 0.0, 5.0)
+	_clamp_field(report, "plants_per_tile", 1, 24)
+	_clamp_field(report, "plant_height", 0.05, 1.0)
+	_clamp_field(report, "plant_width", 0.03, 0.4)
+	_clamp_field(report, "fence_height", 0.2, 1.5)
+	_clamp_field(report, "well_height", 0.2, 1.5)
+	_clamp_field(report, "well_radius", 0.2, 0.49)
 	_clamp_field(report, "solid_layer", 1, 32)
 	_clamp_field(report, "blocks_sight_layer", 1, 32)
 	_clamp_field(report, "enemies_layer", 1, 32)

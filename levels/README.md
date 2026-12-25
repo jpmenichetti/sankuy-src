@@ -12,8 +12,38 @@ one tile is one step of walking (one world unit).
 | `R` | Rock (blocks walking and sight) |
 | `P` | Where Ulun starts. Exactly one per level. |
 | `E` | Where a poisoned deer starts. As many as you like. |
+| `=` | Crop row, green (walkable) |
+| `%` | Crop row, grey and dry (walkable) |
+| `-` | Fence (blocks walking, you can see through it) |
+| `O` | Well (blocks walking, you can see over it) |
+| `N` | A villager stands here. Who it is goes in the companion file. |
+| `>` | Exit. Touching `>` tiles are one exit. Where it leads goes in the companion file. |
 
-`N C K D B S > *` are for later milestones. For now they are drawn as floor.
+`C K D B S * A G` are for later milestones. For now they are drawn as floor.
+
+## The companion file
+
+A map with villagers, exits or a story scene has a second file with the same
+name and `.json` at the end: `farm.txt` goes with `farm.json`. Cells are written
+as `[line, column]`, counted from 1, the same way the on-screen messages name
+them. Every `N` and every exit (`>`) needs an entry. A mistake shows as a
+message in the top-left corner that names the file and the cell, and the map
+still opens.
+
+| Field | What it does |
+|---|---|
+| `title` | Name shown in the top-left corner |
+| `time_of_day` | Light preset (later in this milestone) |
+| `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
+| `start_scene` | Dialog scene played the first time the map opens in a game |
+| `intro_from` | Name of an arrival: the first time, Ulun starts there and walks to `P` before the start scene |
+| `arrivals` | Named spots where Ulun can land: `{"from_farm": [12, 3]}`. Never on a `>` |
+| `exits` | `{"at": [16, 46], "to": "village", "arrive": "from_farm"}`. `at` is any tile of the exit. Optional `when` and `unless` (story flags), `hidden_as` and `closed_as` (the tile drawn while it isn't open) |
+| `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played |
+| `triggers` | `{"cells": [[a, b], [c, d]], "scene": "name"}`: two corners of a rectangle. Plays once when Ulun steps in. Optional `when` and `unless` |
+
+A villager's `id` is a name from `dialog/terms.json`. Its pictures are found
+from it: `Ñay` uses `assets/characters/nay_front.png` and `nay_side.png`.
 
 ## Which way is up?
 
@@ -28,4 +58,6 @@ The level is read when the game starts. Save the file and restart the game.
 If something is wrong (a missing or doubled `P`, a strange character), a
 message in the top-left corner names the line and column.
 
-The level that opens is set by `start_level` in `config/level.tres`.
+The map that opens is set by `start_level` in `config/level.tres` (add
+`@arrival_name` to land on a named arrival). In the game, F6 jumps to the next
+map in `dev_maps` (`config/debug.tres`) and F7 gives or takes the sword.

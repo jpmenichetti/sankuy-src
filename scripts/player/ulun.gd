@@ -17,6 +17,8 @@ const STAND_IN := {"front_side": "side", "back_side": "side"}
 const WALK_FRAMES := 4
 ## Walking slower than this (tiles per second) counts as standing still.
 const MOVING_SPEED := 0.1
+## How close (tiles) he must get to a spot on a walk for it to count.
+const WALK_REACHED := 0.15
 ## Draws the swing's arc after the dimming quad, so it stays bright.
 const ARC_RENDER_PRIORITY := 10
 
@@ -32,8 +34,13 @@ var deer_config: Resource
 var combat_config: Resource
 var health: RefCounted
 var sword: RefCounted
-## Off while dead: no walking, looking or swinging.
+## Off while dead or while a scene plays: no walking, looking or swinging.
 var controls_enabled := true
+## Emitted when a walk started with walk_along() reaches its last spot.
+signal walk_finished
+## Asked before every swing; when it says no, the attack button does nothing.
+## The game sets it from the story. Unset, Ulun can always attack.
+var can_attack: Callable
 
 ## Where Ulun looks now, as a unit vector on the ground.
 var look: LookInput
@@ -49,6 +56,7 @@ var _listener: AudioListener3D
 
 var _bob_time := 0.0
 var _moving := false
+var _walk: Array[Vector3] = []
 var _step_time := 0.0
 var _knock := Vector3.ZERO
 var _knock_left := 0.0
@@ -118,14 +126,17 @@ func _physics_process(delta: float) -> void:
 	if controls_enabled and _knock_left <= 0.0:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = (right * input.x + back * input.y) * config.move_speed
+	var walking := _step_walk()
+	if walking:
+		velocity = _walk_velocity()
 	if _knock_left > 0.0:
 		_knock_left -= delta
 		velocity += _knock
 	move_and_slide()
-	_moving = input.length() > 0.0 and velocity.length() > MOVING_SPEED
+	_moving = (input.length() > 0.0 or walking) and velocity.length() > MOVING_SPEED
 	_update_footsteps(delta)
 
-	if controls_enabled and ((Input.is_action_just_pressed("attack") and sword.press()) or remembered_swing):
+	if controls_enabled and ((Input.is_action_just_pressed("attack") and _may_attack() and sword.press()) or remembered_swing):
 		_swing()
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled else Vector2.ZERO
 	var previous_device := look.device
@@ -134,6 +145,57 @@ func _physics_process(delta: float) -> void:
 		_show_cursor(look.device == LookInput.Device.MOUSE)
 	facing.update(look.direction, yaw)
 	_update_sprite(delta)
+
+
+## Makes Ulun look toward `point` (and keep doing so) until stop_looking().
+func look_toward(point: Vector3) -> void:
+	var offset := Vector2(point.x - global_position.x, point.z - global_position.z)
+	if offset.length() > 0.001:
+		look.hold = offset.normalized()
+
+
+func stop_looking() -> void:
+	look.hold = null
+
+
+## Walks Ulun through `spots` in order by himself, then emits walk_finished.
+func walk_along(spots: Array[Vector3]) -> void:
+	_walk = spots.duplicate()
+	if _walk.is_empty():
+		walk_finished.emit()
+
+
+func cancel_walk() -> void:
+	_walk.clear()
+	stop_looking()
+
+
+func is_walking() -> bool:
+	return not _walk.is_empty()
+
+
+## Drops the rest of a walk and stands at its end.
+func finish_walk() -> void:
+	if _walk.is_empty():
+		return
+	teleport(_walk[_walk.size() - 1])
+	_walk.clear()
+	walk_finished.emit()
+
+
+## Drops spots he has reached. True while there is still somewhere to go.
+func _step_walk() -> bool:
+	while not _walk.is_empty() and Vector2(_walk[0].x - global_position.x, _walk[0].z - global_position.z).length() < WALK_REACHED:
+		_walk.remove_at(0)
+		if _walk.is_empty():
+			walk_finished.emit()
+	return not _walk.is_empty()
+
+
+func _walk_velocity() -> Vector3:
+	var toward := _flat(_walk[0] - global_position).normalized()
+	look_toward(global_position + toward)
+	return toward * config.move_speed
 
 
 ## Where Ulun stands, as (x, z) on the ground.
@@ -154,6 +216,14 @@ func take_charge(from: Vector3) -> void:
 	_play("ulun_hurt")
 
 
+## Moves Ulun to `at` (a new map's arrival spot) without touching his hearts.
+func teleport(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	_knock_left = 0.0
+	reset_physics_interpolation()
+
+
 ## Puts Ulun back at `at` with full hearts and working controls.
 func restart_at(at: Vector3) -> void:
 	global_position = at
@@ -162,6 +232,10 @@ func restart_at(at: Vector3) -> void:
 	health.reset()
 	controls_enabled = true
 	reset_physics_interpolation()
+
+
+func _may_attack() -> bool:
+	return not can_attack.is_valid() or can_attack.call()
 
 
 ## Swings the sword in the look direction: every enemy inside the arc, with

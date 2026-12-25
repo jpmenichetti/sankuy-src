@@ -7,9 +7,12 @@ extends "res://scripts/config/config_base.gd"
 ## Frames to wait before taking a screenshot, so the scene has settled and
 ## shaders have compiled.
 @export var screenshot_wait_frames: int = 30
-## Test-only keys (F5 reloads configs, G or the Back button previews the gold
-## cone) work only while this is on.
+## Test-only keys (F5 reloads configs and dialog, F6 jumps to the next map, F7
+## gives or takes the sword, G or the Back button previews the gold cone)
+## work only while this is on.
 @export var dev_tools_enabled: bool = true
+## The maps F6 jumps between, in order, each at its first arrival spot.
+@export var dev_maps: PackedStringArray = PackedStringArray(["farm", "village", "test_clearing"])
 ## Draws the sight rays as lines, to see where they stop.
 @export var show_vision_fan: bool = false
 ## Draws each deer's hearing range as a circle and its state above it.
