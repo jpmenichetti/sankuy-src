@@ -7,6 +7,10 @@
     "from_village": [
       17,
       42
+    ],
+    "from_ruins": [
+      21,
+      34
     ]
   },
   "exits": [
@@ -17,6 +21,22 @@
       ],
       "to": "village",
       "arrive": "from_farm"
+    },
+    {
+      "at": [
+        20,
+        34
+      ],
+      "to": "ruins",
+      "arrive": "from_farm",
+      "when": [
+        "stairs_open"
+      ],
+      "unless": [
+        "ruins_collapsed"
+      ],
+      "hidden_as": "%",
+      "closed_as": "R"
     }
   ],
   "npcs": [
@@ -37,6 +57,21 @@
           "scene": "farm_nay_intro"
         }
       ]
+    }
+  ],
+  "triggers": [
+    {
+      "cells": [
+        [
+          19,
+          30
+        ],
+        [
+          21,
+          38
+        ]
+      ],
+      "scene": "field_tremor"
     }
   ]
 }

@@ -12,9 +12,9 @@ ULUN: I saw grey on the edge of my field too. Near the old stones.
 
 [field_tremor]
 ULUN: The grey's reached the old stones. It's worse than {Ñay}'s...
-# the ground shakes; Ulun stumbles; camera shake
+# [shake] the ground shakes; Ulun stumbles; camera shake
 ULUN: The ground!
-# the field cracks open between the old stones, revealing steps leading down
+# [open_stairs] the field cracks open between the old stones, revealing steps leading down
 ULUN: Stairs? Under my field?
 ULUN: There's a cold draft coming up. And... a faint light, far down.
 

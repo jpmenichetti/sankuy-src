@@ -492,7 +492,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Start with:** `/ce-plan M3 — Sword & hidden enemies`
 
 ### M4 — The farm & the intro
-**Build:** farm map, three villager NPCs (Yalan, Ñay, Kalnal; Kalnal can move to a later milestone if M4 gets too big), dialog system reading `dialog/` files with name icons from `dialog/terms.json`, cone color change from pale white to gold when the sword is drawn, the ☀️ Nilpaumpa ruins with the first sun carving (hidden exit to the village well), the scene where the farmer finds the sword in the buried ruins and Kalunuyki wakes (before it, no sword), exits between maps, the time-of-day presets with Morning and Interior dark (section 3).
+**Build:** farm map, three villager NPCs (Yalan, Ñay, Kalnal; Kalnal can move to a later milestone if M4 gets too big), dialog system reading `dialog/` files with name icons from `dialog/terms.json`, cone color change from pale white to gold when the sword is drawn, the sword Nilpauyki carried in Ulun's hand (it sways as he walks and swings in code, with a gold trail), the ☀️ Nilpaumpa ruins with the first sun carving (hidden exit to the village well), the scene where the farmer finds the sword in the buried ruins and Kalunuyki wakes (before it, no sword), exits between maps, the time-of-day presets with Morning and Interior dark (section 3).
 **Before starting:** story bible v1 with the opening, main names chosen, intro dialog approved.
 **Done when:**
 - [ ] You can talk to NPCs; text comes from the dialog files.
@@ -544,7 +544,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Start with:** `/ce-plan M5 — First dungeon`
 
 ### M6 — Vertical slice polish
-**Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders, settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
+**Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders (including pictures of Ulun holding and swinging the sword; the request is written when M6 is planned), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
 **Done when:**
 - [ ] A new player can go from title screen through farm, intro and dungeon in ~15 minutes.
 - [ ] Quitting and reloading keeps progress, including opened chests, maximum hearts, the map and the library.

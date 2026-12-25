@@ -194,3 +194,142 @@ func test_after_the_sword_the_villagers_play_their_after_scenes() -> void:
 	assert_eq(game.runner.current_scene, "village_nay_after", "Ñay after")
 	_read_through(game)
 	await _stop(game)
+
+
+# --- round 2: the tremor, the ruins, the sword, the carving and the well ---
+
+## Plays the current scene (and any it leads on to) to its end, pressing
+## Interact each frame and picking option `choice` at a choice.
+func _play_out(game: Node, choice := 0, seconds := 25.0) -> void:
+	for i in roundi(seconds * 60.0):
+		if not game.runner.is_playing():
+			return
+		if game.runner.state == game.DialogRunner.State.CHOOSING:
+			game.dialog_box.highlight(choice)
+		game.runner.interact()
+		await tree.physics_frame
+
+
+func _stand_on(game: Node, cell: Vector2i) -> void:
+	game.ulun.teleport(Grid.world_position(cell))
+
+
+## Walks the whole intro to the carving's opening, taking option `choice`
+## (0 = Take it, 1 = Leave it) at the altar. Returns the game, in the ruins.
+func _to_the_altar_and_back(choice: int) -> Node:
+	var game := await _game()
+	_read_through(game)
+	# Before the tremor the stairs are grey crops and can't be used.
+	var stairs := Vector2i(33, 19)
+	assert_eq(game._exit_overrides.get(stairs, ""), "%", "the stairs look like grey crops")
+	# Reaching the grey patch by the old stones plays the tremor and opens them.
+	_stand_on(game, Vector2i(31, 18))
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "field_tremor", "the tremor plays")
+	await _play_out(game)
+	assert_true(game.story.has("stairs_open"), "the stairs are open")
+	assert_false(game._exit_overrides.has(stairs), "and drawn as an exit")
+	# Walking onto them leads into the ruins.
+	_stand_on(game, stairs)
+	await _wait(0.5)
+	assert_eq(game.level_name, "ruins", "in Nilpaumpa")
+	assert_eq(game.time_of_day, "interior_dark", "lit by Interior dark")
+	await _wait(0.3)
+	assert_eq(game.runner.current_scene, "ruins_entrance", "the entrance scene plays as he arrives")
+	await _play_out(game)
+	_stand_on(game, Vector2i(8, 6))
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "ruins_statues", "the statue scene plays")
+	await _play_out(game)
+	assert_false(game.can_attack(), "no sword before the altar")
+	# Interact at the altar starts the choice.
+	var altar: Node = null
+	for node in tree.get_nodes_in_group("npcs"):
+		if node.has_method("set_sword_present"):
+			altar = node
+	assert_true(altar != null and altar.sword_present(), "the dull sword lies on the altar")
+	_stand_on(game, Vector2i(29, 6))
+	game.ulun.look.hold = Vector2.RIGHT
+	await _wait(0.5)
+	assert_true(game.talk_target == altar, "the altar can be talked to")
+	game._talk_to(altar)
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "ruins_find_sword", "the choice scene")
+	await _play_out(game, choice, 40.0)
+	return game
+
+
+func test_take_it_draws_the_sword_collapses_the_stairs_and_the_carving_opens_the_way_to_the_well() -> void:
+	var game := await _to_the_altar_and_back(0)
+	assert_true(game.story.has("has_sword"), "the sword is drawn")
+	assert_true(game.story.has("ruins_collapsed"), "the ruins collapsed")
+	assert_true(game.can_attack(), "he can attack")
+	assert_true(game.vision.is_gold(), "the cone is gold")
+	assert_true(game.story.seen("ruins_sword_wakes") and game.story.seen("ruins_collapse"), "both scenes played")
+	assert_false(game.story.seen("ruins_find_sword_leave"), "not the leave scene")
+	await _finish_the_way_out(game)
+	await _stop(game)
+
+
+func test_leave_it_plays_its_lines_and_the_rubble_then_the_same_ending() -> void:
+	var game := await _to_the_altar_and_back(1)
+	assert_true(game.story.seen("ruins_find_sword_leave"), "the leave scene played")
+	var rubble := 0
+	for child in game.map_root.get_children():
+		if child is StaticBody3D:
+			rubble += 1
+	assert_eq(rubble, 3, "rubble fell near the stairs")
+	assert_true(game.story.has("has_sword") and game.story.has("ruins_collapsed"), "the sword was drawn and the ruins collapsed")
+	await _finish_the_way_out(game)
+	await _stop(game)
+
+
+## From the collapse to Kalnal at the well.
+func _finish_the_way_out(game: Node) -> void:
+	assert_eq(game._exit_overrides.get(Vector2i(1, 6), ""), "R", "the ruins' stairs are rubble")
+	# The sealed wall stays shut until the gold cone rests on the carving.
+	var carving: Node = tree.get_nodes_in_group("carvings")[0]
+	assert_false(carving.timer.is_open, "the carving hasn't opened yet")
+	assert_true(carving.walls[0].collision_layer != 0, "and its wall blocks")
+	_stand_on(game, Vector2i(27, 6))
+	game.ulun.look.hold = Vector2.UP
+	await _wait(1.8)
+	assert_true(carving.timer.is_open, "looking at the carving with the gold cone opens it")
+	assert_eq(game.runner.current_scene, "ruins_sun_carving", "its scene plays")
+	await _play_out(game)
+	await _wait(ConfigStore.vision.door_open_seconds + 0.2)
+	assert_eq(carving.walls[0].collision_layer, 0, "the wall no longer blocks")
+	game.ulun.look.hold = null
+	_stand_on(game, Vector2i(28, 11))
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "ruins_statues_after", "the statues-after scene")
+	await _play_out(game)
+	_stand_on(game, Vector2i(4, 13))
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "ruins_call_to_shrine", "the call to the shrine")
+	await _play_out(game)
+	_stand_on(game, Vector2i(4, 15))
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "ruins_passage_end", "the end of the passage")
+	await _play_out(game)
+	_stand_on(game, Vector2i(4, 17))
+	await _wait(0.5)
+	assert_eq(game.level_name, "village", "out of the well, in the village")
+	await _wait(0.4)
+	assert_eq(game.runner.current_scene, "village_kalnal_after", "Kalnal's reaction plays")
+	await _play_out(game)
+	# Afterwards everyone says their "after the sword" scene.
+	assert_eq(_villager("Kalnal").current_scene(game.story), "village_kalnal_after", "Kalnal")
+	assert_eq(_villager("Yalan").current_scene(game.story), "village_yalan_after", "Yalan")
+	assert_true(game.story.has("has_sword"), "he still has the sword")
+
+
+func test_the_pale_cone_does_not_open_the_carving_before_the_sword() -> void:
+	var game := await _game("ruins")
+	await _play_out(game)
+	var carving: Node = tree.get_nodes_in_group("carvings")[0]
+	_stand_on(game, Vector2i(27, 6))
+	game.ulun.look.hold = Vector2.UP
+	await _wait(1.5)
+	assert_false(carving.timer.is_open, "the wall stays shut with the pale cone")
+	await _stop(game)
