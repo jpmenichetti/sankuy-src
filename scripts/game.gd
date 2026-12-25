@@ -436,12 +436,12 @@ func _reveal_cue(carving: Node, done: Callable) -> void:
 	var wall: Node = carving.walls[0]
 	_cue_active = true
 	_refresh_controls()
-	camera.look_at_point(wall.global_position * Vector3(1, 0, 1))
 	var level := ConfigStore.camera
 	camera.look_finished.connect(func() -> void:
 		_cue_active = false
 		_refresh_controls()
 		done.call(), CONNECT_ONE_SHOT)
+	camera.look_at_point(wall.global_position * Vector3(1, 0, 1))
 	play_sound("rumble")
 	for each in carving.walls:
 		_add_dust(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
