@@ -1,6 +1,6 @@
 # Asset request: library_portraits
-Status: requested            # requested / received / done
-Kind: character              # character / texture / ui
+Status: done                # requested / received / done
+Kind: illustration           # character / texture / ui / illustration
 Used in: M4b (pictures in the character library)
 Files to save in assets/incoming/:
   - library_ulun.png

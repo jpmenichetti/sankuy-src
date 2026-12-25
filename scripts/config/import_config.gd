@@ -18,6 +18,9 @@ extends Resource
 @export var ui_size: int = 256
 ## Empty border kept around a UI icon, in pixels.
 @export var ui_padding: int = 16
+## Illustrations (the valley map, the library pictures) keep their shape and
+## are scaled down so their longest side is at most this many pixels.
+@export var illustration_max_size: int = 1536
 
 @export_group("Background")
 ## The flat background color the image tool is asked to use.

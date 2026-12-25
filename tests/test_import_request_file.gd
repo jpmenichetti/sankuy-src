@@ -27,6 +27,12 @@ func test_fix_for_an_unlisted_file_is_an_error() -> void:
 	assert_true(str(request.get("error", "")).contains("hero_bak.png"), "names the unlisted file")
 
 
+func test_illustration_is_a_known_kind() -> void:
+	var request := RequestFile.parse(Fixtures.request_text("illustration", ["valley_map.png"]))
+	assert_false(request.has("error"), "illustration parses")
+	assert_eq(request.get("kind"), "illustration", "kind")
+
+
 func test_unknown_kind_is_an_error() -> void:
 	var request := RequestFile.parse(Fixtures.request_text("sprite", ["a.png"]))
 	assert_true(request.has("error"), "unknown kind is reported")

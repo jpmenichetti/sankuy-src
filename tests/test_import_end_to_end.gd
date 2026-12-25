@@ -126,3 +126,66 @@ func test_real_farmer_art_imports_cleanly() -> void:
 			assert_eq(Fixtures.lowest_opaque_row(image), 1023, "%s feet on the bottom edge" % name)
 	assert_false(FileAccess.file_exists(dirs.out.path_join("characters/farmer_walk_side_4.png")), "exactly 4 walk frames")
 	assert_eq(Fixtures.checksums("res://assets/incoming"), before, "originals unchanged")
+
+
+func test_illustration_without_transparency_stays_whole_and_is_capped() -> void:
+	var dirs := Fixtures.folders("illustration_map")
+	var source := Image.create_empty(3000, 2000, false, Image.FORMAT_RGB8)
+	source.fill(Color(0.3, 0.6, 0.2))
+	source.fill_rect(Rect2i(0, 0, 50, 50), Color(1, 0, 1))
+	source.save_png(dirs.incoming.path_join("map.png"))
+	var request_path: String = dirs.requests.path_join("map.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("illustration", ["map.png"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	var out := Image.load_from_file(dirs.out.path_join("illustrations/map.png"))
+	assert_true(out != null, "written under illustrations")
+	if out:
+		assert_eq(out.get_size(), Vector2i(config.illustration_max_size, roundi(config.illustration_max_size * 2000.0 / 3000.0)), "long side capped, aspect kept")
+		assert_eq(out.get_pixel(1, 1).a, 1.0, "nothing is made transparent, not even magenta-looking corners")
+
+
+func test_illustration_smaller_than_the_cap_is_not_scaled_up() -> void:
+	var dirs := Fixtures.folders("illustration_small")
+	var source := Image.create_empty(400, 300, false, Image.FORMAT_RGB8)
+	source.fill(Color(0.3, 0.6, 0.2))
+	source.save_png(dirs.incoming.path_join("small.png"))
+	var request_path: String = dirs.requests.path_join("small.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("illustration", ["small.png"]))
+	Importer.run(request_path, dirs.incoming, dirs.out, config)
+	var out := Image.load_from_file(dirs.out.path_join("illustrations/small.png"))
+	assert_eq(out.get_size(), Vector2i(400, 300), "not enlarged")
+
+
+func test_illustration_with_transparent_margins_is_trimmed_and_keeps_its_figure() -> void:
+	var dirs := Fixtures.folders("illustration_figure")
+	Fixtures.disc_on(Color(0, 0, 0, 0), 600, 150.0).save_png(dirs.incoming.path_join("figure.png"))
+	var request_path: String = dirs.requests.path_join("figure.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("illustration", ["figure.png"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	var out := Image.load_from_file(dirs.out.path_join("illustrations/figure.png"))
+	assert_true(out.get_width() < 400 and out.get_width() >= 298, "trimmed to the disc, uncropped (width %d)" % out.get_width())
+	assert_eq(out.get_pixel(out.get_width() / 2, out.get_height() / 2).a, 1.0, "figure stays opaque")
+	assert_true(out.get_pixel(0, 0).a < 0.5, "corner stays transparent")
+
+
+func test_illustration_on_a_magenta_background_loses_the_magenta() -> void:
+	var dirs := Fixtures.folders("illustration_magenta")
+	var source := Fixtures.disc_on(Fixtures.MAGENTA, 600, 150.0)
+	source.save_png(dirs.incoming.path_join("pink.png"))
+	var request_path: String = dirs.requests.path_join("pink.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("illustration", ["pink.png"]))
+	Importer.run(request_path, dirs.incoming, dirs.out, config)
+	var out := Image.load_from_file(dirs.out.path_join("illustrations/pink.png"))
+	assert_true(out.get_pixel(0, 0).a < 0.5, "keyed background is transparent")
+
+
+func test_illustration_run_leaves_the_originals_unchanged() -> void:
+	var dirs := Fixtures.folders("illustration_originals")
+	Fixtures.disc_on(Color(0, 0, 0, 0), 600, 150.0).save_png(dirs.incoming.path_join("figure.png"))
+	var request_path: String = dirs.requests.path_join("figure.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("illustration", ["figure.png"]))
+	var before := Fixtures.checksums(dirs.incoming)
+	Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(Fixtures.checksums(dirs.incoming), before, "incoming files have the same checksums")

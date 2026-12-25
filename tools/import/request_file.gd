@@ -2,7 +2,7 @@ extends RefCounted
 ## Reads and updates the machine-read lines of an asset request file
 ## (assets/requests/<name>.md). Only these lines are read:
 ##   Status: requested            # requested / received / done
-##   Kind: character              # character / texture / ui
+##   Kind: character              # character / texture / ui / illustration
 ##   Files to save in assets/incoming/:
 ##     - farmer_front.png
 ##   Import:
@@ -10,7 +10,7 @@ extends RefCounted
 ##     - farmer_walk_side.png: frames=4
 ## Everything else (the prompts) is free text and is never changed.
 
-const KINDS := ["character", "texture", "ui"]
+const KINDS := ["character", "texture", "ui", "illustration"]
 
 
 ## The fixes of a file that has no Import line. Returns a fresh copy.

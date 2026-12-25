@@ -1,0 +1,69 @@
+# The character library. See library/README.md for how this file works.
+# The text is the approved text in docs/library.md: what Ulun believes, in his
+# own words, never the truth. Do not reword it without Juan Pablo's approval.
+
+[Ulun]
+picture: library_ulun
+meaning: earth-hand
+
+@always
+I farm the field with the old stones in it. My father ploughed around them, and so did his. Nobody ever told me why.
+
+@when has_sword
+Now I know what we were ploughing around. I'd still rather be ploughing.
+
+[Ñay]
+picture: library_nay
+meaning: flower
+
+@when seen:farm_nay_intro
+Her farm is next to mine, and her rows are straighter. She took it over young and never asked anyone for help. When she called me to the fence, I knew it was bad.
+
+@when seen:village_nay_first_scale
+Two of her forty rows came up green. She thanked me, then sent me to get the rest.
+
+[Yalan]
+picture: library_yalan
+meaning: rain
+
+@when seen:village_yalan_legend | seen:village_yalan_after
+She keeps the old stories, and half believes them. When I was small she told them by the well, until {Kalnal} chased us off.
+
+@when seen:village_yalan_after
+She knew the sword's name before I said it. She told me to be careful whose eyes I lend it to.
+
+@when seen:village_yalan_first_scale
+Her grandmother never let anyone dig in the hills. When I said {Kalunuyki} was a priest, she went quiet.
+
+[Kalnal]
+picture: library_kalnal
+meaning: stone-water
+
+@when seen:village_kalnal_before | seen:village_kalnal_after
+He keeps the well, as his father did. He tastes the water every morning. Now it tastes of stone.
+
+@when seen:village_kalnal_after
+I climbed out of his well with a sword. He told me to watch it as closely as it watches me.
+
+@when seen:river_kalnal
+He crossed once, as a boy. He got as far as the shrine's door and ran home. He told me to come back.
+
+[Kalunuyki]
+picture: library_kalunuyki
+meaning: eye of stone
+
+@when seen:ruins_sword_wakes
+A voice in the sword. He says he was its guardian when the valley was young. His eyes are stone, so he sees only what I look at.
+
+@when seen:shrine_first_memory
+He was a priest. He read to children. He hadn't told me that.
+
+[Sanki]
+picture: library_sanki
+meaning: serpent
+
+@when seen:village_yalan_legend | seen:ruins_sword_wakes
+It coiled around the valley and watched over everything, until a priest's touch poisoned its sight. It tore that sight into scales, and slept.
+
+@when seen:shrine_scale
+I saw the valley as it does. The hills were breathing.

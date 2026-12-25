@@ -98,16 +98,22 @@ cmd_import() {
 # of the project.
 cmd_screenshot() {
 	local target="${1:-}"
-	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app]"
+	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app] [--menu=main|map|library] [--story=flag,flag]"
+	shift
+	local use_app=0
+	local extra=()
+	for arg in "$@"; do
+		if [ "$arg" = "--app" ]; then use_app=1; else extra+=("$arg"); fi
+	done
 	case "$target" in /*) ;; *) target="$PWD/$target" ;; esac
 	mkdir -p "$(dirname "$target")"
 	rm -f "$target"
-	if [ "${2:-}" = "--app" ]; then
+	if [ "$use_app" = 1 ]; then
 		[ -d "$APP_PATH" ] || die "no exported app; run: tools/dev.sh export"
-		"$APP_PATH"/Contents/MacOS/* -- "--screenshot=$target"
+		"$APP_PATH"/Contents/MacOS/* -- "--screenshot=$target" ${extra[@]+"${extra[@]}"}
 	else
 		require_godot
-		"$GODOT" --path "$ROOT" -- "--screenshot=$target"
+		"$GODOT" --path "$ROOT" -- "--screenshot=$target" ${extra[@]+"${extra[@]}"}
 	fi
 	[ -f "$target" ] || die "no screenshot was saved to $target"
 	echo "Screenshot: $target"

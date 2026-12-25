@@ -36,6 +36,14 @@ func passes(when: Array, unless: Array) -> bool:
 	return true
 
 
+## True when at least one of the flags is set. An empty list is false.
+func has_any(flags: Array) -> bool:
+	for flag in flags:
+		if has(flag):
+			return true
+	return false
+
+
 func mark_seen(scene_id: String) -> void:
 	set_flag("seen:" + scene_id)
 

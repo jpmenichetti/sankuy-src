@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MenuConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/menu_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+panel_border_width = 3
+panel_corner_radius = 18
+panel_padding = 24
+row_spacing = 10
+reference_width = 1280.0
+reference_height = 720.0
+portrait_aspect = 0.8
+named_place_alpha = 0.6
+list_width = 360.0
+item_size = 28
+title_size = 36
+text_size = 22
+screen_margin = 48.0
+fog_mask_size = 192
+fog_edge_softness = 0.25
+place_icon_size = 34
+marker_size = 44
+list_share = 0.26
+portrait_share = 0.5
+dim_color = Color(0.02, 0.02, 0.04, 0.72)
+panel_color = Color(0.07, 0.06, 0.09, 0.94)
+border_color = Color(0.85, 0.72, 0.4, 1)
+text_color = Color(0.96, 0.94, 0.88, 1)
+highlight_color = Color(1, 0.85, 0.45, 1)
+fog_color = Color(0.62, 0.6, 0.56, 1)
+place_label_color = Color(0.12, 0.09, 0.05, 1)
+place_outline_color = Color(1, 1, 1, 0.8)
+map_fallback_color = Color(0.78, 0.72, 0.58, 1)
+plain_portrait_color = Color(0.2, 0.18, 0.24, 1)

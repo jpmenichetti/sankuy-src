@@ -28,6 +28,27 @@ static func parse_target(args: PackedStringArray) -> Dictionary:
 	return {}
 
 
+## For screenshots of the menu screens (developer tools only):
+##   --menu=main|map|library   opens the pause menu on that screen
+##   --story=a,b          sets these story flags first (has_sword, visited:farm, seen:river_kalnal)
+## Returns "" when no screen was asked for or the name is unknown.
+static func parse_menu(args: PackedStringArray) -> String:
+	for arg in args:
+		if arg.begins_with("--menu="):
+			var name := arg.trim_prefix("--menu=").strip_edges()
+			return name if name in ["main", "map", "library"] else ""
+	return ""
+
+
+static func parse_story(args: PackedStringArray) -> Array[String]:
+	var flags: Array[String] = []
+	for arg in args:
+		if arg.begins_with("--story="):
+			for flag in arg.trim_prefix("--story=").split(",", false):
+				flags.append(flag.strip_edges())
+	return flags
+
+
 func _take(path: String) -> void:
 	for i in ConfigStore.debug.screenshot_wait_frames:
 		await get_tree().process_frame
