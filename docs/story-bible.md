@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Story Bible (v1.9, draft)
+# Sankuy: The Eye of the Serpent — Story Bible (v2.0, draft)
 
 *Last updated: 2026-12-24 · Single reference for story, characters, places and names. Status: draft, direction approved by Juan Pablo.*
 
@@ -65,6 +65,7 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 ### 🌱 Ulun — the farmer
 - **Role:** player character.
 - **Personality:** quiet, stubborn, practical. Not a born hero; he acts because his land is dying.
+- **Background (approved 2026-12-24):** his father and grandfather ploughed around the old stones in the field; nobody ever told him why.
 - **Name:** Ilnuy, "earth-hand". Approved.
 - **Art notes (for prompts):** young adult, sturdy build, simple undyed linen tunic and trousers, rope belt, worn leather boots, short messy dark hair, sun-tanned skin, calm serious expression. Carries a small farming tool at the belt before finding the sword.
 
@@ -114,18 +115,21 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 #### 🌧️ Yalan — the storyteller
 - **Role:** keeper of the village's old tales. She tells Ulun the legend of 🐍 Sanki: a nameless priest, a poisoned sight, scales sealed away. The first hidden hint about 👁️ Kalunuyki. In Act 2 she slowly reads the old papers from her grandmother's chest, written by the novice.
 - **Personality:** warm, slow-spoken, a little mischievous; she half-believes her own stories.
+- **Background (approved 2026-12-24):** when Ulun was small she told the children stories by the well, until 🪣 Kalnal chased them off.
 - **Name:** Ilnuy, "rain" (literally "sorrow of the sky"). Approved in the dictionary.
 - **Art notes (for prompts):** elderly woman, small and slightly hunched, long grey braid, deep-set kind eyes, layered shawls in faded blues and greys, a carved walking staff hung with small charms.
 
 #### 🌸 Ñay — the neighbor
 - **Role:** the farmer next to Ulun. Her field greyed first, so she shows the player how the corruption spreads and why it matters.
 - **Personality:** practical, worried, blunt; works hard and has little patience for legends.
+- **Background (approved 2026-12-24):** she took over her farm young and never asked anyone for help. Her rows are straighter than Ulun's.
 - **Name:** Ilnuy, "flower". Approved in the dictionary.
 - **Art notes (for prompts):** woman in her thirties, strong build, sleeves rolled up, dirt on her hands and apron, hair tied back in a cloth wrap, ochre and green work clothes, tired but determined expression.
 
 #### 🪣 Kalnal — the well-keeper
 - **Role:** guards the village well. He distrusts anything that comes from the ruins, including the sword, and warns Ulun against it. In hindsight, he is the one villager who was right. As a boy he crossed the river, reached the shrine's door, felt watched and ran home. He cares more than he admits: he asks Ulun to come back, and waits at the river.
 - **Personality:** gruff, suspicious, few words; protective of the village.
+- **Background (approved 2026-12-24):** his father kept the well before him. He tastes the water every morning.
 - **Name:** Ilnuy, "stone-water". Approved by Juan Pablo; not yet in the dictionary.
 - **Art notes (for prompts):** broad, older man, thick grey beard, heavy brows, sleeveless brown tunic over a rough shirt, rope coiled on one shoulder, a wooden bucket in one hand, arms often crossed.
 
@@ -213,8 +217,9 @@ The design should read as **"eye of the sun"** at a glance:
 
 ---
 
-## 8. Dialog
+## 8. Dialog and library
 - **Rule (approved 2026-12-24):** no real weekday or month names. People count in days, nights, seasons and harvests.
+- Library texts (M4b): `library.md`, approved 2026-12-24. They say what 🌱 Ulun believes, not the truth.
 - Intro dialog (M4): `dialog-intro.md`, approved 2026-12-21.
 - 🏛️ Siltikalun dialog (M5): `dialog-siltikalun.md`, reviewed 2026-12-23.
 - Marsh and second shrine dialog (Act 2): `dialog-marsh.md`, complete first draft, reviewed 2026-12-23.

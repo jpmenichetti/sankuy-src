@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.8)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.9)
 
 *Project: Game 101 · Last updated: 2026-12-24*
 
@@ -38,7 +38,7 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 | Sword swing | Right trigger / X | Left click |
 | Interact / talk | A | E |
 | Cover the sword's eye (fourth shrine, backlog) | Hold left trigger | Hold right click |
-| Pause | Start | Esc |
+| Pause: opens the menu (section 5b) | Start | Esc |
 
 - The look direction and the movement direction are separate.
 - With no right-stick input, the farmer keeps looking in the last direction.
@@ -283,6 +283,45 @@ Decided 2026-12-24.
 
 ---
 
+## 5b. Menu, map and library
+
+Approved 2026-12-24. Built in M4b.
+
+### Menu
+- Opened with Pause (Start / Esc). The game freezes completely while it is open.
+- Can't be opened during dialog, a map change or a respawn.
+- Options: **Resume, Map, Library, Quit**. Settings joins in M6.
+- Works with gamepad and with keyboard + mouse. Gamepad B or Esc goes back one step.
+
+### Map
+- One illustrated picture of the valley. **Not a floor plan and not a minimap:** showing what is around corners would weaken the field of view.
+- **Fog covers everything undiscovered.** It lifts from each area on the first visit (`visited:<map>`).
+- A marker (Ulun's icon) shows the area he is in, not his exact position.
+- A place that has been named but not visited shows as a faint icon in the fog, with its name.
+
+| Place | Named (faint icon) | Fog lifts |
+|---|---|---|
+| Ulun's farm, 🏡 Sankan | — | First visit |
+| ☀️ Nilpaumpa | — | First visit |
+| River, grey wood | — | First visit (M5) |
+| 🏛️ Siltikalun | `village_yalan_legend` or `ruins_call_to_shrine` | First visit (M5) |
+| The hills around 🏡 Sankan | — | After the first scale's vision, `shrine_scale` (M5) |
+| Marsh, forest, mountain | — | Still fogged; after the same vision, three grey streams run out of the fog from them, without names (M5) |
+
+- After the vision, the hills show as **one long curve** around the village. Until then that ring stays in fog, and nobody comments on it.
+- Fog areas and icon positions live in a data file, not in code.
+
+### Library
+- One entry per character: a picture in a special pose, the name with its icon, **what the name means**, and a short background that grows with the story.
+- M4b has 🌱 Ulun, 🌸 Ñay, 🌧️ Yalan, 🪣 Kalnal, 👁️ Kalunuyki and 🐍 Sanki. Characters not met yet don't appear.
+- **The text is what Ulun believes, in his own words, never the truth.** Nothing may reveal who 👁️ Kalunuyki is, or that the hills are 🐍 Sanki.
+- 👁️ Kalunuyki's picture is the sword, never his portrait.
+- Approved texts and the moment each one appears: `library.md`. In the game they live in `library/`, never in code.
+- Pictures: `assets/requests/library_portraits.md`. Map: `assets/requests/valley_map.md`. Until they arrive, the characters' front views and a plain drawn map stand in.
+- Like all progress, discoveries are lost on quitting until M6 adds saving.
+
+---
+
 ## 6. Story, names & dialog
 
 ### Premise
@@ -364,6 +403,7 @@ game101/
   tools/             # asset import script
   config/            # tunable values (vision, player, enemies)
   dialog/            # dialog text files + terms.json (names and icons)
+  library/           # library texts: what each entry says and when
   levels/            # text-grid maps + companion files
   scenes/            # Godot scenes (.tscn)
   scripts/           # GDScript
@@ -464,6 +504,19 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Your part:** approve names and intro dialog; test the story flow.
 **Start with:** `/ce-plan M4 — The farm & the intro, using docs/story-bible.md and the dialog files`
 
+### M4b — Menu, map & library
+**Build:** the pause menu, the valley map with fog, and the character library (section 5b), using the approved texts in `library.md`. Entries and map changes that belong to M5 are prepared in the data files and appear when M5 adds their scenes.
+**Done when:**
+- [ ] Start and Esc open the menu, the game freezes, and closing it continues exactly where it was.
+- [ ] Every option works with gamepad and with keyboard + mouse.
+- [ ] Undiscovered areas are fogged; the fog lifts on the first visit; the marker shows Ulun's current area.
+- [ ] 🏛️ Siltikalun shows as a faint icon once someone has named it.
+- [ ] Library entries appear and grow at the moments listed in `library.md`, with the picture and the name's meaning.
+- [ ] Editing the library text file changes the text in the game.
+- [ ] Nothing reveals who 👁️ Kalunuyki is, or that the hills are 🐍 Sanki.
+**Your part:** generate the map and the library pictures; check that the map is easy to read.
+**Start with:** `/ce-plan M4b — Menu, map & library (docs/spec.md section 5b, docs/library.md)`
+
 ### M5 — First dungeon
 **Build:**
 - The river crossing and the **grey wood**: one deer alone, then a herd of three in a clearing (one charges, then two, then three). Dying restarts at the edge of the clearing.
@@ -472,6 +525,7 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
 - The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
 - **Two heart chests:** one in the grey wood, one behind a sun carving in the watching hall (section 5, Hearts and chests).
+- **Map and library updates:** the river, the grey wood and 🏛️ Siltikalun on the map; the hills and the three grey streams after the vision; the M5 paragraphs of `library.md`.
 
 **Dialog:** `dialog-siltikalun.md` (reviewed 2026-12-23).
 **Done when:**
@@ -490,10 +544,10 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 **Start with:** `/ce-plan M5 — First dungeon`
 
 ### M6 — Vertical slice polish
-**Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders, settings (volume, controls), final Mac .app with its own icon (`assets/requests/app_icon.md`).
+**Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders, settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
 **Done when:**
 - [ ] A new player can go from title screen through farm, intro and dungeon in ~15 minutes.
-- [ ] Quitting and reloading keeps progress, including opened chests and maximum hearts.
+- [ ] Quitting and reloading keeps progress, including opened chests, maximum hearts, the map and the library.
 - [ ] No placeholder art remains in the slice (or a known list is accepted).
 - [ ] The .app shows the sword icon in Finder and in the Dock.
 **Your part:** generate any remaining art from the prompts in `assets/requests/`; final playtest.
@@ -522,6 +576,9 @@ Big milestones (M2, M5) can be split into several plan → work rounds. Command 
 - None right now. Everything needed before M5 is decided.
 
 ### Decided (2026-12-24)
+- New milestone M4b, after M4: a pause menu with a fogged valley map and a character library (section 5b)
+- The hills appear on the map only after the first scale's vision
+- Library: Ulun's own words, name meanings, and one special-pose picture per character
 - Two heart chests per chapter, outside or inside the shrine. Ulun starts with 3 hearts, and each chest adds 1 (section 5)
 - Third shrine (backlog), 🌲 Yawalumpa: new villager 🪓 Suntun, the woodcutter; third enemy, grey foxes
 - Fourth shrine (backlog), 🌙 Yampumpa: new villager 🐐 Tilli, the blind goatherd; fourth enemy, swarms of grey moths; new move, covering the sword's eye
