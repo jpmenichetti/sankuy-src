@@ -93,3 +93,33 @@ func test_the_deer_clearing_companion_grants_the_sword_with_no_messages() -> voi
 	assert_eq(companion.messages, [] as Array[String], "no messages")
 	assert_true(companion.grants_sword, "grants the sword")
 	assert_false(Companion.load_for("test_field", Grid.load_level("test_field")).grants_sword, "the field does not")
+
+
+func test_a_carving_is_linked_to_its_sealed_walls() -> void:
+	var grid := _grid("P.*\n..D\n")
+	var companion := Companion.parse('{"carvings": [{"at": [1, 3], "opens": [[2, 3]], "scene": "ruins_sun_carving"}], "altar": {}}', grid, "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	var entry: Dictionary = companion.carving_at(Vector2i(2, 0))
+	assert_eq(entry["opens"], [Vector2i(2, 1)] as Array[Vector2i], "opens the D")
+	assert_eq(entry["scene"], "ruins_sun_carving", "its scene")
+
+
+func test_a_carving_that_opens_a_non_sealed_cell_is_an_error_naming_it() -> void:
+	var companion := Companion.parse('{"carvings": [{"at": [1, 3], "opens": [[2, 1]]}]}', _grid("P.*\n..D\n"), "m.json")
+	assert_eq(companion.messages.size(), 1, "one message")
+	assert_true(companion.messages[0].contains("line 2, column 1"), companion.messages[0])
+	assert_true(companion.messages[0].contains("sealed wall"), companion.messages[0])
+
+
+func test_an_altar_with_no_entry_and_a_carving_with_no_entry_are_errors() -> void:
+	var companion := Companion.parse("", _grid("PA*\n"), "m.json")
+	assert_eq(companion.messages.size(), 2, "one for each")
+	assert_true(companion.messages[0].contains("line 1, column 3") or companion.messages[1].contains("line 1, column 3"), "the carving is named")
+	assert_true(companion.messages[0].contains("line 1, column 2") or companion.messages[1].contains("line 1, column 2"), "the altar is named")
+
+
+func test_an_altar_entry_is_read_with_its_scene() -> void:
+	var companion := Companion.parse('{"altar": {"at": [1, 2], "scene": "ruins_find_sword", "unless": ["has_sword"]}}', _grid("PA.\n"), "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	assert_eq(companion.altar["scene"], "ruins_find_sword", "the scene")
+	assert_eq(companion.altar["unless"], ["has_sword"] as Array[String], "its condition")

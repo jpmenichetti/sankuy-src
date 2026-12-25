@@ -1,5 +1,5 @@
 # Asset request: nilpauyki
-Status: received            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M3 (sword), M4 (the scene where Ulun finds it)
 Files to save in assets/incoming/:

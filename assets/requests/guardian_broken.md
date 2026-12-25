@@ -1,5 +1,5 @@
 # Asset request: guardian_broken
-Status: received            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M4 (scenery: the hall of statues in the buried ruins)
 Files to save in assets/incoming/:

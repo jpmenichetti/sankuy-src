@@ -15,6 +15,15 @@ extends "res://scripts/config/config_base.gd"
 ## Number of rays that scan the cone. More rays follow corners more exactly.
 @export var ray_count: int = 181
 
+@export_group("Sun carvings")
+## How long the gold cone must rest on a carving to open it, in seconds.
+@export var carving_rest_seconds: float = 0.5
+## How long a sealed wall takes to sink into the floor, in seconds.
+@export var door_open_seconds: float = 1.2
+## The carving's color and brightness once it glows.
+@export var carving_glow_color: Color = Color(1.0, 0.78, 0.3)
+@export var carving_glow_strength: float = 2.5
+
 @export_group("Look of the dimming")
 ## How much the world outside the cone is darkened (0 = not at all, 1 = black).
 @export var dimming: float = 0.45
@@ -69,6 +78,9 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sight_height", 0.1, 1.5)
 	_clamp_field(report, "ray_count", 3, MAX_RAYS)
 	_clamp_field(report, "dimming", 0.0, 1.0)
+	_clamp_field(report, "carving_rest_seconds", 0.05, 10.0)
+	_clamp_field(report, "door_open_seconds", 0.0, 10.0)
+	_clamp_field(report, "carving_glow_strength", 0.0, 10.0)
 	_clamp_field(report, "desaturation", 0.0, 1.0)
 	_clamp_field(report, "edge_softness_tiles", 0.0, 3.0)
 	_clamp_field(report, "angle_softness_degrees", 0.0, 30.0)

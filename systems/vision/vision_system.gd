@@ -46,6 +46,11 @@ func set_gold(on: bool) -> void:
 	_gold = on
 
 
+## True once the cone has finished turning gold.
+func is_gold() -> bool:
+	return _gold and _mix >= 0.999
+
+
 ## Replaces the dimming and the cone's reach until clear_overrides().
 func set_overrides(dimming: float, cone_range: float) -> void:
 	_dimming_override = dimming

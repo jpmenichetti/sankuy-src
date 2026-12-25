@@ -18,6 +18,7 @@ const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const StoryFlags := preload("res://scripts/story/story_flags.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
@@ -146,6 +147,7 @@ func _physics_process(_delta: float) -> void:
 		_clear_talk_target()
 		return
 	_update_talk_target()
+	_update_carvings(_delta)
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -212,6 +214,72 @@ func _unhandled_input(event: InputEvent) -> void:
 			runner.move_choice(1)
 
 
+# --- the level's props: the altar and the sun carvings ---
+
+func _build_level() -> void:
+	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides, companion)
+	_restore_props()
+
+
+## The flag that remembers a carving was opened (so a rebuilt map keeps it).
+func carving_flag(carving: Node) -> String:
+	return "carving:%s:%d,%d" % [level_name, carving.cell.x, carving.cell.y]
+
+
+## Puts the props back as the story left them: opened carvings stay open and
+## the altar's sword is gone once it has been drawn.
+func _restore_props() -> void:
+	for carving in get_tree().get_nodes_in_group("carvings"):
+		if level_root.is_ancestor_of(carving) and story.has(carving_flag(carving)):
+			_open_carving(carving, true)
+	_update_altar()
+
+
+func _update_altar() -> void:
+	if level_root == null:
+		return
+	for altar in get_tree().get_nodes_in_group("npcs"):
+		if altar.has_method("set_sword_present") and level_root.is_ancestor_of(altar):
+			altar.set_sword_present(not story.has("has_sword"))
+
+
+## Each frame: a carving the gold cone is resting on counts up, and opens
+## when it has rested long enough.
+func _update_carvings(delta: float) -> void:
+	for carving in get_tree().get_nodes_in_group("carvings"):
+		if carving.timer.is_open or not level_root.is_ancestor_of(carving):
+			continue
+		var seen: bool = vision.visibility.is_point_visible(carving.sight_point())
+		if carving.timer.step(vision.is_gold(), seen, delta):
+			_open_carving(carving, false)
+
+
+func _open_carving(carving: Node, quietly: bool) -> void:
+	carving.timer.is_open = true
+	var seconds: float = 0.0 if quietly else ConfigStore.vision.door_open_seconds
+	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength)
+	for wall in carving.walls:
+		wall.open(seconds)
+	if quietly:
+		return
+	story.set_flag(carving_flag(carving))
+	play_sound("stone_scrape")
+	if carving.scene != "":
+		var entry: Dictionary = carving.get_meta("entry", {})
+		if story.passes(entry.get("when", []), entry.get("unless", [])) and not story.seen(carving.scene):
+			runner.play(carving.scene)
+
+
+## Plays one of the placeholder sounds (or its real recording) once.
+func play_sound(sound_name: String) -> void:
+	var player := AudioStreamPlayer.new()
+	player.stream = Sounds.stream(sound_name)
+	player.volume_db = Sounds.volume_db(sound_name, ConfigStore.sound)
+	add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
+
+
 # --- the light ---
 
 func _remember_default_light() -> void:
@@ -276,6 +344,7 @@ func toggle_sword() -> void:
 
 func _apply_sword_state() -> void:
 	vision.set_gold(can_attack())
+	_update_altar()
 
 
 func _on_flag_changed(flag: String, _on: bool) -> void:
@@ -314,7 +383,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	map_root.name = "Map"
 	add_child(map_root)
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides)
+	_build_level()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
 	npc_root = Node3D.new()
 	npc_root.name = "Villagers"
@@ -425,7 +494,7 @@ func _refresh_exits() -> void:
 	_exit_overrides = overrides
 	map_root.remove_child(level_root)
 	level_root.queue_free()
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides)
+	_build_level()
 	map_root.move_child(level_root, 0)
 
 

@@ -23,17 +23,24 @@ const NPC := "N"
 ## One tile of an exit. Touching exit tiles are one exit (where to: the
 ## companion file). Walkable.
 const EXIT := ">"
+## The altar the sword rests on. Blocks walking, not sight.
+const ALTAR := "A"
+## A broken stone guardian. Blocks walking, not sight.
+const GUARDIAN := "G"
+## A sealed wall that a sun carving opens. Blocks walking and sight until open.
+const SEALED := "D"
+## A sun carving on a wall. Blocks walking and sight.
+const CARVING := "*"
 ## Legend characters that later milestones build. Until then they are floor.
 const LATER := {
-	"C": "chest", "K": "key", "D": "door",
-	"B": "push block", "S": "floor switch", "*": "sun carving", "A": "altar", "G": "broken guardian",
+	"C": "chest", "K": "key", "B": "push block", "S": "floor switch",
 }
 
 var source := ""
 var width := 0
 var height := 0
 ## One string per row, padded to the width, with only the tile characters
-## (. # ~ T R = % - O N >).
+## (. # ~ T R = % - O N > A G D *).
 var rows: Array[String] = []
 var starts: Array[Vector2i] = []
 ## Deer starting spots, in reading order (row by row, left to right).
@@ -42,6 +49,12 @@ var enemies: Array[Vector2i] = []
 var npcs: Array[Vector2i] = []
 ## Every exit tile (>), in reading order.
 var exit_cells: Array[Vector2i] = []
+## The altar (A), broken guardians (G), sealed walls (D) and sun carvings (*),
+## in reading order.
+var altars: Array[Vector2i] = []
+var guardians: Array[Vector2i] = []
+var sealed_cells: Array[Vector2i] = []
+var carvings: Array[Vector2i] = []
 var errors: Array[String] = []
 var warnings: Array[String] = []
 var notes: Array[String] = []
@@ -152,6 +165,18 @@ func _parse(text: String) -> void:
 					out += ch
 				EXIT:
 					exit_cells.append(Vector2i(c, r))
+					out += ch
+				ALTAR:
+					altars.append(Vector2i(c, r))
+					out += ch
+				GUARDIAN:
+					guardians.append(Vector2i(c, r))
+					out += ch
+				SEALED:
+					sealed_cells.append(Vector2i(c, r))
+					out += ch
+				CARVING:
+					carvings.append(Vector2i(c, r))
 					out += ch
 				START:
 					starts.append(Vector2i(c, r))

@@ -8,7 +8,8 @@ extends RefCounted
 
 const Grid := preload("res://scripts/level/level_grid.gd")
 ## Tiles a deer can't walk through: the ones the level builder makes solid.
-const BLOCKING := [Grid.WALL, Grid.TREE, Grid.ROCK, Grid.WATER, Grid.FENCE, Grid.WELL, Grid.NPC]
+const BLOCKING := [Grid.WALL, Grid.TREE, Grid.ROCK, Grid.WATER, Grid.FENCE, Grid.WELL, Grid.NPC,
+	Grid.ALTAR, Grid.GUARDIAN, Grid.SEALED, Grid.CARVING]
 
 ## The physics space to ask. Set by a deer before its brain thinks.
 var space: PhysicsDirectSpaceState3D
