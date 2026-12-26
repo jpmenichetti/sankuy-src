@@ -20,6 +20,7 @@ const NpcConfig := preload("res://scripts/config/npc_config.gd")
 const SwordLookConfig := preload("res://scripts/config/sword_look_config.gd")
 const SwordHandsConfig := preload("res://scripts/config/sword_hands_config.gd")
 const CharacterWidthsConfig := preload("res://scripts/config/character_widths_config.gd")
+const SpiritConfig := preload("res://scripts/config/spirit_config.gd")
 const MenuConfig := preload("res://scripts/config/menu_config.gd")
 const ObjectiveConfig := preload("res://scripts/config/objective_config.gd")
 const TextConfig := preload("res://scripts/config/text_config.gd")
@@ -47,6 +48,7 @@ var npc := NpcConfig.new()
 var sword_look := SwordLookConfig.new()
 var sword_hands := SwordHandsConfig.new()
 var character_widths := CharacterWidthsConfig.new()
+var spirit := SpiritConfig.new()
 var menu := MenuConfig.new()
 var text := TextConfig.new()
 var objective := ObjectiveConfig.new()
@@ -74,6 +76,7 @@ var _kinds := {
 	"sword_look": SwordLookConfig,
 	"sword_hands": SwordHandsConfig,
 	"character_widths": CharacterWidthsConfig,
+	"spirit": SpiritConfig,
 	"menu": MenuConfig,
 	"text": TextConfig,
 	"objective": ObjectiveConfig,

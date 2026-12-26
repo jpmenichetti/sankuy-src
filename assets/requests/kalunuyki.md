@@ -12,6 +12,8 @@ Notes for Claude Code:
 
 Drawn solid on purpose: the game adds the translucency, glow, mist and floating, because soft edges are damaged by background removal.
 
+**For Act 3 only.** These two pictures show his bronze armor, and a torn piece of it is a clue in Siltikalun, so the game must not show them before Act 3 (and the armor has to be redrawn broken by then). Until then he wears plain robes: `kalunuyki_spirit.md`.
+
 Front and side only. Suggested height in the game: 115% of Ulun.
 
 ## Prompt 1 — kalunuyki_front.png

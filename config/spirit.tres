@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpiritConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/spirit_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+show = "figure"
+opacity = 0.5
+faint_opacity = 0.24
+height_share = 1.15
+mist_share = 0.38
+mist_speed = 0.25
+float_tiles = 0.05
+float_seconds = 3.6
+lift_tiles = 0.08
+fade_in_seconds = 0.9
+fade_out_seconds = 0.9
+stand_in_color = Color(0.66, 0.81, 0.95, 1)
+shoulder_tiles = 0.72
+behind_tiles = 0.35
+half_width_tiles = 0.32
+move_seconds = 0.3
+glow_color = Color(1.0, 0.8, 0.35, 1)
+glow_radius_tiles = 0.3
+glow_strength = 0.85
+glow_faint_strength = 0.35
+glow_fade_seconds = 0.35
