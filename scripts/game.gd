@@ -183,6 +183,7 @@ func _physics_process(_delta: float) -> void:
 	_update_hidden_areas()
 	_lower_ulun_on_steps()
 	Fadeable.update(get_tree().get_nodes_in_group(Fadeable.GROUP), ulun.global_position + Vector3(0, 0.6, 0), camera.global_transform.basis.z, _delta, ConfigStore.level)
+	_update_crops()
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -908,6 +909,14 @@ func _add_dust(at: Vector3, delay: float) -> void:
 		if is_instance_valid(dust):
 			dust.emitting = true
 			get_tree().create_timer(2.0).timeout.connect(dust.queue_free))
+
+
+## The crops lean away from Ulun, and a grey plant he walks into crumbles
+## into one puff of ash.
+func _update_crops() -> void:
+	for crops in get_tree().get_nodes_in_group("crops"):
+		for spot in crops.update(ulun.global_position):
+			_add_dust(spot, 0.0)
 
 
 ## Ulun's controls are off while a scene plays, a map is changing or he is

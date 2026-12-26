@@ -50,6 +50,8 @@ var hidden_areas: Array[Dictionary] = []
 var grey_ground: Dictionary = {}
 ## Wall blocks drawn as houses. Each: {min, max, variant (1 to 3)}.
 var buildings: Array[Dictionary] = []
+## Which plant grows where: { "min": cell, "max": cell, "kind": "beans" | "squash" }.
+var crop_areas: Array[Dictionary] = []
 ## The unnamed villagers: {design, mode ("walk" or "stay"), route (cells),
 ## palette ([green, blue] colors), scale, scene}.
 var crowd: Array[Dictionary] = []
@@ -60,7 +62,7 @@ var crowd: Array[Dictionary] = []
 var stairs_hole: Dictionary = {}
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -139,6 +141,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_grey_ground(data.get("grey_ground", {}), grid)
 	_read_stairs_hole(data.get("stairs_hole", {}), grid)
 	_read_buildings(data.get("buildings", []), grid)
+	_read_crop_areas(data.get("crop_areas", []), grid)
 	_read_crowd(data.get("crowd", []), grid)
 	_check_missing(grid)
 
@@ -455,6 +458,29 @@ func _read_grey_ground(value: Variant, grid: RefCounted) -> void:
 		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(cell)])
 		return
 	grey_ground = {"center": cell, "radius": float(radius), "falloff": float(falloff)}
+
+
+func _read_crop_areas(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"crop_areas\" must be a list" % source)
+		return
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every crop area must be an { ... } object" % source)
+			continue
+		var corners: Variant = entry.get("cells")
+		if not (corners is Array and corners.size() == 2):
+			messages.append("%s: a crop area needs \"cells\": [[line, column], [line, column]] (two corners)" % source)
+			continue
+		var kind: Variant = entry.get("kind")
+		if not (kind is String and kind in ["beans", "squash"]):
+			messages.append("%s: a crop area needs \"kind\": \"beans\" or \"squash\"" % source)
+			continue
+		var a: Variant = _cell(corners[0], grid, "a crop area corner")
+		var b: Variant = _cell(corners[1], grid, "a crop area corner")
+		if a == null or b == null:
+			continue
+		crop_areas.append({"min": Vector2i(mini(a.x, b.x), mini(a.y, b.y)), "max": Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)), "kind": kind})
 
 
 func _read_buildings(value: Variant, grid: RefCounted) -> void:

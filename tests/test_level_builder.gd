@@ -77,19 +77,15 @@ func test_a_well_tile_blocks_walking_and_not_sight() -> void:
 	_free(root)
 
 
-func test_green_and_grey_crop_tiles_make_no_collision_and_use_the_painted_rows() -> void:
+func test_crop_tiles_make_no_collision_and_grow_plants_on_ridges() -> void:
 	var root := _build("P=%")
 	for child in root.get_children():
 		assert_false(child is StaticBody3D and not child.has_meta("barrier"), "no body for crops (found %s)" % child.name)
-	var textures := []
-	for child in root.get_children():
-		if child is MeshInstance3D and child.mesh is PlaneMesh and child.mesh.material.albedo_texture != null:
-			var file: String = child.mesh.material.albedo_texture.resource_path.get_file()
-			if file.begins_with("crop_"):
-				textures.append(file)
-	textures.sort()
-	assert_eq(textures, ["crop_green.png", "crop_grey.png"], "a painted picture under each kind of crop")
-	assert_true(root.get_node_or_null("GreenPlants") == null, "no plant blocks when the rows are painted")
+	var crops := root.get_node_or_null("Crops")
+	assert_true(crops != null, "the crop rows are built")
+	if crops != null:
+		assert_true(crops.get_node_or_null("Ridges") != null, "ridges under the green crop")
+		assert_true(crops.get_node_or_null("GreyRidges") != null, "ridges under the grey crop")
 	_free(root)
 
 
@@ -106,7 +102,7 @@ func test_an_override_draws_another_tile_in_a_cell() -> void:
 	var grid := Grid.parse("P>.")
 	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new(), {Vector2i(1, 0): "R"})
 	assert_true(_body(root, "Rock") != null, "the exit shows as a rock")
-	assert_true(root.get_node_or_null("GreenPlants") == null, "no plants")
+	assert_true(root.get_node_or_null("Crops") == null, "no crops")
 	parent.queue_free()
 
 

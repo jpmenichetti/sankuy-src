@@ -11,8 +11,6 @@ const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
 const PATH_TEXTURE := "res://assets/textures/path.png"
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
-const CROP_GREEN_TEXTURE := "res://assets/textures/crop_green.png"
-const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
 ## Tiles drawn as plain floor.
 const FLOOR_LIKE := [".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
 const HiddenArea := preload("res://scripts/props/hidden_area.gd")
@@ -27,6 +25,7 @@ const TreeProp := preload("res://scripts/props/tree.gd")
 const VillageProps := preload("res://scripts/props/village_props.gd")
 const Well := preload("res://scripts/props/well.gd")
 const House := preload("res://scripts/props/house.gd")
+const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
@@ -175,13 +174,15 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	var water := _material(level.water_color, "", 0.0)
 	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling)
 	var trail := _material(level.trail_color, SOIL_TEXTURE, level.texture_tiling)
-	# Crop rows: a picture with the plants painted on it, else bare soil with
-	# small 3D plant blocks on top.
-	var painted_crops := ResourceLoader.exists(CROP_GREEN_TEXTURE) and ResourceLoader.exists(CROP_GREY_TEXTURE)
+	# Crop rows: bare soil here; the ridges and plants stand on it (crops.gd).
 	var soil := _material(level.soil_color, SOIL_TEXTURE, level.texture_tiling)
-	var crop_green := _material(level.soil_color, CROP_GREEN_TEXTURE, level.crop_tiling)
-	var crop_grey := _material(level.soil_color, CROP_GREY_TEXTURE, level.crop_tiling)
-	var plants := {}
+	var ash_soil := _material(level.soil_color.lerp(level.crop_grey_color, 0.45), SOIL_TEXTURE, level.texture_tiling)
+	var crop_kinds := {}
+	if companion != null:
+		for area in companion.crop_areas:
+			for cell in _rect_cells(area["min"], area["max"]):
+				crop_kinds[cell] = area["kind"]
+	var crop_cells := {}
 	for r in grid.height:
 		for run in _runs(grid, r, overrides, FLOOR_LIKE):
 			_add_flat(root, "Floor", run, r, 0.0, grass)
@@ -190,9 +191,9 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		for run in _runs(grid, r, overrides, [":"]):
 			_add_flat(root, "Trail", run, r, 0.012, trail)
 		for run in _runs(grid, r, overrides, ["="]):
-			_add_flat(root, "Soil", run, r, 0.0, crop_green if painted_crops else soil)
+			_add_flat(root, "Soil", run, r, 0.0, soil)
 		for run in _runs(grid, r, overrides, ["%"]):
-			_add_flat(root, "Soil", run, r, 0.0, crop_grey if painted_crops else soil)
+			_add_flat(root, "Soil", run, r, 0.0, ash_soil)
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
@@ -209,8 +210,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 						root.add_child(column)
 			match _tile(grid, overrides, c, r):
 				"=", "%":
-					if not painted_crops:
-						_add_plants(plants, _tile(grid, overrides, c, r), c, r, level)
+					crop_cells[Vector2i(c, r)] = {"grey": _tile(grid, overrides, c, r) == "%", "kind": crop_kinds.get(Vector2i(c, r), "beans")}
 				"-":
 					_add_fence(root, grid, overrides, c, r, level)
 				"O":
@@ -248,7 +248,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					look.position.y = -h / 2.0
 					rock.add_child(look)
 					rock.set_meta("ring", ring)
-	_add_plant_meshes(root, plants, level)
+	if not crop_cells.is_empty():
+		Crops.build(root, crop_cells, level)
 	_link_carvings(root)
 
 
@@ -409,44 +410,6 @@ static func _link_carvings(root: Node3D) -> void:
 			for cell in carving.get_meta("opens"):
 				if by_cell.has(cell):
 					carving.walls.append(by_cell[cell])
-
-
-## Remembers where the plants of a crop tile stand; `_add_plant_meshes` draws
-## each color as one batch.
-static func _add_plants(plants: Dictionary, tile: String, c: int, r: int, level: Resource) -> void:
-	if not plants.has(tile):
-		plants[tile] = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = c * 7919 + r * 104729
-	var count: int = level.plants_per_tile
-	for i in count:
-		# A loose grid of plants with a little wobble, the same every time.
-		var column := i % 3
-		var row: int = floori(i / 3.0)
-		var rows: int = maxi(1, ceili(count / 3.0))
-		var x := c + (column + 0.5) / 3.0 + rng.randf_range(-0.05, 0.05)
-		var z := r + (row + 0.5) / rows + rng.randf_range(-0.05, 0.05)
-		plants[tile].append(Vector3(x, 0.0, z))
-
-
-static func _add_plant_meshes(root: Node3D, plants: Dictionary, level: Resource) -> void:
-	for tile in plants:
-		var color: Color = level.crop_green_color if tile == "=" else level.crop_grey_color
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(level.plant_width, level.plant_height, level.plant_width)
-		mesh.material = _material(color, "", 0.0)
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = mesh
-		multi.instance_count = plants[tile].size()
-		for i in plants[tile].size():
-			var at: Vector3 = plants[tile][i]
-			at.y = level.plant_height / 2.0
-			multi.set_instance_transform(i, Transform3D(Basis(), at))
-		var node := MultiMeshInstance3D.new()
-		node.name = "GreenPlants" if tile == "=" else "GreyPlants"
-		node.multimesh = multi
-		root.add_child(node)
 
 
 ## A low post-and-rail fence. It blocks walking on the whole tile and runs

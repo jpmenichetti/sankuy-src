@@ -45,16 +45,26 @@ extends "res://scripts/config/config_base.gd"
 @export var trunk_height_share: float = 0.7
 
 @export_group("Farm")
-## How much of the crop-row picture covers one tile (0.5 = the picture spans
-## two tiles, so about three plants across a tile).
-@export var crop_tiling: float = 0.5
-
-## Plants drawn on each crop tile when the crop pictures are missing.
-@export var plants_per_tile: int = 6
-## Height of a crop plant, in tiles.
-@export var plant_height: float = 0.28
-## Width of a crop plant, in tiles.
-@export var plant_width: float = 0.14
+## Height of one crop plant, in tiles (each differs a little).
+@export var crop_plant_size: float = 0.55
+## Plants on each crop tile: the fewest and the most.
+@export var crop_plants_min: int = 2
+@export var crop_plants_max: int = 3
+## How many tiles from the grey rows a green plant starts turning yellowish.
+@export var crop_fade_tiles: float = 4.0
+## The color a failing plant is tinted toward, just before it turns grey.
+@export var crop_yellow_color: Color = Color(0.95, 0.85, 0.45)
+## Radius and height of the raised soil ridges, in tiles.
+@export var ridge_radius: float = 0.11
+@export var ridge_height: float = 0.08
+## How far the plants sway (tiles) and how fast.
+@export var crop_sway: float = 0.03
+@export var crop_sway_speed: float = 1.4
+## How close Ulun must be (tiles) for plants to lean away, and how far they lean.
+@export var crop_push_radius: float = 0.7
+@export var crop_push_strength: float = 0.25
+## How close Ulun must come (tiles) to crumble a grey plant.
+@export var crop_touch_radius: float = 0.35
 ## Height of a fence, in tiles.
 @export var fence_height: float = 0.55
 ## Height of the well's stone ring, in tiles.
@@ -206,11 +216,18 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "trunk_bottom_radius", 0.02, 0.45)
 	_clamp_field(report, "trunk_height_share", 0.2, 0.9)
 	_clamp_field(report, "texture_tiling", 0.05, 4.0)
-	_clamp_field(report, "crop_tiling", 0.05, 4.0)
 	_clamp_field(report, "map_fade_seconds", 0.0, 5.0)
-	_clamp_field(report, "plants_per_tile", 1, 24)
-	_clamp_field(report, "plant_height", 0.05, 1.0)
-	_clamp_field(report, "plant_width", 0.03, 0.4)
+	_clamp_field(report, "crop_plant_size", 0.1, 1.2)
+	_clamp_field(report, "crop_plants_min", 1, 6)
+	_clamp_field(report, "crop_plants_max", 1, 6)
+	_clamp_field(report, "crop_fade_tiles", 0.5, 20.0)
+	_clamp_field(report, "ridge_radius", 0.03, 0.2)
+	_clamp_field(report, "ridge_height", 0.02, 0.3)
+	_clamp_field(report, "crop_sway", 0.0, 0.2)
+	_clamp_field(report, "crop_sway_speed", 0.1, 6.0)
+	_clamp_field(report, "crop_push_radius", 0.2, 2.0)
+	_clamp_field(report, "crop_push_strength", 0.0, 0.6)
+	_clamp_field(report, "crop_touch_radius", 0.1, 0.8)
 	_clamp_field(report, "fence_height", 0.2, 1.5)
 	_clamp_field(report, "well_height", 0.2, 1.5)
 	_clamp_field(report, "well_radius", 0.2, 0.49)
