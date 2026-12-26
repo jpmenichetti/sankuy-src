@@ -15,6 +15,7 @@ extends StaticBody3D
 
 const Terms := preload("res://scripts/dialog/terms.gd")
 const Facing := preload("res://scripts/player/facing.gd")
+const LightCard := preload("res://systems/vision/light_card.gd")
 const CrowdRecolor := preload("res://scripts/npc/crowd_recolor.gd")
 const CHARACTER_DIR := "res://assets/characters/"
 const VIEWS := ["front", "side", "front_side", "back_side", "back"]
@@ -52,6 +53,7 @@ func _ready() -> void:
 	if config == null:
 		config = ConfigStore.npc
 	add_to_group("npcs")
+	add_to_group(LightCard.GROUP)
 	collision_layer = 1 << (ConfigStore.level.solid_layer - 1)
 	collision_mask = 0
 	_build_shape()
@@ -116,6 +118,11 @@ func _process(delta: float) -> void:
 	var node: Node3D = _sprite if _sprite else _stand_in
 	node.position.y = lift * config.bob_height_tiles + _rest_height()
 	node.scale = _base_scale * Vector3(1.0 + lift * config.bob_squash, 1.0 - lift * config.bob_squash, 1.0)
+
+
+## The picture as the dimming sees it, or {} for the stand-in.
+func card() -> Dictionary:
+	return LightCard.from_sprite(_sprite) if _sprite else {}
 
 
 ## Where the villager stands, as (x, z).

@@ -23,6 +23,11 @@ func set_reveal(s: int) -> void:
 	state = s
 """
 
+const CARD_ENEMY := ENEMY + """
+func card() -> Dictionary:
+	return {"feet": Vector3(spot.x, 0.0, spot.y), "half_width": 0.35, "height": 1.2}
+"""
+
 ## A tree at column 7, row 5; Ulun stands at (4.5, 5.5) looking along +x.
 const LEVEL := """................
 ................
@@ -118,6 +123,36 @@ func test_something_that_is_not_an_enemy_is_left_alone() -> void:
 	_scan(0.0)
 	assert_eq(healed.state, -1, "never told to hide")
 	_cleanup()
+
+
+## A deer whose card stands 1.2 tall, at the game's camera angle.
+func test_a_deer_with_only_its_head_in_the_cone_is_drawn() -> void:
+	_setup()
+	_looker.direction = Vector3(1, 0, 1).normalized()
+	var spot := Vector2(4.5, 5.5) + Vector2(1, 1).normalized() * 9.0
+	var deer := _card_enemy(spot)
+	var footprint := _enemy(spot)
+	_scan(0.0)
+	assert_false(footprint.state == EnemyReveal.SHOWN, "setup: the footprint is out of range")
+	assert_eq(deer.state, EnemyReveal.SHOWN, "drawn for its head")
+	_cleanup()
+
+
+func test_a_deer_behind_a_tree_or_outside_the_cone_stays_unshown() -> void:
+	_setup()
+	var behind := _card_enemy(Vector2(10.5, 5.5))
+	var outside := _card_enemy(Vector2(1.5, 8.5))
+	_scan(0.0)
+	assert_false(behind.state == EnemyReveal.SHOWN, "behind the tree")
+	assert_false(outside.state == EnemyReveal.SHOWN, "behind Ulun")
+	_cleanup()
+
+
+func _card_enemy(spot: Vector2) -> Node3D:
+	var enemy := _node(CARD_ENEMY)
+	enemy.spot = spot
+	enemy.add_to_group("enemies")
+	return enemy
 
 
 # --- helpers ---

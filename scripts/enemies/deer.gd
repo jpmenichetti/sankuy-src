@@ -6,6 +6,7 @@ extends CharacterBody3D
 const Brain := preload("res://scripts/enemies/deer_brain.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
+const LightCard := preload("res://systems/vision/light_card.gd")
 
 ## Emitted when a healed deer has run off and is about to leave the room.
 signal left
@@ -37,6 +38,7 @@ func _ready() -> void:
 	collision_layer = 1 << (ConfigStore.level.enemies_layer - 1)
 	collision_mask = 1 << (ConfigStore.level.solid_layer - 1)
 	add_to_group("enemies")
+	add_to_group(LightCard.GROUP)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	brain = Brain.new(config, ground_position(), rng)
@@ -67,6 +69,11 @@ func speed() -> float:
 ## two edges, sideways to the line from `from`.
 func sight_points(from: Vector2) -> Array[Vector2]:
 	return EnemyReveal.body_points(ground_position(), config.body_radius, from)
+
+
+## The picture as the dimming and the reveal pass see it.
+func card() -> Dictionary:
+	return visuals.card()
 
 
 ## Called by the reveal pass: shown, fog shape or hidden.

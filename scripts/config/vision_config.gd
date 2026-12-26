@@ -48,6 +48,18 @@ extends "res://scripts/config/config_base.gd"
 ## so the walls Ulun looks at read as seen.
 @export var wall_bleed_tiles: float = 0.75
 
+@export_group("Light on characters")
+## Softness of the cone's sides where they cross a character, in degrees.
+@export var card_angle_softness_degrees: float = 12.0
+## Softness of the cone's far edge where it crosses a character, in tiles.
+@export var card_edge_softness_tiles: float = 0.9
+## Curve of that soft edge: 1 is even, higher stays dim longer.
+@export var card_edge_curve: float = 1.4
+## How many characters can be partly lit at once; the nearest ones win.
+@export var card_limit: int = 32
+## Seconds a deer takes to fade in or out of sight.
+@export var reveal_fade_seconds: float = 0.2
+
 @export_group("Color")
 ## Tint inside the cone while it is pale.
 @export var pale_color: Color = Color(0.85, 0.92, 1.0)
@@ -79,6 +91,8 @@ extends "res://scripts/config/config_base.gd"
 ## The most rays the shader can hold. This is a limit of the dimming shader,
 ## not a tuning value.
 const MAX_RAYS := 256
+## The most character cards the shader can hold.
+const MAX_CARDS := 32
 
 
 func clamp_values() -> Array[String]:
@@ -100,6 +114,11 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "edge_softness_tiles", 0.0, 3.0)
 	_clamp_field(report, "angle_softness_degrees", 0.0, 30.0)
 	_clamp_field(report, "wall_bleed_tiles", 0.0, 3.0)
+	_clamp_field(report, "card_angle_softness_degrees", 0.0, 45.0)
+	_clamp_field(report, "card_edge_softness_tiles", 0.0, 3.0)
+	_clamp_field(report, "card_edge_curve", 0.2, 5.0)
+	_clamp_field(report, "card_limit", 0, MAX_CARDS)
+	_clamp_field(report, "reveal_fade_seconds", 0.0, 2.0)
 	_clamp_field(report, "tint_strength", 0.0, 1.0)
 	_clamp_field(report, "color_transition_seconds", 0.0, 10.0)
 	_clamp_field(report, "fog_shape_opacity", 0.0, 1.0)

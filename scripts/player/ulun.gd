@@ -5,6 +5,7 @@ extends CharacterBody3D
 
 const LookInput := preload("res://scripts/player/look_input.gd")
 const Facing := preload("res://scripts/player/facing.gd")
+const LightCard := preload("res://systems/vision/light_card.gd")
 const PlayerConfig := preload("res://scripts/config/player_config.gd")
 const Sword := preload("res://scripts/combat/sword.gd")
 const Health := preload("res://scripts/combat/health.gd")
@@ -96,6 +97,7 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 << (ConfigStore.level.solid_layer - 1)
 	_build_sprite()
+	add_to_group(LightCard.GROUP)
 	_listener = AudioListener3D.new()
 	_listener.name = "Listener"
 	add_child(_listener)
@@ -206,6 +208,14 @@ func _walk_velocity() -> Vector3:
 	var toward := _flat(_walk[0] - global_position).normalized()
 	look_toward(global_position + toward)
 	return toward * config.move_speed
+
+
+## Ulun's picture, which the dimming never darkens.
+func card() -> Dictionary:
+	var out := LightCard.from_sprite(_sprite)
+	if not out.is_empty():
+		out["lit"] = true
+	return out
 
 
 ## Where Ulun stands, as (x, z) on the ground.

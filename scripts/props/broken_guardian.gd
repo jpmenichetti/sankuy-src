@@ -6,6 +6,7 @@ extends StaticBody3D
 
 const PICTURE := "res://assets/characters/guardian_broken.png"
 const HEIGHT_TILES := 1.1
+const LightCard := preload("res://systems/vision/light_card.gd")
 
 var cell := Vector2i.ZERO
 var flipped := false
@@ -16,6 +17,12 @@ var uses_picture := false
 ## (null when there is none).
 static func is_flipped(at: Vector2i, altar: Variant) -> bool:
 	return altar != null and altar.x < at.x
+
+
+## The picture as the dimming sees it.
+func card() -> Dictionary:
+	var sprite := get_node_or_null("Picture") as Sprite3D
+	return LightCard.from_sprite(sprite) if sprite else {}
 
 
 func setup(at: Vector2i, altar: Variant, layers: int, picture_path := PICTURE) -> void:
@@ -43,6 +50,7 @@ func setup(at: Vector2i, altar: Variant, layers: int, picture_path := PICTURE) -
 		sprite.pixel_size = HEIGHT_TILES / float(texture.get_height())
 		sprite.offset = Vector2(0.0, texture.get_height() / 2.0)
 		add_child(sprite)
+		add_to_group(LightCard.GROUP)
 		uses_picture = true
 		return
 	# No picture yet: a few grey blocks, the long one pointing at the altar.
