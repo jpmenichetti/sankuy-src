@@ -99,8 +99,9 @@ func test_the_stairs_open_without_cracks_and_finish_once() -> void:
 	game.ulun.finish_walk()
 	game.runner.skip()
 	var finished: Array = []
+	var cracks: int = game.map_root.find_children("Cracks*", "", true, false).size() # the standing stones have their own
 	game._on_event("open_stairs", [], func() -> void: finished.append(true))
-	assert_true(game.map_root.find_child("Cracks*", true, false) == null, "no crack lines")
+	assert_eq(game.map_root.find_children("Cracks*", "", true, false).size(), cracks, "no new crack lines")
 	var level := ConfigStore.level
 	await tree.create_timer(level.stairs_break_seconds + level.slab_fall_seconds + level.steps_rise_seconds + 0.3).timeout
 	assert_true(game.story.has("stairs_open"), "the flag is set")

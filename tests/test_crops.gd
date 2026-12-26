@@ -109,17 +109,14 @@ func test_a_touched_grey_plant_breaks_up_over_time_and_leaves_one_smudge() -> vo
 	var first: Vector2 = Crops.plants_for(Vector2i(1, 0), level)[0]
 	var at := Vector3(first.x, 0.0, first.y)
 	var touched: int = crops.update(at).size()
-	var multi: MultiMesh = (crops.get_node("beans_grey") as MultiMeshInstance3D).multimesh
-	var drawn := func() -> int:
-		var count := 0
-		for i in multi.instance_count:
-			count += int(multi.get_instance_color(i).a > 0.5)
-		return count
-	var all := multi.instance_count
+	# Headless Godot keeps no instance colors, so the plants' own record is read.
+	var broken := func(share: float) -> int:
+		return crops._grey_plants.filter(func(p: Dictionary) -> bool: return p["broken"] >= share).size()
 	crops.update(at, level.crumble_seconds * 0.5)
-	assert_eq(drawn.call(), all, "still drawn half way")
+	assert_eq(broken.call(0.4), touched, "breaking half way")
+	assert_eq(broken.call(1.0), 0, "not gone yet")
 	crops.update(at, level.crumble_seconds)
-	assert_eq(drawn.call(), all - touched, "gone after the time")
+	assert_eq(broken.call(1.0), touched, "gone after the time")
 	var smudges := crops.get_children().filter(func(n: Node) -> bool: return String(n.name).contains("Smudge"))
 	assert_eq(smudges.size(), touched, "one smudge each")
 	_free(crops)

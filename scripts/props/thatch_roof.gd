@@ -25,7 +25,7 @@ static func build(roof: Node3D, size: Vector2, overhang: float, rise: float, con
 	for side in [-1.0, 1.0]:
 		var normal := Vector3(0.0, half_z, side * rise).normalized()
 		_layered_face(tool, normal, [Vector3(-half_x, 0.0, side * half_z), Vector3(half_x, 0.0, side * half_z),
-				Vector3(half_x, rise, 0.0), Vector3(-half_x, rise, 0.0)], rise, rng)
+				Vector3(half_x, rise, 0.0), Vector3(-half_x, rise, 0.0)], rng)
 	_add_slopes(roof, tool, config)
 	_add_ridge(roof, half_x, rise, config, rng)
 	var wall_x := half_x - overhang
@@ -52,7 +52,7 @@ static func build_hip(roof: Node3D, size: Vector2, overhang: float, rise: float,
 		var normal := (b - a).cross(apex - a).normalized()
 		if normal.y < 0.0:
 			normal = -normal
-		_layered_face(tool, normal, [a, b, apex, apex], rise, rng)
+		_layered_face(tool, normal, [a, b, apex, apex], rng)
 	# The small gable: two little slopes running back into the big one.
 	var width := minf(1.5, size.x * 0.45)
 	var tall := rise * 0.66
@@ -63,7 +63,7 @@ static func build_hip(roof: Node3D, size: Vector2, overhang: float, rise: float,
 	for side in [-1.0, 1.0]:
 		var eave := Vector3(door_x + side * (width / 2.0 + 0.12), 0.02, front_z + 0.03)
 		var normal := Vector3(side * tall, width / 2.0, 0.0).normalized()
-		_layered_face(tool, normal, [eave, Vector3(eave.x, eave.y, back_z), back, tip], tall, rng)
+		_layered_face(tool, normal, [eave, Vector3(eave.x, eave.y, back_z), back, tip], rng)
 	_add_slopes(roof, tool, config)
 	var front_node := Node3D.new()
 	front_node.name = "Front"
@@ -94,8 +94,9 @@ static func _add_slopes(roof: Node3D, tool: SurfaceTool, config: Resource) -> vo
 
 ## One slope as rows of straw with ragged lower edges. `corners` are its bottom
 ## left and right, then top right and left (the same point twice for a tip).
-static func _layered_face(tool: SurfaceTool, normal: Vector3, corners: Array, rise: float, rng: RandomNumberGenerator) -> void:
+static func _layered_face(tool: SurfaceTool, normal: Vector3, corners: Array, rng: RandomNumberGenerator) -> void:
 	var width: float = (corners[1] as Vector3).distance_to(corners[0])
+	var slope := _on_face(corners, 0.5, 0.0).distance_to(_on_face(corners, 0.5, 1.0))
 	for row in ROWS:
 		# Lower rows first; each one higher lies a little further out.
 		var low := float(row) / ROWS
@@ -112,11 +113,11 @@ static func _layered_face(tool: SurfaceTool, normal: Vector3, corners: Array, ri
 			tone_left -= 1
 			var from := float(i) / tufts
 			var to := float(i + 1) / tufts
-			var drop := rng.randf_range(-0.01, 0.09)
+			var drop := rng.randf_range(-0.01, 0.11) # tiles down the slope
 			var bottom := tone * 0.9
 			var a := _on_face(corners, from, low) + lift
 			var b := _on_face(corners, to, low) + lift
-			var point := _on_face(corners, (from + to) / 2.0, low - drop / maxf(rise, 0.1)) + lift
+			var point := _on_face(corners, (from + to) / 2.0, low - drop / maxf(slope, 0.1)) + lift
 			var c := _on_face(corners, to, high) + lift * 0.5
 			var d := _on_face(corners, from, high) + lift * 0.5
 			_triangle(tool, normal, [a, b, c], [bottom, bottom, tone])

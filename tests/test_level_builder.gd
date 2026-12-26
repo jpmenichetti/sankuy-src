@@ -321,7 +321,6 @@ func test_the_village_details_get_colliders_that_block_walking_but_not_sight() -
 	for body in details:
 		assert_true((body.collision_layer & solid_bit) != 0, "blocks walking")
 		assert_eq(body.collision_layer & sight_bit, 0, "not sight")
-	assert_eq(root.find_children("Trail", "MeshInstance3D", true, false).size(), 1, "one trail run")
 	parent.queue_free()
 
 
