@@ -17,6 +17,8 @@ func test_game_builds_the_configured_level_and_wires_everything() -> void:
 	assert_true(game.vision.post_material != null, "vision drives the dimming shader")
 	assert_true(game.level_root.get_child_count() > 0, "level was built")
 	assert_eq(MessageOverlay.lines().size(), 0, "no messages for a good level")
+	var awake: AudioStreamPlayer = game.get_node("SoundKeepAwake")
+	assert_true(awake.playing, "the sound output is kept awake, so dialog does not stall")
 	await _stop(game)
 
 

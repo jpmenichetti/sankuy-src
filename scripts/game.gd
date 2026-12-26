@@ -116,6 +116,7 @@ func _ready() -> void:
 		dialog_store = Dialog
 	for line in dialog_store.errors:
 		MessageOverlay.add_persistent(line)
+	_keep_sound_awake()
 	noise_bus = NoiseBus.new()
 	noise_bus.name = "Noises"
 	add_child(noise_bus)
@@ -494,6 +495,15 @@ func _reveal_cue(carving: Node, done: Callable) -> void:
 
 
 ## Plays one of the placeholder sounds (or its real recording) once.
+func _keep_sound_awake() -> void:
+	var player := AudioStreamPlayer.new()
+	player.name = "SoundKeepAwake"
+	player.stream = Sounds.silence()
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	player.autoplay = true
+	add_child(player)
+
+
 func play_sound(sound_name: String) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = Sounds.stream(sound_name)
