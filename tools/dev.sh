@@ -98,7 +98,7 @@ cmd_import() {
 # of the project.
 cmd_screenshot() {
 	local target="${1:-}"
-	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app] [--menu=main|map|library] [--story=flag,flag] [--play=scene[:lines]]"
+	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app] [--menu=main|map|library] [--story=flag,flag] [--play=scene[:lines]] [--map=name[@arrival]] [--at=column,row] [--look=x,z]"
 	shift
 	local use_app=0
 	local extra=()

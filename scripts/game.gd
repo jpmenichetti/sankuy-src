@@ -162,6 +162,10 @@ func _ready() -> void:
 	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
 	runner.scene_finished.connect(_on_scene_finished)
 	story.flag_changed.connect(_on_flag_changed)
+	if ConfigStore.debug.dev_tools_enabled:
+		var asked := Screenshot.parse_map(OS.get_cmdline_user_args())
+		if asked != "":
+			level_name = asked
 	if level_name == "":
 		level_name = ConfigStore.level.start_level
 	var spec := MapLoader.split_spec(level_name)
@@ -271,17 +275,27 @@ func _head_height(node: Node3D) -> float:
 	return node.head_height() + 0.1
 
 
-## --story= and --menu= (see Screenshot): set flags and open the menu, so a
-## screenshot can show a screen at a chosen point in the story.
+## --story=, --at=, --look=, --play= and --menu= (see Screenshot): set up a chosen
+## moment for a screenshot.
 func _apply_screenshot_arguments() -> void:
 	if not ConfigStore.debug.dev_tools_enabled:
 		return
 	var args := OS.get_cmdline_user_args()
 	for flag in Screenshot.parse_story(args):
 		story.set_flag(flag)
+	if Screenshot.parse_map(args) != "":
+		# A picture of a map, not of its opening scene.
+		for i in 10:
+			await get_tree().physics_frame
+		ulun.finish_walk()
+		runner.skip()
 	var at := Screenshot.parse_at(args)
 	if at.x >= 0:
 		ulun.teleport(Grid.world_position(at))
+		camera.snap()
+	var look := Screenshot.parse_look(args)
+	if look != Vector2.ZERO:
+		ulun.look.hold = look
 	var play := Screenshot.parse_play(args)
 	if not play.is_empty():
 		for i in 10:

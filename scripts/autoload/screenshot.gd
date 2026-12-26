@@ -64,6 +64,27 @@ static func parse_at(args: PackedStringArray) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## --map=name[@arrival]   starts on that level (developer tools only). Returns ""
+## when not asked for or the name is not a plain level name.
+static func parse_map(args: PackedStringArray) -> String:
+	for arg in args:
+		if arg.begins_with("--map="):
+			var name := arg.trim_prefix("--map=").strip_edges()
+			return name if name.replace("@", "_").is_valid_identifier() else ""
+	return ""
+
+
+## --look=x,z   turns Ulun to look that way on the ground (x to the east, z to
+## the south). Returns Vector2.ZERO when not asked for or not two numbers.
+static func parse_look(args: PackedStringArray) -> Vector2:
+	for arg in args:
+		if arg.begins_with("--look="):
+			var parts := arg.trim_prefix("--look=").split(",")
+			if parts.size() == 2 and parts[0].is_valid_float() and parts[1].is_valid_float():
+				return Vector2(float(parts[0]), float(parts[1])).normalized()
+	return Vector2.ZERO
+
+
 static func parse_story(args: PackedStringArray) -> Array[String]:
 	var flags: Array[String] = []
 	for arg in args:
@@ -74,8 +95,12 @@ static func parse_story(args: PackedStringArray) -> Array[String]:
 
 
 func _take(path: String) -> void:
+	# The game starts full screen; a set window size keeps pictures and frame
+	# times comparable.
+	await _set_window_size(ConfigStore.debug.screenshot_size)
 	for i in ConfigStore.debug.screenshot_wait_frames:
 		await get_tree().process_frame
+	await _print_frame_time()
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	var err := image.save_png(path)
@@ -84,3 +109,36 @@ func _take(path: String) -> void:
 	else:
 		print("Saved screenshot to ", path)
 	get_tree().quit(0 if err == OK else 1)
+
+
+## Prints the average time one frame takes, with the screen's refresh wait off,
+## so two builds can be compared.
+func _print_frame_time() -> void:
+	var frames: int = ConfigStore.debug.frame_time_frames
+	if frames <= 0:
+		return
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	await get_tree().process_frame
+	var start := Time.get_ticks_usec()
+	for i in frames:
+		await get_tree().process_frame
+	print("Frame time: %.2f ms (average of %d frames)" % [(Time.get_ticks_usec() - start) / 1000.0 / frames, frames])
+
+
+## The game asks for full screen and macOS takes a moment to get there, and a
+## while more to leave. Wait for it to arrive first, then ask for the window
+## until it has stayed that way (or a few seconds pass).
+func _set_window_size(wanted: Vector2i) -> void:
+	await get_tree().create_timer(1.5, true, false, true).timeout
+	var until := Time.get_ticks_msec() + 6000
+	var steady := 0
+	while steady < 10 and Time.get_ticks_msec() < until:
+		if get_window().mode == Window.MODE_WINDOWED and get_window().size == wanted:
+			steady += 1
+		else:
+			steady = 0
+			get_window().mode = Window.MODE_WINDOWED
+			get_window().size = wanted
+		await get_tree().create_timer(0.1, true, false, true).timeout
+	if get_window().size != wanted:
+		push_warning("The screenshot window is %s, not %s" % [get_window().size, wanted])

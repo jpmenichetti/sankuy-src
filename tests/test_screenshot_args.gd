@@ -40,3 +40,25 @@ func test_play_argument_names_a_scene_and_how_many_lines_to_read_first() -> void
 	assert_eq(Screenshot.parse_play(PackedStringArray(["--play=field_too_early"])), {"scene": "field_too_early", "lines": 0})
 	assert_eq(Screenshot.parse_play(PackedStringArray(["--play="])), {})
 	assert_eq(Screenshot.parse_play(PackedStringArray([])), {})
+
+
+func test_map_argument_names_a_level() -> void:
+	assert_eq(Screenshot.parse_map(PackedStringArray(["--map=village"])), "village")
+	assert_eq(Screenshot.parse_map(PackedStringArray(["--map=village@from_ruins"])), "village@from_ruins")
+	assert_eq(Screenshot.parse_map(PackedStringArray([])), "")
+
+
+func test_a_map_that_is_not_a_plain_name_is_ignored() -> void:
+	assert_eq(Screenshot.parse_map(PackedStringArray(["--map="])), "")
+	assert_eq(Screenshot.parse_map(PackedStringArray(["--map=../secret"])), "")
+
+
+func test_look_argument_gives_a_direction_on_the_ground() -> void:
+	assert_eq(Screenshot.parse_look(PackedStringArray(["--look=1,0"])), Vector2(1, 0))
+	assert_almost(Screenshot.parse_look(PackedStringArray(["--look=-3,4"])).x, -0.6, 0.0001)
+	assert_eq(Screenshot.parse_look(PackedStringArray([])), Vector2.ZERO)
+
+
+func test_a_bad_look_argument_is_ignored() -> void:
+	for bad in ["--look=", "--look=north", "--look=0,0", "--look=1", "--look=1,2,3", "--look=a,b"]:
+		assert_eq(Screenshot.parse_look(PackedStringArray([bad])), Vector2.ZERO, bad)

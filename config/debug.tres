@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1_cfg")
 screenshot_wait_frames = 30
+frame_time_frames = 120
+screenshot_size = Vector2i(1600, 900)
 dev_tools_enabled = true
 show_vision_fan = false
 message_seconds = 3.0
