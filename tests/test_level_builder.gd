@@ -171,6 +171,7 @@ func test_a_carving_faces_the_side_that_touches_floor() -> void:
 
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
+const House := preload("res://scripts/props/house.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const DARK := '{"time_of_day": "interior_dark"}'
 
@@ -333,3 +334,28 @@ func test_the_well_has_a_roof_a_rope_a_bucket_and_stains() -> void:
 	for part in ["Roof", "Rope", "Bucket", "Stain"]:
 		assert_true(well.has_node(part), "the well has a %s" % part)
 	parent.queue_free()
+
+
+func test_every_house_has_a_front_unlike_the_thatch_and_keeps_its_roof_size() -> void:
+	var level := LevelConfig.new()
+	for variant in [1, 2, 3]:
+		var house := House.new()
+		house.setup(Vector2i(0, 0), Vector2i(5, 2), variant, level, 0.5, 3)
+		tree.root.add_child(house)
+		var roof: Node3D = house.get_node("Roof")
+		var thatch: Material = (roof.find_child("Slopes", true, false) as MeshInstance3D).material_override
+		var fronts := roof.find_children("Front", "Node3D", true, false)
+		assert_true(not fronts.is_empty(), "variant %d has a front" % variant)
+		var fill: MeshInstance3D = fronts[0].get_child(0)
+		assert_true((fill.material_override as StandardMaterial3D).albedo_texture != (thatch as StandardMaterial3D).albedo_texture or (fill.material_override as StandardMaterial3D).albedo_color != (thatch as StandardMaterial3D).albedo_color, "not thatch")
+		var bounds := AABB()
+		for mesh: MeshInstance3D in roof.find_children("*", "MeshInstance3D", true, false):
+			if mesh.name != "Chimney":
+				var box := house.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+				bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
+		var overhang := level.house_roof_overhang
+		assert_true(bounds.size.x <= 6.0 + overhang * 2.0 + 0.3 and bounds.size.z <= 3.0 + overhang * 2.0 + 0.3, "variant %d no wider: %s" % [variant, bounds.size])
+		var tallest := 1.08 * level.house_roof_height * (1.25 if variant == 2 else 1.0)
+		assert_true(bounds.end.y <= house.get_node("Walls").position.y * 2.0 + tallest + 0.25, "variant %d no taller: %s" % [variant, bounds.end.y])
+		assert_eq(house.find_children("*", "CollisionShape3D", true, false).size(), 1, "only the walls block")
+		house.free()

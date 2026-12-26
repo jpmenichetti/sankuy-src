@@ -9,6 +9,7 @@ map_fade_seconds = 0.4
 fence_height = 0.55
 well_height = 0.6
 well_radius = 0.42
+well_roof_scale = 0.5
 wall_height = 1.0
 tree_height = 1.2
 rock_height = 0.6

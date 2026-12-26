@@ -65,7 +65,7 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var wall_layers: int = (1 << (level.solid_layer - 1)) | (1 << (level.blocks_sight_layer - 1))
 	for house in houses:
 		var built := House.new()
-		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers, true)
+		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers)
 		root.add_child(built)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)

@@ -97,6 +97,7 @@ extends "res://scripts/config/config_base.gd"
 ## Height of the well's stone ring, in tiles.
 @export var well_height: float = 0.6
 ## Radius of the well, in tiles.
+@export var well_roof_scale: float = 0.5
 @export var well_radius: float = 0.42
 
 @export_group("Physics layers")
@@ -245,6 +246,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "rubble_stagger_seconds", 0.0, 1.0)
 	_clamp_field(report, "rubble_settle_seconds", 0.1, 5.0)
 	_clamp_field(report, "dust_seconds", 0.2, 4.0)
+	_clamp_field(report, "well_roof_scale", 0.2, 1.0)
 	_clamp_field(report, "dust_size", 0.05, 1.5)
 	_clamp_field(report, "chip_size", 0.02, 0.4)
 	_clamp_field(report, "crumble_seconds", 0.1, 4.0)
