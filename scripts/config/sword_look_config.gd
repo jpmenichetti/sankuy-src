@@ -19,14 +19,14 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Held at his side")
 @export var front_roll: float = -20.0
 @export var back_roll: float = 20.0
-@export var side_roll: float = 28.0
+@export var side_roll: float = 48.0
 @export var front_side_roll: float = -24.0
 @export var back_side_roll: float = 24.0
 
 @export_group("Walking")
 ## How far the sword tips as the hand swings: degrees for each tile the hand
 ## has moved sideways from where it is standing.
-@export var walk_roll_per_tile: float = 130.0
+@export var walk_roll_per_tile: float = 100.0
 
 @export_group("Swinging")
 ## How long the sweep takes, in seconds.
@@ -36,9 +36,9 @@ extends "res://scripts/config/config_base.gd"
 ## How wide the sweep is, in degrees (the fight's arc is in combat.tres).
 @export var sweep_arc_degrees: float = 100.0
 ## How far the sword reaches out at mid-sweep, in tiles.
-@export var sweep_reach_tiles: float = 0.45
+@export var sweep_reach_tiles: float = 0.15
 ## After the sweep the sword carries on this much further, then comes back.
-@export var follow_degrees: float = 30.0
+@export var follow_degrees: float = 20.0
 @export var follow_seconds: float = 0.18
 ## How far Ulun leans into the swing, in degrees.
 @export var lean_degrees: float = 9.0
