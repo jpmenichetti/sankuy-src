@@ -108,16 +108,43 @@ func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> v
 	add_child(node)
 
 
-## Lets the steps grow up out of the pit over `seconds`.
-func rise(seconds: float) -> void:
+## Lets the steps grow up out of the pit over `seconds`, after waiting `after`
+## seconds with the pit empty.
+func rise(seconds: float, after := 0.0) -> void:
 	if seconds <= 0.0 or not is_inside_tree():
 		return
 	_steps.scale.y = 0.01
 	_steps.position.y = -depth
 	var tween := create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(_steps, "scale:y", 1.0, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_steps, "position:y", 0.0, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_steps, "scale:y", 1.0, seconds).set_delay(after).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_steps, "position:y", 0.0, seconds).set_delay(after).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Lumps of soil and broken ground that tumble from the rim into the pit over
+## `seconds` and are gone.
+func drop_soil(seconds: float, color: Color) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rect_min.x * 193 + rect_min.y * 389
+	var material := _material(color)
+	for i in 16:
+		var size := rng.randf_range(0.14, 0.32)
+		var clod := MeshInstance3D.new()
+		clod.name = "Clod"
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(size, size * 0.7, size * rng.randf_range(0.7, 1.1))
+		clod.mesh = mesh
+		clod.material_override = material
+		var from := Vector3(rng.randf_range(rect_min.x + 0.2, rect_max.x + 0.8), rng.randf_range(0.1, 0.5), rng.randf_range(rect_min.y + 0.2, rect_max.y + 0.8))
+		clod.position = from
+		clod.rotation = Vector3(rng.randf(), rng.randf() * TAU, rng.randf())
+		add_child(clod)
+		var wait := rng.randf() * seconds * 0.45
+		var tween := clod.create_tween()
+		tween.tween_interval(wait)
+		tween.tween_property(clod, "position:y", -depth, seconds * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(clod, "rotation:x", clod.rotation.x + 2.5, seconds * 0.55)
+		tween.tween_callback(clod.queue_free)
 
 
 ## How far below the ground a picture standing at `point` is: zero outside the

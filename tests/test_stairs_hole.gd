@@ -87,3 +87,25 @@ func test_after_the_collapse_the_override_marks_the_hole_as_caved_in() -> void:
 	var built := _build(["stairs_open", "ruins_collapsed"])
 	assert_eq(built["overrides"][Vector2i(3, 3)], "C", "collapsed marker")
 	built["holder"].queue_free()
+
+
+func test_the_stairs_open_without_cracks_and_finish_once() -> void:
+	MessageOverlay.clear_all()
+	var game: Node = load("res://scenes/game.tscn").instantiate()
+	game.level_name = "farm"
+	tree.root.add_child(game)
+	await tree.physics_frame
+	await tree.physics_frame
+	game.ulun.finish_walk()
+	game.runner.skip()
+	var finished: Array = []
+	game._on_event("open_stairs", [], func() -> void: finished.append(true))
+	assert_true(game.map_root.find_child("Cracks*", true, false) == null, "no crack lines")
+	var level := ConfigStore.level
+	await tree.create_timer(level.stairs_break_seconds + level.slab_fall_seconds + level.steps_rise_seconds + 0.3).timeout
+	assert_true(game.story.has("stairs_open"), "the flag is set")
+	assert_eq(finished.size(), 1, "finished once")
+	assert_true(game.map_root.find_child("StairsHole", true, false) != null, "the hole is there")
+	game.queue_free()
+	MessageOverlay.clear_all()
+	await tree.process_frame

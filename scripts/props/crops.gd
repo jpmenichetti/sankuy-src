@@ -2,7 +2,7 @@ extends Node3D
 ## The crop rows of a map: raised soil ridges and, on them, upright plants.
 ## Beans or squash (chosen by area in the map's companion file), each healthy
 ## (green, shading to yellowish toward the grey rows) or ash grey. A grey plant
-## Ulun walks into crumbles into one puff of ash and is not drawn again.
+## Ulun walks into breaks up into flakes from the top down and leaves a smudge.
 ## Everything is seeded by cell, so a rebuilt map looks the same.
 
 const Wall := preload("res://scripts/props/ancient_wall.gd")
@@ -11,12 +11,15 @@ const PICTURE_DIR := "res://assets/ui"
 const GROUP := "crops"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
 const Ground := preload("res://scripts/props/ground.gd")
+const Effects := preload("res://scripts/props/effects.gd")
 
 ## Told when Ulun crumbles a grey plant: the spot (x, y, z) where it stood.
 signal ashed(at: Vector3)
 
+var _level: Resource
+
 var _materials: Array[ShaderMaterial] = []
-# Grey plants: { "multi": MultiMesh, "index": int, "at": Vector2, "gone": bool }.
+# Grey plants: { "multi", "index", "at", "size", "color", "gone", "broken" (0 to 1) }.
 var _grey_plants: Array[Dictionary] = []
 var _touch_radius := 0.35
 
@@ -71,6 +74,7 @@ static func build(root: Node3D, cells: Dictionary, level: Resource, pictures_dir
 	var crops: Node3D = (load("res://scripts/props/crops.gd") as GDScript).new()
 	crops.name = "Crops"
 	crops._touch_radius = level.crop_touch_radius
+	crops._level = level
 	crops.add_to_group(GROUP)
 	root.add_child(crops)
 	var grey_cells: Array = []
@@ -185,6 +189,8 @@ func _add_batch(batch: Dictionary, level: Resource, pictures_dir: String) -> voi
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
+	# How broken up each plant is.
+	multi.use_custom_data = true
 	multi.mesh = quad
 	multi.instance_count = plants.size()
 	for i in plants.size():
@@ -195,29 +201,37 @@ func _add_batch(batch: Dictionary, level: Resource, pictures_dir: String) -> voi
 		multi.set_instance_transform(i, Transform3D(basis, Vector3(at.x, 0.02, at.y)))
 		multi.set_instance_color(i, plant["color"])
 		if batch["grey"]:
-			_grey_plants.append({"multi": multi, "index": i, "at": at, "color": plant["color"], "gone": false})
+			_grey_plants.append({"multi": multi, "index": i, "at": at, "size": plant["size"], "color": plant["color"], "gone": false, "broken": 0.0})
 	var node := MultiMeshInstance3D.new()
 	node.name = "%s_%s" % [batch["kind"], "grey" if batch["grey"] else "green"]
 	node.multimesh = multi
 	add_child(node)
 
 
-## Tells the plants where Ulun stands so they lean away, and crumbles any grey
-## plant he walks into. Returns the spots of the plants crumbled just now.
-func update(ulun_at: Vector3) -> Array[Vector3]:
+## Tells the plants where Ulun stands so they lean away, starts breaking up any
+## grey plant he walks into and moves the ones already breaking on by `delta`
+## seconds. Returns the spots of the plants touched just now.
+func update(ulun_at: Vector3, delta := 0.0) -> Array[Vector3]:
 	for material in _materials:
 		material.set_shader_parameter("ulun", ulun_at)
 	var crumbled: Array[Vector3] = []
 	for plant in _grey_plants:
+		var multi: MultiMesh = plant["multi"]
 		if plant["gone"]:
+			if plant["broken"] < 1.0:
+				plant["broken"] = minf(plant["broken"] + delta / maxf(_level.crumble_seconds, 0.01), 1.0)
+				multi.set_instance_custom_data(plant["index"], Color(plant["broken"], 0, 0, 0))
+				if plant["broken"] >= 1.0:
+					var color: Color = plant["color"]
+					color.a = 0.0
+					multi.set_instance_color(plant["index"], color)
 			continue
 		var at: Vector2 = plant["at"]
 		if Vector2(ulun_at.x, ulun_at.z).distance_to(at) <= _touch_radius:
 			plant["gone"] = true
-			var color: Color = plant["color"]
-			color.a = 0.0
-			(plant["multi"] as MultiMesh).set_instance_color(plant["index"], color)
-			var spot := Vector3(at.x, 0.1, at.y)
+			var spot := Vector3(at.x, 0.05, at.y)
+			add_child(Effects.smudge(spot, _level))
+			Effects.flakes(self, spot, plant["size"], _level)
 			crumbled.append(spot)
 			ashed.emit(spot)
 	return crumbled

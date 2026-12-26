@@ -171,7 +171,6 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		for area in companion.crop_areas:
 			for cell in _rect_cells(area["min"], area["max"]):
 				crop_kinds[cell] = area["kind"]
-	var samples: bool = companion != null and companion.samples
 	# The ruins keep their slab floor; everywhere else one surface draws grass,
 	# paths and soil from the map's painted shapes.
 	var floor_tiles: Array = FLOOR_LIKE + ([] if ancient else [">", ":", "=", "%"])
@@ -180,6 +179,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		ground = _material(level.ruin_floor_color, RUIN_FLOOR_TEXTURE, level.texture_tiling)
 	else:
 		ground = Ground.material(grid, overrides, companion, level, ConfigStore.ground)
+	var broken := _broken_stones(grid, overrides, companion)
 	var crop_cells := {}
 	for r in grid.height:
 		for run in _runs(grid, r, overrides, floor_tiles):
@@ -234,23 +234,39 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level)
 				"R":
 					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
-					# The sample map shows its stones at the tall height.
-					var h := maxf(level.ring_rock_height if ring or samples else level.rock_height, min_height)
+					var h := maxf(level.ring_rock_height if ring else level.rock_height, min_height)
 					var rock := _add_body(root, "Rock", _box_shape(Vector3(level.rock_size, h, level.rock_size)),
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both)
 					var look: Node3D
 					if ancient:
 						look = StairsBlockage.make_visual(Vector2i(c, r), h, level)
-					elif samples:
-						look = StandingStone.make_visual(Vector2i(c, r), h, level)
+					elif ring:
+						look = StandingStone.make_visual(Vector2i(c, r), h, level, broken.has(Vector2i(c, r)), min_height + 0.05)
 					else:
-						look = Rock.make_visual(Vector2i(c, r), h, level, ring)
+						look = Rock.make_visual(Vector2i(c, r), h, level)
 					look.position.y = -h / 2.0
 					rock.add_child(look)
 					rock.set_meta("ring", ring)
 	if not crop_cells.is_empty():
 		Crops.build(root, crop_cells, level)
 	_link_carvings(root)
+
+
+## Which stones of the ring are broken: one, or two when the ring is big. The
+## same ones every time, picked by their order on the map.
+static func _broken_stones(grid: RefCounted, overrides: Dictionary, companion: RefCounted) -> Dictionary:
+	var ring: Array[Vector2i] = []
+	if companion != null:
+		for r in grid.height:
+			for c in grid.width:
+				if _tile(grid, overrides, c, r) == "R" and companion.in_ring(Vector2i(c, r)):
+					ring.append(Vector2i(c, r))
+	var out := {}
+	if not ring.is_empty():
+		out[ring[ring.size() / 5]] = true
+	if ring.size() >= 8:
+		out[ring[ring.size() * 4 / 5]] = true
+	return out
 
 
 ## The tile drawn at a cell: the override when there is one.

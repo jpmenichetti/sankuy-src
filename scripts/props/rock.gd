@@ -2,7 +2,7 @@ extends RefCounted
 ## A rock built from a few squashed, leaning shapes, seeded by its cell so a
 ## rebuilt map looks the same. Only the picture is built here; the collider is
 ## the plain box the level builder gives it, and the picture stays inside the
-## tile. The stones of the field's ring are taller and have moss at the foot.
+## tile. The stones of the field's ring are standing stones instead.
 
 const Wall := preload("res://scripts/props/ancient_wall.gd")
 
@@ -29,32 +29,12 @@ static func _material(color: Color, tint: float) -> StandardMaterial3D:
 ## The rock's picture, centred on the tile's middle with its base at y = 0
 ## relative to the returned node. `height` is the collider's height; the
 ## picture reaches about that high so what you see is what blocks.
-static func make_visual(cell: Vector2i, height: float, config: Resource, ring: bool) -> Node3D:
+static func make_visual(cell: Vector2i, height: float, config: Resource) -> Node3D:
 	var root := Node3D.new()
 	root.name = "RockLook"
 	var rng := Wall.rng_for(cell, 6)
 	var l := look(cell, config)
 	var material := _material(config.rock_color, l["tint"])
-	if ring:
-		var width: float = l["size"] * 0.62
-		var stone := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(width, height, width * 0.8)
-		stone.mesh = box
-		stone.material_override = material
-		stone.position.y = height / 2.0
-		stone.rotation = Vector3(l["lean"].x * 0.5, l["turn"], l["lean"].y * 0.5)
-		root.add_child(stone)
-		var moss := MeshInstance3D.new()
-		moss.name = "Moss"
-		var blob := SphereMesh.new()
-		blob.radius = width * 0.75
-		blob.height = 0.16
-		moss.mesh = blob
-		moss.material_override = _material(config.moss_color, l["tint"])
-		moss.position.y = 0.04
-		root.add_child(moss)
-		return root
 	var main := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = l["size"] * 0.42

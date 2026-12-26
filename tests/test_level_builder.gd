@@ -170,6 +170,7 @@ func test_a_carving_faces_the_side_that_touches_floor() -> void:
 
 
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
+const MapLoader := preload("res://scripts/level/map_loader.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const DARK := '{"time_of_day": "interior_dark"}'
 
@@ -281,12 +282,30 @@ func test_only_the_stones_in_the_ring_use_the_ring_variant() -> void:
 		if child.has_meta("ring"):
 			if child.get_meta("ring"):
 				ring += 1
-				assert_true(child.get_node("RockLook/Moss") != null, "ring stones have moss")
+				assert_true(child.find_child("Moss", true, false) != null, "ring stones have moss")
 			else:
 				plain += 1
 	assert_eq(ring, 1, "the stone near the centre")
 	assert_eq(plain, 1, "the far one is an ordinary rock")
 	parent.queue_free()
+
+
+func test_the_farm_ring_has_the_same_one_or_two_broken_stones_every_time() -> void:
+	var loaded := MapLoader.load_map("farm")
+	var found: Array = []
+	for i in 2:
+		var parent := Node3D.new()
+		tree.root.add_child(parent)
+		var root := Builder.build(loaded["grid"], parent, LevelConfig.new(), VisionConfig.new(), {}, loaded["companion"])
+		var broken: Array = []
+		for piece in root.find_children("Fallen", "MeshInstance3D", true, false):
+			var body: Node = piece.get_parent().get_parent()
+			broken.append((body as Node3D).position)
+			assert_eq(piece.find_children("*", "CollisionShape3D", true, false).size(), 0, "a fallen piece blocks nothing")
+		found.append(broken)
+		parent.free()
+	assert_true(found[0].size() >= 1 and found[0].size() <= 2, "one or two: %d" % found[0].size())
+	assert_eq(found[0], found[1])
 
 
 func test_the_village_details_get_colliders_that_block_walking_but_not_sight() -> void:

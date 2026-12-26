@@ -30,6 +30,21 @@ extends "res://scripts/config/config_base.gd"
 @export var rubble_settle_seconds: float = 0.9
 ## How long the dust cloud from a block lasts, in seconds.
 @export var dust_seconds: float = 1.0
+## The size of one puff of dust and of one stone chip, in tiles, and the dust's color.
+@export var dust_size: float = 0.34
+@export var chip_size: float = 0.09
+@export var dust_color: Color = Color(0.72, 0.67, 0.6, 0.75)
+
+@export_group("Ash")
+## How long a grey plant takes to break up, in seconds.
+@export var crumble_seconds: float = 0.9
+## Flakes from one plant, their size in tiles and how long each one drifts.
+@export var flake_count: int = 16
+@export var flake_size: float = 0.09
+@export var flake_seconds: float = 1.6
+## The mark left on the soil: size in tiles and color (alpha is how dark).
+@export var smudge_size: float = 0.42
+@export var smudge_color: Color = Color(0.32, 0.3, 0.28, 0.75)
 
 @export_group("Sizes")
 ## Radius of a tree, in tiles (blocking shape and crown).
@@ -139,7 +154,7 @@ extends "res://scripts/config/config_base.gd"
 ## ground takes to crack, the steps to rise and the slabs to fall, in seconds.
 @export var hole_depth: float = 0.9
 @export var hole_steps: int = 6
-@export var crack_seconds: float = 0.9
+@export var stairs_break_seconds: float = 0.9
 @export var slab_fall_seconds: float = 0.5
 @export var steps_rise_seconds: float = 0.7
 ## How deep the caved-in hole in the field is, and the pause of cracking in the
@@ -230,6 +245,13 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "rubble_stagger_seconds", 0.0, 1.0)
 	_clamp_field(report, "rubble_settle_seconds", 0.1, 5.0)
 	_clamp_field(report, "dust_seconds", 0.2, 4.0)
+	_clamp_field(report, "dust_size", 0.05, 1.5)
+	_clamp_field(report, "chip_size", 0.02, 0.4)
+	_clamp_field(report, "crumble_seconds", 0.1, 4.0)
+	_clamp_field(report, "flake_count", 1, 80)
+	_clamp_field(report, "flake_size", 0.02, 0.3)
+	_clamp_field(report, "flake_seconds", 0.2, 5.0)
+	_clamp_field(report, "smudge_size", 0.0, 1.5)
 	_clamp_field(report, "tree_radius", 0.1, 0.49)
 	_clamp_field(report, "tree_crown_variants", 1, 24)
 	_clamp_field(report, "rock_size", 0.2, 1.0)
@@ -280,7 +302,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "collapsed_depth", 0.1, 2.0)
 	_clamp_field(report, "ceiling_crack_seconds", 0.0, 3.0)
 	_clamp_field(report, "hole_steps", 2, 20)
-	_clamp_field(report, "crack_seconds", 0.0, 5.0)
+	_clamp_field(report, "stairs_break_seconds", 0.0, 5.0)
 	_clamp_field(report, "slab_fall_seconds", 0.05, 3.0)
 	_clamp_field(report, "steps_rise_seconds", 0.0, 5.0)
 	_clamp_field(report, "grey_ground_strength", 0.0, 1.0)

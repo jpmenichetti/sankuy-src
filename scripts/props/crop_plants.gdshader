@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 // Upright crop plants: one picture per plant, standing on a raised row, facing
 // the camera. Each instance's color tints the picture (green to yellowish) and
-// its alpha hides it. The plants sway a little and lean away from Ulun when he
+// its alpha hides it. Its custom data says how broken up it is: a
+// ragged line comes down from the top and nothing above it is drawn. The plants sway a little and lean away from Ulun when he
 // walks close. Cut out by ALPHA_SCISSOR (blended alpha is not drawn here).
 
 uniform sampler2D picture : source_color, filter_linear_mipmap;
@@ -15,9 +16,11 @@ uniform float push_radius = 0.7;
 uniform float push_strength = 0.25;
 
 varying vec4 instance_color;
+varying float broken;
 
 void vertex() {
 	instance_color = COLOR;
+	broken = INSTANCE_CUSTOM.r;
 	vec3 base = MODEL_MATRIX[3].xyz;
 	float height = 1.0 - UV.y;
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -37,6 +40,10 @@ void fragment() {
 	vec4 pixel = has_picture ? texture(picture, UV) : vec4(stand_in, 1.0);
 	ALBEDO = pixel.rgb * instance_color.rgb;
 	ROUGHNESS = 1.0;
+	float ragged = fract(sin(dot(floor(UV * 16.0), vec2(127.1, 311.7))) * 43758.5453) - 0.5;
+	if (broken > 0.0 && (1.0 - UV.y) + ragged * 0.3 > 1.15 - broken * 1.3) {
+		discard;
+	}
 	ALPHA = pixel.a * instance_color.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
