@@ -61,15 +61,13 @@ var crowd: Array[Dictionary] = []
 ## flags are set it is shown caved in.
 var stairs_hole: Dictionary = {}
 var messages: Array[String] = []
-## True for a map that shows the new looks before every map gets them.
-var samples := false
 ## How the grass of this map looks: dryness and greenness (0 to 1), and how
 ## many flowers it has (1 is the usual).
 var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "samples", "worn", "ground"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -134,7 +132,6 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
 	grants_sword = data.get("grants_sword", false) == true
-	samples = data.get("samples", false) == true
 	_read_worn(data.get("worn", []), grid)
 	_read_ground(data.get("ground", {}))
 	_read_arrivals(data.get("arrivals", {}), grid)
