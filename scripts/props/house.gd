@@ -9,6 +9,7 @@ extends Node3D
 
 const Fade := preload("res://scripts/props/fadeable.gd")
 const Wall := preload("res://scripts/props/ancient_wall.gd")
+const Thatch := preload("res://scripts/props/thatch_roof.gd")
 const PLASTER_TEXTURE := "res://assets/textures/plaster.png"
 const THATCH_TEXTURE := "res://assets/textures/thatch.png"
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
@@ -17,6 +18,8 @@ const WOOD_TEXTURE := "res://assets/textures/wood.png"
 var rect_min := Vector2i.ZERO
 var rect_max := Vector2i.ZERO
 var variant := 1
+## True to build the layered roof with plank ends (gable along x only).
+var layered := false
 
 
 ## The roof shape of each variation: gable along x, gable along z, hip.
@@ -31,7 +34,8 @@ static func roof_kind(variant_number: int) -> String:
 
 
 ## Builds the house over the cells from `low` to `high` (inclusive).
-func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource, sight_height: float, layers: int) -> void:
+func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource, sight_height: float, layers: int, layered_roof := false) -> void:
+	layered = layered_roof
 	rect_min = low
 	rect_max = high
 	variant = variant_number
@@ -107,7 +111,9 @@ func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: 
 	var kind := roof_kind(variant)
 	var sx := w + overhang * 2.0
 	var sz := d + overhang * 2.0
-	match kind:
+	match "layered" if layered and kind == "gable_x" else kind:
+		"layered":
+			Thatch.build(roof, Vector2(sx, sz), overhang, rise, config, rng)
 		"hip":
 			var pyramid := Node3D.new()
 			pyramid.scale = Vector3(sx / sqrt(2.0), 1.0, sz / sqrt(2.0))

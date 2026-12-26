@@ -928,6 +928,8 @@ func _add_dust(at: Vector3, delay: float) -> void:
 ## The crops lean away from Ulun, and a grey plant he walks into crumbles
 ## into one puff of ash.
 func _update_crops() -> void:
+	for details in get_tree().get_nodes_in_group("ground_details"):
+		details.update(ulun.global_position)
 	for crops in get_tree().get_nodes_in_group("crops"):
 		for spot in crops.update(ulun.global_position):
 			_add_dust(spot, 0.0)

@@ -13,4 +13,4 @@ message_seconds = 3.0
 overlay_font_size = 16
 overlay_backing_color = Color(0.05, 0.05, 0.08, 0.75)
 show_enemy_debug = false
-dev_maps = PackedStringArray("farm", "village", "ruins", "test_clearing")
+dev_maps = PackedStringArray("farm", "village", "ruins", "test_clearing", "samples")
