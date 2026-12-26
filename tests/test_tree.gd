@@ -86,17 +86,60 @@ func test_four_invisible_barriers_stand_just_outside_the_map() -> void:
 	_free(root)
 
 
-func test_a_leafy_broad_tree_has_one_crown_that_can_fade_and_repeats_by_cell() -> void:
+func _crown(cell: Vector2i, kind: String, config: Resource) -> Dictionary:
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var body := TreeProp.build(parent, cell, kind, 0.6, 3, config)
+	var crowns: Array = body.find_children("Crown", "MeshInstance3D", true, false)
+	var out := {"count": crowns.size()}
+	if not crowns.is_empty():
+		var node: MeshInstance3D = crowns[0]
+		out["mesh"] = node.mesh
+		out["fades"] = node.has_meta("fade_material")
+		out["box"] = node.get_meta("fade_bounds")
+		out["points"] = []
+		for vertex: Vector3 in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			out["points"].append(node.global_transform * vertex)
+	parent.free()
+	return out
+
+
+func test_each_green_tree_has_one_crown_that_can_fade_and_repeats_by_cell() -> void:
 	var config := LevelConfig.new()
-	var meshes: Array = []
-	for cell in [Vector2i(3, 4), Vector2i(3, 4), Vector2i(4, 4)]:
-		var parent := Node3D.new()
-		tree.root.add_child(parent)
-		var body := TreeProp.build(parent, cell, "T", 0.6, 3, config, true)
-		var crowns: Array = body.find_children("Crown", "MeshInstance3D", true, false)
-		assert_eq(crowns.size(), 1, "one crown mesh")
-		assert_true(crowns[0].has_meta("fade_material"), "registered for fading")
-		meshes.append((crowns[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-		parent.free()
-	assert_eq(meshes[0], meshes[1], "same cell, same crown")
-	assert_true(meshes[0] != meshes[2], "a neighbour differs")
+	for kind in ["T", "Y", "y"]:
+		var a := _crown(Vector2i(3, 4), kind, config)
+		var b := _crown(Vector2i(3, 4), kind, config)
+		assert_eq(a["count"], 1, "one crown mesh for " + kind)
+		assert_true(a["fades"], "registered for fading")
+		assert_eq(a["points"], b["points"], "same cell, same crown for " + kind)
+
+
+func test_the_fade_box_holds_the_whole_crown() -> void:
+	var config := LevelConfig.new()
+	for kind in ["T", "Y", "y"]:
+		for i in 6:
+			var crown := _crown(Vector2i(i, 7), kind, config)
+			var box: AABB = crown["box"]
+			var outside := 0
+			for point: Vector3 in crown["points"]:
+				outside += int(not box.grow(0.001).has_point(point))
+			assert_eq(outside, 0, "%s at %d has leaves outside its box" % [kind, i])
+
+
+func test_a_tall_tree_is_layered_and_a_young_one_is_small() -> void:
+	var config := LevelConfig.new()
+	var tall: AABB = TreeProp.crown_variant("Y", 0, config)["mesh"].get_aabb()
+	var young: AABB = TreeProp.crown_variant("y", 0, config)["mesh"].get_aabb()
+	var broad: AABB = TreeProp.crown_variant("T", 0, config)["mesh"].get_aabb()
+	assert_true(tall.size.y > tall.size.x, "tall is taller than wide")
+	assert_true(broad.size.x > broad.size.y, "broad is wider than tall")
+	assert_true(young.size.x < broad.size.x * 0.7, "young is smaller")
+
+
+func test_many_trees_share_a_few_crown_shapes() -> void:
+	var config := LevelConfig.new()
+	var meshes := {}
+	for i in 40:
+		meshes[_crown(Vector2i(i, 2), "T", config)["mesh"]] = true
+	assert_true(meshes.size() > 1, "not all alike")
+	assert_true(meshes.size() <= config.tree_crown_variants, "%d meshes for 40 trees" % meshes.size())

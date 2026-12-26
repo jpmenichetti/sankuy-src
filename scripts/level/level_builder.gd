@@ -252,7 +252,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				"*":
 					_add_carving(root, grid, overrides, c, r, maxf(level.wall_height, min_height), both, stone, companion)
 				"T", "Y", "y", "X":
-					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level, samples)
+					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level)
 				"R":
 					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
 					# The sample map shows its stones at the tall height.

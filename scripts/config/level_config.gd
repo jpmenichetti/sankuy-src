@@ -53,6 +53,8 @@ extends "res://scripts/config/config_base.gd"
 ## Loose leaves poking out of each clump, and their size in tiles.
 @export var leaf_count: int = 60
 @export var leaf_size: float = 0.09
+## How many different crown shapes each kind of tree (and the bushes) has.
+@export var tree_crown_variants: int = 6
 
 @export_group("Farm")
 ## Height of one crop plant, in tiles (each differs a little).
@@ -229,6 +231,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "rubble_settle_seconds", 0.1, 5.0)
 	_clamp_field(report, "dust_seconds", 0.2, 4.0)
 	_clamp_field(report, "tree_radius", 0.1, 0.49)
+	_clamp_field(report, "tree_crown_variants", 1, 24)
 	_clamp_field(report, "rock_size", 0.2, 1.0)
 	_clamp_field(report, "water_collider_height", 0.3, 4.0)
 	_clamp_field(report, "trunk_top_radius", 0.02, 0.45)
