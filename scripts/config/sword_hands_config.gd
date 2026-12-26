@@ -20,7 +20,7 @@ const PICTURES_PER_VIEW := 5
 
 
 ## The entry for a view's picture: 0 standing, 1 to 4 walking. A list that is
-## short or empty gives the middle of the picture, in front.
+## short or empty gives a spot at hip height in the middle, in front.
 func hand(view: String, picture: int) -> Vector3:
 	var list: PackedVector3Array = get(view)
 	if picture < 0 or picture >= list.size():

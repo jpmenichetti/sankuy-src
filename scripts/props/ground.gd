@@ -56,13 +56,24 @@ static func worn_patches(grid: RefCounted, overrides: Dictionary, companion: Ref
 	return out
 
 
+## The middle of the grey circle, in tiles.
+static func grey_middle(grey: Dictionary) -> Vector2:
+	return Vector2(grey["center"]) + Vector2(0.5, 0.5)
+
+
+## The share of the usual ground details and grass marks a map gets: less where
+## there are deer to see.
+static func calm_share(grid: RefCounted, config: Resource) -> float:
+	return config.fight_detail_share if not grid.enemies.is_empty() else 1.0
+
+
 ## How grey the ground is at `point` (tiles) around the old stones, 0 to
 ## `strength`: solid inside `radius`, fading out over `falloff`. The shader does
 ## the same.
 static func grey_coverage(point: Vector2, grey: Dictionary, strength: float) -> float:
 	if grey.is_empty():
 		return 0.0
-	var distance := point.distance_to(Vector2(grey["center"]) + Vector2(0.5, 0.5))
+	var distance := point.distance_to(grey_middle(grey))
 	return (1.0 - smoothstep(grey["radius"], grey["radius"] + maxf(grey["falloff"], 0.01), distance)) * strength
 
 
@@ -166,7 +177,7 @@ static func material(grid: RefCounted, overrides: Dictionary, companion: RefCoun
 	m.set_shader_parameter("grey_soil_color", level.crop_grey_color)
 	m.set_shader_parameter("waviness", config.edge_waviness)
 	m.set_shader_parameter("softness", config.edge_softness)
-	var calm: float = config.fight_detail_share if not grid.enemies.is_empty() else 1.0
+	var calm := calm_share(grid, config)
 	m.set_shader_parameter("tint_strength", config.tint_strength * calm)
 	m.set_shader_parameter("tint_size", config.tint_size_tiles)
 	if companion != null:
@@ -174,7 +185,7 @@ static func material(grid: RefCounted, overrides: Dictionary, companion: RefCoun
 		m.set_shader_parameter("greenness", companion.ground["greenness"])
 		var grey: Dictionary = companion.grey_ground
 		if not grey.is_empty():
-			m.set_shader_parameter("grey_centre", Vector2(grey["center"]) + Vector2(0.5, 0.5))
+			m.set_shader_parameter("grey_centre", grey_middle(grey))
 			m.set_shader_parameter("grey_radius", grey["radius"])
 			m.set_shader_parameter("grey_falloff", grey["falloff"])
 			m.set_shader_parameter("grey_color", level.grey_ground_color)

@@ -6,7 +6,7 @@ extends RefCounted
 const Fade := preload("res://scripts/props/fadeable.gd")
 const Thatch := preload("res://scripts/props/thatch_roof.gd")
 const Wall := preload("res://scripts/props/ancient_wall.gd")
-const WOOD_TEXTURE := "res://assets/textures/wood.png"
+const WOOD_TEXTURE := Thatch.WOOD_TEXTURE
 
 
 static func _material(color: Color) -> StandardMaterial3D:

@@ -97,7 +97,7 @@ func _material(color: Color) -> StandardMaterial3D:
 	return m
 
 
-func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> void:
+func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = box_name
 	var mesh := BoxMesh.new()
@@ -106,6 +106,7 @@ func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> v
 	node.material_override = material
 	node.position = at
 	add_child(node)
+	return node
 
 
 ## Lets the steps grow up out of the pit over `seconds`, after waiting `after`
@@ -129,16 +130,10 @@ func drop_soil(seconds: float, color: Color) -> void:
 	var material := _material(color)
 	for i in 16:
 		var size := rng.randf_range(0.14, 0.32)
-		var clod := MeshInstance3D.new()
-		clod.name = "Clod"
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(size, size * 0.7, size * rng.randf_range(0.7, 1.1))
-		clod.mesh = mesh
-		clod.material_override = material
+		var box := Vector3(size, size * 0.7, size * rng.randf_range(0.7, 1.1))
 		var from := Vector3(rng.randf_range(rect_min.x + 0.2, rect_max.x + 0.8), rng.randf_range(0.1, 0.5), rng.randf_range(rect_min.y + 0.2, rect_max.y + 0.8))
-		clod.position = from
+		var clod := _box("Clod", from, box, material)
 		clod.rotation = Vector3(rng.randf(), rng.randf() * TAU, rng.randf())
-		add_child(clod)
 		var wait := rng.randf() * seconds * 0.45
 		var tween := clod.create_tween()
 		tween.tween_interval(wait)

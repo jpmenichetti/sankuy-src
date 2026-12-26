@@ -10,7 +10,6 @@ const PLANT_SHADER := preload("res://scripts/props/crop_plants.gdshader")
 const PICTURE_DIR := "res://assets/ui"
 const GROUP := "crops"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
-const Ground := preload("res://scripts/props/ground.gd")
 const Effects := preload("res://scripts/props/effects.gd")
 
 ## Told when Ulun crumbles a grey plant: the spot (x, y, z) where it stood.

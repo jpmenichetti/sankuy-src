@@ -461,12 +461,10 @@ func _card_basis(degrees: float) -> Basis:
 func _lean_into_swing() -> void:
 	var degrees := _lean_degrees()
 	var size := _sprite.scale
-	if degrees == 0.0:
-		_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		_sprite.basis = Basis.from_scale(size)
-	else:
-		_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-		_sprite.basis = _card_basis(degrees) * Basis.from_scale(size)
+	var mode := BaseMaterial3D.BILLBOARD_FIXED_Y if degrees == 0.0 else BaseMaterial3D.BILLBOARD_DISABLED
+	if _sprite.billboard != mode:
+		_sprite.billboard = mode
+	_sprite.basis = Basis.from_scale(size) if degrees == 0.0 else _card_basis(degrees) * Basis.from_scale(size)
 
 
 func _apply_config() -> void:

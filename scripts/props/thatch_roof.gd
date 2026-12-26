@@ -79,7 +79,7 @@ static func build_hip(roof: Node3D, size: Vector2, overhang: float, rise: float,
 	mesh.height = 0.22
 	mesh.radial_segments = 7
 	cap.mesh = mesh
-	cap.material_override = _material(config.house_thatch_color.darkened(0.18), THATCH_TEXTURE)
+	cap.material_override = _ridge_material(config)
 	cap.position.y = rise
 	roof.add_child(cap)
 
@@ -143,7 +143,7 @@ static func _triangle(tool: SurfaceTool, normal: Vector3, points: Array, tones: 
 
 
 static func _add_ridge(roof: Node3D, half_x: float, rise: float, config: Resource, rng: RandomNumberGenerator) -> void:
-	var material := _material(config.house_thatch_color.darkened(0.18), THATCH_TEXTURE)
+	var material := _ridge_material(config)
 	for i in RIDGE_PIECES:
 		var share := (float(i) + 0.5) / RIDGE_PIECES
 		var piece := MeshInstance3D.new()
@@ -225,6 +225,11 @@ static func textured_material(color: Color, texture_path: String, whiten: float,
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3.ONE * scale
 	return m
+
+
+## The darker straw along the top of a roof.
+static func _ridge_material(config: Resource) -> StandardMaterial3D:
+	return _material(config.house_thatch_color.darkened(0.18), THATCH_TEXTURE)
 
 
 ## The roof's own material: both faces drawn, shaded by each vertex's tone.

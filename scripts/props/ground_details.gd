@@ -75,7 +75,7 @@ static func _pick(rng: RandomNumberGenerator, about: Dictionary) -> String:
 ## old stones, none on bare earth, fewer where deer are fought.
 static func about_cell(cell: Vector2i, grid: RefCounted, companion: RefCounted, worn: Array, config: Resource) -> Dictionary:
 	var point := Vector2(cell) + Vector2(0.5, 0.5)
-	var density: float = config.fight_detail_share if not grid.enemies.is_empty() else 1.0
+	var density: float = Ground.calm_share(grid, config)
 	for patch: Dictionary in worn:
 		if point.distance_to(patch["at"]) < patch["radius"] * 0.75:
 			density = 0.0
@@ -83,7 +83,7 @@ static func about_cell(cell: Vector2i, grid: RefCounted, companion: RefCounted, 
 	var flowers: float = companion.ground["flowers"] if companion != null else 1.0
 	if companion != null and not companion.grey_ground.is_empty():
 		var grey: Dictionary = companion.grey_ground
-		var distance := point.distance_to(Vector2(grey["center"]) + Vector2(0.5, 0.5))
+		var distance := point.distance_to(Ground.grey_middle(grey))
 		var share := smoothstep(grey["radius"], grey["radius"] + grey["falloff"] + config.grey_dry_reach_tiles, distance)
 		density *= share
 		dry = minf(dry + (1.0 - share), 1.0)

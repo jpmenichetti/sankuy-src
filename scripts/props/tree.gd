@@ -117,7 +117,7 @@ static func build(root: Node3D, cell: Vector2i, kind: String, min_height: float,
 	crown_node.mesh = mesh
 	crown_node.position = middle
 	crown_node.scale = Vector3.ONE * width
-	crown_node.material_override = _crown_material(spec["green"], config)
+	crown_node.material_override = leaf_material(config.crown_color, spec["green"], config)
 	visual.add_child(crown_node)
 	crown_node.set_meta("fade_material", crown_node.material_override)
 	# The box the fade test uses: the whole crown however it is turned, with
@@ -208,10 +208,6 @@ static func _add_limb(visual: Node3D, limb_name: String, from: Vector3, to: Vect
 	var side := up.cross(Vector3.FORWARD).normalized()
 	node.transform = Transform3D(Basis(side, up, side.cross(up)), (from + to) / 2.0)
 	visual.add_child(node)
-
-
-static func _crown_material(green: float, config: Resource) -> ShaderMaterial:
-	return leaf_material(config.crown_color, green, config)
 
 
 ## Swaying leaves in `color`, lighter or darker by `green`. Bushes use it too.

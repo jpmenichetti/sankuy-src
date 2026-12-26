@@ -10,9 +10,9 @@ extends Node3D
 const Fade := preload("res://scripts/props/fadeable.gd")
 const Wall := preload("res://scripts/props/ancient_wall.gd")
 const Thatch := preload("res://scripts/props/thatch_roof.gd")
-const PLASTER_TEXTURE := "res://assets/textures/plaster.png"
+const PLASTER_TEXTURE := Thatch.PLASTER_TEXTURE
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
-const WOOD_TEXTURE := "res://assets/textures/wood.png"
+const WOOD_TEXTURE := Thatch.WOOD_TEXTURE
 
 var rect_min := Vector2i.ZERO
 var rect_max := Vector2i.ZERO
@@ -120,15 +120,7 @@ func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: 
 		_:
 			# A little plank awning over the door, on two braces.
 			var top := minf(base + 1.12, wall_height - 0.04)
-			var awning := MeshInstance3D.new()
-			awning.name = "Awning"
-			var board := BoxMesh.new()
-			board.size = Vector3(0.95, 0.05, 0.4)
-			awning.mesh = board
-			awning.material_override = wood
-			awning.position = Vector3(door_x, top, south + 0.18)
-			awning.rotation.x = 0.35
-			add_child(awning)
+			_box("Awning", Vector3(door_x, top, south + 0.18), Vector3(0.95, 0.05, 0.4), wood).rotation.x = 0.35
 			for side in [-1.0, 1.0]:
 				_box("Brace", Vector3(door_x + side * 0.4, top - 0.14, south + 0.07), Vector3(0.05, 0.22, 0.05), wood)
 
@@ -195,7 +187,7 @@ func _material(color: Color, texture_path: String) -> StandardMaterial3D:
 	return Thatch.textured_material(color, texture_path, 0.7, 0.5)
 
 
-func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> void:
+func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = box_name
 	var mesh := BoxMesh.new()
@@ -204,3 +196,4 @@ func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> v
 	node.material_override = material
 	node.position = at
 	add_child(node)
+	return node

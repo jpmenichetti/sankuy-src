@@ -181,12 +181,13 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		ground = Ground.material(grid, overrides, companion, level, ConfigStore.ground)
 	var broken := _broken_stones(grid, overrides, companion)
 	var crop_cells := {}
+	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling) if ancient else null
 	for r in grid.height:
 		for run in _runs(grid, r, overrides, floor_tiles):
 			_add_flat(root, "Floor", run, r, 0.0, ground)
 		if ancient:
 			for run in _runs(grid, r, overrides, [">"]):
-				_add_flat(root, "Path", run, r, 0.01, _material(level.path_color, PATH_TEXTURE, level.texture_tiling))
+				_add_flat(root, "Path", run, r, 0.01, path)
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)

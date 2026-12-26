@@ -2,7 +2,6 @@ extends RefCounted
 ## Short-lived effects: soft dust, small stone chips, thin ash flakes and the
 ## smudge ash leaves behind. Each one frees itself when it is over.
 
-const GROUP := "effects"
 # Soft edges are dithered, never blended: the dimming layer is painted from the
 # solid picture, so anything blended would vanish under it.
 
@@ -115,7 +114,6 @@ static func _particles(node_name: String, at: Vector3, seconds: float, amount: i
 	particles.amount = maxi(amount, 1)
 	particles.lifetime = seconds
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	particles.add_to_group(GROUP)
 	return particles
 
 
@@ -134,8 +132,6 @@ static func _particle_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.billboard_keep_scale = true
-	material.particles_anim_h_frames = 1
-	material.particles_anim_v_frames = 1
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true

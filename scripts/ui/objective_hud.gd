@@ -134,10 +134,8 @@ func _make_marker() -> Node2D:
 		sprite.texture = load(TEXTURE_PATH)
 		sprite.name = "Marker"
 		# Scale the picture to the marker size, with its tip at the origin.
-		var texture_size: Vector2 = sprite.texture.get_size()
-		var factor: float = config.marker_size / maxf(texture_size.x, 1.0)
-		sprite.scale = Vector2.ONE * factor
-		sprite.offset = Vector2(0.0, -texture_size.y / 2.0)
+		sprite.scale = _marker_scale(sprite)
+		sprite.offset = Vector2(0.0, -sprite.texture.get_size().y / 2.0)
 		return sprite
 	var arrow := Polygon2D.new()
 	arrow.name = "Marker"
@@ -192,8 +190,7 @@ func marker_count() -> int:
 func _process(delta: float) -> void:
 	_time += delta
 	var config: Resource = ConfigStore.objective
-	if _since_change < maxf(config.slide_seconds, config.highlight_seconds):
-		_since_change += delta
+	var arriving := _since_change < maxf(config.slide_seconds, config.highlight_seconds)
+	_since_change += delta
+	if arriving:
 		_animate()
-	else:
-		_since_change += delta

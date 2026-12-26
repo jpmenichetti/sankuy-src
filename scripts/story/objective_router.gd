@@ -38,10 +38,7 @@ func _parse(json_text: String, terms: RefCounted) -> void:
 	var above: Variant = json.data.get("heading", "")
 	if above is String:
 		heading = above
-		if terms != null:
-			var problems: Array[String] = []
-			terms.split(above, "%s (heading)" % source, problems)
-			errors.append_array(problems)
+		_check_tags(above, "%s (heading)" % source, terms)
 	else:
 		errors.append("%s: \"heading\" must be text" % source)
 	for entry in list:
@@ -50,15 +47,20 @@ func _parse(json_text: String, terms: RefCounted) -> void:
 			steps.append(step)
 
 
+## Reports any {Name} tag in `text` that `terms` doesn't know.
+func _check_tags(text: String, where: String, terms: RefCounted) -> void:
+	if terms != null:
+		var problems: Array[String] = []
+		terms.split(text, where, problems)
+		errors.append_array(problems)
+
+
 func _read_step(entry: Variant, terms: RefCounted) -> Dictionary:
 	if not (entry is Dictionary and entry.get("id") is String and entry.get("text") is String):
 		errors.append("%s: every step needs an \"id\" and a \"text\"" % source)
 		return {}
 	var id: String = entry["id"]
-	if terms != null:
-		var problems: Array[String] = []
-		terms.split(entry["text"], "%s (%s)" % [source, id], problems)
-		errors.append_array(problems)
+	_check_tags(entry["text"], "%s (%s)" % [source, id], terms)
 	var targets: Array[Dictionary] = []
 	var listed: Variant = entry.get("targets", [])
 	if not listed is Array:
