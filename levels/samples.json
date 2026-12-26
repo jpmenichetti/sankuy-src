@@ -1,0 +1,36 @@
+{
+	"title": "Samples",
+	"time_of_day": "morning",
+	"samples": true,
+	"buildings": [
+		{
+			"cells": [
+				[
+					3,
+					6
+				],
+				[
+					6,
+					10
+				]
+			],
+			"variant": 1
+		}
+	],
+	"worn": [
+		{
+			"at": [
+				7,
+				8
+			],
+			"radius": 1.6
+		},
+		{
+			"at": [
+				14,
+				13
+			],
+			"radius": 1.5
+		}
+	]
+}

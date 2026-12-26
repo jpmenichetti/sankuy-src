@@ -17,6 +17,10 @@ var wall_bleed := 0.0
 ## One distance per ray, from the cone's first edge to its last. A ray that
 ## hit nothing holds the full range.
 var distances := PackedFloat32Array()
+## What the fan was scanned with, for single sight lines to characters.
+var caster: Object
+## Slack for sight lines, in tiles.
+const CARD_EPSILON := 0.01
 
 
 func ray_count() -> int:
@@ -54,6 +58,60 @@ func _distance_at(a: float) -> float:
 	var t := (a + half_angle) / (2.0 * half_angle) * float(n - 1)
 	var i := clampi(int(floor(t)), 0, n - 2)
 	return lerpf(distances[i], distances[i + 1], clampf(t - float(i), 0.0, 1.0))
+
+
+## True when nothing that blocks sight stands between the actor and `point`,
+## whichever way the actor looks.
+func reaches(point: Vector2) -> bool:
+	var offset := point - origin
+	var d := offset.length()
+	if caster == null or d < CARD_EPSILON:
+		return true
+	var hit: float = caster.cast(origin, offset / d, d)
+	return hit < 0.0 or hit >= d - CARD_EPSILON
+
+
+## True when the ground point is within the cone's width and reach, walls
+## aside.
+func in_cone(point: Vector2) -> bool:
+	var offset := point - origin
+	return offset.length() <= range_tiles and absf(wrapf(offset.angle() - facing, -PI, PI)) <= half_angle
+
+
+## For a character standing at `feet`: whether walls leave its left edge,
+## middle and right edge in sight, as 1 or 0 each. `right` is the screen's
+## right on the ground.
+func card_walls(feet: Vector2, half_width: float, right: Vector2) -> Vector3:
+	return Vector3(
+		1.0 if reaches(feet - right * half_width) else 0.0,
+		1.0 if reaches(feet) else 0.0,
+		1.0 if reaches(feet + right * half_width) else 0.0)
+
+
+## The ground point seen behind `world` by a camera looking along `view`.
+static func ground_behind(world: Vector3, view: Vector3) -> Vector2:
+	var t := world.y / maxf(-view.y, 0.001)
+	return Vector2(world.x + view.x * t, world.z + view.z * t)
+
+
+## How lit (0 to 1) a point of a character's card is. Width and reach are
+## judged at the ground point behind it, so the cone's edge crosses the body
+## where it crosses the ground on screen; walls by the card's three sight
+## lines, blended across it; the circle around the actor by the feet. The
+## dimming shader does the same math.
+func card_amount(world: Vector3, view: Vector3, feet: Vector2, half_width: float, right: Vector2, walls: Vector3, vision: Resource) -> float:
+	var near := 1.0 - smoothstep(maxf(near_radius - vision.edge_softness_tiles, 0.0), near_radius, feet.distance_to(origin))
+	var offset := ground_behind(world, view) - origin
+	var a := absf(wrapf(offset.angle() - facing, -PI, PI))
+	var soft_a: float = deg_to_rad(vision.card_angle_softness_degrees)
+	var middle_a: float = half_angle - deg_to_rad(vision.angle_softness_degrees) / 2.0
+	var in_angle := 1.0 - smoothstep(middle_a - soft_a / 2.0, middle_a + soft_a / 2.0, a)
+	var soft_d: float = vision.card_edge_softness_tiles
+	var middle_d: float = range_tiles - vision.edge_softness_tiles / 2.0
+	var in_range := 1.0 - smoothstep(middle_d - soft_d / 2.0, middle_d + soft_d / 2.0, offset.length())
+	var side := clampf((Vector2(world.x, world.z) - feet).dot(right) / maxf(half_width, 0.001), -1.0, 1.0)
+	var wall := lerpf(walls.y, walls.x, -side) if side < 0.0 else lerpf(walls.y, walls.z, side)
+	return maxf(pow(in_angle * in_range, vision.card_edge_curve) * wall, near)
 
 
 ## The ground point the dimming shader uses to decide how lit a surface point

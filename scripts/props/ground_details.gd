@@ -1,0 +1,157 @@
+extends Node3D
+## Small things on the grass: flat pebbles, clover and leaves, and upright
+## tufts and flowers that sway and lean away from Ulun. They come in small
+## groups with plain ground between, seeded by cell, and never on paths, soil,
+## water or anything built. Picture only.
+
+const Wall := preload("res://scripts/props/ancient_wall.gd")
+const Crops := preload("res://scripts/props/crops.gd")
+const PICTURES := "res://assets/ui"
+const GROUP := "ground_details"
+const FLAT := ["pebbles_a", "pebbles_b", "clover", "leaves"]
+const UPRIGHT := ["tuft_green", "tuft_dry", "flower_white", "flower_violet"]
+## Tiles that are open grass.
+const GRASS := [".", "N"]
+## Height above the floor of the flat pictures.
+const FLAT_HEIGHT := 0.02
+## Share of an imported picture left empty under the object.
+const PICTURE_PADDING := 16.0 / 256.0
+
+var _materials: Array[ShaderMaterial] = []
+
+
+## The details on `cell`: [{kind, at (x, z), size, turn}], or none. The same
+## cell always gives the same ones.
+static func details_for(cell: Vector2i, tile: String, config: Resource) -> Array:
+	if not tile in GRASS:
+		return []
+	var rng := Wall.rng_for(cell, 80)
+	if rng.randf() >= config.detail_group_chance:
+		return []
+	var out: Array = []
+	var middle := Vector2(cell) + Vector2(rng.randf_range(0.3, 0.7), rng.randf_range(0.3, 0.7))
+	var kinds := FLAT + UPRIGHT
+	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
+	for i in rng.randi_range(config.details_per_group_min, config.details_per_group_max):
+		var base: float = config.flat_detail_size if kind in FLAT else config.upright_detail_size
+		out.append({
+			"kind": kind,
+			"at": middle + Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)),
+			"size": base * rng.randf_range(0.75, 1.2),
+			"turn": rng.randf() * TAU,
+		})
+	return out
+
+
+static func build(root: Node3D, grid: RefCounted, overrides: Dictionary, level: Resource, config: Resource) -> Node3D:
+	var node: Node3D = (load("res://scripts/props/ground_details.gd") as GDScript).new()
+	node.name = "GroundDetails"
+	node.add_to_group(GROUP)
+	root.add_child(node)
+	var by_kind := {}
+	for r in grid.height:
+		for c in grid.width:
+			var cell := Vector2i(c, r)
+			for detail in details_for(cell, overrides.get(cell, grid.tile_at(c, r)), config):
+				if not by_kind.has(detail["kind"]):
+					by_kind[detail["kind"]] = []
+				by_kind[detail["kind"]].append(detail)
+	for kind in by_kind:
+		node._add_batch(kind, by_kind[kind], level)
+	return node
+
+
+## Tells the upright plants where Ulun stands so they lean away.
+func update(ulun_at: Vector3) -> void:
+	for material in _materials:
+		material.set_shader_parameter("ulun", ulun_at)
+
+
+func _add_batch(kind: String, details: Array, level: Resource) -> void:
+	var upright := kind in UPRIGHT
+	var path := "%s/ground_%s.png" % [PICTURES, kind]
+	var picture: Texture2D = _smoothed(load(path)) if ResourceLoader.exists(path) else _placeholder(kind)
+	var quad: PrimitiveMesh
+	if upright:
+		var card := QuadMesh.new()
+		card.size = Vector2.ONE
+		card.center_offset = Vector3(0, 0.5 - PICTURE_PADDING, 0)
+		quad = card
+		var material := Crops.plant_material(level)
+		material.set_shader_parameter("picture", picture)
+		material.set_shader_parameter("has_picture", true)
+		_materials.append(material)
+		quad.material = material
+	else:
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE
+		quad = plane
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = picture
+		material.roughness = 1.0
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		material.alpha_scissor_threshold = 0.35
+		material.vertex_color_use_as_albedo = true
+		quad.material = material
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.mesh = quad
+	multi.instance_count = details.size()
+	for i in details.size():
+		var detail: Dictionary = details[i]
+		var size: float = detail["size"]
+		# Upright pictures face the camera, which looks from +x, +z.
+		var basis := Basis(Vector3.UP, PI / 4.0 if upright else detail["turn"]).scaled_local(Vector3.ONE * size)
+		var at: Vector2 = detail["at"]
+		# Later flat ones lie a hair higher, so overlaps don't flicker.
+		var y := 0.0 if upright else FLAT_HEIGHT + 0.0005 * (i % 8)
+		multi.set_instance_transform(i, Transform3D(basis, Vector3(at.x, y, at.y)))
+		multi.set_instance_color(i, Color.WHITE)
+	var instance := MultiMeshInstance3D.new()
+	instance.name = kind
+	instance.multimesh = multi
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+
+
+## The picture with smaller copies of itself, so it stays whole when drawn
+## small instead of breaking into speckles.
+static func _smoothed(texture: Texture2D) -> Texture2D:
+	var image := texture.get_image()
+	if image.has_mipmaps():
+		return texture
+	if image.is_compressed():
+		image.decompress()
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+## A plain drawing used until the picture for `kind` arrives.
+static func _placeholder(kind: String) -> Texture2D:
+	var side := 64
+	var image := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
+	var stone := Color(0.72, 0.63, 0.5)
+	var leaf := Color(0.36, 0.52, 0.24)
+	var brown := Color(0.55, 0.42, 0.24)
+	# Each dot: x, y, half width, half height (0 to 1, y down), color.
+	var dots := {
+		"pebbles_a": [[0.3, 0.4, 0.11, 0.09, stone], [0.6, 0.3, 0.07, 0.06, stone], [0.65, 0.65, 0.13, 0.1, stone], [0.35, 0.72, 0.06, 0.05, stone]],
+		"pebbles_b": [[0.48, 0.48, 0.22, 0.17, stone], [0.77, 0.62, 0.08, 0.07, stone], [0.74, 0.4, 0.05, 0.05, stone]],
+		"clover": [[0.35, 0.35, 0.13, 0.13, leaf], [0.55, 0.4, 0.12, 0.12, leaf], [0.45, 0.58, 0.14, 0.13, leaf], [0.68, 0.62, 0.11, 0.11, leaf], [0.28, 0.66, 0.1, 0.1, leaf]],
+		"leaves": [[0.28, 0.3, 0.13, 0.07, brown], [0.68, 0.32, 0.07, 0.13, leaf], [0.5, 0.68, 0.14, 0.07, brown], [0.76, 0.72, 0.08, 0.06, brown]],
+		"flower_white": [[0.5, 0.75, 0.03, 0.2, leaf], [0.34, 0.8, 0.03, 0.15, leaf], [0.5, 0.5, 0.11, 0.1, Color(0.96, 0.94, 0.84)], [0.34, 0.63, 0.09, 0.08, Color(0.96, 0.94, 0.84)], [0.5, 0.5, 0.03, 0.03, leaf], [0.5, 0.92, 0.22, 0.06, leaf]],
+		"flower_violet": [[0.45, 0.75, 0.03, 0.2, leaf], [0.62, 0.8, 0.03, 0.15, leaf], [0.45, 0.52, 0.09, 0.11, Color(0.52, 0.48, 0.8)], [0.62, 0.64, 0.08, 0.1, Color(0.52, 0.48, 0.8)], [0.5, 0.92, 0.22, 0.06, leaf]],
+		"tuft_green": [[0.5, 0.75, 0.08, 0.22, leaf], [0.34, 0.82, 0.06, 0.16, leaf], [0.66, 0.82, 0.06, 0.16, leaf]],
+		"tuft_dry": [[0.5, 0.75, 0.04, 0.22, brown], [0.34, 0.82, 0.04, 0.16, brown], [0.66, 0.82, 0.04, 0.16, brown]],
+	}
+	for dot in dots[kind]:
+		for y in side:
+			for x in side:
+				var p := Vector2(x + 0.5, y + 0.5) / side
+				var d := Vector2((p.x - dot[0]) / dot[2], (p.y - dot[1]) / dot[3]).length()
+				if d <= 1.0:
+					var color: Color = dot[4]
+					image.set_pixel(x, y, color.darkened(0.25) if d > 0.75 else color)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)

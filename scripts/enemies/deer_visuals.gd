@@ -12,6 +12,7 @@ extends Node3D
 
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const Facing := preload("res://scripts/player/facing.gd")
+const LightCard := preload("res://systems/vision/light_card.gd")
 const CHARACTER_DIR := "res://assets/characters/"
 ## The views a deer can be drawn in, like Ulun's: side, front, back and the
 ## two diagonals, all facing right (mirrored in code for the left).
@@ -31,7 +32,6 @@ const POISONED_COLOR := Color(0.55, 0.53, 0.52)
 const HEALED_COLOR := Color(0.62, 0.36, 0.2)
 
 static var _blurred := {}
-static var _figure_heights := {}
 static var _white := {}
 static var _drawn_star: Texture2D
 static var _drawn_cloud: Texture2D
@@ -53,6 +53,9 @@ var _step_height := 0.0
 var _sprite: Sprite3D
 var _fog: Sprite3D
 var _blocks: Node3D
+## How far the picture has faded in, from 0 to 1; below zero until the first
+## reveal, which shows or hides it at once.
+var _fade := -1.0
 var _block_material: StandardMaterial3D
 var _fog_material: StandardMaterial3D
 var _healed := false
@@ -198,6 +201,8 @@ func update(facing: Vector2, pose: String, speed: float, delta: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= delta
 	_facing = facing
+	if _sprite:
+		_apply_fade(delta)
 	_update_daze(pose == "dazed", delta)
 	var moving := speed > MOVING_SPEED
 	var charging := pose == "charging"
@@ -233,12 +238,36 @@ func update(facing: Vector2, pose: String, speed: float, delta: float) -> void:
 		_blocks.scale = squash
 
 
+## The picture's feet and size, whether or not it is on screen, or {} for the
+## stand-in blocks.
+func card() -> Dictionary:
+	if _sprite == null:
+		return {}
+	var out := LightCard.from_sprite(_sprite)
+	out["drawn"] = _sprite.visible
+	return out
+
+
+## Moves the picture toward shown or unseen, dithered while in between.
+func _apply_fade(delta: float) -> void:
+	if _fade < 0.0:
+		return
+	var goal := 1.0 if reveal_state == EnemyReveal.SHOWN else 0.0
+	var seconds: float = ConfigStore.vision.reveal_fade_seconds
+	_fade = goal if seconds <= 0.0 else move_toward(_fade, goal, delta / seconds)
+	_sprite.visible = _fade > 0.0
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if _fade >= 1.0 else SpriteBase3D.ALPHA_CUT_HASH
+	_sprite.modulate.a = _fade
+
+
 ## Shown, drawn as a fog shape with the given opacity, or hidden.
 func set_reveal(state: int, opacity: float) -> void:
 	reveal_state = state
 	_opacity = opacity
 	if _sprite:
-		_sprite.visible = state == EnemyReveal.SHOWN
+		if _fade < 0.0:
+			_fade = 1.0 if state == EnemyReveal.SHOWN else 0.0
+			_sprite.visible = state == EnemyReveal.SHOWN
 		_fog.visible = state == EnemyReveal.FOG
 		_fog.modulate = Color(ConfigStore.vision.fog_shape_color, opacity)
 	elif _blocks:
@@ -417,7 +446,7 @@ static func _cloud_texture() -> Texture2D:
 func _apply_tint() -> void:
 	var tint: Color = Color.WHITE if _healed else Color.WHITE.lerp(config.healing_tint, _healing)
 	if _sprite:
-		_sprite.modulate = tint
+		_sprite.modulate = Color(tint, _sprite.modulate.a)
 	elif _block_material and not _healed:
 		_block_material.albedo_color = POISONED_COLOR.lerp(HEALED_COLOR, _healing * 0.6)
 
@@ -496,14 +525,9 @@ func _load_picture(file: String) -> Texture2D:
 	return ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(path)))
 
 
-## Height in pixels of the drawn figure inside its canvas, measured once.
+## Height in pixels of the drawn figure inside its canvas.
 static func _figure_height(texture: Texture2D) -> float:
-	if not _figure_heights.has(texture):
-		var image := texture.get_image()
-		if image.is_compressed():
-			image.decompress()
-		_figure_heights[texture] = float(maxi(image.get_used_rect().size.y, 1))
-	return _figure_heights[texture]
+	return maxf(LightCard.used_rect(texture).size.y, 1.0)
 
 
 ## A soft copy of a picture for the fog shape, made once per picture and

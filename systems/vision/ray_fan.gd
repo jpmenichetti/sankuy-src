@@ -16,6 +16,7 @@ static func scan(caster: Object, visibility: RefCounted, origin: Vector2, facing
 	var cone_range: float = config.cone_range_tiles if range_override <= 0.0 else range_override
 	var n: int = clampi(config.ray_count, 3, config.MAX_RAYS)
 	visibility.origin = origin
+	visibility.caster = caster
 	visibility.facing = facing
 	visibility.half_angle = deg_to_rad(config.cone_angle_degrees) / 2.0
 	visibility.range_tiles = cone_range

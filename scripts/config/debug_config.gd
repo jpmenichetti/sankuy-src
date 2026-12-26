@@ -7,6 +7,10 @@ extends "res://scripts/config/config_base.gd"
 ## Frames to wait before taking a screenshot, so the scene has settled and
 ## shaders have compiled.
 @export var screenshot_wait_frames: int = 30
+## Window size for screenshots, in pixels.
+@export var screenshot_size: Vector2i = Vector2i(1600, 900)
+## Frames timed before a screenshot, to print the average frame time (0 to skip).
+@export var frame_time_frames: int = 120
 ## Test-only keys (F5 reloads configs and dialog, F6 jumps to the next map, F7
 ## gives or takes the sword, G or the Back button previews the gold cone)
 ## work only while this is on.
@@ -28,6 +32,7 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "screenshot_wait_frames", 1, 600)
+	_clamp_field(report, "frame_time_frames", 0, 600)
 	_clamp_field(report, "message_seconds", 0.5, 30.0)
 	_clamp_field(report, "overlay_font_size", 8, 48)
 	return report

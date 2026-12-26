@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GroundConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/ground_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+mask_pixels_per_tile = 16
+corner_radius = 0.45
+edge_waviness = 0.12
+edge_softness = 0.12
+grey_fade_tiles = 2.0
+worn_strength = 0.8
+tint_strength = 0.1
+tint_size_tiles = 5.0
+detail_group_chance = 0.3
+details_per_group_min = 1
+details_per_group_max = 3
+flat_detail_size = 0.65
+upright_detail_size = 0.55

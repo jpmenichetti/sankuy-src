@@ -61,8 +61,12 @@ var crowd: Array[Dictionary] = []
 ## flags are set it is shown caved in.
 var stairs_hole: Dictionary = {}
 var messages: Array[String] = []
+## True for a map that shows the new looks before every map gets them.
+var samples := false
+## Patches of bare earth: {center: Vector2i, radius: float}.
+var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "samples", "worn"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -127,6 +131,8 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
 	grants_sword = data.get("grants_sword", false) == true
+	samples = data.get("samples", false) == true
+	_read_worn(data.get("worn", []), grid)
 	_read_arrivals(data.get("arrivals", {}), grid)
 	_read_exits(data.get("exits", []), grid)
 	_read_npcs(data.get("npcs", []), grid)
@@ -183,6 +189,19 @@ func _flags(entry: Dictionary, key: String, what: String) -> Array[String]:
 		else:
 			messages.append("%s: %s: \"%s\" must hold only story flag names" % [source, what, key])
 	return out
+
+
+func _read_worn(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"worn\" must be a list" % source)
+		return
+	for entry in value:
+		if not (entry is Dictionary and _is_number(entry.get("radius"))):
+			messages.append("%s: every worn patch must be { \"at\": [line, column], \"radius\": tiles }" % source)
+			continue
+		var cell: Variant = _cell(entry.get("at"), grid, "a worn patch")
+		if cell != null:
+			worn.append({"center": cell, "radius": float(entry["radius"])})
 
 
 func _read_arrivals(value: Variant, grid: RefCounted) -> void:

@@ -84,3 +84,19 @@ func test_four_invisible_barriers_stand_just_outside_the_map() -> void:
 			assert_true(outside, "barrier is outside the map: %s" % p)
 	assert_eq(barriers, 4, "four barriers")
 	_free(root)
+
+
+func test_a_leafy_broad_tree_has_one_crown_that_can_fade_and_repeats_by_cell() -> void:
+	var config := LevelConfig.new()
+	var meshes: Array = []
+	for cell in [Vector2i(3, 4), Vector2i(3, 4), Vector2i(4, 4)]:
+		var parent := Node3D.new()
+		tree.root.add_child(parent)
+		var body := TreeProp.build(parent, cell, "T", 0.6, 3, config, true)
+		var crowns: Array = body.find_children("Crown", "MeshInstance3D", true, false)
+		assert_eq(crowns.size(), 1, "one crown mesh")
+		assert_true(crowns[0].has_meta("fade_material"), "registered for fading")
+		meshes.append((crowns[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+		parent.free()
+	assert_eq(meshes[0], meshes[1], "same cell, same crown")
+	assert_true(meshes[0] != meshes[2], "a neighbour differs")

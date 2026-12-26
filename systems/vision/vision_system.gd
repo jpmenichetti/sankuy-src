@@ -8,6 +8,7 @@ extends Node3D
 const Visibility := preload("res://systems/vision/visibility.gd")
 const RayFan := preload("res://systems/vision/ray_fan.gd")
 const PhysicsCaster := preload("res://systems/vision/physics_caster.gd")
+const LightCard := preload("res://systems/vision/light_card.gd")
 
 ## Emitted after every scan with the new Visibility.
 signal visibility_updated(visibility: RefCounted)
@@ -32,6 +33,8 @@ var _caster_height := 0.0
 var _caster_layer := 0
 var _fan_mesh: MeshInstance3D
 var _padded := PackedFloat32Array()
+var _card_feet := PackedVector4Array()
+var _card_walls := PackedVector4Array()
 
 
 func _ready() -> void:
@@ -113,6 +116,57 @@ func _push_uniforms() -> void:
 	for i in visibility.ray_count():
 		_padded[i] = visibility.distances[i]
 	m.set_shader_parameter("distances", _padded)
+
+
+## The `limit` cards nearest to `origin`.
+static func nearest_cards(cards: Array, origin: Vector2, limit: int) -> Array:
+	var sorted := cards.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return origin.distance_squared_to(Vector2(a["feet"].x, a["feet"].z)) < origin.distance_squared_to(Vector2(b["feet"].x, b["feet"].z)))
+	return sorted.slice(0, maxi(limit, 0))
+
+
+## Tells the shader where the drawn characters stand, so each is lit in part.
+func _push_cards() -> void:
+	if post_material == null or not is_inside_tree():
+		return
+	var cards: Array = []
+	for node in get_tree().get_nodes_in_group(LightCard.GROUP):
+		if not node.is_visible_in_tree():
+			continue
+		var card: Dictionary = node.card()
+		if card.is_empty() or not card.get("drawn", true):
+			continue
+		if card.has("sprite"):
+			card["feet"] = (card["sprite"] as Node3D).get_global_transform_interpolated().origin
+		cards.append(card)
+	var kept := nearest_cards(cards, visibility.origin, mini(vision.card_limit, vision.MAX_CARDS))
+	_card_feet.resize(vision.MAX_CARDS)
+	_card_walls.resize(vision.MAX_CARDS)
+	var right := LightCard.screen_right(get_viewport())
+	for i in kept.size():
+		var feet: Vector3 = kept[i]["feet"]
+		var half: float = kept[i]["half_width"]
+		_card_feet[i] = Vector4(feet.x, feet.y, feet.z, half)
+		# A height below zero marks a card that is always lit.
+		if kept[i].get("lit", false):
+			_card_walls[i] = Vector4(1.0, 1.0, 1.0, -kept[i]["height"])
+		else:
+			var walls: Vector3 = visibility.card_walls(Vector2(feet.x, feet.z), half, right)
+			_card_walls[i] = Vector4(walls.x, walls.y, walls.z, kept[i]["height"])
+	var m := post_material
+	m.set_shader_parameter("card_count", kept.size())
+	m.set_shader_parameter("card_feet", _card_feet)
+	m.set_shader_parameter("card_walls", _card_walls)
+	m.set_shader_parameter("card_angle_softness", deg_to_rad(vision.card_angle_softness_degrees))
+	m.set_shader_parameter("card_edge_softness", vision.card_edge_softness_tiles)
+	m.set_shader_parameter("card_edge_curve", vision.card_edge_curve)
+
+
+## Cards follow the drawn frame, not the physics tick: a fast character is
+## drawn between ticks, and its light must be where its picture is.
+func _process(_delta: float) -> void:
+	_push_cards()
 
 
 func _physics_process(delta: float) -> void:

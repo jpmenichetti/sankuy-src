@@ -44,6 +44,16 @@ extends "res://scripts/config/config_base.gd"
 ## Share of the tree's height that is trunk (the rest is crown).
 @export var trunk_height_share: float = 0.7
 
+@export_group("Leaves")
+## Size of a broad tree's crown, in tiles: its outer clumps reach up to about
+## 1.4 times this from the trunk.
+@export var broad_crown_radius: float = 0.85
+## How uneven each clump's surface is (share of its size).
+@export var leaf_bump: float = 0.22
+## Loose leaves poking out of each clump, and their size in tiles.
+@export var leaf_count: int = 60
+@export var leaf_size: float = 0.09
+
 @export_group("Farm")
 ## Height of one crop plant, in tiles (each differs a little).
 @export var crop_plant_size: float = 0.55
@@ -196,6 +206,12 @@ extends "res://scripts/config/config_base.gd"
 @export var rock_lean_degrees: float = 12.0
 @export var rock_size_variation: float = 0.2
 @export var rock_tint_range: float = 0.08
+## How tall a standing stone is drawn, as a multiple of its block's height.
+@export var stone_height_min: float = 1.2
+@export var stone_height_max: float = 1.5
+## How wide a standing stone is drawn, as a share of rock_size.
+@export var stone_width_min: float = 0.76
+@export var stone_width_max: float = 0.9
 ## The old stones of the field's ring: taller, with moss at the foot.
 @export var ring_rock_height: float = 1.1
 @export var moss_color: Color = Color(0.3, 0.5, 0.22)
@@ -268,5 +284,9 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "rock_lean_degrees", 0.0, 40.0)
 	_clamp_field(report, "rock_size_variation", 0.0, 0.5)
 	_clamp_field(report, "rock_tint_range", 0.0, 0.4)
+	_clamp_field(report, "stone_height_min", 0.5, 2.5)
+	_clamp_field(report, "stone_height_max", 0.5, 2.5)
+	_clamp_field(report, "stone_width_min", 0.2, 1.2)
+	_clamp_field(report, "stone_width_max", 0.2, 1.2)
 	_clamp_field(report, "ring_rock_height", 0.3, 3.0)
 	return report

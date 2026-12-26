@@ -94,6 +94,17 @@ static func build(root: Node3D, cells: Dictionary, level: Resource, pictures_dir
 	return crops
 
 
+## A material for upright plants that sway and lean away from Ulun.
+static func plant_material(level: Resource) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = PLANT_SHADER
+	material.set_shader_parameter("sway", level.crop_sway)
+	material.set_shader_parameter("sway_speed", level.crop_sway_speed)
+	material.set_shader_parameter("push_radius", level.crop_push_radius)
+	material.set_shader_parameter("push_strength", level.crop_push_strength)
+	return material
+
+
 func _add_ridges(cells: Dictionary, level: Resource) -> void:
 	for grey in [false, true]:
 		var ridges: Array[Transform3D] = []
@@ -144,18 +155,13 @@ func _add_ridges(cells: Dictionary, level: Resource) -> void:
 func _add_batch(batch: Dictionary, level: Resource, pictures_dir: String) -> void:
 	var plants: Array = batch["plants"]
 	var path := picture_path(batch["kind"], batch["grey"], pictures_dir)
-	var material := ShaderMaterial.new()
-	material.shader = PLANT_SHADER
+	var material := plant_material(level)
 	if ResourceLoader.exists(path):
 		material.set_shader_parameter("picture", load(path))
 		material.set_shader_parameter("has_picture", true)
 	else:
 		var stand_in: Color = level.crop_grey_color if batch["grey"] else level.crop_green_color
 		material.set_shader_parameter("stand_in", stand_in)
-	material.set_shader_parameter("sway", level.crop_sway)
-	material.set_shader_parameter("sway_speed", level.crop_sway_speed)
-	material.set_shader_parameter("push_radius", level.crop_push_radius)
-	material.set_shader_parameter("push_strength", level.crop_push_strength)
 	_materials.append(material)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE

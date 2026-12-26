@@ -9,6 +9,7 @@ extends Node3D
 
 const Fade := preload("res://scripts/props/fadeable.gd")
 const Wall := preload("res://scripts/props/ancient_wall.gd")
+const Thatch := preload("res://scripts/props/thatch_roof.gd")
 const PLASTER_TEXTURE := "res://assets/textures/plaster.png"
 const THATCH_TEXTURE := "res://assets/textures/thatch.png"
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
@@ -17,6 +18,8 @@ const WOOD_TEXTURE := "res://assets/textures/wood.png"
 var rect_min := Vector2i.ZERO
 var rect_max := Vector2i.ZERO
 var variant := 1
+## True to build the layered roof with plank ends (gable along x only).
+var layered := false
 
 
 ## The roof shape of each variation: gable along x, gable along z, hip.
@@ -31,7 +34,8 @@ static func roof_kind(variant_number: int) -> String:
 
 
 ## Builds the house over the cells from `low` to `high` (inclusive).
-func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource, sight_height: float, layers: int) -> void:
+func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource, sight_height: float, layers: int, layered_roof := false) -> void:
+	layered = layered_roof
 	rect_min = low
 	rect_max = high
 	variant = variant_number
@@ -107,35 +111,38 @@ func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: 
 	var kind := roof_kind(variant)
 	var sx := w + overhang * 2.0
 	var sz := d + overhang * 2.0
-	match kind:
-		"hip":
-			var pyramid := Node3D.new()
-			pyramid.scale = Vector3(sx / sqrt(2.0), 1.0, sz / sqrt(2.0))
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.02
-			cone.bottom_radius = 1.0
-			cone.height = rise
-			cone.radial_segments = 4
-			cone.rings = 1
-			var cone_node := MeshInstance3D.new()
-			cone_node.mesh = cone
-			cone_node.material_override = thatch
-			cone_node.rotation.y = PI / 4.0
-			cone_node.position.y = rise / 2.0
-			pyramid.add_child(cone_node)
-			roof.add_child(pyramid)
-		_:
-			var prism := PrismMesh.new()
-			var along_x := kind == "gable_x"
-			# The prism's triangle is across its x and its length runs along z.
-			prism.size = Vector3(sz if along_x else sx, rise, sx if along_x else sz)
-			var prism_node := MeshInstance3D.new()
-			prism_node.mesh = prism
-			prism_node.material_override = thatch
-			prism_node.position.y = rise / 2.0
-			if along_x:
-				prism_node.rotation.y = PI / 2.0
-			roof.add_child(prism_node)
+	if layered and kind == "gable_x":
+		Thatch.build(roof, Vector2(sx, sz), overhang, rise, config, rng)
+	else:
+		match kind:
+			"hip":
+				var pyramid := Node3D.new()
+				pyramid.scale = Vector3(sx / sqrt(2.0), 1.0, sz / sqrt(2.0))
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.02
+				cone.bottom_radius = 1.0
+				cone.height = rise
+				cone.radial_segments = 4
+				cone.rings = 1
+				var cone_node := MeshInstance3D.new()
+				cone_node.mesh = cone
+				cone_node.material_override = thatch
+				cone_node.rotation.y = PI / 4.0
+				cone_node.position.y = rise / 2.0
+				pyramid.add_child(cone_node)
+				roof.add_child(pyramid)
+			_:
+				var prism := PrismMesh.new()
+				var along_x := kind == "gable_x"
+				# The prism's triangle is across its x and its length runs along z.
+				prism.size = Vector3(sz if along_x else sx, rise, sx if along_x else sz)
+				var prism_node := MeshInstance3D.new()
+				prism_node.mesh = prism
+				prism_node.material_override = thatch
+				prism_node.position.y = rise / 2.0
+				if along_x:
+					prism_node.rotation.y = PI / 2.0
+				roof.add_child(prism_node)
 	if variant == 2:
 		var chimney := MeshInstance3D.new()
 		chimney.name = "Chimney"
@@ -151,16 +158,7 @@ func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: 
 
 
 func _material(color: Color, texture_path: String) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 1.0
-	if texture_path != "" and ResourceLoader.exists(texture_path):
-		m.albedo_color = color.lerp(Color.WHITE, 0.7)
-		m.albedo_texture = load(texture_path)
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE * 0.5
-	return m
+	return Thatch.textured_material(color, texture_path, 0.7, 0.5)
 
 
 func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> void:

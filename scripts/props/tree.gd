@@ -8,6 +8,7 @@ extends RefCounted
 ## wherever the trunk stands. The crown can fade (see fadeable.gd) and sways.
 
 const Wall := preload("res://scripts/props/ancient_wall.gd")
+const Clumps := preload("res://scripts/props/clump_mesh.gd")
 const Fade := preload("res://scripts/props/fadeable.gd")
 const CROWN_SHADER := preload("res://scripts/props/tree_crown.gdshader")
 const BARK_TEXTURE := "res://assets/textures/bark.png"
@@ -58,7 +59,7 @@ static func _material(color: Color, texture_path: String, tiling: float) -> Stan
 
 ## Builds the tree under `root`. `min_height` keeps the trunk blocker taller
 ## than the sight line; `layers` are the collision layers (walking and sight).
-static func build(root: Node3D, cell: Vector2i, kind: String, min_height: float, layers: int, config: Resource) -> StaticBody3D:
+static func build(root: Node3D, cell: Vector2i, kind: String, min_height: float, layers: int, config: Resource, leafy := false) -> StaticBody3D:
 	var spec := look(cell, kind, config)
 	var height: float = config.tree_height * spec["height"]
 	var width: float = spec["width"]
@@ -84,6 +85,9 @@ static func build(root: Node3D, cell: Vector2i, kind: String, min_height: float,
 	visual.rotation = Vector3(spec["lean"].x, spec["turn"], spec["lean"].y)
 	body.add_child(visual)
 	var dry := kind == "X"
+	if leafy and kind == "T":
+		_build_broad(visual, cell, spot, height, width, spec, config)
+		return body
 	var trunk_color: Color = config.dry_tree_color if dry else config.trunk_color
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = config.trunk_top_radius * width
@@ -111,6 +115,58 @@ static func build(root: Node3D, cell: Vector2i, kind: String, min_height: float,
 	var reach := crown.radius + 0.1
 	Fade.register(crown_node, AABB(Vector3(spot.x - reach, height - crown.height, spot.y - reach), Vector3(reach * 2.0, crown.height + 0.1, reach * 2.0)))
 	return body
+
+
+## A broad, lopsided tree: a bent trunk with branches into 5 to 7 uneven leaf
+## clumps, merged into one crown.
+static func _build_broad(visual: Node3D, cell: Vector2i, spot: Vector2, height: float, width: float, spec: Dictionary, config: Resource) -> void:
+	var rng := Wall.rng_for(cell, 62)
+	var bark := _material(config.trunk_color, BARK_TEXTURE, config.texture_tiling * 2.0)
+	var reach: float = config.broad_crown_radius * width
+	var fork := Vector3(rng.randf_range(-0.1, 0.1), height * 0.55, rng.randf_range(-0.1, 0.1))
+	var knee := Vector3(rng.randf_range(0.06, 0.12) * signf(rng.randf() - 0.5), height * 0.28, rng.randf_range(-0.06, 0.06))
+	_add_limb(visual, "Trunk", Vector3.ZERO, knee, config.trunk_bottom_radius * width, config.trunk_top_radius * width, bark)
+	_add_limb(visual, "Trunk", knee, fork, config.trunk_top_radius * width, config.trunk_top_radius * width * 0.8, bark)
+	var middle := Vector3(fork.x, height + reach * 0.15, fork.z)
+	var clumps: Array = [{"at": middle, "radius": reach * 0.66, "squash": 0.82}]
+	var count := rng.randi_range(4, 6)
+	var start := rng.randf() * TAU
+	for i in count:
+		var turn := start + TAU * i / count + rng.randf_range(-0.3, 0.3)
+		var out := reach * rng.randf_range(0.55, 0.85)
+		var at := middle + Vector3(cos(turn) * out, rng.randf_range(-0.32, 0.2) * reach, sin(turn) * out)
+		clumps.append({"at": at, "radius": reach * rng.randf_range(0.34, 0.54), "squash": 0.8})
+		if i < 3:
+			_add_limb(visual, "Branch", fork, fork.lerp(at, 0.8), 0.06 * width, 0.025 * width, bark)
+	for clump in clumps:
+		clump["at"] -= middle
+	var mesh := Clumps.build(clumps, rng, config.leaf_bump, config.leaf_count, config.leaf_size)
+	var crown_node := MeshInstance3D.new()
+	crown_node.name = "Crown"
+	crown_node.mesh = mesh
+	crown_node.position = middle
+	crown_node.material_override = _crown_material(spec["green"], config)
+	visual.add_child(crown_node)
+	crown_node.set_meta("fade_material", crown_node.material_override)
+	var bounds := mesh.get_aabb()
+	var half := maxf(maxf(-bounds.position.x, bounds.end.x), maxf(-bounds.position.z, bounds.end.z)) + 0.1
+	Fade.register(crown_node, AABB(Vector3(spot.x - half, middle.y + bounds.position.y, spot.y - half), Vector3(half * 2.0, bounds.size.y + 0.1, half * 2.0)))
+
+
+static func _add_limb(visual: Node3D, limb_name: String, from: Vector3, to: Vector3, bottom: float, top: float, material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = bottom
+	mesh.top_radius = top
+	mesh.height = from.distance_to(to) + top
+	mesh.radial_segments = 8
+	mesh.material = material
+	var node := MeshInstance3D.new()
+	node.name = limb_name
+	node.mesh = mesh
+	var up := (to - from).normalized()
+	var side := up.cross(Vector3.FORWARD).normalized()
+	node.transform = Transform3D(Basis(side, up, side.cross(up)), (from + to) / 2.0)
+	visual.add_child(node)
 
 
 static func _crown_material(green: float, config: Resource) -> ShaderMaterial:

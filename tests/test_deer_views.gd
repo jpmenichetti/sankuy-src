@@ -63,6 +63,22 @@ func test_the_ash_puff_and_the_daze_wobble_follow_the_config() -> void:
 	_cleanup()
 
 
+func test_a_newly_seen_deer_fades_in_within_the_fade_time() -> void:
+	var visuals := await _visuals({"poisoned_side": Color.RED})
+	visuals.set_reveal(2, 0.25) # hidden
+	var picture: Sprite3D = visuals.get_children().filter(func(c: Node) -> bool: return c is Sprite3D)[0]
+	assert_false(picture.visible, "hidden at once the first time")
+	visuals.set_reveal(0, 0.25) # shown
+	visuals.update(Vector2.RIGHT, "", 0.0, ConfigStore.vision.reveal_fade_seconds / 2.0)
+	assert_true(picture.visible and picture.modulate.a < 1.0, "part way")
+	visuals.update(Vector2.RIGHT, "", 0.0, ConfigStore.vision.reveal_fade_seconds)
+	assert_almost(picture.modulate.a, 1.0, 0.001, "fully drawn")
+	visuals.set_reveal(2, 0.25)
+	visuals.update(Vector2.RIGHT, "", 0.0, ConfigStore.vision.reveal_fade_seconds)
+	assert_false(picture.visible, "gone again")
+	_cleanup()
+
+
 # --- helpers ---
 
 func _visuals(pictures: Dictionary) -> Node3D:
