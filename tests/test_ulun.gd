@@ -152,7 +152,9 @@ func test_a_view_without_a_walk_cycle_hops_and_squashes() -> void:
 	assert_true(squashed, "the sprite squashes")
 	await _physics_seconds(0.3)
 	assert_eq(sprite.position.y, 0.0, "back on the ground when still")
-	assert_eq(sprite.scale, Vector3.ONE, "normal shape when still")
+	var across: float = ConfigStore.character_widths.scale_for("ulun", "front")
+	assert_almost(sprite.scale.x, across, 0.0001, "his usual width when still")
+	assert_almost(sprite.scale.y, 1.0, 0.0001, "his usual height when still")
 	_cleanup()
 
 
