@@ -53,6 +53,22 @@ func test_fading_changes_neither_collision_nor_sight() -> void:
 	made["holder"].queue_free()
 
 
+func test_house_roofs_stay_solid_unless_the_config_lets_them_fade() -> void:
+	var made := _village()
+	var roof: Node3D = made["root"].get_node("House").get_node("Roof")
+	assert_false(roof.is_in_group(Fade.GROUP), "a roof never fades by default")
+	made["holder"].queue_free()
+	var config: LevelConfig = ConfigStore.level.duplicate()
+	config.house_roofs_fade = true
+	var holder := Node3D.new()
+	tree.root.add_child(holder)
+	var grid := Grid.parse("....\n.##.\n.##.\n....", "v.txt")
+	var companion := Companion.parse('{"buildings": [{"cells": [[2, 2], [3, 3]], "variant": 1}]}', grid, "v.json")
+	var root := Builder.build(grid, holder, config, ConfigStore.vision, {}, companion)
+	assert_true(root.get_node("House").get_node("Roof").is_in_group(Fade.GROUP), "it fades when switched on")
+	holder.queue_free()
+
+
 func _village() -> Dictionary:
 	var rows: Array[String] = []
 	for r in 10:

@@ -20,4 +20,4 @@ pause_chance = 0.35
 pause_seconds_min = 1.0
 pause_seconds_max = 3.5
 walk_fps = 6.0
-recolor_tolerance = 0.08
+recolor_tolerance = 0.14

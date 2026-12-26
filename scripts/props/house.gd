@@ -146,7 +146,8 @@ func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: 
 		chimney.position = Vector3(w * 0.28, (rise + 0.35) / 2.0 - 0.1, -d * 0.2)
 		roof.add_child(chimney)
 	var top := wall_height - 0.04 + rise
-	Fade.register(roof, AABB(Vector3(center.x - sx / 2.0, wall_height - 0.04, center.z - sz / 2.0), Vector3(sx, rise + 0.4, sz)))
+	if config.house_roofs_fade:
+		Fade.register(roof, AABB(Vector3(center.x - sx / 2.0, wall_height - 0.04, center.z - sz / 2.0), Vector3(sx, rise + 0.4, sz)))
 
 
 func _material(color: Color, texture_path: String) -> StandardMaterial3D:

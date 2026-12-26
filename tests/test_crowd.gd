@@ -91,22 +91,22 @@ func test_in_a_one_tile_corridor_a_walker_steps_back_to_let_ulun_by() -> void:
 func test_recoloring_swaps_the_two_key_colors_and_leaves_the_rest() -> void:
 	var green := Color("C0392B")
 	var blue := Color("F1C40F")
-	assert_eq(Recolor.recolor(Recolor.KEY_GREEN, green, blue, 0.08), green, "the key green becomes the palette green")
-	assert_eq(Recolor.recolor(Recolor.KEY_BLUE, green, blue, 0.08), blue, "the key blue becomes the palette blue")
+	assert_eq(Recolor.recolor(Recolor.KEY_GREEN, green, blue, 0.14), green, "the key green becomes the palette green")
+	assert_eq(Recolor.recolor(Recolor.KEY_BLUE, green, blue, 0.14), blue, "the key blue becomes the palette blue")
 	var skin := Color("E8B48A")
-	assert_eq(Recolor.recolor(skin, green, blue, 0.08), skin, "other colors are left alone")
+	assert_eq(Recolor.recolor(skin, green, blue, 0.14), skin, "other colors are left alone")
 	var darker := Recolor.KEY_GREEN.darkened(0.3)
-	var shaded := Recolor.recolor(darker, green, blue, 0.08)
+	var shaded := Recolor.recolor(darker, green, blue, 0.14)
 	assert_true(shaded.r < green.r, "shading survives")
 	# A deep fold and a pale highlight of the scarf's green change too, so no
 	# green blotches are left on a recolored head.
 	for shade in [Color("2F6B2C"), Color("6FAE6B"), Color("3B7A38")]:
-		var swapped := Recolor.recolor(shade, green, blue, 0.08)
+		var swapped := Recolor.recolor(shade, green, blue, 0.14)
 		assert_true(swapped.r > swapped.g, "%s turned red" % shade.to_html())
 	var outline := Color("3A2418")
-	assert_eq(Recolor.recolor(outline, green, blue, 0.08), outline, "the dark outline is left alone")
+	assert_eq(Recolor.recolor(outline, green, blue, 0.14), outline, "the dark outline is left alone")
 	var grey_trousers := Color("8E7B6B")
-	assert_eq(Recolor.recolor(grey_trousers, green, blue, 0.08), grey_trousers, "greyish brown is left alone")
+	assert_eq(Recolor.recolor(grey_trousers, green, blue, 0.14), grey_trousers, "greyish brown is left alone")
 
 
 func test_the_crowd_entries_are_checked() -> void:

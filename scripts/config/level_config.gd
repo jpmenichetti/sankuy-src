@@ -187,6 +187,9 @@ extends "res://scripts/config/config_base.gd"
 ## and how long they take, in seconds.
 @export var fade_transparency: float = 0.55
 @export var fade_seconds: float = 0.25
+## Whether house roofs fade at all. Off, a roof always stays solid, even when
+## it hides Ulun. (Tree crowns and the well roof still fade.)
+@export var house_roofs_fade: bool = false
 
 @export_group("Rocks")
 ## How far a rock leans, at most, in degrees, and how much its size and color vary.

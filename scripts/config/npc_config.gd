@@ -38,8 +38,8 @@ extends "res://scripts/config/config_base.gd"
 ## Walking animation speed (frames per second).
 @export var walk_fps: float = 6.0
 ## How far (a share of the color wheel) a pixel's hue may be from the key green
-## or blue and still be recolored. 0.08 is about 30 degrees.
-@export var recolor_tolerance: float = 0.08
+## or blue and still be recolored. 0.14 is about 50 degrees (the scarf shades toward olive).
+@export var recolor_tolerance: float = 0.14
 
 
 func clamp_values() -> Array[String]:

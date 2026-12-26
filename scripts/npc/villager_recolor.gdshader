@@ -12,6 +12,12 @@ uniform float tolerance = 0.18;
 const vec3 KEY_GREEN = vec3(0.3059, 0.6039, 0.2902);
 const vec3 KEY_BLUE = vec3(0.2392, 0.4353, 0.7137);
 
+// A sprite with its own shader does not turn to face the camera by itself, so
+// do what "billboard, fixed Y" does: face the camera, stay upright.
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], MODEL_MATRIX[1], normalize(vec4(cross(INV_VIEW_MATRIX[0].xyz, MODEL_MATRIX[1].xyz), 0.0)), MODEL_MATRIX[3]);
+}
+
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
 }

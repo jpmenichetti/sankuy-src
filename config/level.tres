@@ -78,6 +78,7 @@ house_thatch_color = Color(0.72, 0.6, 0.34, 1)
 house_window_color = Color(0.16, 0.15, 0.18, 1)
 fade_transparency = 0.55
 fade_seconds = 0.25
+house_roofs_fade = false
 well_stain_color = Color(0.55, 0.55, 0.52, 1)
 trail_color = Color(0.5, 0.4, 0.28, 1)
 bush_color = Color(0.25, 0.4, 0.2, 1)
