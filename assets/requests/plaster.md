@@ -1,5 +1,5 @@
 # Asset request: plaster
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: texture                # character / texture / ui / illustration
 Used in: M4c round 3 (house walls)
 Files to save in assets/incoming/:

@@ -1,5 +1,5 @@
 # Asset request: crop_beans
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4c round 3 (bean plants on the farm)
 Files to save in assets/incoming/:
