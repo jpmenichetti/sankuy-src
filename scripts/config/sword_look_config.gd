@@ -10,6 +10,8 @@ extends "res://scripts/config/config_base.gd"
 @export var picture_height_tiles: float = 0.9
 ## Where the grip is along the picture, from its tip (0) to its end (1).
 @export var grip_fraction: float = 0.85
+## Where the eye stone is along the picture, from its tip (0) to its end (1).
+@export var eye_fraction: float = 0.625
 ## Color of the stand-in blade used while the picture is missing.
 @export var stand_in_color: Color = Color(1.0, 0.85, 0.4)
 ## How far toward or away from the camera the sword sits, so it goes in front
@@ -51,6 +53,7 @@ func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "picture_height_tiles", 0.2, 3.0)
 	_clamp_field(report, "grip_fraction", 0.0, 1.0)
+	_clamp_field(report, "eye_fraction", 0.0, 1.0)
 	_clamp_field(report, "depth_shift_tiles", 0.0, 2.0)
 	for view in ["front", "back", "side", "front_side", "back_side"]:
 		_clamp_field(report, view + "_roll", -180.0, 180.0)

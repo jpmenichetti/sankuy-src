@@ -392,6 +392,7 @@ func _update_sprite(delta: float) -> void:
 		_bob_time = 0.0
 		_sprite.position.y = 0.0
 		_sprite.scale = Vector3.ONE
+	_sprite.scale.x *= ConfigStore.character_widths.scale_for("ulun", _sprite.animation)
 	# A short squash while swinging.
 	if _swing_left > 0.0:
 		_swing_left -= delta

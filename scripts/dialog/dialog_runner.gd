@@ -14,6 +14,9 @@ enum State { IDLE, TYPING, READING, CHOOSING, EVENT }
 signal scene_started(scene_id: String)
 ## A scene ended: the game turns them back on.
 signal scene_finished(scene_id: String)
+## A line appeared: who says it (a name ID) and its `@spirit` mark ("" for none).
+## Never sent for lines that are skipped.
+signal line_shown(speaker_id: String, mark: String)
 
 var store: Node
 var box: Control
@@ -142,6 +145,7 @@ func _show_line(item: Dictionary) -> void:
 	box.show_line(speaker, pieces)
 	if box.is_finished():
 		state = State.READING
+	line_shown.emit(current_speaker, item.get("spirit", ""))
 
 
 func _show_choice(item: Dictionary) -> void:

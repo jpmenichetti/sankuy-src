@@ -32,6 +32,7 @@ const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const TextTheme := preload("res://scripts/ui/text_theme.gd")
 const MapScreen := preload("res://scripts/ui/map_screen.gd")
+const SpiritFigure := preload("res://scripts/spirit/spirit_figure.gd")
 const LibraryScreen := preload("res://scripts/ui/library_screen.gd")
 const LibraryFiles := preload("res://scripts/library/library_files.gd")
 const DEER_SCENE := preload("res://scenes/deer.tscn")
@@ -73,6 +74,8 @@ var story: RefCounted = StoryFlags.new()
 var runner: RefCounted
 ## The villager Ulun can talk to right now, or null.
 var talk_target: Node
+## Kalunuyki's see-through figure.
+var spirit: Node3D
 ## The "Talk" bubble drawn over the villager Ulun can talk to.
 var talk_prompt: Control
 ## The pause menu (Resume, Map, Library, Quit).
@@ -165,6 +168,7 @@ func _ready() -> void:
 	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
 	runner.scene_finished.connect(_on_scene_finished)
 	story.flag_changed.connect(_on_flag_changed)
+	_add_spirit()
 	if ConfigStore.debug.dev_tools_enabled:
 		var asked := Screenshot.parse_map(OS.get_cmdline_user_args())
 		if asked != "":
@@ -205,18 +209,68 @@ func _process(_delta: float) -> void:
 	if runner == null:
 		return
 	_update_objective()
+	_update_eye_glow()
 	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
 	if runner.is_playing():
 		talk_prompt.hide_prompt()
 		dialog_box.set_hint(gamepad)
-		var speaker := _speaker_node(runner.current_speaker)
-		var head := speaker.global_position + Vector3.UP * _head_height(speaker)
-		dialog_box.point_at(camera.unproject_position(head))
+		_point_bubble()
 	elif talk_target != null:
 		var head: Vector3 = talk_target.global_position + Vector3.UP * (talk_target.head_height() + 0.1)
 		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size)
 	else:
 		talk_prompt.hide_prompt()
+
+
+## Aims the bubble at whoever speaks. While the spirit shows, his own lines
+## point at him, and the bubble stays off him and Ulun.
+func _point_bubble() -> void:
+	var speaker := _speaker_node(runner.current_speaker)
+	var head := speaker.global_position + Vector3.UP * _head_height(speaker)
+	var area := Rect2()
+	if spirit.is_showing():
+		area = _screen_area(spirit.head_point(), spirit.height()).merge(_screen_area(ulun.global_position + Vector3.UP * _head_height(ulun), _head_height(ulun)))
+		if speaker != ulun:
+			area = area.merge(_screen_area(head, _head_height(speaker)))
+		if runner.current_speaker == SpiritFigure.SPEAKER:
+			head = spirit.head_point()
+	dialog_box.keep_clear(area)
+	dialog_box.point_at(camera.unproject_position(head))
+
+
+## A standing figure on screen, from its head down `tall` tiles to its feet.
+func _screen_area(head: Vector3, tall: float) -> Rect2:
+	var top := camera.unproject_position(head)
+	var feet := camera.unproject_position(head - Vector3.UP * tall)
+	var half: float = ConfigStore.spirit.half_width_tiles * camera.unproject_position(head + camera.global_basis.x).distance_to(top)
+	return Rect2(top.x - half, top.y, half * 2.0, feet.y - top.y)
+
+
+func _add_spirit() -> void:
+	spirit = SpiritFigure.new()
+	spirit.ulun = ulun
+	spirit.is_open = func(cell: Vector2i) -> bool: return grid.is_open_floor(cell)
+	spirit.may_show = can_attack
+	spirit.people = _people_near_spirit
+	add_child(spirit)
+	runner.line_shown.connect(spirit.on_line)
+	runner.scene_finished.connect(spirit.on_scenes_finished)
+
+
+## Whoever Ulun is talking to, so the spirit doesn't cover them.
+func _people_near_spirit() -> Array:
+	if is_instance_valid(_talking) and _talking is Villager:
+		return [{"spot": _talking.ground_position(), "height": _talking.head_height()}]
+	return []
+
+
+## The sword's eye glows only while one of Kalunuyki's own lines is showing.
+func _update_eye_glow() -> void:
+	var speaking: bool = runner.current_speaker == SpiritFigure.SPEAKER and runner.state in [DialogRunner.State.TYPING, DialogRunner.State.READING]
+	var goal := 0.0
+	if speaking and ConfigStore.spirit.show != "off":
+		goal = ConfigStore.spirit.glow_faint_strength if spirit.is_faint() else ConfigStore.spirit.glow_strength
+	ulun.held_sword.eye_glow_goal = goal
 
 
 ## The companion of any map by name (read once), for finding the exit toward a
@@ -309,7 +363,9 @@ func _apply_screenshot_arguments() -> void:
 			runner.skip()
 		runner.play(play["scene"])
 		for i in play["lines"]:
+			await _scene_event_over()
 			runner.interact()
+		await _scene_event_over()
 	var screen := Screenshot.parse_menu(args)
 	if screen != "":
 		for i in 10:
@@ -317,6 +373,12 @@ func _apply_screenshot_arguments() -> void:
 		menu.open()
 		if screen != "main":
 			menu.choose(screen)
+
+
+## Waits while the scene waits for a shake, the sword waking and the like.
+func _scene_event_over() -> void:
+	while runner.state == DialogRunner.State.EVENT:
+		await get_tree().process_frame
 
 
 ## Builds the Map or Library screen. The files are read again each time, and
@@ -610,6 +672,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	companion = loaded["companion"]
 	level_name = map_name
 	_companions.clear()
+	spirit.vanish()
 	if map_root:
 		remove_child(map_root)
 		map_root.queue_free()
