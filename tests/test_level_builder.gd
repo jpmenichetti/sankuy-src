@@ -233,17 +233,18 @@ func test_vines_are_grey_in_the_hall_and_green_in_a_corridor_section() -> void:
 	var parent := Node3D.new()
 	tree.root.add_child(parent)
 	var root := Builder.build(grid, parent, level, VisionConfig.new(), {}, Companion.parse(json, grid, "m.json"))
-	var grey_seen := false
-	var green_seen := false
+	var hall: Array[Color] = []
+	var corridor: Array[Color] = []
 	for vine in root.find_children("Vine", "MeshInstance3D", true, false):
 		var color: Color = vine.material_override.albedo_color
 		var x: float = vine.get_parent().global_position.x
 		if x < 1.0:
-			grey_seen = grey_seen or color == level.ruin_vine_grey
+			hall.append(color)
 		elif x > 2.0 and x < 4.0:
-			green_seen = green_seen or color == level.ruin_vine_green
-	assert_true(grey_seen, "the hall's vines are grey")
-	assert_true(green_seen, "the corridor's are green")
+			corridor.append(color)
+	assert_true(not hall.is_empty() and not corridor.is_empty(), "vines hang in both places")
+	var greener: bool = corridor[0].g - corridor[0].r > hall[0].g - hall[0].r or corridor[0].b > hall[0].b
+	assert_true(greener, "the corridor's vines are greener than the hall's")
 	parent.queue_free()
 
 

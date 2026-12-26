@@ -54,6 +54,16 @@ static func parse_play(args: PackedStringArray) -> Dictionary:
 	return {}
 
 
+## --at=column,row   puts Ulun on that cell (0-based) first. Returns Vector2i(-1, -1) when not asked for.
+static func parse_at(args: PackedStringArray) -> Vector2i:
+	for arg in args:
+		if arg.begins_with("--at="):
+			var parts := arg.trim_prefix("--at=").split(",")
+			if parts.size() == 2:
+				return Vector2i(int(parts[0]), int(parts[1]))
+	return Vector2i(-1, -1)
+
+
 static func parse_story(args: PackedStringArray) -> Array[String]:
 	var flags: Array[String] = []
 	for arg in args:

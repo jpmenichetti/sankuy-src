@@ -36,29 +36,54 @@ static func dress_face(root: Node3D, cell: Vector2i, toward: Vector2i, height: f
 		panel.rotation.y = spin
 		root.add_child(panel)
 	if rng.randf() < config.ruin_root_chance:
-		for k in rng.randi_range(1, 3):
-			var length := rng.randf_range(0.3, 0.7)
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.025
-			cylinder.bottom_radius = 0.012
-			cylinder.height = length
-			var strand := MeshInstance3D.new()
-			strand.name = "Root"
-			strand.mesh = cylinder
-			strand.material_override = _flat(config.ruin_root_color, Wall.ROOTS_PICTURE)
-			strand.position = face * 0.53 + along * rng.randf_range(-0.35, 0.35) + Vector3(0, height * 0.85 - length / 2.0 - height / 2.0, 0)
-			root.add_child(strand)
+		if ResourceLoader.exists(Wall.ROOTS_PICTURE):
+			# The painted roots: one bunch hanging from the top, drawn whole.
+			var side := rng.randf_range(0.45, 0.7)
+			root.add_child(_hanging("Root", Wall.ROOTS_PICTURE, Color.WHITE, side, face * 0.53 + along * rng.randf_range(-0.2, 0.2), height, spin, false))
+		else:
+			for k in rng.randi_range(1, 3):
+				var length := rng.randf_range(0.3, 0.7)
+				var cylinder := CylinderMesh.new()
+				cylinder.top_radius = 0.025
+				cylinder.bottom_radius = 0.012
+				cylinder.height = length
+				var strand := MeshInstance3D.new()
+				strand.name = "Root"
+				strand.mesh = cylinder
+				strand.material_override = _flat(config.ruin_root_color, Wall.ROOTS_PICTURE)
+				strand.position = face * 0.53 + along * rng.randf_range(-0.35, 0.35) + Vector3(0, height * 0.85 - length / 2.0 - height / 2.0, 0)
+				root.add_child(strand)
 	if rng.randf() < config.ruin_vine_chance:
-		var length := rng.randf_range(0.4, 0.85)
-		var strip := QuadMesh.new()
-		strip.size = Vector2(rng.randf_range(0.1, 0.22), length)
-		var vine := MeshInstance3D.new()
-		vine.name = "Vine"
-		vine.mesh = strip
-		vine.material_override = _flat(config.ruin_vine_grey.lerp(config.ruin_vine_green, clampf(green, 0.0, 1.0)), Wall.VINES_PICTURE, true)
-		vine.position = face * 0.52 + along * rng.randf_range(-0.35, 0.35) + Vector3(0, height * 0.85 - length / 2.0 - height / 2.0, 0)
-		vine.rotation.y = spin
-		root.add_child(vine)
+		var tint: Color = config.ruin_vine_grey.lerp(config.ruin_vine_green, clampf(green, 0.0, 1.0))
+		if ResourceLoader.exists(Wall.VINES_PICTURE):
+			# The painted vines hang whole from the top; grey-brown, greener as the area is revealed.
+			var dull := Color(0.85, 0.8, 0.62).lerp(Color.WHITE, clampf(green, 0.0, 1.0))
+			root.add_child(_hanging("Vine", Wall.VINES_PICTURE, dull, rng.randf_range(0.6, 0.9), face * 0.52 + along * rng.randf_range(-0.3, 0.3), height, spin, true))
+		else:
+			var length := rng.randf_range(0.4, 0.85)
+			var strip := QuadMesh.new()
+			strip.size = Vector2(rng.randf_range(0.1, 0.22), length)
+			var vine := MeshInstance3D.new()
+			vine.name = "Vine"
+			vine.mesh = strip
+			vine.material_override = _flat(tint, Wall.VINES_PICTURE, true)
+			vine.position = face * 0.52 + along * rng.randf_range(-0.35, 0.35) + Vector3(0, height * 0.85 - length / 2.0 - height / 2.0, 0)
+			vine.rotation.y = spin
+			root.add_child(vine)
+
+
+## A square picture of `side` tiles hanging from the top of a wall (its node is
+## centred on the wall), tinted by `color` when `tint` is set.
+static func _hanging(node_name: String, picture: String, color: Color, side: float, at: Vector3, height: float, spin: float, tint: bool) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = node_name
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * side
+	node.mesh = mesh
+	node.material_override = _flat(color, picture, tint)
+	node.position = at + Vector3(0, height / 2.0 - side / 2.0, 0)
+	node.rotation.y = spin
+	return node
 
 
 ## A fallen column lying on floor tile `cell` along the wall at `toward`.

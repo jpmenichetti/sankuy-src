@@ -110,7 +110,7 @@ func _build_picture(height: float) -> void:
 	_picture = MeshInstance3D.new()
 	_picture.name = "Picture"
 	_picture.mesh = mesh
-	_picture.position = Vector3(face.x * 0.505, height * 0.55, face.y * 0.505)
+	_picture.position = Vector3(face.x * 0.53, height * 0.55, face.y * 0.53)
 	# A quad faces +Z; turn it to look along the face direction.
 	_picture.rotation = Vector3(0.0, atan2(face.x, face.y), 0.0)
 	add_child(_picture)

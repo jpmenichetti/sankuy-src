@@ -274,6 +274,9 @@ func _apply_screenshot_arguments() -> void:
 	var args := OS.get_cmdline_user_args()
 	for flag in Screenshot.parse_story(args):
 		story.set_flag(flag)
+	var at := Screenshot.parse_at(args)
+	if at.x >= 0:
+		ulun.teleport(Grid.world_position(at))
 	var play := Screenshot.parse_play(args)
 	if not play.is_empty():
 		for i in 10:
