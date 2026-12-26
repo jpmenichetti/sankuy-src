@@ -1,8 +1,8 @@
 extends Control
 ## The permanent objective line in the top right corner (away from the hearts)
 ## and the red marker that shows where to go. The marker floats over the
-## target; when the target is off screen it sits at the screen's edge and
-## points toward it. Both hide while a scene plays or the menu is open.
+## target; when the target is off screen it sits at the screen's edge
+## nearest the target, still pointing down. Both hide while a scene plays or the menu is open.
 
 var _label: Label
 var _markers: Array[Node2D] = []
@@ -50,7 +50,7 @@ func shown_text() -> String:
 
 
 ## Puts the marker at `screen_point`. When the point is outside `view` it
-## moves to the edge and turns toward the point.
+## moves to the nearest edge (it never turns).
 func _make_marker() -> Node2D:
 	var config: Resource = ConfigStore.objective
 	if ResourceLoader.exists(TEXTURE_PATH):
@@ -73,7 +73,7 @@ func _make_marker() -> Node2D:
 
 
 ## Shows one marker at each of `points` (screen positions). A point outside
-## `view` gets its marker at the screen's edge, turned toward the point.
+## `view` gets its marker at the screen's edge nearest the point.
 func show_markers(points: Array[Vector2], view: Rect2) -> void:
 	var config: Resource = ConfigStore.objective
 	while _markers.size() < points.size():
@@ -97,8 +97,9 @@ func show_markers(points: Array[Vector2], view: Rect2) -> void:
 			var fit_x: float = (inner.size.x / 2.0) / maxf(absf(toward.x), 0.001)
 			var fit_y: float = (inner.size.y / 2.0) / maxf(absf(toward.y), 0.001)
 			marker.position = centre + toward * minf(fit_x, fit_y)
-			# The arrow's tip points down by default.
-			marker.rotation = toward.angle() - PI / 2.0
+			# Out of view the arrow sits on the edge nearest the target. It always
+			# points down, so it never looks like it changed direction.
+			marker.rotation = 0.0
 
 
 func hide_markers() -> void:

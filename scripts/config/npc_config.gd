@@ -37,8 +37,9 @@ extends "res://scripts/config/config_base.gd"
 @export var pause_seconds_max: float = 3.5
 ## Walking animation speed (frames per second).
 @export var walk_fps: float = 6.0
-## How far from the key green or blue a pixel may be and still be recolored (0 to 1).
-@export var recolor_tolerance: float = 0.18
+## How far (a share of the color wheel) a pixel's hue may be from the key green
+## or blue and still be recolored. 0.08 is about 30 degrees.
+@export var recolor_tolerance: float = 0.08
 
 
 func clamp_values() -> Array[String]:
@@ -58,5 +59,5 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "pause_seconds_min", 0.0, 20.0)
 	_clamp_field(report, "pause_seconds_max", 0.0, 30.0)
 	_clamp_field(report, "walk_fps", 1.0, 30.0)
-	_clamp_field(report, "recolor_tolerance", 0.01, 0.6)
+	_clamp_field(report, "recolor_tolerance", 0.01, 0.25)
 	return report

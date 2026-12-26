@@ -5,20 +5,32 @@ extends RefCounted
 
 const KEY_GREEN := Color("4E9A4A")
 const KEY_BLUE := Color("3D6FB6")
+## Pixels paler or greyer than this are never recolored.
+const MIN_SATURATION := 0.25
 const SHADER := preload("res://scripts/npc/villager_recolor.gdshader")
 
 
-## `pixel` with the key green or blue (within `tolerance`) swapped for `green`
-## or `blue`, keeping the shading (the pixel's brightness against the key's).
+## `pixel` with every shade of the key green or blue swapped for `green` or
+## `blue`, keeping the shading (the pixel's brightness against the key's).
+## "Every shade" means any clearly colored pixel whose hue is within `tolerance`
+## (a share of the color wheel) of the key's hue, so darker folds and soft edges
+## change with the rest. Skin, hair, trousers and outlines are other hues or grey.
 static func recolor(pixel: Color, green: Color, blue: Color, tolerance: float) -> Color:
+	if _saturation(pixel) < MIN_SATURATION:
+		return pixel
 	for pair in [[KEY_GREEN, green], [KEY_BLUE, blue]]:
 		var key: Color = pair[0]
-		var distance := Vector3(pixel.r - key.r, pixel.g - key.g, pixel.b - key.b).length()
-		if distance <= tolerance:
+		var apart := absf(pixel.h - key.h)
+		if minf(apart, 1.0 - apart) <= tolerance:
 			var shade := _luma(pixel) / maxf(_luma(key), 0.001)
 			var swap: Color = pair[1]
 			return Color(clampf(swap.r * shade, 0.0, 1.0), clampf(swap.g * shade, 0.0, 1.0), clampf(swap.b * shade, 0.0, 1.0), pixel.a)
 	return pixel
+
+
+static func _saturation(c: Color) -> float:
+	var high := maxf(c.r, maxf(c.g, c.b))
+	return 0.0 if high <= 0.0 else (high - minf(c.r, minf(c.g, c.b))) / high
 
 
 static func _luma(c: Color) -> float:

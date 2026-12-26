@@ -185,7 +185,7 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Fading")
 ## Roofs and crowns between the camera and Ulun: how see-through they get (0 to 1)
 ## and how long they take, in seconds.
-@export var fade_transparency: float = 0.8
+@export var fade_transparency: float = 0.55
 @export var fade_seconds: float = 0.25
 
 @export_group("Rocks")
