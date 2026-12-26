@@ -123,16 +123,25 @@ static func _add_gables(roof: Node3D, wall_x: float, wall_z: float, half_z: floa
 	roof.add_child(planks)
 
 
-static func _material(color: Color, texture_path: String) -> StandardMaterial3D:
+## A rough material, with its picture when there is one: `whiten` is how far the
+## color is lifted toward white so the picture shows, `scale` how often the
+## picture repeats per tile.
+static func textured_material(color: Color, texture_path: String, whiten: float, scale: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	if ResourceLoader.exists(texture_path):
-		m.albedo_color = color.lerp(Color.WHITE, 0.6)
+	if texture_path != "" and ResourceLoader.exists(texture_path):
+		m.albedo_color = color.lerp(Color.WHITE, whiten)
 		m.albedo_texture = load(texture_path)
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE * 0.7
+		m.uv1_scale = Vector3.ONE * scale
+	return m
+
+
+## The roof's own material: both faces drawn, shaded by each vertex's tone.
+static func _material(color: Color, texture_path: String) -> StandardMaterial3D:
+	var m := textured_material(color, texture_path, 0.6, 0.7)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
 	return m

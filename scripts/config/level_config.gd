@@ -206,6 +206,12 @@ extends "res://scripts/config/config_base.gd"
 @export var rock_lean_degrees: float = 12.0
 @export var rock_size_variation: float = 0.2
 @export var rock_tint_range: float = 0.08
+## How tall a standing stone is drawn, as a multiple of its block's height.
+@export var stone_height_min: float = 1.2
+@export var stone_height_max: float = 1.5
+## How wide a standing stone is drawn, as a share of rock_size.
+@export var stone_width_min: float = 0.76
+@export var stone_width_max: float = 0.9
 ## The old stones of the field's ring: taller, with moss at the foot.
 @export var ring_rock_height: float = 1.1
 @export var moss_color: Color = Color(0.3, 0.5, 0.22)
@@ -278,5 +284,9 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "rock_lean_degrees", 0.0, 40.0)
 	_clamp_field(report, "rock_size_variation", 0.0, 0.5)
 	_clamp_field(report, "rock_tint_range", 0.0, 0.4)
+	_clamp_field(report, "stone_height_min", 0.5, 2.5)
+	_clamp_field(report, "stone_height_max", 0.5, 2.5)
+	_clamp_field(report, "stone_width_min", 0.2, 1.2)
+	_clamp_field(report, "stone_width_max", 0.2, 1.2)
 	_clamp_field(report, "ring_rock_height", 0.3, 3.0)
 	return report

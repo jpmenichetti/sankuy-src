@@ -13,8 +13,8 @@ const SIDES := 7
 static func look(cell: Vector2i, height: float, config: Resource) -> Dictionary:
 	var rng := Wall.rng_for(cell, 70)
 	return {
-		"height": height * rng.randf_range(1.2, 1.5),
-		"width": config.rock_size * rng.randf_range(0.76, 0.9),
+		"height": height * rng.randf_range(config.stone_height_min, config.stone_height_max),
+		"width": config.rock_size * rng.randf_range(config.stone_width_min, config.stone_width_max),
 		"lean": Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * deg_to_rad(config.rock_lean_degrees * 0.5),
 		"turn": rng.randf_range(-0.4, 0.4),
 		"tint": 1.0 + rng.randf_range(-1.0, 1.0) * config.rock_tint_range,

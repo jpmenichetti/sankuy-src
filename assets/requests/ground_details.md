@@ -1,5 +1,5 @@
 # Asset request: ground_details
-Status: requested            # requested / received / done
+Status: received             # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4d (small things lying flat on the grass)
 Files to save in assets/incoming/:
@@ -13,7 +13,7 @@ Notes for Claude Code:
 - They are shown small, so simple shapes work best. No reference images are needed.
 - Ask for a transparent background first.
 - The prompts start from `assets/requests/_style_ground.md`; keep them in sync with it.
-- Until the images arrive, the game uses placeholder shapes (never block on art).
+- All four images have arrived and are imported.
 
 ## Prompt 1 — ground_pebbles_a.png
 ```

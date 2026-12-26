@@ -43,6 +43,23 @@ func test_removing_a_rock_is_reported_with_its_cell() -> void:
 	assert_true(not differences.is_empty() and differences[0].begins_with("gone: cell 2,1 "), "names column 2, line 1: %s" % str(differences))
 
 
+func test_the_sample_looks_do_not_change_what_blocks() -> void:
+	var loaded := MapLoader.load_map("samples")
+	var grid: RefCounted = loaded["grid"]
+	var companion: RefCounted = loaded["companion"]
+	var level: Resource = ConfigStore.level
+	# The sample stones stand at the tall height on purpose; level that here.
+	var rock_height: float = level.rock_height
+	level.rock_height = level.ring_rock_height
+	companion.samples = true
+	var with_looks := _bodies(grid, {}, companion)
+	companion.samples = false
+	var without := _bodies(grid, {}, companion)
+	level.rock_height = rock_height
+	assert_false(with_looks.is_empty(), "the sample map was built")
+	assert_eq(_differences(without, with_looks), [] as Array[String])
+
+
 ## Lines in one list and not the other, counting repeats.
 func _differences(before: Array, after: Array) -> Array[String]:
 	var count := {}

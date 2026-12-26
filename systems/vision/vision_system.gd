@@ -90,7 +90,6 @@ func refresh(caster: Object = null) -> void:
 	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
-	_push_cards()
 
 
 func _push_uniforms() -> void:
@@ -136,8 +135,11 @@ func _push_cards() -> void:
 		if not node.is_visible_in_tree():
 			continue
 		var card: Dictionary = node.card()
-		if not card.is_empty() and card.get("drawn", true):
-			cards.append(card)
+		if card.is_empty() or not card.get("drawn", true):
+			continue
+		if card.has("sprite"):
+			card["feet"] = (card["sprite"] as Node3D).get_global_transform_interpolated().origin
+		cards.append(card)
 	var kept := nearest_cards(cards, visibility.origin, mini(vision.card_limit, vision.MAX_CARDS))
 	_card_feet.resize(vision.MAX_CARDS)
 	_card_walls.resize(vision.MAX_CARDS)
@@ -159,6 +161,12 @@ func _push_cards() -> void:
 	m.set_shader_parameter("card_angle_softness", deg_to_rad(vision.card_angle_softness_degrees))
 	m.set_shader_parameter("card_edge_softness", vision.card_edge_softness_tiles)
 	m.set_shader_parameter("card_edge_curve", vision.card_edge_curve)
+
+
+## Cards follow the drawn frame, not the physics tick: a fast character is
+## drawn between ticks, and its light must be where its picture is.
+func _process(_delta: float) -> void:
+	_push_cards()
 
 
 func _physics_process(delta: float) -> void:

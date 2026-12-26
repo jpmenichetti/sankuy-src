@@ -8,6 +8,7 @@ const RayFan := preload("res://systems/vision/ray_fan.gd")
 const Visibility := preload("res://systems/vision/visibility.gd")
 const VisionSystem := preload("res://systems/vision/vision_system.gd")
 const VisionConfig := preload("res://scripts/config/vision_config.gd")
+const LightCard := preload("res://systems/vision/light_card.gd")
 
 ## The game camera: turned 45 degrees and looking down at 35.264.
 const VIEW := Vector3(-0.57735, -0.57735, -0.57735)
@@ -89,7 +90,58 @@ func test_a_card_half_past_a_corner_is_lit_on_the_open_side_only() -> void:
 	var v := _scan(0.0, {Vector2i(12, 11): "#"})
 	var feet := Vector2(15.5, 11.75)
 	var walls: Vector3 = v.card_walls(feet, HALF, RIGHT)
-	assert_true(walls.x != walls.z, "one side sees, the other doesn't: %s" % walls)
+	assert_eq(walls, Vector3(0, 0, 1), "only the right edge is past the corner")
+	assert_true(_light(v, feet, 0.5, -1.0) < 0.05, "hidden side dim")
+	assert_true(_light(v, feet, 0.5, 1.0) > 0.9, "open side lit")
+
+
+## Stands in for a character in the light_cards group.
+class Stub:
+	extends Node3D
+	var data := {}
+
+	func card() -> Dictionary:
+		return data.duplicate()
+
+
+func test_a_card_is_sized_to_the_drawn_figure() -> void:
+	var image := Image.create_empty(100, 100, false, Image.FORMAT_RGBA8)
+	image.fill_rect(Rect2i(30, 20, 40, 70), Color.WHITE)
+	var sprite := Sprite3D.new()
+	sprite.texture = ImageTexture.create_from_image(image)
+	sprite.pixel_size = 0.01
+	tree.root.add_child(sprite)
+	var card := LightCard.from_sprite(sprite)
+	assert_almost(card["half_width"], 0.2, 0.001, "half of the 40 drawn pixels")
+	assert_almost(card["height"], 0.8, 0.001, "from the canvas bottom to the figure's top")
+	sprite.free()
+
+
+func test_only_drawn_cards_reach_the_shader_and_ulun_is_marked_always_lit() -> void:
+	var system: Node3D = VisionSystem.new()
+	system.vision = VisionConfig.new()
+	system.post_material = ShaderMaterial.new()
+	system.post_material.shader = load("res://systems/vision/vision_post.gdshader")
+	tree.root.add_child(system)
+	system.set_process(false)
+	system.set_physics_process(false)
+	var stubs: Array = []
+	var card := {"feet": Vector3(2, 0, 2), "half_width": 0.3, "height": 1.0}
+	for data in [card, card.merged({"drawn": false}), card.merged({"lit": true}), {}]:
+		var stub := Stub.new()
+		stub.data = data
+		stub.add_to_group(LightCard.GROUP)
+		tree.root.add_child(stub)
+		stubs.append(stub)
+	system._push_cards()
+	var m: ShaderMaterial = system.post_material
+	assert_eq(m.get_shader_parameter("card_count"), 2, "the hidden and empty ones are left out")
+	var walls: PackedVector4Array = m.get_shader_parameter("card_walls")
+	assert_true(minf(walls[0].w, walls[1].w) < 0.0, "one is marked always lit")
+	assert_true(maxf(walls[0].w, walls[1].w) > 0.0, "one is lit only where the cone is")
+	for stub in stubs:
+		stub.free()
+	system.free()
 
 
 func test_a_neighbour_in_the_near_circle_is_fully_lit() -> void:

@@ -158,16 +158,7 @@ func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: 
 
 
 func _material(color: Color, texture_path: String) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 1.0
-	if texture_path != "" and ResourceLoader.exists(texture_path):
-		m.albedo_color = color.lerp(Color.WHITE, 0.7)
-		m.albedo_texture = load(texture_path)
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE * 0.5
-	return m
+	return Thatch.textured_material(color, texture_path, 0.7, 0.5)
 
 
 func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> void:

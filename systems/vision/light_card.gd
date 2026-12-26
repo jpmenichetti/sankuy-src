@@ -2,7 +2,8 @@ extends RefCounted
 ## A character drawn as an upright picture, as the dimming sees it. Nodes that
 ## should be lit in part join GROUP and answer card() with
 ##   {"feet": Vector3, "half_width": float, "height": float}
-## (plus "lit": true to be always lit, or "drawn": false while not on screen),
+## (plus "lit": true to be always lit, "drawn": false while not on screen, or
+## "sprite": the node drawn, so its light follows it between physics ticks),
 ## or {} when they have no picture.
 
 const GROUP := "light_cards"
@@ -26,6 +27,7 @@ static func from_sprite(sprite: SpriteBase3D) -> Dictionary:
 	var scale := sprite.global_basis.get_scale()
 	return {
 		"feet": sprite.global_position,
+		"sprite": sprite,
 		"half_width": half * sprite.pixel_size * scale.x,
 		"height": (texture.get_height() - used.position.y) * sprite.pixel_size * scale.y,
 	}
