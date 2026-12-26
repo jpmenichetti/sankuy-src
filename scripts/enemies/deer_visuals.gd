@@ -32,7 +32,6 @@ const POISONED_COLOR := Color(0.55, 0.53, 0.52)
 const HEALED_COLOR := Color(0.62, 0.36, 0.2)
 
 static var _blurred := {}
-static var _figure_heights := {}
 static var _white := {}
 static var _drawn_star: Texture2D
 static var _drawn_cloud: Texture2D
@@ -258,7 +257,7 @@ func _apply_fade(delta: float) -> void:
 	_fade = goal if seconds <= 0.0 else move_toward(_fade, goal, delta / seconds)
 	_sprite.visible = _fade > 0.0
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if _fade >= 1.0 else SpriteBase3D.ALPHA_CUT_HASH
-	_sprite.modulate.a = _fade if _fade < 1.0 else 1.0
+	_sprite.modulate.a = _fade
 
 
 ## Shown, drawn as a fog shape with the given opacity, or hidden.
@@ -526,14 +525,9 @@ func _load_picture(file: String) -> Texture2D:
 	return ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(path)))
 
 
-## Height in pixels of the drawn figure inside its canvas, measured once.
+## Height in pixels of the drawn figure inside its canvas.
 static func _figure_height(texture: Texture2D) -> float:
-	if not _figure_heights.has(texture):
-		var image := texture.get_image()
-		if image.is_compressed():
-			image.decompress()
-		_figure_heights[texture] = float(maxi(image.get_used_rect().size.y, 1))
-	return _figure_heights[texture]
+	return maxf(LightCard.used_rect(texture).size.y, 1.0)
 
 
 ## A soft copy of a picture for the fog shape, made once per picture and

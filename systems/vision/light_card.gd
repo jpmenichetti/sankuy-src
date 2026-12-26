@@ -20,7 +20,7 @@ static func from_sprite(sprite: SpriteBase3D) -> Dictionary:
 		texture = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 	if texture == null:
 		return {}
-	var used := _used_rect(texture)
+	var used := used_rect(texture)
 	var width := float(texture.get_width())
 	var half := maxf(absf(used.position.x - width / 2.0), absf(used.end.x - width / 2.0))
 	var scale := sprite.global_basis.get_scale()
@@ -48,7 +48,8 @@ static func screen_right(viewport: Viewport) -> Vector2:
 	return Vector2(camera.global_basis.x.x, camera.global_basis.x.z).normalized()
 
 
-static func _used_rect(texture: Texture2D) -> Rect2:
+## The part of a picture that is drawn on, in pixels, measured once.
+static func used_rect(texture: Texture2D) -> Rect2:
 	if not _used.has(texture):
 		var image := texture.get_image()
 		if image.is_compressed():

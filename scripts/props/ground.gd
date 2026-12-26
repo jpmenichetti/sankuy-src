@@ -43,38 +43,62 @@ static func mask(grid: RefCounted, overrides: Dictionary, worn: Array, config: R
 		func(cell: Vector2i) -> bool: return tile.call(cell) == ":",
 		func(cell: Vector2i) -> bool: return tile.call(cell) in SOIL,
 	]
-	for y in image.get_height():
-		for x in image.get_width():
+	for row in grid.height:
+		for column in grid.width:
+			_paint_tile(image, Vector2i(column, row), tile, layers, worn, config)
+	return image
+
+
+## Paints the mask pixels of one tile. The tiles around it are looked at once,
+## so only pixels near an edge have to be tested shape by shape.
+static func _paint_tile(image: Image, here: Vector2i, tile: Callable, layers: Array, worn: Array, config: Resource) -> void:
+	var per_tile: int = config.mask_pixels_per_tile
+	# For each layer: 0 or 1 when the whole tile is the same, -1 when mixed.
+	var whole: Array[int] = []
+	for layer: Callable in layers:
+		var count := 0
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				count += int(layer.call(here + Vector2i(dx, dy)))
+		whole.append(0 if count == 0 else (1 if count == 9 else -1))
+	var soil := _soil_near(tile, here, config.grey_fade_tiles)
+	for y in range(here.y * per_tile, (here.y + 1) * per_tile):
+		for x in range(here.x * per_tile, (here.x + 1) * per_tile):
 			var point := (Vector2(x, y) + Vector2(0.5, 0.5)) / per_tile
 			var color := Color(0, 0, 0, 0)
 			for i in layers.size():
-				if covered(layers[i], point, config.corner_radius):
+				if whole[i] == 1 or (whole[i] == -1 and covered(layers[i], point, config.corner_radius)):
 					color[i] = 1.0
 			for patch in worn:
 				var d: float = point.distance_to(Vector2(patch["center"]) + Vector2(0.5, 0.5))
 				color.g = maxf(color.g, (1.0 - smoothstep(patch["radius"] * 0.45, patch["radius"], d)) * config.worn_strength)
-			color.a = _greyness(tile, point, config.grey_fade_tiles)
+			color.a = _greyness(soil, point, config.grey_fade_tiles)
 			image.set_pixel(x, y, color)
-	return image
 
 
-## How grey the soil is at `point`: 0 among healthy soil, 1 among grey, blended
-## over `fade` tiles where they meet.
-static func _greyness(tile: Callable, point: Vector2, fade: float) -> float:
+## The soil tiles close enough to `here` to colour it, as {middle, grey}.
+static func _soil_near(tile: Callable, here: Vector2i, fade: float) -> Array:
 	var reach := ceili(fade) + 1
-	var grey := 0.0
-	var all := 0.0
-	var here := Vector2i(floori(point.x), floori(point.y))
+	var soil: Array = []
 	for dy in range(-reach, reach + 1):
 		for dx in range(-reach, reach + 1):
 			var cell := here + Vector2i(dx, dy)
 			var kind: String = tile.call(cell)
-			if not kind in SOIL:
-				continue
-			var weight := maxf(1.0 - point.distance_to(Vector2(cell) + Vector2(0.5, 0.5)) / (fade + 0.5), 0.0)
-			all += weight
-			if kind == "%":
-				grey += weight
+			if kind in SOIL:
+				soil.append({"middle": Vector2(cell) + Vector2(0.5, 0.5), "grey": kind == "%"})
+	return soil
+
+
+## How grey the soil is at `point`: 0 among healthy soil, 1 among grey, blended
+## over `fade` tiles where they meet.
+static func _greyness(soil: Array, point: Vector2, fade: float) -> float:
+	var grey := 0.0
+	var all := 0.0
+	for patch: Dictionary in soil:
+		var weight := maxf(1.0 - point.distance_to(patch["middle"]) / (fade + 0.5), 0.0)
+		all += weight
+		if patch["grey"]:
+			grey += weight
 	return grey / all if all > 0.0 else 0.0
 
 

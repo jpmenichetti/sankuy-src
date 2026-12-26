@@ -45,7 +45,8 @@ extends "res://scripts/config/config_base.gd"
 @export var trunk_height_share: float = 0.7
 
 @export_group("Leaves")
-## Reach of a broad tree's crown from its trunk, in tiles.
+## Size of a broad tree's crown, in tiles: its outer clumps reach up to about
+## 1.4 times this from the trunk.
 @export var broad_crown_radius: float = 0.85
 ## How uneven each clump's surface is (share of its size).
 @export var leaf_bump: float = 0.22

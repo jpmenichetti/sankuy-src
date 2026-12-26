@@ -1,7 +1,7 @@
 extends Node
 ## Decides, every frame, how each enemy is drawn from what Ulun can see.
 ## An enemy is drawn when any of its body points is in true line of sight, or
-## when the cone touches any part of its drawn picture and no wall hides the
+## when the cone touches one of the points checked across its drawn picture and no wall hides the
 ## spot it stands on.
 ## Otherwise it is hidden, or shown as a faint shape in the fog while it moves.
 ##
@@ -82,13 +82,14 @@ func _picture_in_cone(enemy: Node, visibility: RefCounted) -> bool:
 	var right := LightCard.screen_right(get_viewport())
 	var feet: Vector3 = card["feet"]
 	var half: float = card["half_width"]
-	var walls: Vector3 = visibility.card_walls(Vector2(feet.x, feet.z), half, right)
+	var middle := Vector2(feet.x, feet.z)
 	for column in 3:
-		if walls[column] < 0.5:
-			continue
 		var side := Vector2(right.x, right.y) * half * float(column - 1)
 		for up in CARD_HEIGHTS:
 			var world := feet + Vector3(side.x, card["height"] * up, side.y)
 			if visibility.in_cone(visibility.ground_behind(world, view)):
-				return true
+				# Walls are only asked about once the cone is there: it casts rays.
+				if visibility.reaches(middle + right * half * float(column - 1)):
+					return true
+				break
 	return false

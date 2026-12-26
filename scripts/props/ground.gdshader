@@ -46,7 +46,6 @@ void fragment() {
 	wave += (vec2(noise(at * 9.0 + 5.0), noise(at * 9.0 + 31.0)) - 0.5) * 0.4;
 	vec4 painted = texture(mask, (at + wave * waviness * 2.0) / map_size);
 
-	// Lighter, darker and drier over large areas, ignoring the tiles.
 	float light = noise(at / tint_size) - 0.5;
 	float dry = smoothstep(0.5, 0.85, noise(at / tint_size * 1.7 + 40.0));
 	vec3 color = texture(grass_picture, uv).rgb * grass_color;

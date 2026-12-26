@@ -43,7 +43,6 @@ static func make_visual(cell: Vector2i, height: float, config: Resource) -> Node
 	moss_material.vertex_color_use_as_albedo = true
 	moss_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var patches: Array = []
-	# Tufts around the foot, and one or two patches up the faces.
 	for i in 6:
 		var around: Vector2 = Vector2.from_angle(TAU * i / 6.0 + rng.randf() * 0.5) * l["width"] * 0.5
 		patches.append({"at": Vector3(around.x, 0.02, around.y), "radius": l["width"] * rng.randf_range(0.14, 0.26), "squash": 0.45})
@@ -74,11 +73,9 @@ static func _rings(rng: RandomNumberGenerator, height: float, width: float) -> A
 		var narrow := lerpf(1.0, 0.62, share)
 		for s in SIDES:
 			var turn := TAU * (float(s) + rng.randf_range(-0.18, 0.18)) / SIDES
-			# Flatter than deep, like a cut slab.
 			var flat := Vector2(cos(turn) * width * 0.56, sin(turn) * width * 0.42) * narrow * rng.randf_range(0.9, 1.08)
 			var y := height * share
 			if i == shares.size() - 1:
-				# A slanted, broken top with one deeper bite.
 				y -= height * (0.07 * (1.0 + cos(turn - chip)) + rng.randf_range(0.0, 0.05))
 			ring.append(Vector3(flat.x, y, flat.y))
 		rings.append(ring)
@@ -105,7 +102,7 @@ static func _body_mesh(rings: Array) -> ArrayMesh:
 	return tool.commit()
 
 
-## Thin dark zigzags running down from the top on two of the faces in view.
+## Thin dark zigzags running down from the top on two of its sides.
 static func _cracks(rng: RandomNumberGenerator, rings: Array, config: Resource) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -111,37 +111,38 @@ func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: 
 	var kind := roof_kind(variant)
 	var sx := w + overhang * 2.0
 	var sz := d + overhang * 2.0
-	match "layered" if layered and kind == "gable_x" else kind:
-		"layered":
-			Thatch.build(roof, Vector2(sx, sz), overhang, rise, config, rng)
-		"hip":
-			var pyramid := Node3D.new()
-			pyramid.scale = Vector3(sx / sqrt(2.0), 1.0, sz / sqrt(2.0))
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.02
-			cone.bottom_radius = 1.0
-			cone.height = rise
-			cone.radial_segments = 4
-			cone.rings = 1
-			var cone_node := MeshInstance3D.new()
-			cone_node.mesh = cone
-			cone_node.material_override = thatch
-			cone_node.rotation.y = PI / 4.0
-			cone_node.position.y = rise / 2.0
-			pyramid.add_child(cone_node)
-			roof.add_child(pyramid)
-		_:
-			var prism := PrismMesh.new()
-			var along_x := kind == "gable_x"
-			# The prism's triangle is across its x and its length runs along z.
-			prism.size = Vector3(sz if along_x else sx, rise, sx if along_x else sz)
-			var prism_node := MeshInstance3D.new()
-			prism_node.mesh = prism
-			prism_node.material_override = thatch
-			prism_node.position.y = rise / 2.0
-			if along_x:
-				prism_node.rotation.y = PI / 2.0
-			roof.add_child(prism_node)
+	if layered and kind == "gable_x":
+		Thatch.build(roof, Vector2(sx, sz), overhang, rise, config, rng)
+	else:
+		match kind:
+			"hip":
+				var pyramid := Node3D.new()
+				pyramid.scale = Vector3(sx / sqrt(2.0), 1.0, sz / sqrt(2.0))
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.02
+				cone.bottom_radius = 1.0
+				cone.height = rise
+				cone.radial_segments = 4
+				cone.rings = 1
+				var cone_node := MeshInstance3D.new()
+				cone_node.mesh = cone
+				cone_node.material_override = thatch
+				cone_node.rotation.y = PI / 4.0
+				cone_node.position.y = rise / 2.0
+				pyramid.add_child(cone_node)
+				roof.add_child(pyramid)
+			_:
+				var prism := PrismMesh.new()
+				var along_x := kind == "gable_x"
+				# The prism's triangle is across its x and its length runs along z.
+				prism.size = Vector3(sz if along_x else sx, rise, sx if along_x else sz)
+				var prism_node := MeshInstance3D.new()
+				prism_node.mesh = prism
+				prism_node.material_override = thatch
+				prism_node.position.y = rise / 2.0
+				if along_x:
+					prism_node.rotation.y = PI / 2.0
+				roof.add_child(prism_node)
 	if variant == 2:
 		var chimney := MeshInstance3D.new()
 		chimney.name = "Chimney"

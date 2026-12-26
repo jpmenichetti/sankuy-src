@@ -117,7 +117,7 @@ static func build(root: Node3D, cell: Vector2i, kind: String, min_height: float,
 	return body
 
 
-## A broad, lopsided tree: a bent trunk with branches into 4 to 7 uneven leaf
+## A broad, lopsided tree: a bent trunk with branches into 5 to 7 uneven leaf
 ## clumps, merged into one crown.
 static func _build_broad(visual: Node3D, cell: Vector2i, spot: Vector2, height: float, width: float, spec: Dictionary, config: Resource) -> void:
 	var rng := Wall.rng_for(cell, 62)
@@ -138,7 +138,6 @@ static func _build_broad(visual: Node3D, cell: Vector2i, spot: Vector2, height: 
 		clumps.append({"at": at, "radius": reach * rng.randf_range(0.34, 0.54), "squash": 0.8})
 		if i < 3:
 			_add_limb(visual, "Branch", fork, fork.lerp(at, 0.8), 0.06 * width, 0.025 * width, bark)
-	# The mesh is centred on the crown so the sway grows from its middle.
 	for clump in clumps:
 		clump["at"] -= middle
 	var mesh := Clumps.build(clumps, rng, config.leaf_bump, config.leaf_count, config.leaf_size)

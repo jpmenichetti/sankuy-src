@@ -13,7 +13,9 @@ extends "res://scripts/config/config_base.gd"
 @export var edge_softness: float = 0.12
 ## Over how many tiles healthy soil fades into grey.
 @export var grey_fade_tiles: float = 2.0
-## How bare the worn patches get (1 is as bare as a trail).
+## How bare the worn patches get. It is not gradual: with the edge softness
+## above, about 0.62 and up looks as bare as a trail, and about 0.38 and down
+## does not show.
 @export var worn_strength: float = 0.8
 
 @export_group("Color")

@@ -1,7 +1,6 @@
 extends RefCounted
 ## Builds leafy shapes in code: a few uneven, bumpy clumps with loose leaves
-## poking out so the outline is ragged, merged into one mesh. Also flat moss
-## patches. Everything comes from the random generator passed in, so the same
+## poking out so the outline is ragged, merged into one mesh. Everything comes from the random generator passed in, so the same
 ## seed always builds the same shape.
 ##
 ## A clump is {"at": Vector3, "radius": float, "squash": float}.

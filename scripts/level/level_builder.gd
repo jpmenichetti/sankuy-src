@@ -6,10 +6,10 @@ extends RefCounted
 ## a row merge into one body. Villager and exit tiles are floor: the game
 ## places the villagers and the exits.
 
-const GRASS_TEXTURE := "res://assets/textures/grass.png"
+const GRASS_TEXTURE := Ground.GRASS_TEXTURE
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
-const SOIL_TEXTURE := "res://assets/textures/soil.png"
-const PATH_TEXTURE := "res://assets/textures/path.png"
+const SOIL_TEXTURE := Ground.SOIL_TEXTURE
+const PATH_TEXTURE := Ground.PATH_TEXTURE
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
 ## Tiles drawn as plain floor.
 const FLOOR_LIKE := [".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
@@ -192,10 +192,9 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	if samples:
 		# One surface draws grass, paths and soil from the map's painted shapes.
 		var ground := Ground.material(grid, overrides, companion.worn, level, ConfigStore.ground)
-		var shared: Material = ground
 		for r in grid.height:
 			for run in _runs(grid, r, overrides, FLOOR_LIKE + [">", ":", "=", "%"]):
-				_add_flat(root, "Floor", run, r, 0.0, shared)
+				_add_flat(root, "Floor", run, r, 0.0, ground)
 	var crop_cells := {}
 	for r in grid.height:
 		if not samples:
@@ -255,8 +254,9 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				"T", "Y", "y", "X":
 					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level, samples)
 				"R":
-					var ring: bool = companion != null and (companion.in_ring(Vector2i(c, r)) or samples)
-					var h := maxf(level.ring_rock_height if ring else level.rock_height, min_height)
+					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
+					# The sample map shows its stones at the tall height.
+					var h := maxf(level.ring_rock_height if ring or samples else level.rock_height, min_height)
 					var rock := _add_body(root, "Rock", _box_shape(Vector3(level.rock_size, h, level.rock_size)),
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both)
 					var look: Node3D

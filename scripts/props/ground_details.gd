@@ -5,7 +5,7 @@ extends Node3D
 ## water or anything built. Picture only.
 
 const Wall := preload("res://scripts/props/ancient_wall.gd")
-const PLANT_SHADER := preload("res://scripts/props/crop_plants.gdshader")
+const Crops := preload("res://scripts/props/crops.gd")
 const PICTURES := "res://assets/ui"
 const GROUP := "ground_details"
 const FLAT := ["pebbles_a", "pebbles_b", "clover", "leaves"]
@@ -77,14 +77,9 @@ func _add_batch(kind: String, details: Array, level: Resource) -> void:
 		card.size = Vector2.ONE
 		card.center_offset = Vector3(0, 0.5 - PICTURE_PADDING, 0)
 		quad = card
-		var material := ShaderMaterial.new()
-		material.shader = PLANT_SHADER
+		var material := Crops.plant_material(level)
 		material.set_shader_parameter("picture", picture)
 		material.set_shader_parameter("has_picture", true)
-		material.set_shader_parameter("sway", level.crop_sway)
-		material.set_shader_parameter("sway_speed", level.crop_sway_speed)
-		material.set_shader_parameter("push_radius", level.crop_push_radius)
-		material.set_shader_parameter("push_strength", level.crop_push_strength)
 		_materials.append(material)
 		quad.material = material
 	else:

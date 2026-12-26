@@ -90,7 +90,7 @@ func refresh(caster: Object = null) -> void:
 	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
-	_push_cards() # after the reveal pass, so a deer just spotted is included
+	_push_cards()
 
 
 func _push_uniforms() -> void:

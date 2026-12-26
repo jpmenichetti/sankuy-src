@@ -10,6 +10,7 @@ extends Node3D
 ## conditions pass, triggers and exits watch Ulun's cell, and the sword flag
 ## decides whether he can attack and whether the cone is gold.
 
+const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
 const GridPath := preload("res://scripts/level/grid_path.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
@@ -187,7 +188,7 @@ func _physics_process(_delta: float) -> void:
 	_update_hidden_areas()
 	_lower_ulun_on_steps()
 	Fadeable.update(get_tree().get_nodes_in_group(Fadeable.GROUP), ulun.global_position + Vector3(0, 0.6, 0), camera.global_transform.basis.z, _delta, ConfigStore.level)
-	_update_crops()
+	_update_plants()
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -275,7 +276,7 @@ func _head_height(node: Node3D) -> float:
 	return node.head_height() + 0.1
 
 
-## --story=, --at=, --look=, --play= and --menu= (see Screenshot): set up a chosen
+## --story=, --map=, --at=, --look=, --play= and --menu= (see Screenshot): set up a chosen
 ## moment for a screenshot.
 func _apply_screenshot_arguments() -> void:
 	if not ConfigStore.debug.dev_tools_enabled:
@@ -925,10 +926,10 @@ func _add_dust(at: Vector3, delay: float) -> void:
 			get_tree().create_timer(2.0).timeout.connect(dust.queue_free))
 
 
-## The crops lean away from Ulun, and a grey plant he walks into crumbles
-## into one puff of ash.
-func _update_crops() -> void:
-	for details in get_tree().get_nodes_in_group("ground_details"):
+## Crops and small ground plants lean away from Ulun, and a grey crop plant he
+## walks into crumbles into one puff of ash.
+func _update_plants() -> void:
+	for details in get_tree().get_nodes_in_group(GroundDetails.GROUP):
 		details.update(ulun.global_position)
 	for crops in get_tree().get_nodes_in_group("crops"):
 		for spot in crops.update(ulun.global_position):
