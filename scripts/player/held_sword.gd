@@ -1,8 +1,8 @@
 extends Node3D
 ## 🗡️ Nilpauyki in Ulun's hand. A flat picture that always faces the camera
 ## (copied from the camera every frame, so it can roll in the screen plane),
-## with its pivot at the grip. The pose for a view, a walk phase or a sweep is
-## worked out by the pure `pose()`; this node only applies it.
+## with its pivot at the grip. Ulun says where his hand is; the pure `pose()`
+## works out the roll and the sweep's reach, and this node only applies them.
 ##
 ## Hits never depend on this: the swing's hit test happens on the button press
 ## (see Ulun._swing), so the sweep is only the picture.
@@ -15,8 +15,8 @@ var config: Resource
 var picture_path := PICTURE
 ## The camera whose orientation the sword copies. Set by Ulun each frame.
 var camera: Camera3D
-## Seconds into the sweep, or -1 when there is none.
-var sweep_time := -1.0
+## Seconds into the swing (sweep, then follow-through), or -1 when there is none.
+var swing_time := -1.0
 ## Where the sweep points on screen (x right, y down).
 var sweep_look := Vector2.RIGHT
 
@@ -27,32 +27,43 @@ var last_pose: Dictionary = {}
 
 
 ## The pose for a facing view. `view` is one of front, back, side, front_side,
-## back_side; `flipped` mirrors a left-facing view; `walk_phase` is 0..1 along
-## a walk cycle or -1 when standing; `sweep` is 0..1 through a swing or -1 when
-## not swinging; `look_screen` is where Ulun looks on screen (x right, y down).
-## Returns {offset: Vector2 (screen tiles, x right, y up), roll: float (degrees,
-## clockwise), behind: bool}.
-static func pose(cfg: Resource, view: String, flipped: bool, walk_phase: float, sweep: float, look_screen: Vector2) -> Dictionary:
-	var offset: Vector2 = cfg.get(view + "_offset")
-	var roll: float = cfg.get(view + "_roll")
-	var behind: bool = cfg.get(view + "_behind")
-	if walk_phase >= 0.0:
-		roll += cfg.sway_roll_degrees * sin(walk_phase * TAU)
-		offset.y += absf(sin(walk_phase * TAU)) * cfg.sway_bob_tiles
-	if sweep >= 0.0 and sweep < 1.0:
-		var math_angle := rad_to_deg(atan2(-look_screen.y, look_screen.x))
-		var center := 90.0 - math_angle
-		var half: float = cfg.sweep_arc_degrees / 2.0
-		var eased := 1.0 - pow(1.0 - sweep, cfg.sweep_ease)
-		roll = lerpf(center - half, center + half, eased)
-		var direction := Vector2(look_screen.x, -look_screen.y).normalized()
-		offset += direction * cfg.sweep_reach_tiles * sin(PI * sweep)
-		# Mirror handling: the sweep already follows the look direction.
-		return {"offset": offset, "roll": roll, "behind": behind}
+## back_side; `flipped` mirrors a left-facing view; `hand_swing` is how far the
+## hand is from its standing place, in tiles to the right (before mirroring);
+## `time` is seconds into a swing or -1; `look_screen` is where Ulun looks on
+## screen (x right, y down).
+## Returns {reach: Vector2 (screen tiles from the hand, x right, y up),
+## roll: float (degrees, clockwise)}.
+static func pose(cfg: Resource, view: String, flipped: bool, hand_swing: float, time: float, look_screen: Vector2) -> Dictionary:
+	var rest: float = cfg.get(view + "_roll") + cfg.walk_roll_per_tile * hand_swing
 	if flipped:
-		offset.x = -offset.x
-		roll = -roll
-	return {"offset": offset, "roll": roll, "behind": behind}
+		rest = -rest
+	if time < 0.0 or time >= swing_seconds(cfg):
+		return {"reach": Vector2.ZERO, "roll": rest}
+	# The sweep follows the look direction, so it needs no mirroring.
+	var center := 90.0 - rad_to_deg(atan2(-look_screen.y, look_screen.x))
+	var half: float = cfg.sweep_arc_degrees / 2.0
+	if time < cfg.sweep_seconds:
+		var sweep: float = time / cfg.sweep_seconds
+		var eased := 1.0 - pow(1.0 - sweep, cfg.sweep_ease)
+		var direction := Vector2(look_screen.x, -look_screen.y).normalized()
+		return {"reach": direction * cfg.sweep_reach_tiles * sin(PI * sweep), "roll": lerpf(center - half, center + half, eased)}
+	var follow: float = (time - cfg.sweep_seconds) / cfg.follow_seconds
+	var carried: float = center + half + cfg.follow_degrees * sin(minf(follow * 2.0, 1.0) * PI / 2.0)
+	var home := smoothstep(0.5, 1.0, follow)
+	return {"reach": Vector2.ZERO, "roll": rad_to_deg(lerp_angle(deg_to_rad(carried), deg_to_rad(rest), home))}
+
+
+## How long a whole swing lasts, follow-through included.
+static func swing_seconds(cfg: Resource) -> float:
+	return cfg.sweep_seconds + cfg.follow_seconds
+
+
+## How far Ulun leans at `time` into a swing, in degrees, clockwise on screen.
+static func lean(cfg: Resource, time: float, look_screen: Vector2) -> float:
+	if time < 0.0 or time >= swing_seconds(cfg):
+		return 0.0
+	var side := 1.0 if look_screen.x >= 0.0 else -1.0
+	return side * cfg.lean_degrees * sin(PI * time / swing_seconds(cfg))
 
 
 func _ready() -> void:
@@ -66,30 +77,29 @@ func _ready() -> void:
 
 ## Starts a sweep toward `look_screen`.
 func start_sweep(look_screen: Vector2) -> void:
-	sweep_time = 0.0
+	swing_time = 0.0
 	sweep_look = look_screen
 
 
-## Places and turns the sword for this frame. `anchor` is where Ulun's feet
-## are, `lift` his hop, and `walk_phase` the phase of his walk (-1 standing).
-func update_pose(anchor: Vector3, lift: float, view: String, flipped: bool, walk_phase: float, delta: float) -> void:
-	var sweep := -1.0
-	if sweep_time >= 0.0:
-		sweep_time += delta
-		sweep = sweep_time / config.sweep_seconds
-		if sweep >= 1.0:
-			sweep_time = -1.0
-			sweep = -1.0
-	last_pose = pose(config, view, flipped, walk_phase, sweep, sweep_look)
+## Moves the swing on. Called every frame, whether or not the sword is shown.
+func advance(delta: float) -> void:
+	if swing_time >= 0.0:
+		swing_time += delta
+		if swing_time >= swing_seconds(config):
+			swing_time = -1.0
+
+
+## Places and turns the sword for this frame, its grip on `hand` (a spot in the
+## world, in the plane of Ulun's picture).
+func update_pose(hand: Vector3, view: String, flipped: bool, hand_swing: float, behind: bool) -> void:
+	last_pose = pose(config, view, flipped, hand_swing, swing_time, sweep_look)
+	last_pose["behind"] = behind
 	if camera == null:
-		global_position = anchor
+		global_position = hand
 		return
-	var right := camera.global_basis.x
-	var up := camera.global_basis.y
-	var toward_camera := camera.global_basis.z
-	var shift: float = config.depth_shift_tiles * (-1.0 if last_pose["behind"] else 1.0)
-	var offset: Vector2 = last_pose["offset"]
-	global_position = anchor + right * offset.x + up * (offset.y + lift) + toward_camera * shift
+	var reach: Vector2 = last_pose["reach"]
+	var shift: float = config.depth_shift_tiles * (-1.0 if behind else 1.0)
+	global_position = hand + camera.global_basis.x * reach.x + camera.global_basis.y * reach.y + camera.global_basis.z * shift
 	# Face the camera, then roll around the line of sight.
 	global_basis = camera.global_basis.rotated(camera.global_basis.z, -deg_to_rad(last_pose["roll"]))
 

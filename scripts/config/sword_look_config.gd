@@ -1,7 +1,7 @@
 class_name SwordLookConfig
 extends "res://scripts/config/config_base.gd"
 ## How the sword looks in Ulun's hand. Edit config/sword_look.tres.
-## Offsets are on the screen, in tiles from Ulun's feet: x to the right, y up.
+## Where the hand is in each picture is in config/sword_hands.tres.
 ## Rolls are in degrees, clockwise on screen, 0 = point up. Left-facing views
 ## use the right-facing numbers, mirrored.
 
@@ -14,34 +14,19 @@ extends "res://scripts/config/config_base.gd"
 @export var stand_in_color: Color = Color(1.0, 0.85, 0.4)
 ## How far toward or away from the camera the sword sits, so it goes in front
 ## of Ulun's body or behind it, in tiles.
-@export var depth_shift_tiles: float = 0.3
+@export var depth_shift_tiles: float = 0.55
 
-@export_group("Held at his side: front")
-@export var front_offset: Vector2 = Vector2(0.28, 0.45)
-@export var front_roll: float = 20.0
-@export var front_behind: bool = false
-@export_group("Held at his side: back")
-@export var back_offset: Vector2 = Vector2(0.28, 0.45)
+@export_group("Held at his side")
+@export var front_roll: float = -20.0
 @export var back_roll: float = 20.0
-@export var back_behind: bool = true
-@export_group("Held at his side: side")
-@export var side_offset: Vector2 = Vector2(0.18, 0.42)
 @export var side_roll: float = 28.0
-@export var side_behind: bool = false
-@export_group("Held at his side: front-side")
-@export var front_side_offset: Vector2 = Vector2(0.24, 0.44)
-@export var front_side_roll: float = 24.0
-@export var front_side_behind: bool = false
-@export_group("Held at his side: back-side")
-@export var back_side_offset: Vector2 = Vector2(0.24, 0.44)
+@export var front_side_roll: float = -24.0
 @export var back_side_roll: float = 24.0
-@export var back_side_behind: bool = true
 
 @export_group("Walking")
-## How far the sword rolls from side to side with each step, in degrees.
-@export var sway_roll_degrees: float = 14.0
-## How far it bobs up and down, in tiles.
-@export var sway_bob_tiles: float = 0.04
+## How far the sword tips as the hand swings: degrees for each tile the hand
+## has moved sideways from where it is standing.
+@export var walk_roll_per_tile: float = 130.0
 
 @export_group("Swinging")
 ## How long the sweep takes, in seconds.
@@ -52,6 +37,11 @@ extends "res://scripts/config/config_base.gd"
 @export var sweep_arc_degrees: float = 100.0
 ## How far the sword reaches out at mid-sweep, in tiles.
 @export var sweep_reach_tiles: float = 0.45
+## After the sweep the sword carries on this much further, then comes back.
+@export var follow_degrees: float = 30.0
+@export var follow_seconds: float = 0.18
+## How far Ulun leans into the swing, in degrees.
+@export var lean_degrees: float = 9.0
 ## The trail the sweep leaves, and how long it takes to fade.
 @export var trail_color: Color = Color(1.0, 0.82, 0.35, 0.55)
 @export var trail_fade_seconds: float = 0.2
@@ -64,11 +54,13 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "depth_shift_tiles", 0.0, 2.0)
 	for view in ["front", "back", "side", "front_side", "back_side"]:
 		_clamp_field(report, view + "_roll", -180.0, 180.0)
-	_clamp_field(report, "sway_roll_degrees", 0.0, 90.0)
-	_clamp_field(report, "sway_bob_tiles", 0.0, 0.5)
+	_clamp_field(report, "walk_roll_per_tile", -720.0, 720.0)
 	_clamp_field(report, "sweep_seconds", 0.02, 2.0)
 	_clamp_field(report, "sweep_ease", 1.0, 6.0)
 	_clamp_field(report, "sweep_arc_degrees", 10.0, 360.0)
 	_clamp_field(report, "sweep_reach_tiles", 0.0, 3.0)
+	_clamp_field(report, "follow_degrees", 0.0, 180.0)
+	_clamp_field(report, "follow_seconds", 0.0, 2.0)
+	_clamp_field(report, "lean_degrees", 0.0, 45.0)
 	_clamp_field(report, "trail_fade_seconds", 0.0, 2.0)
 	return report

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SwordHandsConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/sword_hands_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+picture_pixels = 1024.0
+front = PackedVector3Array(340, 700, 0, 341, 655, 0, 352, 645, 0, 365, 640, 0, 338, 650, 0)
+back = PackedVector3Array(682, 710, 1, 684, 655, 1, 687, 655, 1, 688, 650, 1, 686, 645, 1)
+side = PackedVector3Array(502, 690, 0, 354, 690, 0, 484, 688, 0, 668, 645, 0, 634, 645, 0)
+front_side = PackedVector3Array(418, 690, 0, 333, 660, 0, 380, 685, 0, 645, 590, 0, 388, 665, 0)
+back_side = PackedVector3Array(647, 695, 1, 694, 548, 1, 662, 660, 1, 625, 510, 1, 658, 655, 1)
