@@ -3,6 +3,8 @@ extends RefCounted
 ## smudge ash leaves behind. Each one frees itself when it is over.
 
 const GROUP := "effects"
+# Soft edges are dithered, never blended: the dimming layer is painted from the
+# solid picture, so anything blended would vanish under it.
 
 static var _soft: Texture2D
 
@@ -11,10 +13,12 @@ static var _soft: Texture2D
 static func dust(parent: Node, at: Vector3, delay: float, level: Resource) -> CPUParticles3D:
 	var particles := _particles("Dust", at, level.dust_seconds, 12)
 	particles.explosiveness = 0.85
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 0.28
 	particles.direction = Vector3.UP
-	particles.spread = 75.0
-	particles.initial_velocity_min = 0.3
-	particles.initial_velocity_max = 1.0
+	particles.spread = 85.0
+	particles.initial_velocity_min = 0.4
+	particles.initial_velocity_max = 1.3
 	particles.gravity = Vector3(0, -0.3, 0)
 	particles.damping_min = 0.6
 	particles.damping_max = 1.2
@@ -61,9 +65,9 @@ static func flakes(parent: Node, at: Vector3, size: float, level: Resource) -> C
 	particles.emission_box_extents = Vector3(size * 0.3, size * 0.12, size * 0.2)
 	particles.direction = Vector3(1, 0.3, 0)
 	particles.spread = 180.0
-	particles.initial_velocity_min = 0.08
-	particles.initial_velocity_max = 0.35
-	particles.gravity = Vector3(0.12, -0.35, 0.05)
+	particles.initial_velocity_min = 0.15
+	particles.initial_velocity_max = 0.55
+	particles.gravity = Vector3(0.2, -0.25, 0.1)
 	particles.angle_min = -180.0
 	particles.angle_max = 180.0
 	particles.angular_velocity_min = -160.0
@@ -72,10 +76,10 @@ static func flakes(parent: Node, at: Vector3, size: float, level: Resource) -> C
 	particles.scale_amount_max = 1.3
 	var material := _particle_material()
 	particles.mesh = _shard([Vector2(-0.5, -0.1), Vector2(-0.1, -0.35), Vector2(0.45, -0.15), Vector2(0.3, 0.2), Vector2(-0.2, 0.3)], level.flake_size, material)
-	particles.color = level.crop_grey_color.lightened(0.15)
+	particles.color = level.crop_grey_color.lightened(0.35)
 	particles.color_ramp = _fading()
 	_start(parent, particles, 0.0)
-	var tween := parent.create_tween()
+	var tween := particles.create_tween()
 	tween.tween_property(particles, "position:y", at.y + size * 0.15, level.crumble_seconds)
 	return particles
 
@@ -87,7 +91,7 @@ static func smudge(at: Vector3, level: Resource) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = _soft_dot()
 	material.albedo_color = level.smudge_color
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 	material.roughness = 1.0
 	plane.material = material
 	var node := MeshInstance3D.new()
@@ -115,15 +119,15 @@ static func _particles(node_name: String, at: Vector3, seconds: float, amount: i
 	return particles
 
 
+## Adds `particles` and, after `delay`, sets them off; they free themselves when
+## over. The waiting belongs to the node, so it ends with the map.
 static func _start(parent: Node, particles: CPUParticles3D, delay: float) -> void:
 	parent.add_child(particles, true)
-	var scene := parent.get_tree()
-	scene.create_timer(delay).timeout.connect(func() -> void:
-		if is_instance_valid(particles):
-			particles.emitting = true
-			scene.create_timer(particles.lifetime * 2.0 + 0.3).timeout.connect(func() -> void:
-				if is_instance_valid(particles):
-					particles.queue_free()))
+	var tween := particles.create_tween()
+	tween.tween_interval(maxf(delay, 0.001))
+	tween.tween_callback(func() -> void: particles.emitting = true)
+	tween.tween_interval(particles.lifetime * 2.0 + 0.3)
+	tween.tween_callback(particles.queue_free)
 
 
 static func _particle_material() -> StandardMaterial3D:
@@ -132,8 +136,10 @@ static func _particle_material() -> StandardMaterial3D:
 	material.billboard_keep_scale = true
 	material.particles_anim_h_frames = 1
 	material.particles_anim_v_frames = 1
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 1.0
 	return material

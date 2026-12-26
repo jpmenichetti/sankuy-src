@@ -31,16 +31,16 @@ extends "res://scripts/config/config_base.gd"
 ## How long the dust cloud from a block lasts, in seconds.
 @export var dust_seconds: float = 1.0
 ## The size of one puff of dust and of one stone chip, in tiles, and the dust's color.
-@export var dust_size: float = 0.34
+@export var dust_size: float = 0.45
 @export var chip_size: float = 0.09
-@export var dust_color: Color = Color(0.72, 0.67, 0.6, 0.75)
+@export var dust_color: Color = Color(0.6, 0.55, 0.47, 0.65)
 
 @export_group("Ash")
 ## How long a grey plant takes to break up, in seconds.
 @export var crumble_seconds: float = 0.9
 ## Flakes from one plant, their size in tiles and how long each one drifts.
-@export var flake_count: int = 16
-@export var flake_size: float = 0.09
+@export var flake_count: int = 24
+@export var flake_size: float = 0.16
 @export var flake_seconds: float = 1.6
 ## The mark left on the soil: size in tiles and color (alpha is how dark).
 @export var smudge_size: float = 0.42

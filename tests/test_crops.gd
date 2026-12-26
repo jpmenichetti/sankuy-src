@@ -142,3 +142,20 @@ func test_no_effect_uses_a_sphere_and_each_frees_itself() -> void:
 	await tree.create_timer(1.2).timeout
 	assert_eq(parent.get_child_count(), 0, "all freed")
 	parent.free()
+
+
+func test_no_effect_is_blended_because_the_dimming_would_hide_it() -> void:
+	var level := LevelConfig.new()
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var materials: Array = [
+		(Effects.dust(parent, Vector3.ZERO, 0.0, level).mesh as PrimitiveMesh).material,
+		Effects.chips(parent, Vector3.ZERO, 0.0, level, Color.GRAY).mesh.surface_get_material(0),
+		Effects.flakes(parent, Vector3.ZERO, 0.5, level).mesh.surface_get_material(0),
+	]
+	var mark := Effects.smudge(Vector3.ZERO, level)
+	materials.append((mark.mesh as PrimitiveMesh).material)
+	for material: BaseMaterial3D in materials:
+		assert_true(material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA, "blended material")
+	mark.free()
+	parent.free()
