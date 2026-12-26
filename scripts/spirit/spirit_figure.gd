@@ -47,6 +47,8 @@ var _opacity := 0.0
 var _risen := 0.0
 ## His spot, measured from Ulun.
 var _offset := Vector2.ZERO
+## The shoulder he prefers: 1 right, -1 left, 0 not picked yet.
+var _side := 0.0
 var _time := 0.0
 
 
@@ -71,6 +73,7 @@ func _ready() -> void:
 	_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(_mesh)
 	visible = false
+	config.changed.connect(_on_config_changed)
 
 
 ## A dialog line appeared: who says it, and its `@spirit` mark.
@@ -81,6 +84,7 @@ func on_line(speaker: String, mark: String) -> void:
 	_present = true
 	if _opacity <= 0.0:
 		_risen = 0.0
+		_side = 0.0
 		_offset = _wanted_spot() - _ulun_spot()
 
 
@@ -194,7 +198,9 @@ func _sword_spot() -> Vector3:
 
 
 func _wanted_spot() -> Vector2:
-	return Place.pick(_ulun_spot(), ulun.look.direction, _view(), height(), config, is_open, people.call())
+	var view := _view()
+	_side = Place.far_side(ulun.look.direction, view["yaw"], config, _side)
+	return Place.pick(_ulun_spot(), _side, view, height(), config, is_open, people.call())
 
 
 ## The camera's angles and the screen's edges, for the spot picker.
@@ -210,6 +216,11 @@ func _view() -> Dictionary:
 	if tile > 0.0:
 		view["screen"] = Rect2(Place.on_screen(_ulun_spot(), view) + (area.position - feet) / tile, area.size / tile)
 	return view
+
+
+func _on_config_changed() -> void:
+	if not uses_pictures:
+		_pictures = {"front": _stand_in()} # its color may be new
 
 
 func _load_pictures() -> void:

@@ -113,7 +113,7 @@ func test_no_approved_line_of_his_covers_a_head_at_1280_by_720() -> void:
 	var saved_size := window.size
 	window.size = Vector2i(1280, 720)
 	var checked := 0
-	for place in [[ALTAR, ["ruins_guide", "ruins_sword_wakes"]], [PASSAGE, ["ruins_call_to_shrine"]], [Vector2i(29, 9), ["ruins_statues_after"]], [Vector2i(27, 4), ["ruins_sun_carving"]]]:
+	for place in [[ALTAR, ["ruins_guide", "ruins_sword_wakes"]], [PASSAGE, ["ruins_call_to_shrine"]], [Vector2i(29, 9), ["ruins_statues_after"]], [Vector2i(27, 4), ["ruins_sun_carving"]], [Vector2i(10, 6), ["field_collapsed"]]]:
 		var game := await _game(place[0], true)
 		assert_eq(game.dialog_box.get_viewport_rect().size, Vector2(1280, 720), "setup: the screen size")
 		var panel: Control = game.dialog_box.get_node("Panel")

@@ -150,6 +150,14 @@ func test_the_armored_pictures_are_never_used() -> void:
 	_cleanup()
 
 
+func test_a_new_stand_in_color_shows_after_a_reload() -> void:
+	var figure := await _figure("res://no_such_folder/")
+	figure.config.stand_in_color = Color.RED
+	figure.config.emit_changed()
+	assert_eq(figure._pictures["front"].get_image().get_pixel(64, 64), Color.RED, "recolored")
+	_cleanup()
+
+
 func test_a_missing_view_uses_the_closest_one() -> void:
 	var figure := await _figure()
 	figure._pictures = {"front": null, "side": null, "back_side": null}

@@ -122,6 +122,14 @@ func test_a_changed_number_shows_on_a_villager_already_standing() -> void:
 	_cleanup()
 
 
+func test_reloading_the_file_brings_its_number_back() -> void:
+	_save()
+	ConfigStore.character_widths.nay = 15.0
+	ConfigStore.reload_all()
+	assert_almost(ConfigStore.character_widths.nay, 5.0, 0.0001, "read from the file again")
+	_cleanup()
+
+
 func test_the_deer_has_no_number() -> void:
 	for id in ["deer", "deer_poisoned", "deer_healed", "deer_walk"]:
 		assert_eq(ConfigStore.character_widths.scale_for(id, "front"), 1.0, id)

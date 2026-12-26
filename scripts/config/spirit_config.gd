@@ -37,6 +37,9 @@ const CHOICES := ["figure", "glow", "off"]
 @export var behind_tiles: float = 0.35
 ## Half the width he needs between walls and people, in tiles.
 @export var half_width_tiles: float = 0.32
+## How far sideways Ulun's look may point (0 to 1) and still count as straight,
+## which leaves him at the shoulder he is at.
+@export var straight_look: float = 0.25
 ## About how long he takes to drift to a new spot.
 @export var move_seconds: float = 0.3
 
@@ -68,6 +71,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "shoulder_tiles", 0.2, 3.0)
 	_clamp_field(report, "behind_tiles", 0.05, 3.0)
 	_clamp_field(report, "half_width_tiles", 0.0, 1.0)
+	_clamp_field(report, "straight_look", 0.0, 0.9)
 	_clamp_field(report, "move_seconds", 0.0, 5.0)
 	_clamp_field(report, "glow_radius_tiles", 0.02, 2.0)
 	_clamp_field(report, "glow_strength", 0.0, 3.0)

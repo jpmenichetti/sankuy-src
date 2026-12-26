@@ -11,12 +11,12 @@ extends RefCounted
 const NEIGHBORS := [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
 
 
-## `view` is {yaw, pitch (radians, both positive), screen: Rect2 in screen
+## `side` is the preferred shoulder (see far_side). `view` is {yaw, pitch (radians, both positive), screen: Rect2 in screen
 ## tiles (see on_screen), or an empty Rect2 to skip that check}. `is_open` is
 ## called with a Vector2i cell. `people` are the ones he must not cover:
 ## [{spot: Vector2, height: float}]. `height` is his own.
-static func pick(ulun: Vector2, look: Vector2, view: Dictionary, height: float, cfg: Resource, is_open: Callable, people: Array) -> Vector2:
-	var spots := candidates(ulun, look, view["yaw"], cfg, is_open)
+static func pick(ulun: Vector2, side: float, view: Dictionary, height: float, cfg: Resource, is_open: Callable, people: Array) -> Vector2:
+	var spots := candidates(ulun, side, view["yaw"], cfg, is_open)
 	for spot in spots:
 		if _has_floor(spot, view["yaw"], cfg, is_open) and _is_on_screen(spot, view, height, cfg) and not _covers(spot, view, height, cfg, people):
 			return spot
@@ -26,10 +26,9 @@ static func pick(ulun: Vector2, look: Vector2, view: Dictionary, height: float, 
 	return spots[0]
 
 
-static func candidates(ulun: Vector2, look: Vector2, yaw: float, cfg: Resource, is_open: Callable) -> Array[Vector2]:
+static func candidates(ulun: Vector2, side: float, yaw: float, cfg: Resource, is_open: Callable) -> Array[Vector2]:
 	var right := _right(yaw)
 	var away := -_toward_camera(yaw)
-	var side := _far_side(look, yaw)
 	var out: Array[Vector2] = []
 	for sign_of in [side, -side]:
 		out.append(ulun + right * sign_of * cfg.shoulder_tiles + away * cfg.behind_tiles)
@@ -68,11 +67,15 @@ static func _toward_camera(yaw: float) -> Vector2:
 
 
 ## 1 for the right of the screen, -1 for the left: the side Ulun isn't looking
-## to. Looking straight at or away from the camera, the side his sword isn't on.
-static func _far_side(look: Vector2, yaw: float) -> float:
+## to. Looking nearly straight at or away from the camera it stays `last` (so he
+## doesn't flick between shoulders), or with no last side (0) it is the side
+## Ulun's sword isn't on.
+static func far_side(look: Vector2, yaw: float, cfg: Resource, last := 0.0) -> float:
 	var across := look.dot(_right(yaw))
-	if absf(across) > 0.1 * maxf(look.length(), 0.001):
+	if absf(across) > cfg.straight_look * maxf(look.length(), 0.001):
 		return -signf(across)
+	if last != 0.0:
+		return last
 	return 1.0 if look.dot(_toward_camera(yaw)) >= 0.0 else -1.0
 
 

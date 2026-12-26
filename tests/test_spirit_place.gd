@@ -25,7 +25,7 @@ func _looks() -> Array[Vector2]:
 
 
 func _pick(ulun: Vector2, look: Vector2, is_open: Callable, people := [], view := VIEW) -> Vector2:
-	return Place.pick(ulun, look, view, TALL, SpiritConfig.new(), is_open, people)
+	return Place.pick(ulun, Place.far_side(look, YAW, SpiritConfig.new()), view, TALL, SpiritConfig.new(), is_open, people)
 
 
 func test_he_floats_over_the_shoulder_away_from_the_look() -> void:
@@ -36,6 +36,15 @@ func test_he_floats_over_the_shoulder_away_from_the_look() -> void:
 	var right := _pick(ulun, -RIGHT, _open) - ulun
 	assert_almost(right.dot(RIGHT), cfg.shoulder_tiles, 0.001, "looking left, he is on the right")
 	assert_almost(left.dot(TOWARD), -cfg.behind_tiles, 0.001, "behind Ulun")
+
+
+func test_looking_nearly_straight_keeps_the_shoulder_he_is_at() -> void:
+	var cfg := SpiritConfig.new()
+	for last in [-1.0, 1.0]:
+		for lean in [-0.15, 0.0, 0.15]:
+			assert_eq(Place.far_side(TOWARD + RIGHT * lean, YAW, cfg, last), last, "lean %s" % lean)
+	assert_eq(Place.far_side(TOWARD + RIGHT, YAW, cfg, 1.0), -1.0, "a clear look right moves him")
+	assert_eq(Place.far_side(TOWARD, YAW, cfg), 1.0, "with no shoulder yet, away from the sword")
 
 
 func test_a_wall_on_that_side_sends_him_to_the_other_shoulder() -> void:

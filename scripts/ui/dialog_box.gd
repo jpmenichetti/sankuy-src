@@ -12,6 +12,7 @@ extends Control
 const Terms := preload("res://scripts/dialog/terms.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const ICON_DIR := "res://assets/ui/"
+const SETTLE_FRAMES := 3
 
 ## The typed line is complete (typed out, or finished early).
 signal line_finished
@@ -38,6 +39,11 @@ var _anchor := Vector2.INF
 ## The part of the screen the bubble must not cover (set by the game every
 ## frame while the spirit shows). Empty: only the anchor counts.
 var _clear_area := Rect2()
+## Which side of the clear area the bubble is on. It is picked while a new line
+## settles into its size (a few frames) and then kept, so the bubble does not
+## jump while the camera moves a little.
+var _below := false
+var _settling := 0
 
 var _typed := 0.0
 var _total := 0
@@ -122,6 +128,7 @@ func set_hint(gamepad: bool) -> void:
 
 func show_box() -> void:
 	visible = true
+	_settling = SETTLE_FRAMES
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -376,15 +383,22 @@ func _place() -> void:
 
 
 ## Above the clear area when the bubble fits there, else below it with the
-## pointer turned up. If it fits nowhere, on the side with more room.
+## pointer turned up. If it fits nowhere, on the side with more room. Once
+## picked, a side is kept for the line unless the bubble no longer fits there.
 func _place_clear(left: float, panel_size: Vector2, screen: Vector2) -> void:
 	var margin: float = config.box_margin
 	var pointer_h: float = config.pointer_height
 	var taken: float = config.bubble_gap + pointer_h + panel_size.y
 	var room_above := _clear_area.position.y - margin
 	var room_below := screen.y - margin - _clear_area.end.y
-	if taken <= room_above or (taken > room_below and room_above >= room_below):
-		var top := maxf(margin, _clear_area.position.y - taken)
+	var below := taken > room_above and (taken <= room_below or room_below > room_above)
+	# Above, it may use up the screen margin before it has to move.
+	var still_fits := taken <= room_below if _below else taken <= room_above + margin
+	if _settling > 0 or not still_fits:
+		_below = below
+	_settling = maxi(_settling - 1, 0)
+	if not _below:
+		var top := maxf(0.0, _clear_area.position.y - taken)
 		_panel.position = Vector2(left, top)
 		_draw_pointer(left, top + panel_size.y - 2.0, top + panel_size.y + pointer_h)
 	else:
