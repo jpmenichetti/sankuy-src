@@ -70,7 +70,7 @@ func update(ulun_at: Vector3) -> void:
 func _add_batch(kind: String, details: Array, level: Resource) -> void:
 	var upright := kind in UPRIGHT
 	var path := "%s/ground_%s.png" % [PICTURES, kind]
-	var picture: Texture2D = load(path) if ResourceLoader.exists(path) else _placeholder(kind)
+	var picture: Texture2D = _smoothed(load(path)) if ResourceLoader.exists(path) else _placeholder(kind)
 	var quad: PrimitiveMesh
 	if upright:
 		var card := QuadMesh.new()
@@ -95,7 +95,7 @@ func _add_batch(kind: String, details: Array, level: Resource) -> void:
 		material.albedo_texture = picture
 		material.roughness = 1.0
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		material.alpha_scissor_threshold = 0.5
+		material.alpha_scissor_threshold = 0.35
 		material.vertex_color_use_as_albedo = true
 		quad.material = material
 	var multi := MultiMesh.new()
@@ -118,6 +118,18 @@ func _add_batch(kind: String, details: Array, level: Resource) -> void:
 	instance.multimesh = multi
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
+
+
+## The picture with smaller copies of itself, so it stays whole when drawn
+## small instead of breaking into speckles.
+static func _smoothed(texture: Texture2D) -> Texture2D:
+	var image := texture.get_image()
+	if image.has_mipmaps():
+		return texture
+	if image.is_compressed():
+		image.decompress()
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## A plain drawing used until the picture for `kind` arrives.

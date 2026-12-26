@@ -1,5 +1,5 @@
 # Asset request: ground_plants
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4d (tufts and small flowers that stand on the grass and sway)
 Files to save in assets/incoming/:
