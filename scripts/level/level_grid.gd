@@ -23,6 +23,13 @@ const NPC := "N"
 ## One tile of an exit. Touching exit tiles are one exit (where to: the
 ## companion file). Walkable.
 const EXIT := ">"
+## A dirt trail (walkable) and the small village details: a bush, a tree stump
+## and a stack of firewood block walking (not sight); tall grass is walkable.
+const TRAIL := ":"
+const BUSH := "b"
+const TALL_GRASS := "g"
+const STUMP := "s"
+const FIREWOOD := "w"
 ## The altar the sword rests on. Blocks walking, not sight.
 const ALTAR := "A"
 ## A broken stone guardian. Blocks walking, not sight.
@@ -158,7 +165,7 @@ func _parse(text: String) -> void:
 		for c in line.length():
 			var ch := line[c]
 			match ch:
-				FLOOR, WALL, WATER, TREE, ROCK, CROP, CROP_GREY, FENCE, WELL:
+				FLOOR, WALL, WATER, TREE, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
 					out += ch
 				NPC:
 					npcs.append(Vector2i(c, r))

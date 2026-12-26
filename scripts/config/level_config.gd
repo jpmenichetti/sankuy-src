@@ -145,6 +145,16 @@ extends "res://scripts/config/config_base.gd"
 @export var house_thatch_color: Color = Color(0.72, 0.6, 0.34)
 @export var house_window_color: Color = Color(0.16, 0.15, 0.18)
 
+## The well's stains, and the colors of the village's small details.
+@export var well_stain_color: Color = Color(0.55, 0.55, 0.52)
+@export var trail_color: Color = Color(0.5, 0.4, 0.28)
+@export var bush_color: Color = Color(0.25, 0.4, 0.2)
+@export var tall_grass_color: Color = Color(0.42, 0.55, 0.28)
+@export var stump_color: Color = Color(0.4, 0.28, 0.17)
+@export var firewood_color: Color = Color(0.5, 0.35, 0.2)
+## How tall the low details are (they block walking, not sight).
+@export var detail_height: float = 0.45
+
 @export_group("Fading")
 ## Roofs and crowns between the camera and Ulun: how see-through they get (0 to 1)
 ## and how long they take, in seconds.
@@ -199,6 +209,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "house_base_height", 0.0, 1.5)
 	_clamp_field(report, "house_roof_height", 0.2, 3.0)
 	_clamp_field(report, "house_roof_overhang", 0.0, 1.0)
+	_clamp_field(report, "detail_height", 0.1, 1.5)
 	_clamp_field(report, "fade_transparency", 0.0, 1.0)
 	_clamp_field(report, "fade_seconds", 0.01, 3.0)
 	_clamp_field(report, "collapsed_depth", 0.1, 2.0)

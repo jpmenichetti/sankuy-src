@@ -137,5 +137,20 @@
     "collapsed": [
       "ruins_collapsed"
     ]
-  }
+  },
+  "buildings": [
+    {
+      "cells": [
+        [
+          4,
+          5
+        ],
+        [
+          8,
+          12
+        ]
+      ],
+      "variant": 2
+    }
+  ]
 }

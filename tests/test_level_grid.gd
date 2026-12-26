@@ -125,3 +125,25 @@ func test_the_ruins_tiles_parse_with_no_later_note() -> void:
 	assert_eq(grid.sealed_cells, [Vector2i(1, 1)] as Array[Vector2i], "the sealed wall")
 	assert_eq(grid.carvings, [Vector2i(2, 1)] as Array[Vector2i], "the carving")
 	assert_eq(grid.tile_at(2, 0), "A", "the row keeps the character")
+
+
+func test_the_village_details_parse_with_no_warning_and_keep_their_characters() -> void:
+	var grid := Grid.parse("P:bgsw\n......", "t.txt")
+	assert_eq(grid.warnings, [] as Array[String], "no warnings")
+	assert_eq(grid.notes, [] as Array[String], "no later-milestone notes")
+	for ch in ":bgsw":
+		assert_true(ch in "".join(grid.rows), "%s is kept" % ch)
+
+
+func test_details_that_block_walking_also_block_the_deer() -> void:
+	var Terrain := load("res://scripts/enemies/deer_terrain.gd")
+	for tile in ["b", "s", "w"]:
+		assert_true(tile in Terrain.BLOCKING, "%s blocks" % tile)
+	for tile in [":", "g"]:
+		assert_false(tile in Terrain.BLOCKING, "%s does not" % tile)
+
+
+func test_the_real_village_and_farm_files_are_clean() -> void:
+	for name in ["village", "farm"]:
+		var loaded: Dictionary = (load("res://scripts/level/map_loader.gd") as GDScript).load_map(name)
+		assert_eq(loaded["messages"], [] as Array[String], "%s has no messages" % name)

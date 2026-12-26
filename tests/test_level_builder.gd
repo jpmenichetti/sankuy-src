@@ -291,3 +291,30 @@ func test_only_the_stones_in_the_ring_use_the_ring_variant() -> void:
 	assert_eq(ring, 1, "the stone near the centre")
 	assert_eq(plain, 1, "the far one is an ordinary rock")
 	parent.queue_free()
+
+
+func test_the_village_details_get_colliders_that_block_walking_but_not_sight() -> void:
+	var grid := Grid.parse("#####\n#Pbs#\n#.:g#\n#####")
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new())
+	var solid_bit: int = 1 << (LevelConfig.new().solid_layer - 1)
+	var sight_bit: int = 1 << (LevelConfig.new().blocks_sight_layer - 1)
+	var details: Array = root.find_children("*", "StaticBody3D", true, false).filter(func(n: Node) -> bool: return n.has_meta("detail"))
+	assert_eq(details.size(), 2, "a bush and a stump")
+	for body in details:
+		assert_true((body.collision_layer & solid_bit) != 0, "blocks walking")
+		assert_eq(body.collision_layer & sight_bit, 0, "not sight")
+	assert_eq(root.find_children("Trail", "MeshInstance3D", true, false).size(), 1, "one trail run")
+	parent.queue_free()
+
+
+func test_the_well_has_a_roof_a_rope_a_bucket_and_stains() -> void:
+	var grid := Grid.parse("#####\n#PO.#\n#####")
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new())
+	var well: Node = root.get_node("Well")
+	for part in ["Roof", "Rope", "Bucket", "Stain"]:
+		assert_true(well.has_node(part), "the well has a %s" % part)
+	parent.queue_free()

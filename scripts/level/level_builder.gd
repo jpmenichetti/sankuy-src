@@ -16,7 +16,7 @@ const LEAVES_TEXTURE := "res://assets/textures/leaves.png"
 const CROP_GREEN_TEXTURE := "res://assets/textures/crop_green.png"
 const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
 ## Tiles drawn as plain floor.
-const FLOOR_LIKE := [".", "T", "R", "N", "-", "O", "A", "G", "D", "*"]
+const FLOOR_LIKE := [".", "T", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
 const HiddenArea := preload("res://scripts/props/hidden_area.gd")
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
 const RuinDressing := preload("res://scripts/props/ruin_dressing.gd")
@@ -25,6 +25,8 @@ const Rock := preload("res://scripts/props/rock.gd")
 const StairsHole := preload("res://scripts/props/stairs_hole.gd")
 const GreyGround := preload("res://scripts/props/grey_ground.gd")
 const CollapsedHole := preload("res://scripts/props/collapsed_hole.gd")
+const VillageProps := preload("res://scripts/props/village_props.gd")
+const Well := preload("res://scripts/props/well.gd")
 const House := preload("res://scripts/props/house.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
@@ -154,6 +156,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		detailed = _worn_cells(grid, overrides, every_wall)
 	var water := _material(level.water_color, "", 0.0)
 	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling)
+	var trail := _material(level.trail_color, SOIL_TEXTURE, level.texture_tiling)
 	# Crop rows: a picture with the plants painted on it, else bare soil with
 	# small 3D plant blocks on top.
 	var painted_crops := ResourceLoader.exists(CROP_GREEN_TEXTURE) and ResourceLoader.exists(CROP_GREY_TEXTURE)
@@ -166,6 +169,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 			_add_flat(root, "Floor", run, r, 0.0, grass)
 		for run in _runs(grid, r, overrides, [">"]):
 			_add_flat(root, "Path", run, r, 0.01, path)
+		for run in _runs(grid, r, overrides, [":"]):
+			_add_flat(root, "Trail", run, r, 0.012, trail)
 		for run in _runs(grid, r, overrides, ["="]):
 			_add_flat(root, "Soil", run, r, 0.0, crop_green if painted_crops else soil)
 		for run in _runs(grid, r, overrides, ["%"]):
@@ -191,7 +196,13 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				"-":
 					_add_fence(root, grid, overrides, c, r, level)
 				"O":
-					_add_well(root, c, r, solid_bit, level)
+					_add_well(root, c, r, solid_bit, level, stone)
+				"b", "s", "w":
+					_add_detail(root, _tile(grid, overrides, c, r), c, r, solid_bit, level)
+				"g":
+					var grass_look := VillageProps.tall_grass(Vector2i(c, r), level)
+					grass_look.position = Vector3(c + 0.5, 0.0, r + 0.5)
+					root.add_child(grass_look)
 				"A":
 					_add_altar(root, c, r, solid_bit, stone, companion)
 				"G":
@@ -240,7 +251,7 @@ static func _worn_cells(grid: RefCounted, overrides: Dictionary, every_wall: boo
 
 
 ## Tiles that count as open floor beside a wall.
-const OPEN := ["P", ".", "T", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%"]
+const OPEN := ["P", ".", "T", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w"]
 
 
 ## The first of the four directions whose neighbour's tile is in `chars`, or zero.
@@ -470,8 +481,9 @@ static func _add_fence(root: Node3D, grid: RefCounted, overrides: Dictionary, c:
 	body.add_child(post)
 
 
-## A low round stone well with dark water inside.
-static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resource) -> void:
+## A low round stone well with dark water inside, grey stains, a small roof,
+## a rope and a bucket.
+static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resource, stone: Material) -> void:
 	var h: float = level.well_height
 	var shape := CylinderShape3D.new()
 	shape.radius = level.well_radius
@@ -485,12 +497,22 @@ static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resou
 	var ring_node := MeshInstance3D.new()
 	ring_node.mesh = ring
 	body.add_child(ring_node)
-	var water := CylinderMesh.new()
-	water.top_radius = level.well_radius * 0.72
-	water.bottom_radius = level.well_radius * 0.72
-	water.height = 0.02
-	water.material = _material(level.well_water_color, "", 0.0)
-	var water_node := MeshInstance3D.new()
-	water_node.mesh = water
-	water_node.position.y = h / 2.0 + 0.011
-	body.add_child(water_node)
+	Well.decorate(body, Vector3(c + 0.5, h / 2.0, r + 0.5), level, stone)
+
+
+## A bush, stump or stack of firewood: low, blocks walking but not sight.
+static func _add_detail(root: Node3D, tile: String, c: int, r: int, solid_bit: int, level: Resource) -> void:
+	var h: float = level.detail_height
+	var shape := _box_shape(Vector3(0.7, h, 0.7))
+	var body := _add_body(root, "Detail", shape, Vector3(c + 0.5, h / 2.0, r + 0.5), solid_bit)
+	body.set_meta("detail", tile)
+	var look: Node3D
+	match tile:
+		"b":
+			look = VillageProps.bush(Vector2i(c, r), level)
+		"s":
+			look = VillageProps.stump(Vector2i(c, r), level)
+		_:
+			look = VillageProps.firewood(Vector2i(c, r), level)
+	look.position.y = -h / 2.0
+	body.add_child(look)
