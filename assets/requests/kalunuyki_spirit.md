@@ -1,5 +1,5 @@
 # Asset request: kalunuyki_spirit
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M4e (the figure the player sees while the spirit speaks)
 Files to save in assets/incoming/:
