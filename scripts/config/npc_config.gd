@@ -25,6 +25,23 @@ extends "res://scripts/config/config_base.gd"
 @export var stand_in_color: Color = Color(0.75, 0.6, 0.35)
 
 
+@export_group("Crowd")
+## How fast a walking villager goes (tiles per second), how close Ulun may come
+## before it stops, how close before it steps aside, and how often and how long
+## it pauses (seconds).
+@export var walk_speed_tiles: float = 0.9
+@export var stop_distance_tiles: float = 2.4
+@export var yield_distance_tiles: float = 1.2
+@export var pause_chance: float = 0.35
+@export var pause_seconds_min: float = 1.0
+@export var pause_seconds_max: float = 3.5
+## Walking animation speed (frames per second).
+@export var walk_fps: float = 6.0
+## How far (a share of the color wheel) a pixel's hue may be from the key green
+## or blue and still be recolored. 0.14 is about 50 degrees (the scarf shades toward olive).
+@export var recolor_tolerance: float = 0.14
+
+
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "talk_range_tiles", 0.5, 6.0)
@@ -35,4 +52,12 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "bob_squash", 0.0, 0.2)
 	_clamp_field(report, "prompt_gap_pixels", 0.0, 200.0)
 	_clamp_field(report, "prompt_size", 8, 64)
+	_clamp_field(report, "walk_speed_tiles", 0.1, 4.0)
+	_clamp_field(report, "stop_distance_tiles", 0.5, 8.0)
+	_clamp_field(report, "yield_distance_tiles", 0.3, 4.0)
+	_clamp_field(report, "pause_chance", 0.0, 1.0)
+	_clamp_field(report, "pause_seconds_min", 0.0, 20.0)
+	_clamp_field(report, "pause_seconds_max", 0.0, 30.0)
+	_clamp_field(report, "walk_fps", 1.0, 30.0)
+	_clamp_field(report, "recolor_tolerance", 0.01, 0.25)
 	return report

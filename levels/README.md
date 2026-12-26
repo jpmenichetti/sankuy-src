@@ -8,7 +8,10 @@ one tile is one step of walking (one world unit).
 | `#` | Wall (blocks walking and sight) |
 | `.` | Floor (grass) |
 | `~` | Water (blocks walking, you can see across it) |
-| `T` | Tree (blocks walking and sight) |
+| `T` | Tree (blocks walking and sight). Each tree stands a little off its tile's middle, with its own height and shade |
+| `Y` | Tall, narrow tree |
+| `y` | Young, small tree |
+| `X` | Dry tree: grey, bare, a few branches and no crown |
 | `R` | Rock (blocks walking and sight) |
 | `P` | Where Ulun starts. Exactly one per level. |
 | `E` | Where a poisoned deer starts. As many as you like. |
@@ -22,6 +25,11 @@ one tile is one step of walking (one world unit).
 | `G` | Broken stone guardian (blocks walking, not sight). It is mirrored so its blade points at the altar. |
 | `D` | Sealed wall (blocks walking and sight) until a sun carving opens it. |
 | `*` | Sun carving on a wall (blocks walking and sight). Which `D` walls it opens goes in `carvings`. |
+| `:` | Dirt trail (walkable) |
+| `b` | Bush (blocks walking, you can see over it) |
+| `g` | Tall grass (walkable) |
+| `s` | Tree stump (blocks walking, you can see over it) |
+| `w` | Stack of firewood (blocks walking, you can see over it) |
 
 `C K D B S * A G` are for later milestones. For now they are drawn as floor.
 
@@ -45,6 +53,7 @@ still opens.
 | `exits` | `{"at": [16, 46], "to": "village", "arrive": "from_farm"}`. `at` is any tile of the exit. Optional `when` and `unless` (story flags), `hidden_as` and `closed_as` (the tile drawn while it isn't open) |
 | `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played |
 | `carvings` | `{"at": [3, 12], "opens": [[5, 12], [6, 12]], "scene": "name"}`: a `*` and the `D` walls it opens when the gold cone rests on it. `scene` is optional. Every `*` needs an entry |
+| `buildings` | `[{"cells": [[4, 7], [7, 13]], "variant": 1}]`: a block of `#` tiles (two corners) drawn as a house instead of a plain wall. `variant` is 1, 2 or 3 (three roof shapes). Every cell of the block must be `#`; it still blocks walking and sight. |
 | `hidden_areas` | `{"reveal": "carving:ruins:27,3", "sections": [{"cells": [[11, 5], [12, 31]], "enter": [[10, 29], [12, 31]]}]}`: stone hides these cells until the `reveal` flag is set (a carving's flag is `carving:<map>:<column>,<line>`, counted from 0). Then each section (a rectangle of the real map, two corners) appears when Ulun first steps into its `enter` rectangle (the whole section when left out) and stays. Sections must not overlap and must not hold props (`D`, `*`, `A`, `G`) |
 | `altar` | `{"at": [4, 20], "scene": "ruins_find_sword", "unless": ["has_sword"]}`: what pressing Interact at the `A` plays |
 | `triggers` | `{"cells": [[a, b], [c, d]], "scene": "name"}`: two corners of a rectangle. Plays once when Ulun steps in. Optional `when` and `unless` |

@@ -45,16 +45,26 @@ extends "res://scripts/config/config_base.gd"
 @export var trunk_height_share: float = 0.7
 
 @export_group("Farm")
-## How much of the crop-row picture covers one tile (0.5 = the picture spans
-## two tiles, so about three plants across a tile).
-@export var crop_tiling: float = 0.5
-
-## Plants drawn on each crop tile when the crop pictures are missing.
-@export var plants_per_tile: int = 6
-## Height of a crop plant, in tiles.
-@export var plant_height: float = 0.28
-## Width of a crop plant, in tiles.
-@export var plant_width: float = 0.14
+## Height of one crop plant, in tiles (each differs a little).
+@export var crop_plant_size: float = 0.55
+## Plants on each crop tile: the fewest and the most.
+@export var crop_plants_min: int = 2
+@export var crop_plants_max: int = 3
+## How many tiles from the grey rows a green plant starts turning yellowish.
+@export var crop_fade_tiles: float = 4.0
+## The color a failing plant is tinted toward, just before it turns grey.
+@export var crop_yellow_color: Color = Color(0.95, 0.85, 0.45)
+## Radius and height of the raised soil ridges, in tiles.
+@export var ridge_radius: float = 0.11
+@export var ridge_height: float = 0.08
+## How far the plants sway (tiles) and how fast.
+@export var crop_sway: float = 0.03
+@export var crop_sway_speed: float = 1.4
+## How close Ulun must be (tiles) for plants to lean away, and how far they lean.
+@export var crop_push_radius: float = 0.7
+@export var crop_push_strength: float = 0.25
+## How close Ulun must come (tiles) to crumble a grey plant.
+@export var crop_touch_radius: float = 0.35
 ## Height of a fence, in tiles.
 @export var fence_height: float = 0.55
 ## Height of the well's stone ring, in tiles.
@@ -133,6 +143,54 @@ extends "res://scripts/config/config_base.gd"
 @export var grey_ground_color: Color = Color(0.6, 0.58, 0.53)
 @export var grey_ground_strength: float = 0.9
 
+@export_group("Trees")
+## How far a tree stands from the middle of its tile (tiles), how much its
+## height, width and green vary (0.25 = up to a quarter either way), and how far
+## it leans (degrees).
+@export var tree_offset_max: float = 0.18
+@export var tree_height_variation: float = 0.22
+@export var tree_width_variation: float = 0.18
+@export var tree_green_variation: float = 0.12
+@export var tree_lean_degrees: float = 6.0
+## Tall (Y) and young (y) trees are this many times the usual height.
+@export var tall_tree_scale: float = 1.6
+@export var young_tree_scale: float = 0.6
+## The dry (X) tree's grey, and how much crowns sway (tiles) and how fast.
+@export var dry_tree_color: Color = Color(0.45, 0.42, 0.38)
+@export var tree_sway: float = 0.03
+@export var tree_sway_speed: float = 1.2
+
+@export_group("Houses")
+## The village houses: wall, base and roof heights and the roof's overhang, in tiles.
+@export var house_wall_height: float = 1.5
+@export var house_base_height: float = 0.35
+@export var house_roof_height: float = 1.2
+@export var house_roof_overhang: float = 0.3
+@export var house_plaster_color: Color = Color(0.86, 0.8, 0.68)
+@export var house_stone_color: Color = Color(0.5, 0.48, 0.44)
+@export var house_beam_color: Color = Color(0.32, 0.22, 0.14)
+@export var house_thatch_color: Color = Color(0.72, 0.6, 0.34)
+@export var house_window_color: Color = Color(0.16, 0.15, 0.18)
+
+## The well's stains, and the colors of the village's small details.
+@export var well_stain_color: Color = Color(0.55, 0.55, 0.52)
+@export var trail_color: Color = Color(0.5, 0.4, 0.28)
+@export var bush_color: Color = Color(0.25, 0.4, 0.2)
+@export var tall_grass_color: Color = Color(0.42, 0.55, 0.28)
+@export var stump_color: Color = Color(0.4, 0.28, 0.17)
+@export var firewood_color: Color = Color(0.5, 0.35, 0.2)
+## How tall the low details are (they block walking, not sight).
+@export var detail_height: float = 0.45
+
+@export_group("Fading")
+## Roofs and crowns between the camera and Ulun: how see-through they get (0 to 1)
+## and how long they take, in seconds.
+@export var fade_transparency: float = 0.55
+@export var fade_seconds: float = 0.25
+## Whether house roofs fade at all. Off, a roof always stays solid, even when
+## it hides Ulun. (Tree crowns and the well roof still fade.)
+@export var house_roofs_fade: bool = false
+
 @export_group("Rocks")
 ## How far a rock leans, at most, in degrees, and how much its size and color vary.
 @export var rock_lean_degrees: float = 12.0
@@ -161,11 +219,18 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "trunk_bottom_radius", 0.02, 0.45)
 	_clamp_field(report, "trunk_height_share", 0.2, 0.9)
 	_clamp_field(report, "texture_tiling", 0.05, 4.0)
-	_clamp_field(report, "crop_tiling", 0.05, 4.0)
 	_clamp_field(report, "map_fade_seconds", 0.0, 5.0)
-	_clamp_field(report, "plants_per_tile", 1, 24)
-	_clamp_field(report, "plant_height", 0.05, 1.0)
-	_clamp_field(report, "plant_width", 0.03, 0.4)
+	_clamp_field(report, "crop_plant_size", 0.1, 1.2)
+	_clamp_field(report, "crop_plants_min", 1, 6)
+	_clamp_field(report, "crop_plants_max", 1, 6)
+	_clamp_field(report, "crop_fade_tiles", 0.5, 20.0)
+	_clamp_field(report, "ridge_radius", 0.03, 0.2)
+	_clamp_field(report, "ridge_height", 0.02, 0.3)
+	_clamp_field(report, "crop_sway", 0.0, 0.2)
+	_clamp_field(report, "crop_sway_speed", 0.1, 6.0)
+	_clamp_field(report, "crop_push_radius", 0.2, 2.0)
+	_clamp_field(report, "crop_push_strength", 0.0, 0.6)
+	_clamp_field(report, "crop_touch_radius", 0.1, 0.8)
 	_clamp_field(report, "fence_height", 0.2, 1.5)
 	_clamp_field(report, "well_height", 0.2, 1.5)
 	_clamp_field(report, "well_radius", 0.2, 0.49)
@@ -177,6 +242,22 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "ruin_block_min_share", 0.2, 1.0)
 	_clamp_field(report, "ruin_tint_range", 0.0, 0.4)
 	_clamp_field(report, "hole_depth", 0.3, 3.0)
+	_clamp_field(report, "house_wall_height", 0.5, 4.0)
+	_clamp_field(report, "house_base_height", 0.0, 1.5)
+	_clamp_field(report, "house_roof_height", 0.2, 3.0)
+	_clamp_field(report, "house_roof_overhang", 0.0, 1.0)
+	_clamp_field(report, "detail_height", 0.1, 1.5)
+	_clamp_field(report, "tree_offset_max", 0.0, 0.3)
+	_clamp_field(report, "tree_height_variation", 0.0, 0.6)
+	_clamp_field(report, "tree_width_variation", 0.0, 0.5)
+	_clamp_field(report, "tree_green_variation", 0.0, 0.4)
+	_clamp_field(report, "tree_lean_degrees", 0.0, 20.0)
+	_clamp_field(report, "tall_tree_scale", 0.5, 3.0)
+	_clamp_field(report, "young_tree_scale", 0.2, 1.5)
+	_clamp_field(report, "tree_sway", 0.0, 0.2)
+	_clamp_field(report, "tree_sway_speed", 0.0, 6.0)
+	_clamp_field(report, "fade_transparency", 0.0, 1.0)
+	_clamp_field(report, "fade_seconds", 0.01, 3.0)
 	_clamp_field(report, "collapsed_depth", 0.1, 2.0)
 	_clamp_field(report, "ceiling_crack_seconds", 0.0, 3.0)
 	_clamp_field(report, "hole_steps", 2, 20)

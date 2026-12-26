@@ -77,26 +77,22 @@ func test_a_well_tile_blocks_walking_and_not_sight() -> void:
 	_free(root)
 
 
-func test_green_and_grey_crop_tiles_make_no_collision_and_use_the_painted_rows() -> void:
+func test_crop_tiles_make_no_collision_and_grow_plants_on_ridges() -> void:
 	var root := _build("P=%")
 	for child in root.get_children():
-		assert_false(child is StaticBody3D, "no body for crops (found %s)" % child.name)
-	var textures := []
-	for child in root.get_children():
-		if child is MeshInstance3D and child.mesh is PlaneMesh and child.mesh.material.albedo_texture != null:
-			var file: String = child.mesh.material.albedo_texture.resource_path.get_file()
-			if file.begins_with("crop_"):
-				textures.append(file)
-	textures.sort()
-	assert_eq(textures, ["crop_green.png", "crop_grey.png"], "a painted picture under each kind of crop")
-	assert_true(root.get_node_or_null("GreenPlants") == null, "no plant blocks when the rows are painted")
+		assert_false(child is StaticBody3D and not child.has_meta("barrier"), "no body for crops (found %s)" % child.name)
+	var crops := root.get_node_or_null("Crops")
+	assert_true(crops != null, "the crop rows are built")
+	if crops != null:
+		assert_true(crops.get_node_or_null("Ridges") != null, "ridges under the green crop")
+		assert_true(crops.get_node_or_null("GreyRidges") != null, "ridges under the grey crop")
 	_free(root)
 
 
 func test_villager_and_exit_tiles_build_as_floor_with_no_body() -> void:
 	var root := _build("PN>")
 	for child in root.get_children():
-		assert_false(child is StaticBody3D, "no body (found %s)" % child.name)
+		assert_false(child is StaticBody3D and not child.has_meta("barrier"), "no body (found %s)" % child.name)
 	_free(root)
 
 
@@ -106,7 +102,7 @@ func test_an_override_draws_another_tile_in_a_cell() -> void:
 	var grid := Grid.parse("P>.")
 	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new(), {Vector2i(1, 0): "R"})
 	assert_true(_body(root, "Rock") != null, "the exit shows as a rock")
-	assert_true(root.get_node_or_null("GreenPlants") == null, "no plants")
+	assert_true(root.get_node_or_null("Crops") == null, "no crops")
 	parent.queue_free()
 
 
@@ -290,4 +286,31 @@ func test_only_the_stones_in_the_ring_use_the_ring_variant() -> void:
 				plain += 1
 	assert_eq(ring, 1, "the stone near the centre")
 	assert_eq(plain, 1, "the far one is an ordinary rock")
+	parent.queue_free()
+
+
+func test_the_village_details_get_colliders_that_block_walking_but_not_sight() -> void:
+	var grid := Grid.parse("#####\n#Pbs#\n#.:g#\n#####")
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new())
+	var solid_bit: int = 1 << (LevelConfig.new().solid_layer - 1)
+	var sight_bit: int = 1 << (LevelConfig.new().blocks_sight_layer - 1)
+	var details: Array = root.find_children("*", "StaticBody3D", true, false).filter(func(n: Node) -> bool: return n.has_meta("detail"))
+	assert_eq(details.size(), 2, "a bush and a stump")
+	for body in details:
+		assert_true((body.collision_layer & solid_bit) != 0, "blocks walking")
+		assert_eq(body.collision_layer & sight_bit, 0, "not sight")
+	assert_eq(root.find_children("Trail", "MeshInstance3D", true, false).size(), 1, "one trail run")
+	parent.queue_free()
+
+
+func test_the_well_has_a_roof_a_rope_a_bucket_and_stains() -> void:
+	var grid := Grid.parse("#####\n#PO.#\n#####")
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new())
+	var well: Node = root.get_node("Well")
+	for part in ["Roof", "Rope", "Bucket", "Stain"]:
+		assert_true(well.has_node(part), "the well has a %s" % part)
 	parent.queue_free()

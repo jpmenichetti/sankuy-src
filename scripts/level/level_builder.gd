@@ -11,12 +11,8 @@ const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
 const PATH_TEXTURE := "res://assets/textures/path.png"
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
-const BARK_TEXTURE := "res://assets/textures/bark.png"
-const LEAVES_TEXTURE := "res://assets/textures/leaves.png"
-const CROP_GREEN_TEXTURE := "res://assets/textures/crop_green.png"
-const CROP_GREY_TEXTURE := "res://assets/textures/crop_grey.png"
 ## Tiles drawn as plain floor.
-const FLOOR_LIKE := [".", "T", "R", "N", "-", "O", "A", "G", "D", "*"]
+const FLOOR_LIKE := [".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
 const HiddenArea := preload("res://scripts/props/hidden_area.gd")
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
 const RuinDressing := preload("res://scripts/props/ruin_dressing.gd")
@@ -25,6 +21,11 @@ const Rock := preload("res://scripts/props/rock.gd")
 const StairsHole := preload("res://scripts/props/stairs_hole.gd")
 const GreyGround := preload("res://scripts/props/grey_ground.gd")
 const CollapsedHole := preload("res://scripts/props/collapsed_hole.gd")
+const TreeProp := preload("res://scripts/props/tree.gd")
+const VillageProps := preload("res://scripts/props/village_props.gd")
+const Well := preload("res://scripts/props/well.gd")
+const House := preload("res://scripts/props/house.gd")
+const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
@@ -49,9 +50,21 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			for section in area["sections"]:
 				for cell in _rect_cells(section["min"], section["max"]):
 					main_overrides[cell] = NOTHING
+	_add_barrier(root, grid, level)
+	var houses: Array = companion.buildings if companion != null else []
+	if not houses.is_empty():
+		main_overrides = main_overrides.duplicate()
+		for house in houses:
+			for cell in _rect_cells(house["min"], house["max"]):
+				main_overrides[cell] = NOTHING
 	var ancient: bool = companion != null and companion.time_of_day == "interior_dark"
 	var greens := _vine_greens(areas)
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
+	var wall_layers: int = (1 << (level.solid_layer - 1)) | (1 << (level.blocks_sight_layer - 1))
+	for house in houses:
+		var built := House.new()
+		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers)
+		root.add_child(built)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
 	if companion != null and not companion.grey_ground.is_empty():
@@ -72,6 +85,24 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			caved.setup(hole["min"], hole["max"], level)
 			root.add_child(caved)
 	return root
+
+
+## An invisible wall just outside the map on all four sides, so nobody can slip
+## out between two edge trees.
+static func _add_barrier(root: Node3D, grid: RefCounted, level: Resource) -> void:
+	var solid_bit: int = 1 << (level.solid_layer - 1)
+	var w := float(grid.width)
+	var h := float(grid.height)
+	var thick := 1.0
+	var height := 3.0
+	for spec in [
+		[Vector3(w / 2.0, height / 2.0, -thick / 2.0), Vector3(w + 2.0 * thick, height, thick)],
+		[Vector3(w / 2.0, height / 2.0, h + thick / 2.0), Vector3(w + 2.0 * thick, height, thick)],
+		[Vector3(-thick / 2.0, height / 2.0, h / 2.0), Vector3(thick, height, h + 2.0 * thick)],
+		[Vector3(w + thick / 2.0, height / 2.0, h / 2.0), Vector3(thick, height, h + 2.0 * thick)],
+	]:
+		var body := _add_body(root, "Barrier", _box_shape(spec[1]), spec[0], solid_bit)
+		body.set_meta("barrier", true)
 
 
 ## How green the vines are on each cell: a section's "green" for every cell
@@ -142,22 +173,27 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		detailed = _worn_cells(grid, overrides, every_wall)
 	var water := _material(level.water_color, "", 0.0)
 	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling)
-	# Crop rows: a picture with the plants painted on it, else bare soil with
-	# small 3D plant blocks on top.
-	var painted_crops := ResourceLoader.exists(CROP_GREEN_TEXTURE) and ResourceLoader.exists(CROP_GREY_TEXTURE)
+	var trail := _material(level.trail_color, SOIL_TEXTURE, level.texture_tiling)
+	# Crop rows: bare soil here; the ridges and plants stand on it (crops.gd).
 	var soil := _material(level.soil_color, SOIL_TEXTURE, level.texture_tiling)
-	var crop_green := _material(level.soil_color, CROP_GREEN_TEXTURE, level.crop_tiling)
-	var crop_grey := _material(level.soil_color, CROP_GREY_TEXTURE, level.crop_tiling)
-	var plants := {}
+	var ash_soil := _material(level.soil_color.lerp(level.crop_grey_color, 0.45), SOIL_TEXTURE, level.texture_tiling)
+	var crop_kinds := {}
+	if companion != null:
+		for area in companion.crop_areas:
+			for cell in _rect_cells(area["min"], area["max"]):
+				crop_kinds[cell] = area["kind"]
+	var crop_cells := {}
 	for r in grid.height:
 		for run in _runs(grid, r, overrides, FLOOR_LIKE):
 			_add_flat(root, "Floor", run, r, 0.0, grass)
 		for run in _runs(grid, r, overrides, [">"]):
 			_add_flat(root, "Path", run, r, 0.01, path)
+		for run in _runs(grid, r, overrides, [":"]):
+			_add_flat(root, "Trail", run, r, 0.012, trail)
 		for run in _runs(grid, r, overrides, ["="]):
-			_add_flat(root, "Soil", run, r, 0.0, crop_green if painted_crops else soil)
+			_add_flat(root, "Soil", run, r, 0.0, soil)
 		for run in _runs(grid, r, overrides, ["%"]):
-			_add_flat(root, "Soil", run, r, 0.0, crop_grey if painted_crops else soil)
+			_add_flat(root, "Soil", run, r, 0.0, ash_soil)
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
@@ -174,12 +210,17 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 						root.add_child(column)
 			match _tile(grid, overrides, c, r):
 				"=", "%":
-					if not painted_crops:
-						_add_plants(plants, _tile(grid, overrides, c, r), c, r, level)
+					crop_cells[Vector2i(c, r)] = {"grey": _tile(grid, overrides, c, r) == "%", "kind": crop_kinds.get(Vector2i(c, r), "beans")}
 				"-":
 					_add_fence(root, grid, overrides, c, r, level)
 				"O":
-					_add_well(root, c, r, solid_bit, level)
+					_add_well(root, c, r, solid_bit, level, stone)
+				"b", "s", "w":
+					_add_detail(root, _tile(grid, overrides, c, r), c, r, solid_bit, level)
+				"g":
+					var grass_look := VillageProps.tall_grass(Vector2i(c, r), level)
+					grass_look.position = Vector3(c + 0.5, 0.0, r + 0.5)
+					root.add_child(grass_look)
 				"A":
 					_add_altar(root, c, r, solid_bit, stone, companion)
 				"G":
@@ -196,8 +237,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					root.add_child(sealed)
 				"*":
 					_add_carving(root, grid, overrides, c, r, maxf(level.wall_height, min_height), both, stone, companion)
-				"T":
-					_add_tree(root, c, r, maxf(level.tree_height, min_height), both, level)
+				"T", "Y", "y", "X":
+					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level)
 				"R":
 					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
 					var h := maxf(level.ring_rock_height if ring else level.rock_height, min_height)
@@ -207,7 +248,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					look.position.y = -h / 2.0
 					rock.add_child(look)
 					rock.set_meta("ring", ring)
-	_add_plant_meshes(root, plants, level)
+	if not crop_cells.is_empty():
+		Crops.build(root, crop_cells, level)
 	_link_carvings(root)
 
 
@@ -228,7 +270,7 @@ static func _worn_cells(grid: RefCounted, overrides: Dictionary, every_wall: boo
 
 
 ## Tiles that count as open floor beside a wall.
-const OPEN := ["P", ".", "T", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%"]
+const OPEN := ["P", ".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w"]
 
 
 ## The first of the four directions whose neighbour's tile is in `chars`, or zero.
@@ -320,30 +362,6 @@ static func _add_box(root: Node3D, kind: String, size: Vector3, at: Vector3, lay
 	body.add_child(node)
 
 
-static func _add_tree(root: Node3D, c: int, r: int, height: float, layers: int, level: Resource) -> void:
-	var shape := CylinderShape3D.new()
-	shape.radius = level.tree_radius
-	shape.height = height
-	var body := _add_body(root, "Tree", shape, Vector3(c + 0.5, height / 2.0, r + 0.5), layers)
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = level.trunk_top_radius
-	trunk.bottom_radius = level.trunk_bottom_radius
-	trunk.height = height * level.trunk_height_share
-	trunk.material = _material(level.trunk_color, BARK_TEXTURE, level.texture_tiling * 2.0)
-	var trunk_node := MeshInstance3D.new()
-	trunk_node.mesh = trunk
-	trunk_node.position.y = -height / 2.0 + trunk.height / 2.0
-	body.add_child(trunk_node)
-	var crown := SphereMesh.new()
-	crown.radius = level.tree_radius
-	crown.height = level.tree_radius * 1.6
-	crown.material = _material(level.crown_color, LEAVES_TEXTURE, level.texture_tiling * 2.0)
-	var crown_node := MeshInstance3D.new()
-	crown_node.mesh = crown
-	crown_node.position.y = height / 2.0 - crown.height / 2.0
-	body.add_child(crown_node)
-
-
 static func _add_altar(root: Node3D, c: int, r: int, solid_bit: int, stone: Material, companion: RefCounted) -> void:
 	var altar := Altar.new()
 	altar.setup(Vector2i(c, r), solid_bit, stone)
@@ -394,44 +412,6 @@ static func _link_carvings(root: Node3D) -> void:
 					carving.walls.append(by_cell[cell])
 
 
-## Remembers where the plants of a crop tile stand; `_add_plant_meshes` draws
-## each color as one batch.
-static func _add_plants(plants: Dictionary, tile: String, c: int, r: int, level: Resource) -> void:
-	if not plants.has(tile):
-		plants[tile] = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = c * 7919 + r * 104729
-	var count: int = level.plants_per_tile
-	for i in count:
-		# A loose grid of plants with a little wobble, the same every time.
-		var column := i % 3
-		var row: int = floori(i / 3.0)
-		var rows: int = maxi(1, ceili(count / 3.0))
-		var x := c + (column + 0.5) / 3.0 + rng.randf_range(-0.05, 0.05)
-		var z := r + (row + 0.5) / rows + rng.randf_range(-0.05, 0.05)
-		plants[tile].append(Vector3(x, 0.0, z))
-
-
-static func _add_plant_meshes(root: Node3D, plants: Dictionary, level: Resource) -> void:
-	for tile in plants:
-		var color: Color = level.crop_green_color if tile == "=" else level.crop_grey_color
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(level.plant_width, level.plant_height, level.plant_width)
-		mesh.material = _material(color, "", 0.0)
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = mesh
-		multi.instance_count = plants[tile].size()
-		for i in plants[tile].size():
-			var at: Vector3 = plants[tile][i]
-			at.y = level.plant_height / 2.0
-			multi.set_instance_transform(i, Transform3D(Basis(), at))
-		var node := MultiMeshInstance3D.new()
-		node.name = "GreenPlants" if tile == "=" else "GreyPlants"
-		node.multimesh = multi
-		root.add_child(node)
-
-
 ## A low post-and-rail fence. It blocks walking on the whole tile and runs
 ## along the neighbouring fence tiles.
 static func _add_fence(root: Node3D, grid: RefCounted, overrides: Dictionary, c: int, r: int, level: Resource) -> void:
@@ -458,8 +438,9 @@ static func _add_fence(root: Node3D, grid: RefCounted, overrides: Dictionary, c:
 	body.add_child(post)
 
 
-## A low round stone well with dark water inside.
-static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resource) -> void:
+## A low round stone well with dark water inside, grey stains, a small roof,
+## a rope and a bucket.
+static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resource, stone: Material) -> void:
 	var h: float = level.well_height
 	var shape := CylinderShape3D.new()
 	shape.radius = level.well_radius
@@ -473,12 +454,22 @@ static func _add_well(root: Node3D, c: int, r: int, solid_bit: int, level: Resou
 	var ring_node := MeshInstance3D.new()
 	ring_node.mesh = ring
 	body.add_child(ring_node)
-	var water := CylinderMesh.new()
-	water.top_radius = level.well_radius * 0.72
-	water.bottom_radius = level.well_radius * 0.72
-	water.height = 0.02
-	water.material = _material(level.well_water_color, "", 0.0)
-	var water_node := MeshInstance3D.new()
-	water_node.mesh = water
-	water_node.position.y = h / 2.0 + 0.011
-	body.add_child(water_node)
+	Well.decorate(body, Vector3(c + 0.5, h / 2.0, r + 0.5), level, stone)
+
+
+## A bush, stump or stack of firewood: low, blocks walking but not sight.
+static func _add_detail(root: Node3D, tile: String, c: int, r: int, solid_bit: int, level: Resource) -> void:
+	var h: float = level.detail_height
+	var shape := _box_shape(Vector3(0.7, h, 0.7))
+	var body := _add_body(root, "Detail", shape, Vector3(c + 0.5, h / 2.0, r + 0.5), solid_bit)
+	body.set_meta("detail", tile)
+	var look: Node3D
+	match tile:
+		"b":
+			look = VillageProps.bush(Vector2i(c, r), level)
+		"s":
+			look = VillageProps.stump(Vector2i(c, r), level)
+		_:
+			look = VillageProps.firewood(Vector2i(c, r), level)
+	look.position.y = -h / 2.0
+	body.add_child(look)

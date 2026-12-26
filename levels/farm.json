@@ -137,5 +137,48 @@
     "collapsed": [
       "ruins_collapsed"
     ]
-  }
+  },
+  "buildings": [
+    {
+      "cells": [
+        [
+          4,
+          5
+        ],
+        [
+          8,
+          12
+        ]
+      ],
+      "variant": 2
+    }
+  ],
+  "crop_areas": [
+    {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          11,
+          48
+        ]
+      ],
+      "kind": "beans"
+    },
+    {
+      "cells": [
+        [
+          12,
+          1
+        ],
+        [
+          29,
+          48
+        ]
+      ],
+      "kind": "squash"
+    }
+  ]
 }

@@ -12,6 +12,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 
 ## Tiles an exit may be drawn as while it is hidden or closed.
 const DRAW_AS := [".", "#", "~", "T", "R", "=", "%", "-", "O"]
+const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
 var source := ""
 var title := ""
@@ -47,6 +48,13 @@ var hidden_areas: Array[Dictionary] = []
 ## stones and the grey, dry ground inside it. The stones within `radius` tiles
 ## of the centre are the ring; the grey ground fades out over `falloff` more.
 var grey_ground: Dictionary = {}
+## Wall blocks drawn as houses. Each: {min, max, variant (1 to 3)}.
+var buildings: Array[Dictionary] = []
+## Which plant grows where: { "min": cell, "max": cell, "kind": "beans" | "squash" }.
+var crop_areas: Array[Dictionary] = []
+## The unnamed villagers: {design, mode ("walk" or "stay"), route (cells),
+## palette ([green, blue] colors), scale, scene}.
+var crowd: Array[Dictionary] = []
 ## {min: Vector2i, max: Vector2i, when, unless, collapsed: Array[String]}, or
 ## empty: the hole with steps going down toward the top line of its rectangle
 ## (north). It is open while its `when` flags are set; once all `collapsed`
@@ -54,7 +62,7 @@ var grey_ground: Dictionary = {}
 var stairs_hole: Dictionary = {}
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -132,6 +140,9 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_hidden_areas(data.get("hidden_areas", []), grid)
 	_read_grey_ground(data.get("grey_ground", {}), grid)
 	_read_stairs_hole(data.get("stairs_hole", {}), grid)
+	_read_buildings(data.get("buildings", []), grid)
+	_read_crop_areas(data.get("crop_areas", []), grid)
+	_read_crowd(data.get("crowd", []), grid)
 	_check_missing(grid)
 
 
@@ -447,6 +458,113 @@ func _read_grey_ground(value: Variant, grid: RefCounted) -> void:
 		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(cell)])
 		return
 	grey_ground = {"center": cell, "radius": float(radius), "falloff": float(falloff)}
+
+
+func _read_crop_areas(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"crop_areas\" must be a list" % source)
+		return
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every crop area must be an { ... } object" % source)
+			continue
+		var corners: Variant = entry.get("cells")
+		if not (corners is Array and corners.size() == 2):
+			messages.append("%s: a crop area needs \"cells\": [[line, column], [line, column]] (two corners)" % source)
+			continue
+		var kind: Variant = entry.get("kind")
+		if not (kind is String and kind in ["beans", "squash"]):
+			messages.append("%s: a crop area needs \"kind\": \"beans\" or \"squash\"" % source)
+			continue
+		var a: Variant = _cell(corners[0], grid, "a crop area corner")
+		var b: Variant = _cell(corners[1], grid, "a crop area corner")
+		if a == null or b == null:
+			continue
+		crop_areas.append({"min": Vector2i(mini(a.x, b.x), mini(a.y, b.y)), "max": Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)), "kind": kind})
+
+
+func _read_buildings(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"buildings\" must be a list" % source)
+		return
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every building must be an { ... } object" % source)
+			continue
+		var corners: Variant = entry.get("cells")
+		if not (corners is Array and corners.size() == 2):
+			messages.append("%s: a building needs \"cells\": [[line, column], [line, column]] (two corners)" % source)
+			continue
+		var a: Variant = _cell(corners[0], grid, "a building corner")
+		var b: Variant = _cell(corners[1], grid, "a building corner")
+		if a == null or b == null:
+			continue
+		var low := Vector2i(mini(a.x, b.x), mini(a.y, b.y))
+		var high := Vector2i(maxi(a.x, b.x), maxi(a.y, b.y))
+		var label := "the building at %s" % describe(low)
+		var variant: Variant = entry.get("variant", 1)
+		if not (variant is int or variant is float) or int(variant) < 1 or int(variant) > 3:
+			messages.append("%s: %s has an unknown \"variant\" (use 1, 2 or 3)" % [source, label])
+			continue
+		var solid := true
+		for y in range(low.y, high.y + 1):
+			for x in range(low.x, high.x + 1):
+				if grid.tile_at(x, y) != "#":
+					messages.append("%s: %s covers %s, which is not a wall block (#)" % [source, label, describe(Vector2i(x, y))])
+					solid = false
+		if solid:
+			buildings.append({"min": low, "max": high, "variant": int(variant)})
+
+
+func _read_crowd(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"crowd\" must be a list" % source)
+		return
+	var counts := {}
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every crowd entry must be an { ... } object" % source)
+			continue
+		var design := _text(entry, "design")
+		var mode := _text(entry, "mode")
+		if not design in ["adult", "child"]:
+			messages.append("%s: a crowd entry has the design \"%s\"; use \"adult\" or \"child\"" % [source, design])
+			continue
+		if not mode in ["walk", "stay"]:
+			messages.append("%s: a crowd %s has the mode \"%s\"; use \"walk\" or \"stay\"" % [source, design, mode])
+			continue
+		var listed: Variant = entry.get("route", [entry.get("at")] if entry.has("at") else [])
+		if not (listed is Array and not listed.is_empty()) or (mode == "walk" and listed.size() < 2):
+			messages.append("%s: a walking crowd %s needs a \"route\" of two or more cells, a staying one an \"at\"" % [source, design])
+			continue
+		var route: Array[Vector2i] = []
+		var ok := true
+		for item in listed:
+			var cell: Variant = _cell(item, grid, "a crowd %s cell" % design)
+			if cell == null:
+				ok = false
+				continue
+			if grid.tile_at(cell.x, cell.y) in DeerTerrain.BLOCKING:
+				messages.append("%s: a crowd %s is placed on %s, which cannot be walked on" % [source, design, describe(cell)])
+				ok = false
+				continue
+			route.append(cell)
+		if not ok:
+			continue
+		var palette: Array[Color] = []
+		var colors: Variant = entry.get("palette", [])
+		if colors is Array and colors.size() == 2 and colors[0] is String and colors[1] is String and Color.html_is_valid(colors[0]) and Color.html_is_valid(colors[1]):
+			palette = [Color.html(colors[0]), Color.html(colors[1])]
+		else:
+			messages.append("%s: a crowd %s needs a \"palette\" of two colors like [\"#C0504D\", \"#3D6FB6\"]" % [source, design])
+			continue
+		var scale: Variant = entry.get("scale", 1.0)
+		if not _is_number(scale) or scale <= 0:
+			messages.append("%s: a crowd %s needs a \"scale\" above 0" % [source, design])
+			continue
+		counts[design] = counts.get(design, 0) + 1
+		crowd.append({"design": design, "mode": mode, "route": route, "palette": palette, "scale": float(scale),
+			"scene": "villager_%s_%d" % [design, counts[design]]})
 
 
 func _read_stairs_hole(value: Variant, grid: RefCounted) -> void:
