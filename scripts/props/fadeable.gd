@@ -32,6 +32,10 @@ static func update(nodes: Array, origin: Vector3, toward_camera: Vector3, delta:
 		if is_equal_approx(next, now):
 			continue
 		node.set_meta("fade_now", next)
+		if node.has_meta("fade_material"):
+			# A crown with its own shader fades by dithering.
+			(node.get_meta("fade_material") as ShaderMaterial).set_shader_parameter("fade", next)
+			continue
 		var items: Array = node.find_children("*", "GeometryInstance3D", true, false)
 		if node is GeometryInstance3D:
 			items.append(node)

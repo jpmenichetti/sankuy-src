@@ -37,8 +37,8 @@ func test_two_starts_report_both_positions() -> void:
 
 
 func test_unknown_character_warns_with_line_and_column_and_becomes_floor() -> void:
-	var grid := Grid.parse("P....\n.....\n....X", "c.txt")
-	assert_true(grid.warnings[0].contains("unknown character 'X' at line 3, column 5"), grid.warnings[0])
+	var grid := Grid.parse("P....\n.....\n....Q", "c.txt")
+	assert_true(grid.warnings[0].contains("unknown character 'Q' at line 3, column 5"), grid.warnings[0])
 	assert_eq(grid.tile_at(4, 2), ".", "becomes floor")
 	assert_true(grid.is_valid(), "still valid")
 

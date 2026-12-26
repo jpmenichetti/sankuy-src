@@ -133,6 +133,23 @@ extends "res://scripts/config/config_base.gd"
 @export var grey_ground_color: Color = Color(0.6, 0.58, 0.53)
 @export var grey_ground_strength: float = 0.9
 
+@export_group("Trees")
+## How far a tree stands from the middle of its tile (tiles), how much its
+## height, width and green vary (0.25 = up to a quarter either way), and how far
+## it leans (degrees).
+@export var tree_offset_max: float = 0.18
+@export var tree_height_variation: float = 0.22
+@export var tree_width_variation: float = 0.18
+@export var tree_green_variation: float = 0.12
+@export var tree_lean_degrees: float = 6.0
+## Tall (Y) and young (y) trees are this many times the usual height.
+@export var tall_tree_scale: float = 1.6
+@export var young_tree_scale: float = 0.6
+## The dry (X) tree's grey, and how much crowns sway (tiles) and how fast.
+@export var dry_tree_color: Color = Color(0.45, 0.42, 0.38)
+@export var tree_sway: float = 0.03
+@export var tree_sway_speed: float = 1.2
+
 @export_group("Houses")
 ## The village houses: wall, base and roof heights and the roof's overhang, in tiles.
 @export var house_wall_height: float = 1.5
@@ -210,6 +227,15 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "house_roof_height", 0.2, 3.0)
 	_clamp_field(report, "house_roof_overhang", 0.0, 1.0)
 	_clamp_field(report, "detail_height", 0.1, 1.5)
+	_clamp_field(report, "tree_offset_max", 0.0, 0.3)
+	_clamp_field(report, "tree_height_variation", 0.0, 0.6)
+	_clamp_field(report, "tree_width_variation", 0.0, 0.5)
+	_clamp_field(report, "tree_green_variation", 0.0, 0.4)
+	_clamp_field(report, "tree_lean_degrees", 0.0, 20.0)
+	_clamp_field(report, "tall_tree_scale", 0.5, 3.0)
+	_clamp_field(report, "young_tree_scale", 0.2, 1.5)
+	_clamp_field(report, "tree_sway", 0.0, 0.2)
+	_clamp_field(report, "tree_sway_speed", 0.0, 6.0)
 	_clamp_field(report, "fade_transparency", 0.0, 1.0)
 	_clamp_field(report, "fade_seconds", 0.01, 3.0)
 	_clamp_field(report, "collapsed_depth", 0.1, 2.0)

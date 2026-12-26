@@ -8,7 +8,10 @@ one tile is one step of walking (one world unit).
 | `#` | Wall (blocks walking and sight) |
 | `.` | Floor (grass) |
 | `~` | Water (blocks walking, you can see across it) |
-| `T` | Tree (blocks walking and sight) |
+| `T` | Tree (blocks walking and sight). Each tree stands a little off its tile's middle, with its own height and shade |
+| `Y` | Tall, narrow tree |
+| `y` | Young, small tree |
+| `X` | Dry tree: grey, bare, a few branches and no crown |
 | `R` | Rock (blocks walking and sight) |
 | `P` | Where Ulun starts. Exactly one per level. |
 | `E` | Where a poisoned deer starts. As many as you like. |

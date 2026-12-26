@@ -80,7 +80,7 @@ func test_a_well_tile_blocks_walking_and_not_sight() -> void:
 func test_green_and_grey_crop_tiles_make_no_collision_and_use_the_painted_rows() -> void:
 	var root := _build("P=%")
 	for child in root.get_children():
-		assert_false(child is StaticBody3D, "no body for crops (found %s)" % child.name)
+		assert_false(child is StaticBody3D and not child.has_meta("barrier"), "no body for crops (found %s)" % child.name)
 	var textures := []
 	for child in root.get_children():
 		if child is MeshInstance3D and child.mesh is PlaneMesh and child.mesh.material.albedo_texture != null:
@@ -96,7 +96,7 @@ func test_green_and_grey_crop_tiles_make_no_collision_and_use_the_painted_rows()
 func test_villager_and_exit_tiles_build_as_floor_with_no_body() -> void:
 	var root := _build("PN>")
 	for child in root.get_children():
-		assert_false(child is StaticBody3D, "no body (found %s)" % child.name)
+		assert_false(child is StaticBody3D and not child.has_meta("barrier"), "no body (found %s)" % child.name)
 	_free(root)
 
 

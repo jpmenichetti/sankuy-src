@@ -25,6 +25,9 @@ const NPC := "N"
 const EXIT := ">"
 ## A dirt trail (walkable) and the small village details: a bush, a tree stump
 ## and a stack of firewood block walking (not sight); tall grass is walkable.
+const TREE_TALL := "Y"
+const TREE_YOUNG := "y"
+const TREE_DRY := "X"
 const TRAIL := ":"
 const BUSH := "b"
 const TALL_GRASS := "g"
@@ -165,7 +168,7 @@ func _parse(text: String) -> void:
 		for c in line.length():
 			var ch := line[c]
 			match ch:
-				FLOOR, WALL, WATER, TREE, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
+				FLOOR, WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
 					out += ch
 				NPC:
 					npcs.append(Vector2i(c, r))
