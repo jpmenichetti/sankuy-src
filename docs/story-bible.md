@@ -1,6 +1,6 @@
 # Sankuy: The Eye of the Serpent — Story Bible (v2.0, draft)
 
-*Last updated: 2026-12-24 · Single reference for story, characters, places and names. Status: draft, direction approved by Juan Pablo.*
+*Last updated: 2026-12-26 · Single reference for story, characters, places and names. Status: draft, direction approved by Juan Pablo.*
 
 ---
 
@@ -24,7 +24,7 @@ The villagers only know a fragment of this, as Yalan's legend: a nameless priest
 - **The sword heals.** Its light burns the poison out of animals and guardians; it doesn't kill them. Healing fields one by one is pointless, because the poison keeps flowing until its 💠 scale is purified.
 - **Priests' writing is hidden.** Sacred inscriptions show only in the gold light. Ordinary marks are visible normally.
 - **Memories and visions differ.** Memories belong to 👁️ Kalunuyki: seen through his eyes, blurred, with clear sound. He can't choose what they show. Visions belong to 🐍 Sanki: clear, from above.
-- **Only Ulun hears 👁️ Kalunuyki.**
+- **Only Ulun hears 👁️ Kalunuyki, and nobody sees him before Act 3, not even Ulun** (approved 2026-12-26). From M4e, the player sees him as a semi-transparent figure while he speaks, untouched by the cone. No character ever reacts to that figure.
 - **In the forest of 🌲 Yawalumpa, what is seen stays still** (approved 2026-12-24). 🐍 Sanki's gaze held it in place; now things there drift whenever nobody is looking. The gold cone holds them still. This is true only of that forest and its shrine.
 - **On the mountain of 🌙 Yampumpa, light is seen** (approved 2026-12-24). The gold light draws everything there toward it. Covering the sword's eye hides Ulun and leaves 👁️ Kalunuyki blind; Ulun's own pale sight grows slowly as his eyes adjust, and shows faint things the gold drowns out.
 - **Every shrine carries the same three lines** (approved 2026-12-24): *"Here rests a scale of the serpent. Let no hand wake it. A second eye sleeps inside."* The priests chiselled out the third line; only the copy in 🌲 Yawalumpa is intact. The second eye is 👁️ Kalunuyki.
@@ -78,6 +78,7 @@ Idea for the final fight: 👁️ Kalunuyki "sees" only through Ulun's cone, so 
 - **Secret:** he wants 🐍 Sanki's sight for himself, and is using Ulun to carry the sword back to it.
 - **Name:** Ulmanüyla, "eye of stone". Approved.
 - **Art notes (for prompts):** translucent pale-blue spirit, tall and gaunt, old ceremonial priest robes and fragments of bronze armor, long thin beard, eyes of smooth grey stone, faint glow; lower body fades into mist.
+- **Two looks (approved 2026-12-26):** until Act 3, the figure the player sees wears plain robes with no armor, metal or patterns, so the torn bronze in 🏛️ Siltikalun stays a clue. In Act 3 he is solid, wears the armor with a piece missing, and is visible only inside the cone. See `m4e-spirit-and-widths.md`.
 
 ### 🐍 Sanki — the sacred serpent
 - **Role:** the land's protector; its sight poisoned and sealed; asleep; restored at the end.
