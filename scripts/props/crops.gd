@@ -10,6 +10,7 @@ const PLANT_SHADER := preload("res://scripts/props/crop_plants.gdshader")
 const PICTURE_DIR := "res://assets/ui"
 const GROUP := "crops"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
+const Ground := preload("res://scripts/props/ground.gd")
 
 ## Told when Ulun crumbles a grey plant: the spot (x, y, z) where it stood.
 signal ashed(at: Vector3)
@@ -94,6 +95,20 @@ static func build(root: Node3D, cells: Dictionary, level: Resource, pictures_dir
 	return crops
 
 
+## How far a ridge at `z` (0 to 1 down the tile) must stop short of the field's
+## end on `side` (-1 left, 1 right) to stay on the soil where the end is rounded.
+static func ridge_inset(cells: Dictionary, cell: Vector2i, side: int, z: float, level: Resource, ground: Resource) -> float:
+	var toward := -1 if z < 0.5 else 1
+	if cells.has(cell + Vector2i(side, 0)) or cells.has(cell + Vector2i(0, toward)):
+		return 0.0
+	var radius: float = ground.corner_radius
+	var from_edge := minf(z, 1.0 - z)
+	if from_edge >= radius:
+		return 0.0
+	var curve := radius - sqrt(radius * radius - pow(radius - from_edge, 2.0))
+	return curve + level.ridge_radius * 0.5 + ground.edge_waviness * 0.5
+
+
 ## A material for upright plants that sway and lean away from Ulun.
 static func plant_material(level: Resource) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
@@ -114,9 +129,9 @@ func _add_ridges(cells: Dictionary, level: Resource) -> void:
 			var rng := Wall.rng_for(cell, 82)
 			var left: bool = cells.has(cell + Vector2i.LEFT)
 			var right: bool = cells.has(cell + Vector2i.RIGHT)
-			for z in [0.27, 0.73]:
-				var start := cell.x + (0.0 if left else rng.randf_range(0.08, 0.22))
-				var end := cell.x + 1.0 + (0.04 if right else -rng.randf_range(0.08, 0.22))
+			for z: float in [0.27, 0.73]:
+				var start := cell.x + (0.0 if left else maxf(rng.randf_range(0.08, 0.22), ridge_inset(cells, cell, -1, z, level, ConfigStore.ground)))
+				var end := cell.x + 1.0 + (0.04 if right else -maxf(rng.randf_range(0.08, 0.22), ridge_inset(cells, cell, 1, z, level, ConfigStore.ground)))
 				var length := end - start
 				var basis := Basis(Vector3(0, 0, 1), PI / 2.0).scaled_local(Vector3(level.ridge_height / level.ridge_radius, length / (level.ridge_radius * 2.0 + 0.001), 1.0))
 				ridges.append(Transform3D(basis, Vector3((start + end) / 2.0, 0.0, cell.y + z)))

@@ -33,6 +33,17 @@ static func roof_kind(variant_number: int) -> String:
 			return "gable_x"
 
 
+## Where along the south wall the door is, as a share of the width from the middle.
+static func door_share(low: Vector2i, variant_number: int) -> float:
+	return Wall.rng_for(low, 190 + variant_number).randf_range(-0.12, 0.12)
+
+
+## The ground just outside the door, in tiles.
+static func door_spot(low: Vector2i, high: Vector2i, variant_number: int) -> Vector2:
+	var w := float(high.x - low.x + 1)
+	return Vector2(low.x + w / 2.0 + door_share(low, variant_number) * w, high.y + 1.4)
+
+
 ## Builds the house over the cells from `low` to `high` (inclusive).
 func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource, sight_height: float, layers: int, layered_roof := false) -> void:
 	layered = layered_roof
@@ -73,14 +84,14 @@ func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource,
 			_box("Post", center + Vector3(sx * (w / 2.0 - 0.03), wall_height / 2.0, sz * (d / 2.0 - 0.03)), Vector3(0.12, wall_height, 0.12), beam)
 	_box("BeamSouth", center + Vector3(0, wall_height - 0.06, d / 2.0 - 0.02), Vector3(w, 0.1, 0.08), beam)
 	_box("BeamEast", center + Vector3(w / 2.0 - 0.02, wall_height - 0.06, 0), Vector3(0.08, 0.1, d), beam)
-	_dress_south(center, w, d, base, wall_height, beam, dark, rng)
-	_dress_east(center, w, d, base, wall_height, beam, dark, rng)
+	_dress_south(center, w, d, base, wall_height, beam, dark)
+	_dress_east(center, w, d, base, wall_height, beam, dark)
 	_add_roof(center, w, d, wall_height, config, thatch, stone, rng)
 
 
-func _dress_south(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material, rng: RandomNumberGenerator) -> void:
+func _dress_south(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material) -> void:
 	var z := center.z + d / 2.0 + 0.01
-	var door_x := center.x + rng.randf_range(-0.3, 0.3) * w * 0.4
+	var door_x := center.x + door_share(rect_min, variant) * w
 	_box("Door", Vector3(door_x, base + 0.45, z), Vector3(0.55, 0.9, 0.05), beam.duplicate())
 	_box("DoorFrame", Vector3(door_x, base + 0.48, z - 0.005), Vector3(0.7, 1.0, 0.03), dark)
 	var windows := 1 + (variant % 3)
@@ -92,7 +103,7 @@ func _dress_south(center: Vector3, w: float, d: float, base: float, wall_height:
 		_box("WindowSill", Vector3(wx, wall_height - 0.78, z + 0.02), Vector3(0.5, 0.05, 0.08), beam)
 
 
-func _dress_east(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material, rng: RandomNumberGenerator) -> void:
+func _dress_east(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material) -> void:
 	var x := center.x + w / 2.0 + 0.01
 	var windows := maxi(int(d) - 1, 1)
 	for i in windows:

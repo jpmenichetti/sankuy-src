@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The hidden stairs of the field: the hole, the grey ground and the way down.
 
 const Grid := preload("res://scripts/level/level_grid.gd")
+const Ground := preload("res://scripts/props/ground.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
@@ -76,13 +77,11 @@ func test_ulun_sinks_as_he_walks_down_and_is_not_lowered_outside() -> void:
 
 
 func test_the_grey_ground_covers_the_ring_and_not_the_far_side() -> void:
-	var built := _build([])
-	var grey: Node = built["root"].get_node("GreyGround")
-	assert_true(grey.coverage_at(grey.centre, 0.9) > 0.85, "solid inside the ring")
-	assert_true(grey.coverage_at(grey.centre + Vector2(grey.radius + 1.0, 0), 0.9) > 0.0, "fading at the edge")
-	assert_eq(grey.coverage_at(grey.centre + Vector2(grey.radius + grey.falloff + 1.0, 0), 0.9), 0.0, "none on the field's far side")
-	built["holder"].queue_free()
-
+	var grey := {"center": Vector2i(4, 3), "radius": 3.0, "falloff": 2.0}
+	var centre := Vector2(4.5, 3.5)
+	assert_true(Ground.grey_coverage(centre, grey, 0.9) > 0.85, "solid inside the ring")
+	assert_true(Ground.grey_coverage(centre + Vector2(4.0, 0), grey, 0.9) > 0.0, "fading at the edge")
+	assert_eq(Ground.grey_coverage(centre + Vector2(6.0, 0), grey, 0.9), 0.0, "none on the field's far side")
 
 func test_after_the_collapse_the_override_marks_the_hole_as_caved_in() -> void:
 	var built := _build(["stairs_open", "ruins_collapsed"])
