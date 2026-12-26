@@ -238,6 +238,7 @@ func _update_objective() -> void:
 	objective_hud.visible = not hidden
 	if hidden:
 		return
+	objective_hud.set_heading(_plain_text(router.heading))
 	objective_hud.set_text(_plain_text(step["text"]))
 	var points: Array[Vector2] = []
 	for cell in router.marker_points(step, story, level_name, _companion_of):

@@ -11,6 +11,8 @@ extends RefCounted
 
 ## Each: {id, when, unless, text, targets: Array[{map, kind, value, when, unless}]}.
 var steps: Array[Dictionary] = []
+## The words above the goal, or "" for none.
+var heading := ""
 var errors: Array[String] = []
 var source := ""
 
@@ -33,6 +35,15 @@ func _parse(json_text: String, terms: RefCounted) -> void:
 	if not list is Array:
 		errors.append("%s: the file must hold { \"steps\": [ ... ] }" % source)
 		return
+	var above: Variant = json.data.get("heading", "")
+	if above is String:
+		heading = above
+		if terms != null:
+			var problems: Array[String] = []
+			terms.split(above, "%s (heading)" % source, problems)
+			errors.append_array(problems)
+	else:
+		errors.append("%s: \"heading\" must be text" % source)
 	for entry in list:
 		var step := _read_step(entry, terms)
 		if not step.is_empty():
