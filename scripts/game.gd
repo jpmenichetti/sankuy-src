@@ -824,7 +824,7 @@ func _open_stairs(done: Callable) -> void:
 	camera.shake()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hole["min"].x * 31 + hole["min"].y
-	for i in 7:
+	for i in level.stairs_burst_count:
 		var at := Vector3(rng.randf_range(hole["min"].x, hole["max"].x + 1.0), 0.1, rng.randf_range(hole["min"].y, hole["max"].y + 1.0))
 		var wait: float = rng.randf() * level.stairs_break_seconds
 		Effects.dust(map_root, at, wait, level)
@@ -832,7 +832,7 @@ func _open_stairs(done: Callable) -> void:
 	get_tree().create_timer(level.stairs_break_seconds).timeout.connect(func() -> void:
 		story.set_flag("stairs_open")
 		for built in get_tree().get_nodes_in_group("stairs_hole"):
-			built.drop_soil(level.slab_fall_seconds, level.soil_edge_color)
+			built.drop_soil(level.slab_fall_seconds, level.soil_edge_color, level.stairs_clod_count)
 			built.rise(level.steps_rise_seconds, level.slab_fall_seconds)
 		get_tree().create_timer(level.slab_fall_seconds + level.steps_rise_seconds).timeout.connect(done))
 

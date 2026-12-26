@@ -67,16 +67,6 @@ static func calm_share(grid: RefCounted, config: Resource) -> float:
 	return config.fight_detail_share if not grid.enemies.is_empty() else 1.0
 
 
-## How grey the ground is at `point` (tiles) around the old stones, 0 to
-## `strength`: solid inside `radius`, fading out over `falloff`. The shader does
-## the same.
-static func grey_coverage(point: Vector2, grey: Dictionary, strength: float) -> float:
-	if grey.is_empty():
-		return 0.0
-	var distance := point.distance_to(grey_middle(grey))
-	return (1.0 - smoothstep(grey["radius"], grey["radius"] + maxf(grey["falloff"], 0.01), distance)) * strength
-
-
 ## The mask for `grid` (tiles changed by `overrides`). `worn` holds
 ## {at (tiles), radius} patches of bare earth.
 static func mask(grid: RefCounted, overrides: Dictionary, worn: Array, config: Resource) -> Image:

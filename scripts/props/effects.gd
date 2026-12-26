@@ -10,7 +10,7 @@ static var _soft: Texture2D
 
 ## A soft cloud of dust at `at` (in `parent`'s space), after `delay` seconds.
 static func dust(parent: Node, at: Vector3, delay: float, level: Resource) -> CPUParticles3D:
-	var particles := _particles("Dust", at, level.dust_seconds, 12)
+	var particles := _particles("Dust", at, level.dust_seconds, level.dust_count)
 	particles.explosiveness = 0.85
 	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	particles.emission_sphere_radius = 0.28
@@ -37,7 +37,7 @@ static func dust(parent: Node, at: Vector3, delay: float, level: Resource) -> CP
 
 ## Small angular chips of `color` that hop out and fall.
 static func chips(parent: Node, at: Vector3, delay: float, level: Resource, color: Color) -> CPUParticles3D:
-	var particles := _particles("Chips", at, level.dust_seconds * 0.8, 10)
+	var particles := _particles("Chips", at, level.dust_seconds * 0.8, level.chip_count)
 	particles.explosiveness = 0.95
 	particles.direction = Vector3.UP
 	particles.spread = 65.0

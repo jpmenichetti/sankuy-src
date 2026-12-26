@@ -38,7 +38,7 @@ static func details_for(cell: Vector2i, tile: String, config: Resource, about: D
 		return []
 	var out: Array = []
 	var middle := Vector2(cell) + Vector2(rng.randf_range(0.3, 0.7), rng.randf_range(0.3, 0.7))
-	var kind := "leaves" if under_tree else _pick(rng, about)
+	var kind := "leaves" if under_tree else _pick(rng, about, config)
 	for i in rng.randi_range(config.details_per_group_min, config.details_per_group_max):
 		var base: float = config.flat_detail_size if kind in FLAT else config.upright_detail_size
 		out.append({
@@ -52,13 +52,15 @@ static func details_for(cell: Vector2i, tile: String, config: Resource, about: D
 
 ## Which kind of detail grows: more dry tufts and pebbles on dry ground, more
 ## green on the rest, and flowers as the map says.
-static func _pick(rng: RandomNumberGenerator, about: Dictionary) -> String:
+static func _pick(rng: RandomNumberGenerator, about: Dictionary, config: Resource) -> String:
 	var dry: float = about.get("dry", 0.0)
 	var flowers: float = about.get("flowers", 1.0)
+	# The order matters: the seeded pick walks it.
 	var weights := {
-		"pebbles_a": 1.0 + dry, "pebbles_b": 1.0 + dry, "clover": 1.0 - dry * 0.8, "leaves": 0.5,
-		"tuft_green": 1.5 * (1.0 - dry), "tuft_dry": 0.3 + 3.0 * dry,
-		"flower_white": 0.6 * flowers * (1.0 - dry * 0.8), "flower_violet": 0.6 * flowers * (1.0 - dry * 0.8),
+		"pebbles_a": config.pebble_weight + dry, "pebbles_b": config.pebble_weight + dry,
+		"clover": config.clover_weight * (1.0 - dry * 0.8), "leaves": config.loose_leaves_weight,
+		"tuft_green": config.green_tuft_weight * (1.0 - dry), "tuft_dry": config.dry_tuft_weight + config.dry_tuft_dry_gain * dry,
+		"flower_white": config.flower_weight * flowers * (1.0 - dry * 0.8), "flower_violet": config.flower_weight * flowers * (1.0 - dry * 0.8),
 	}
 	var total := 0.0
 	for kind: String in weights:

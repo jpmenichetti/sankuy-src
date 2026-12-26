@@ -124,11 +124,11 @@ func rise(seconds: float, after := 0.0) -> void:
 
 ## Lumps of soil and broken ground that tumble from the rim into the pit over
 ## `seconds` and are gone.
-func drop_soil(seconds: float, color: Color) -> void:
+func drop_soil(seconds: float, color: Color, clods: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rect_min.x * 193 + rect_min.y * 389
 	var material := _material(color)
-	for i in 16:
+	for i in clods:
 		var size := rng.randf_range(0.14, 0.32)
 		var box := Vector3(size, size * 0.7, size * rng.randf_range(0.7, 1.1))
 		var from := Vector3(rng.randf_range(rect_min.x + 0.2, rect_max.x + 0.8), rng.randf_range(0.1, 0.5), rng.randf_range(rect_min.y + 0.2, rect_max.y + 0.8))

@@ -118,3 +118,7 @@ leaf_bump = 0.22
 leaf_count = 60
 leaf_size = 0.09
 tree_crown_variants = 6
+dust_count = 12
+chip_count = 10
+stairs_burst_count = 7
+stairs_clod_count = 16

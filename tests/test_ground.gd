@@ -110,12 +110,12 @@ func test_bad_ground_settings_name_the_file_and_field_and_keep_the_usual() -> vo
 	assert_eq(companion.ground, {"dryness": 0.0, "greenness": 0.5, "flowers": 1.0})
 
 
-func test_a_path_inside_the_grey_ring_is_still_painted() -> void:
-	var config := GroundConfig.new()
-	var grid := Grid.parse("P..\n.:.\n...")
-	var mask := Ground.mask(grid, {}, [], config)
-	var middle := int(1.5 * config.mask_pixels_per_tile)
-	assert_almost(mask.get_pixel(middle, middle).g, 1.0, 0.01)
+func test_the_grey_is_painted_before_paths_and_trails() -> void:
+	var code: String = Ground.SHADER.code
+	var grey := code.find("mix(color, grey_color")
+	assert_true(grey > 0, "the grey is painted")
+	assert_true(grey < code.find("painted.g)"), "trails lie over the grey")
+	assert_true(grey < code.find("painted.r)"), "paths lie over the grey")
 
 
 func test_ridges_stop_inside_a_rounded_field_end() -> void:

@@ -45,6 +45,15 @@ extends "res://scripts/config/config_base.gd"
 ## On maps with deer, details and color changes are multiplied by this, so
 ## enemies stay easy to see.
 @export var fight_detail_share: float = 0.5
+## How often each kind of detail is picked, next to the others. Pebbles and dry
+## tufts grow more common on dry ground; the green kinds and flowers less.
+@export var pebble_weight: float = 1.0
+@export var clover_weight: float = 1.0
+@export var loose_leaves_weight: float = 0.5
+@export var green_tuft_weight: float = 1.5
+@export var dry_tuft_weight: float = 0.3
+@export var dry_tuft_dry_gain: float = 3.0
+@export var flower_weight: float = 0.6
 
 
 func clamp_values() -> Array[String]:
@@ -62,6 +71,13 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "grey_dry_reach_tiles", 0.0, 30.0)
 	_clamp_field(report, "leaves_under_trees_chance", 0.0, 1.0)
 	_clamp_field(report, "fight_detail_share", 0.0, 1.0)
+	_clamp_field(report, "pebble_weight", 0.0, 10.0)
+	_clamp_field(report, "clover_weight", 0.0, 10.0)
+	_clamp_field(report, "loose_leaves_weight", 0.0, 10.0)
+	_clamp_field(report, "green_tuft_weight", 0.0, 10.0)
+	_clamp_field(report, "dry_tuft_weight", 0.0, 10.0)
+	_clamp_field(report, "dry_tuft_dry_gain", 0.0, 10.0)
+	_clamp_field(report, "flower_weight", 0.0, 10.0)
 	_clamp_field(report, "tint_strength", 0.0, 0.5)
 	_clamp_field(report, "tint_size_tiles", 1.0, 30.0)
 	_clamp_field(report, "detail_group_chance", 0.0, 1.0)

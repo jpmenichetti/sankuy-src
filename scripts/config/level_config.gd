@@ -35,6 +35,14 @@ extends "res://scripts/config/config_base.gd"
 @export var chip_size: float = 0.09
 @export var dust_color: Color = Color(0.6, 0.55, 0.47, 0.65)
 
+## Puffs in one cloud of dust, and chips in one hop.
+@export var dust_count: int = 12
+@export var chip_count: int = 10
+## When the hidden stairs open: places where dust and chips break out, and clods
+## of soil that fall into the pit.
+@export var stairs_burst_count: int = 7
+@export var stairs_clod_count: int = 16
+
 @export_group("Ash")
 ## How long a grey plant takes to break up, in seconds.
 @export var crumble_seconds: float = 0.9
@@ -96,8 +104,9 @@ extends "res://scripts/config/config_base.gd"
 @export var fence_height: float = 0.55
 ## Height of the well's stone ring, in tiles.
 @export var well_height: float = 0.6
-## Radius of the well, in tiles.
+## Size of the well's roof, compared with a house roof.
 @export var well_roof_scale: float = 0.5
+## Radius of the well, in tiles.
 @export var well_radius: float = 0.42
 
 @export_group("Physics layers")
@@ -250,6 +259,10 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "dust_size", 0.05, 1.5)
 	_clamp_field(report, "chip_size", 0.02, 0.4)
 	_clamp_field(report, "crumble_seconds", 0.1, 4.0)
+	_clamp_field(report, "dust_count", 1, 64)
+	_clamp_field(report, "chip_count", 1, 64)
+	_clamp_field(report, "stairs_burst_count", 0, 40)
+	_clamp_field(report, "stairs_clod_count", 0, 60)
 	_clamp_field(report, "flake_count", 1, 80)
 	_clamp_field(report, "flake_size", 0.02, 0.3)
 	_clamp_field(report, "flake_seconds", 0.2, 5.0)
