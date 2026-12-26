@@ -68,10 +68,16 @@ func _physics_process(delta: float) -> void:
 	position = Vector3(walker.position.x, position.y, walker.position.y)
 	if _sprite == null:
 		return
-	if walker.standing:
-		_play_standing()
-		return
 	var turned := Facing.view_toward(walker.direction, _camera_yaw())
+	if walker.standing:
+		# A paused walker keeps the way it was facing, not the straight-on picture.
+		var still: String = turned["view"]
+		if not _sprite.sprite_frames.has_animation(still):
+			still = "front"
+		if _sprite.animation != still:
+			_sprite.play(still)
+		_sprite.flip_h = turned["flipped"] if still != "front" else false
+		return
 	var toward_camera: bool = turned["view"] in ["front", "front_side", "side"]
 	var walk_view := "walk_front_side" if toward_camera else "walk_back_side"
 	if _sprite.sprite_frames.has_animation(walk_view):
