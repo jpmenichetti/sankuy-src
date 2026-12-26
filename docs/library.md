@@ -1,6 +1,6 @@
 # Sankuy — Library texts (M4b) · v1
 
-*Last updated: 2026-12-24 · Status: **approved by Juan Pablo** (2026-12-24). This file is the reference for the library's text. How the library and the map work is in the spec, section 5b.*
+*Last updated: 2026-12-26 · Status: **approved by Juan Pablo** (2026-12-24). This file is the reference for the library's text. How the library and the map work is in the spec, section 5b.*
 
 **How to read this file**
 - Each entry is what 🌱 Ulun **believes** at that moment, in his own words. It is not the truth: nothing here may reveal who 👁️ Kalunuyki is, or that the hills are 🐍 Sanki.
@@ -63,7 +63,7 @@ Name: "eye of stone"
 **After the first scale** (`shrine_first_memory`, M5)
 > He was a priest. He read to children. He hadn't told me that.
 
-*Picture: the sword, never his portrait. Ulun can't see him, and his bronze armor would give away the torn piece in 🏛️ Siltikalun. The meaning of his name is a deliberate clue to "the priest whose eyes are stone" (Act 3).*
+*Picture: the sword, never his portrait. The library is what Ulun knows, and Ulun can't see him; only the player sees his figure while he speaks (M4e). His bronze armor would also give away the torn piece in 🏛️ Siltikalun, so it isn't shown anywhere before Act 3. The meaning of his name is a deliberate clue to "the priest whose eyes are stone" (Act 3).*
 
 ## 🐍 Sanki
 Name: "serpent"
