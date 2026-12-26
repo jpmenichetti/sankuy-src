@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The hidden stairs of the field: the hole, the grey ground and the way down.
 
 const Grid := preload("res://scripts/level/level_grid.gd")
+const Ground := preload("res://scripts/props/ground.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
@@ -75,16 +76,39 @@ func test_ulun_sinks_as_he_walks_down_and_is_not_lowered_outside() -> void:
 	built["holder"].queue_free()
 
 
-func test_the_grey_ground_covers_the_ring_and_not_the_far_side() -> void:
-	var built := _build([])
-	var grey: Node = built["root"].get_node("GreyGround")
-	assert_true(grey.coverage_at(grey.centre, 0.9) > 0.85, "solid inside the ring")
-	assert_true(grey.coverage_at(grey.centre + Vector2(grey.radius + 1.0, 0), 0.9) > 0.0, "fading at the edge")
-	assert_eq(grey.coverage_at(grey.centre + Vector2(grey.radius + grey.falloff + 1.0, 0), 0.9), 0.0, "none on the field's far side")
-	built["holder"].queue_free()
+func test_the_grey_ground_is_drawn_around_the_old_stones() -> void:
+	var made := _map()
+	var drawn := Ground.material(made[0], {}, made[1], ConfigStore.level, ConfigStore.ground)
+	assert_eq(drawn.get_shader_parameter("grey_centre"), Vector2(4.5, 3.5), "middle of the ring")
+	assert_eq(drawn.get_shader_parameter("grey_radius"), 3.0)
+	assert_eq(drawn.get_shader_parameter("grey_falloff"), 2.0)
+	assert_eq(drawn.get_shader_parameter("grey_strength"), ConfigStore.level.grey_ground_strength)
 
 
 func test_after_the_collapse_the_override_marks_the_hole_as_caved_in() -> void:
 	var built := _build(["stairs_open", "ruins_collapsed"])
 	assert_eq(built["overrides"][Vector2i(3, 3)], "C", "collapsed marker")
 	built["holder"].queue_free()
+
+
+func test_the_stairs_open_without_cracks_and_finish_once() -> void:
+	MessageOverlay.clear_all()
+	var game: Node = load("res://scenes/game.tscn").instantiate()
+	game.level_name = "farm"
+	tree.root.add_child(game)
+	await tree.physics_frame
+	await tree.physics_frame
+	game.ulun.finish_walk()
+	game.runner.skip()
+	var finished: Array = []
+	var cracks: int = game.map_root.find_children("Cracks*", "", true, false).size() # the standing stones have their own
+	game._on_event("open_stairs", [], func() -> void: finished.append(true))
+	assert_eq(game.map_root.find_children("Cracks*", "", true, false).size(), cracks, "no new crack lines")
+	var level := ConfigStore.level
+	await tree.create_timer(level.stairs_break_seconds + level.slab_fall_seconds + level.steps_rise_seconds + 0.3).timeout
+	assert_true(game.story.has("stairs_open"), "the flag is set")
+	assert_eq(finished.size(), 1, "finished once")
+	assert_true(game.map_root.find_child("StairsHole", true, false) != null, "the hole is there")
+	game.queue_free()
+	MessageOverlay.clear_all()
+	await tree.process_frame

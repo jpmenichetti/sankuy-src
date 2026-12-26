@@ -5,6 +5,11 @@ extends RefCounted
 ## builder; only the pictures are built here, with their feet at y = 0.
 
 const Wall := preload("res://scripts/props/ancient_wall.gd")
+const Clumps := preload("res://scripts/props/clump_mesh.gd")
+const TreeProp := preload("res://scripts/props/tree.gd")
+
+# Bush shapes, built once and shared.
+static var _bushes := {}
 
 
 static func _material(color: Color) -> StandardMaterial3D:
@@ -23,21 +28,31 @@ static func _mesh(node_name: String, mesh: Mesh, material: Material, at: Vector3
 	return node
 
 
-## A round bush: a few overlapping green blobs.
+## A bush: a few low leaf clumps with a ragged outline.
 static func bush(cell: Vector2i, config: Resource) -> Node3D:
 	var rng := Wall.rng_for(cell, 31)
 	var node := Node3D.new()
 	node.name = "BushLook"
-	for i in rng.randi_range(3, 4):
-		var blob := SphereMesh.new()
-		var radius := rng.randf_range(0.22, 0.34)
-		blob.radius = radius
-		blob.height = radius * 1.6
-		var tint: float = 1.0 + rng.randf_range(-0.12, 0.12)
-		var color: Color = config.bush_color
-		node.add_child(_mesh("Blob", blob, _material(Color(color.r * tint, color.g * tint, color.b * tint)),
-			Vector3(rng.randf_range(-0.2, 0.2), radius * 0.7, rng.randf_range(-0.2, 0.2))))
+	var clumps := _bush_shape(rng.randi_range(0, maxi(config.tree_crown_variants, 1) - 1), config)
+	var leaves := _mesh("Clumps", clumps, TreeProp.leaf_material(config.bush_color, 1.0 + rng.randf_range(-0.12, 0.12), config), Vector3.ZERO)
+	leaves.rotation.y = rng.randf() * TAU
+	node.add_child(leaves)
 	return node
+
+
+static func _bush_shape(index: int, config: Resource) -> ArrayMesh:
+	var key := [index, config.leaf_bump, config.leaf_count, config.leaf_size]
+	if not _bushes.has(key):
+		var rng := Wall.rng_for(Vector2i(index, 0), 35)
+		var clumps: Array = []
+		var count := rng.randi_range(3, 4)
+		var start := rng.randf() * TAU
+		for i in count:
+			var radius := rng.randf_range(0.18, 0.27)
+			var around := Vector2.from_angle(start + TAU * i / count) * rng.randf_range(0.08, 0.2)
+			clumps.append({"at": Vector3(around.x, radius * 0.75, around.y), "radius": radius, "squash": 0.85})
+		_bushes[key] = Clumps.build(clumps, rng, config.leaf_bump, roundi(config.leaf_count * 0.5), config.leaf_size * 0.8)
+	return _bushes[key]
 
 
 ## A clump of tall grass blades leaning a little (walkable, no collider).

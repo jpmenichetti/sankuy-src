@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const Crops := preload("res://scripts/props/crops.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
+const Effects := preload("res://scripts/props/effects.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const LevelConfig := preload("res://scripts/config/level_config.gd")
 const VisionConfig := preload("res://scripts/config/vision_config.gd")
@@ -100,3 +101,58 @@ func test_the_farm_has_beans_on_the_north_rows_and_squash_on_the_south() -> void
 		for name in ["beans_green", "beans_grey", "squash_green", "squash_grey"]:
 			assert_true(crops.get_node_or_null(name) != null, name)
 	parent.queue_free()
+
+
+func test_a_touched_grey_plant_breaks_up_over_time_and_leaves_one_smudge() -> void:
+	var crops := _build(_cells("=%"))
+	var level := LevelConfig.new()
+	var first: Vector2 = Crops.plants_for(Vector2i(1, 0), level)[0]
+	var at := Vector3(first.x, 0.0, first.y)
+	var touched: int = crops.update(at).size()
+	# Headless Godot keeps no instance colors, so the plants' own record is read.
+	var broken := func(share: float) -> int:
+		return crops._grey_plants.filter(func(p: Dictionary) -> bool: return p["broken"] >= share).size()
+	crops.update(at, level.crumble_seconds * 0.5)
+	assert_eq(broken.call(0.4), touched, "breaking half way")
+	assert_eq(broken.call(1.0), 0, "not gone yet")
+	crops.update(at, level.crumble_seconds)
+	assert_eq(broken.call(1.0), touched, "gone after the time")
+	var smudges := crops.get_children().filter(func(n: Node) -> bool: return String(n.name).contains("Smudge"))
+	assert_eq(smudges.size(), touched, "one smudge each")
+	_free(crops)
+
+
+func test_no_effect_uses_a_sphere_and_each_frees_itself() -> void:
+	var level := LevelConfig.new()
+	level.dust_seconds = 0.2
+	level.flake_seconds = 0.2
+	level.crumble_seconds = 0.1
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var made: Array = [
+		Effects.dust(parent, Vector3.ZERO, 0.0, level),
+		Effects.chips(parent, Vector3.ZERO, 0.0, level, Color.GRAY),
+		Effects.flakes(parent, Vector3.ZERO, 0.5, level),
+	]
+	for particles: CPUParticles3D in made:
+		assert_false(particles.mesh is SphereMesh, String(particles.name))
+	await tree.create_timer(1.2).timeout
+	assert_eq(parent.get_child_count(), 0, "all freed")
+	parent.free()
+
+
+func test_no_effect_is_blended_because_the_dimming_would_hide_it() -> void:
+	var level := LevelConfig.new()
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var materials: Array = [
+		(Effects.dust(parent, Vector3.ZERO, 0.0, level).mesh as PrimitiveMesh).material,
+		Effects.chips(parent, Vector3.ZERO, 0.0, level, Color.GRAY).mesh.surface_get_material(0),
+		Effects.flakes(parent, Vector3.ZERO, 0.5, level).mesh.surface_get_material(0),
+	]
+	var mark := Effects.smudge(Vector3.ZERO, level)
+	materials.append((mark.mesh as PrimitiveMesh).material)
+	for material: BaseMaterial3D in materials:
+		assert_true(material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA, "blended material")
+	mark.free()
+	parent.free()

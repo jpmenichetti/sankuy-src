@@ -30,6 +30,29 @@ extends "res://scripts/config/config_base.gd"
 @export var rubble_settle_seconds: float = 0.9
 ## How long the dust cloud from a block lasts, in seconds.
 @export var dust_seconds: float = 1.0
+## The size of one puff of dust and of one stone chip, in tiles, and the dust's color.
+@export var dust_size: float = 0.45
+@export var chip_size: float = 0.09
+@export var dust_color: Color = Color(0.6, 0.55, 0.47, 0.65)
+
+## Puffs in one cloud of dust, and chips in one hop.
+@export var dust_count: int = 12
+@export var chip_count: int = 10
+## When the hidden stairs open: places where dust and chips break out, and clods
+## of soil that fall into the pit.
+@export var stairs_burst_count: int = 7
+@export var stairs_clod_count: int = 16
+
+@export_group("Ash")
+## How long a grey plant takes to break up, in seconds.
+@export var crumble_seconds: float = 0.9
+## Flakes from one plant, their size in tiles and how long each one drifts.
+@export var flake_count: int = 24
+@export var flake_size: float = 0.16
+@export var flake_seconds: float = 1.6
+## The mark left on the soil: size in tiles and color (alpha is how dark).
+@export var smudge_size: float = 0.42
+@export var smudge_color: Color = Color(0.32, 0.3, 0.28, 0.75)
 
 @export_group("Sizes")
 ## Radius of a tree, in tiles (blocking shape and crown).
@@ -53,6 +76,8 @@ extends "res://scripts/config/config_base.gd"
 ## Loose leaves poking out of each clump, and their size in tiles.
 @export var leaf_count: int = 60
 @export var leaf_size: float = 0.09
+## How many different crown shapes each kind of tree (and the bushes) has.
+@export var tree_crown_variants: int = 6
 
 @export_group("Farm")
 ## Height of one crop plant, in tiles (each differs a little).
@@ -79,6 +104,8 @@ extends "res://scripts/config/config_base.gd"
 @export var fence_height: float = 0.55
 ## Height of the well's stone ring, in tiles.
 @export var well_height: float = 0.6
+## Size of the well's roof, compared with a house roof.
+@export var well_roof_scale: float = 0.5
 ## Radius of the well, in tiles.
 @export var well_radius: float = 0.42
 
@@ -137,7 +164,7 @@ extends "res://scripts/config/config_base.gd"
 ## ground takes to crack, the steps to rise and the slabs to fall, in seconds.
 @export var hole_depth: float = 0.9
 @export var hole_steps: int = 6
-@export var crack_seconds: float = 0.9
+@export var stairs_break_seconds: float = 0.9
 @export var slab_fall_seconds: float = 0.5
 @export var steps_rise_seconds: float = 0.7
 ## How deep the caved-in hole in the field is, and the pause of cracking in the
@@ -228,7 +255,20 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "rubble_stagger_seconds", 0.0, 1.0)
 	_clamp_field(report, "rubble_settle_seconds", 0.1, 5.0)
 	_clamp_field(report, "dust_seconds", 0.2, 4.0)
+	_clamp_field(report, "well_roof_scale", 0.2, 1.0)
+	_clamp_field(report, "dust_size", 0.05, 1.5)
+	_clamp_field(report, "chip_size", 0.02, 0.4)
+	_clamp_field(report, "crumble_seconds", 0.1, 4.0)
+	_clamp_field(report, "dust_count", 1, 64)
+	_clamp_field(report, "chip_count", 1, 64)
+	_clamp_field(report, "stairs_burst_count", 0, 40)
+	_clamp_field(report, "stairs_clod_count", 0, 60)
+	_clamp_field(report, "flake_count", 1, 80)
+	_clamp_field(report, "flake_size", 0.02, 0.3)
+	_clamp_field(report, "flake_seconds", 0.2, 5.0)
+	_clamp_field(report, "smudge_size", 0.0, 1.5)
 	_clamp_field(report, "tree_radius", 0.1, 0.49)
+	_clamp_field(report, "tree_crown_variants", 1, 24)
 	_clamp_field(report, "rock_size", 0.2, 1.0)
 	_clamp_field(report, "water_collider_height", 0.3, 4.0)
 	_clamp_field(report, "trunk_top_radius", 0.02, 0.45)
@@ -277,7 +317,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "collapsed_depth", 0.1, 2.0)
 	_clamp_field(report, "ceiling_crack_seconds", 0.0, 3.0)
 	_clamp_field(report, "hole_steps", 2, 20)
-	_clamp_field(report, "crack_seconds", 0.0, 5.0)
+	_clamp_field(report, "stairs_break_seconds", 0.0, 5.0)
 	_clamp_field(report, "slab_fall_seconds", 0.05, 3.0)
 	_clamp_field(report, "steps_rise_seconds", 0.0, 5.0)
 	_clamp_field(report, "grey_ground_strength", 0.0, 1.0)

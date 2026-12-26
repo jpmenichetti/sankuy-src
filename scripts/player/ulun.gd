@@ -403,6 +403,8 @@ func _update_sprite(delta: float) -> void:
 		else:
 			_show_arc(_swing_elapsed / ConfigStore.sword_look.sweep_seconds)
 	_sprite.position.y += visual_drop
+	held_sword.advance(delta)
+	_lean_into_swing()
 	# Blinks while he can't be hurt; pictures can't fade, so it turns on and off.
 	if health.is_unhurtable():
 		_blink_time += delta
@@ -410,20 +412,59 @@ func _update_sprite(delta: float) -> void:
 	else:
 		_blink_time = 0.0
 		_sprite.visible = true
-	_update_held_sword(delta)
+	_update_held_sword()
 
 
-func _update_held_sword(delta: float) -> void:
+func _update_held_sword() -> void:
 	held_sword.visible = _may_attack() and _sprite.visible
 	if not held_sword.visible:
 		return
-	var phase := -1.0
-	if _sprite.animation.begins_with("walk_") and _moving:
-		phase = (float(_sprite.frame) + _sprite.frame_progress) / float(WALK_FRAMES)
-	elif _moving:
-		phase = fposmod(_bob_time * config.bob_hz * 0.5, 1.0)
 	held_sword.camera = get_viewport().get_camera_3d()
-	held_sword.update_pose(global_position, _sprite.position.y, facing.view, facing.flipped, phase, delta)
+	var hands: Resource = ConfigStore.sword_hands
+	var hand: Vector3 = hands.hand(facing.view, shown_picture())
+	var swing: float = (hand.x - hands.hand(facing.view, 0).x) / hands.picture_pixels * config.sprite_height_tiles
+	held_sword.update_pose(hand_spot(hand), facing.view, facing.flipped, swing, hand.z > 0.5)
+
+
+## Which of the view's pictures is showing: 0 standing, 1 to 4 walking.
+func shown_picture() -> int:
+	return 1 + _sprite.frame if _sprite.animation.begins_with("walk_") else 0
+
+
+## Where a point marked on Ulun's picture (in source pixels) is in the world.
+func hand_spot(hand: Vector3) -> Vector3:
+	var scale_tiles: float = config.sprite_height_tiles / ConfigStore.sword_hands.picture_pixels
+	var x: float = (hand.x - ConfigStore.sword_hands.picture_pixels / 2.0) * scale_tiles
+	var y: float = (ConfigStore.sword_hands.picture_pixels - hand.y) * scale_tiles
+	if facing.flipped:
+		x = -x
+	var card := _card_basis(_lean_degrees())
+	return global_position + Vector3(0.0, _sprite.position.y, 0.0) + card * Vector3(x * _sprite.scale.x, y * _sprite.scale.y, 0.0)
+
+
+func _lean_degrees() -> float:
+	return HeldSword.lean(ConfigStore.sword_look, held_sword.swing_time, held_sword.sweep_look)
+
+
+## The directions of an upright picture facing the camera, tipped `degrees`
+## clockwise about its feet.
+func _card_basis(degrees: float) -> Basis:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return Basis.IDENTITY
+	var back := _flat(camera.global_basis.z)
+	return Basis(_flat(camera.global_basis.x), Vector3.UP, back).rotated(back, -deg_to_rad(degrees))
+
+
+## A billboard can't be tipped, so for the swing his picture stops being one and
+## is turned to the camera by hand.
+func _lean_into_swing() -> void:
+	var degrees := _lean_degrees()
+	var size := _sprite.scale
+	var mode := BaseMaterial3D.BILLBOARD_FIXED_Y if degrees == 0.0 else BaseMaterial3D.BILLBOARD_DISABLED
+	if _sprite.billboard != mode:
+		_sprite.billboard = mode
+	_sprite.basis = Basis.from_scale(size) if degrees == 0.0 else _card_basis(degrees) * Basis.from_scale(size)
 
 
 func _apply_config() -> void:

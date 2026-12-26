@@ -21,9 +21,15 @@ static func look(cell: Vector2i, height: float, config: Resource) -> Dictionary:
 	}
 
 
-## The stone, standing with its base at y = 0.
-static func make_visual(cell: Vector2i, height: float, config: Resource) -> Node3D:
+## The stone, standing with its base at y = 0. A `broken` one is a stump that
+## reaches just past `stump` tiles, with its fallen top lying beside it (a
+## picture only: it blocks nothing).
+static func make_visual(cell: Vector2i, height: float, config: Resource, broken := false, stump := 0.7) -> Node3D:
 	var l := look(cell, height, config)
+	var tall: float = l["height"]
+	if broken:
+		# The chipped top dips up to a fifth below the height asked for.
+		l["height"] = stump / 0.8
 	var rng := Wall.rng_for(cell, 71)
 	var root := Node3D.new()
 	root.name = "RockLook"
@@ -59,7 +65,25 @@ static func make_visual(cell: Vector2i, height: float, config: Resource) -> Node
 	moss.mesh = Clumps.build(patches, rng, 0.3, 6, 0.04)
 	moss.material_override = moss_material
 	stone.add_child(moss)
+	if broken:
+		root.add_child(_fallen(rng, maxf(tall - l["height"], 0.75), l["width"] * 0.75, l["tint"], config))
 	return root
+
+
+## The top that broke off, lying on the ground on the side the camera sees.
+static func _fallen(rng: RandomNumberGenerator, length: float, width: float, tint: float, config: Resource) -> Node3D:
+	var piece := MeshInstance3D.new()
+	piece.name = "Fallen"
+	piece.mesh = _body_mesh(_rings(rng, length, width))
+	piece.material_override = _stone_material(config.rock_color, tint)
+	# On its side, its middle a little off the stump toward the camera.
+	var turn := PI / 4.0 + rng.randf_range(-0.5, 0.5)
+	var along := Vector3(cos(turn), 0.0, -sin(turn))
+	var basis := Basis(Vector3.UP.cross(along).normalized(), PI / 2.0)
+	basis = Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)) * basis
+	var middle := Vector3(0.52, width * 0.4, 0.52)
+	piece.transform = Transform3D(basis, middle - basis * Vector3(0.0, length / 2.0, 0.0))
+	return piece
 
 
 ## Rings of points from the foot to the chipped top, narrowing as they go.

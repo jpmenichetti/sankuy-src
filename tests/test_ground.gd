@@ -7,6 +7,9 @@ const Details := preload("res://scripts/props/ground_details.gd")
 const Stone := preload("res://scripts/props/standing_stone.gd")
 const GroundConfig := preload("res://scripts/config/ground_config.gd")
 const LevelConfig := preload("res://scripts/config/level_config.gd")
+const Companion := preload("res://scripts/level/map_companion.gd")
+const MapLoader := preload("res://scripts/level/map_loader.gd")
+const Crops := preload("res://scripts/props/crops.gd")
 
 
 func _inside(cells: Array) -> Callable:
@@ -31,7 +34,7 @@ func test_a_straight_run_has_no_notches_and_an_inner_corner_is_filled() -> void:
 func test_the_mask_paints_paths_soil_grey_and_worn_earth() -> void:
 	var config := GroundConfig.new()
 	var grid := Grid.parse("P.....\n.::...\n......\n.==%%.\n......")
-	var mask := Ground.mask(grid, {}, [{"center": Vector2i(5, 0), "radius": 1.0}], config)
+	var mask := Ground.mask(grid, {}, [{"at": Vector2(5.5, 0.5), "radius": 1.0}], config)
 	var at := func(x: float, y: float) -> Color: return mask.get_pixel(int(x * config.mask_pixels_per_tile), int(y * config.mask_pixels_per_tile))
 	assert_almost(at.call(1.5, 1.5).g, 1.0, 0.01, "trail")
 	assert_almost(at.call(1.02, 1.02).g, 0.0, 0.01, "rounded corner")
@@ -51,7 +54,7 @@ func test_details_repeat_by_cell_and_stay_off_paths_soil_water_and_buildings() -
 	assert_false(first.is_empty(), "details on grass")
 	assert_eq(Details.details_for(cell, ".", config), first, "same cell, same details")
 	assert_true(Details.details_for(Vector2i(4, 4), ".", config) != first, "a neighbour differs")
-	for tile in [">", ":", "=", "%", "~", "#", "T", "R"]:
+	for tile in [">", ":", "=", "%", "~", "#", "X", "R", " "]:
 		assert_eq(Details.details_for(cell, tile, config), [], "none on %s" % tile)
 
 
@@ -64,3 +67,65 @@ func test_a_standing_stone_repeats_by_cell() -> void:
 	for part in ["Stone", "Cracks", "Moss"]:
 		assert_true(built.find_child(part, true, false) != null, "has " + part)
 	built.free()
+
+
+func test_only_leaves_fall_under_a_tree() -> void:
+	var config := GroundConfig.new()
+	config.leaves_under_trees_chance = 1.0
+	for detail: Dictionary in Details.details_for(Vector2i(3, 4), "T", config):
+		assert_eq(detail["kind"], "leaves")
+	assert_false(Details.details_for(Vector2i(3, 4), "T", config).is_empty())
+
+
+func test_earth_is_worn_at_house_doors_wells_and_exits() -> void:
+	var config := GroundConfig.new()
+	var grid := Grid.parse("P.....\n.###..\n.###.O\n......\n....>.")
+	var companion := Companion.parse('{"buildings": [{"cells": [[2, 2], [3, 4]], "variant": 1}], "exits": [{"at": [5, 5], "to": "farm"}]}', grid, "m.json")
+	var patches := Ground.worn_patches(grid, {}, companion, config)
+	assert_eq(patches.size(), 3, "well, exit, door")
+	var spots: Array = patches.map(func(p: Dictionary) -> Vector2: return p["at"])
+	assert_true(Vector2(5.5, 2.5) in spots, "the well")
+	assert_true(Vector2(4.5, 4.5) in spots, "the exit")
+	assert_true(spots.any(func(at: Vector2) -> bool: return at.y > 3.0 and at.x > 1.0 and at.x < 4.0), "the door, south of the house")
+
+
+func test_the_farm_grows_less_and_drier_toward_the_old_stones() -> void:
+	var config := GroundConfig.new()
+	var loaded := MapLoader.load_map("farm")
+	var grid: RefCounted = loaded["grid"]
+	var companion: RefCounted = loaded["companion"]
+	var centre: Vector2i = companion.grey_ground["center"]
+	var near := Details.about_cell(centre + Vector2i(0, -7), grid, companion, [], config)
+	var far := Details.about_cell(centre + Vector2i(0, -25), grid, companion, [], config)
+	assert_true(near["density"] < far["density"] * 0.5, "fewer near: %s, %s" % [near["density"], far["density"]])
+	assert_true(near["dry"] > far["dry"], "drier near")
+	assert_eq(Details.about_cell(centre, grid, companion, [], config)["density"], 0.0, "none among the stones")
+
+
+func test_bad_ground_settings_name_the_file_and_field_and_keep_the_usual() -> void:
+	var grid := Grid.parse("P..")
+	var companion := Companion.parse('{"ground": {"dryness": 4, "flowers": "many", "greenness": 0.5}}', grid, "m.json")
+	var said := " ".join(companion.messages)
+	assert_true(said.contains("m.json") and said.contains("dryness") and said.contains("flowers"), said)
+	assert_eq(companion.ground, {"dryness": 0.0, "greenness": 0.5, "flowers": 1.0})
+
+
+func test_the_grey_is_painted_before_paths_and_trails() -> void:
+	var code: String = Ground.SHADER.code
+	var grey := code.find("mix(color, grey_color")
+	assert_true(grey > 0, "the grey is painted")
+	assert_true(grey < code.find("painted.g)"), "trails lie over the grey")
+	assert_true(grey < code.find("painted.r)"), "paths lie over the grey")
+
+
+func test_ridges_stop_inside_a_rounded_field_end() -> void:
+	var config := GroundConfig.new()
+	var level := LevelConfig.new()
+	var cells := {Vector2i(2, 2): true}
+	var inside := func(cell: Vector2i) -> bool: return cells.has(cell)
+	for z: float in [0.27, 0.73]:
+		var inset := Crops.ridge_inset(cells, Vector2i(2, 2), -1, z, level, config)
+		assert_true(inset > 0.0, "pulled in")
+		assert_true(Ground.covered(inside, Vector2(2.0 + inset, 2.0 + z), config.corner_radius), "on the soil")
+	cells[Vector2i(1, 2)] = true
+	assert_eq(Crops.ridge_inset(cells, Vector2i(2, 2), -1, 0.27, level, config), 0.0, "no end, no pull")

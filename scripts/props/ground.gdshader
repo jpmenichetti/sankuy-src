@@ -17,6 +17,16 @@ uniform float waviness = 0.12;
 uniform float softness = 0.12;
 uniform float tint_strength = 0.12;
 uniform float tint_size = 6.0;
+// How much drier or greener this map's grass is (0 to 1).
+uniform float dryness = 0.0;
+uniform float greenness = 0.0;
+// The grey ground around the old stones; strength 0 means none.
+uniform vec2 grey_centre = vec2(0.0);
+uniform float grey_radius = 0.0;
+uniform float grey_falloff = 1.0;
+uniform float grey_dry_reach = 8.0;
+uniform vec3 grey_color : source_color = vec3(0.6, 0.58, 0.53);
+uniform float grey_strength = 0.0;
 
 varying vec3 world_position;
 
@@ -50,14 +60,23 @@ void fragment() {
 	float dry = smoothstep(0.5, 0.85, noise(at / tint_size * 1.7 + 40.0));
 	vec3 color = texture(grass_picture, uv).rgb * grass_color;
 	color *= 1.0 + light * 2.0 * tint_strength;
-	color = mix(color, color * vec3(1.18, 1.04, 0.72), dry * tint_strength * 4.0);
+	// Drier toward the old stones, until the grass meets the grey.
+	float away = distance(at, grey_centre);
+	float grey_edge = grey_radius + max(grey_falloff, 0.01);
+	float toward_grey = grey_strength > 0.0 ? 1.0 - smoothstep(grey_edge, grey_edge + grey_dry_reach, away) : 0.0;
+	float parched = dry * tint_strength * 4.0 + dryness * (0.6 + 0.8 * noise(at * 0.9 + 7.0)) + toward_grey * 0.7;
+	color = mix(color, color * vec3(1.18, 1.04, 0.72), clamp(parched, 0.0, 1.0));
+	color = mix(color, color * vec3(0.84, 1.14, 0.82), greenness);
 
 	vec3 earth = texture(soil_picture, uv).rgb * soil_color;
-	color = mix(color, earth * 1.08, edge(painted.g));
-	color = mix(color, texture(path_picture, uv).rgb * path_color, edge(painted.r));
 	float value = dot(earth, vec3(0.299, 0.587, 0.114));
 	vec3 ash = mix(vec3(value) * vec3(1.12, 1.02, 0.86), grey_soil_color, 0.45);
 	color = mix(color, mix(earth, ash, painted.a), edge(painted.b));
+	// The grey lies over grass and soil, and under paths and trails.
+	float grey = (1.0 - smoothstep(grey_radius, grey_edge, away)) * grey_strength;
+	color = mix(color, grey_color, grey);
+	color = mix(color, earth * 1.08, edge(painted.g) * (1.0 - edge(painted.b)));
+	color = mix(color, texture(path_picture, uv).rgb * path_color, edge(painted.r));
 	ALBEDO = color;
 	ROUGHNESS = 1.0;
 }

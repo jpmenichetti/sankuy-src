@@ -23,6 +23,19 @@ extends "res://scripts/config/config_base.gd"
 @export var edge_margin: float = 56.0
 ## How far above the target's tile the marker floats, in tiles.
 @export var height_tiles: float = 1.6
+@export_group("Heading")
+## Size of the words above the goal, in pixels.
+@export var heading_size: int = 22
+@export_group("A new goal")
+## How far the text slides in from, in pixels, and how long it takes.
+@export var slide_pixels: float = 60.0
+@export var slide_seconds: float = 0.4
+## The color it arrives in, and how long it takes to settle.
+@export var highlight_color: Color = Color(1.6, 1.5, 0.9)
+@export var highlight_seconds: float = 1.4
+## How much bigger the marker swells once (0.6 is 60%), and for how long.
+@export var pulse_size: float = 0.6
+@export var pulse_seconds: float = 0.7
 
 
 func clamp_values() -> Array[String]:
@@ -36,4 +49,10 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "bob_hz", 0.0, 4.0)
 	_clamp_field(report, "edge_margin", 0.0, 200.0)
 	_clamp_field(report, "height_tiles", 0.0, 5.0)
+	_clamp_field(report, "heading_size", 8, 72)
+	_clamp_field(report, "slide_pixels", 0.0, 400.0)
+	_clamp_field(report, "slide_seconds", 0.05, 3.0)
+	_clamp_field(report, "highlight_seconds", 0.05, 5.0)
+	_clamp_field(report, "pulse_size", 0.0, 3.0)
+	_clamp_field(report, "pulse_seconds", 0.05, 3.0)
 	return report

@@ -33,3 +33,10 @@ func test_each_deer_sound_has_its_own_full_volume_range() -> void:
 		assert_true(Sounds.full_volume_tiles(sound_name, config) > 0.0, "%s has a range" % sound_name)
 	assert_true(Sounds.full_volume_tiles("deer_hoof", config) < Sounds.full_volume_tiles("deer_snort", config),
 		"hooves are loud only closer than the warning snort")
+
+
+func test_the_keep_awake_loop_is_silent_and_stays_inside_its_samples() -> void:
+	var wav: AudioStreamWAV = Sounds.silence()
+	var samples := wav.data.size() / 2
+	assert_eq(wav.data.count(0), wav.data.size(), "all zeros")
+	assert_true(wav.loop_end < samples, "the loop ends on a real sample, so it does not click")

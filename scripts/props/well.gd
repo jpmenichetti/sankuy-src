@@ -4,6 +4,9 @@ extends RefCounted
 ## solid (the builder's cylinder collider); the roof fades like any roof.
 
 const Fade := preload("res://scripts/props/fadeable.gd")
+const Thatch := preload("res://scripts/props/thatch_roof.gd")
+const Wall := preload("res://scripts/props/ancient_wall.gd")
+const WOOD_TEXTURE := Thatch.WOOD_TEXTURE
 
 
 static func _material(color: Color) -> StandardMaterial3D:
@@ -38,7 +41,7 @@ static func decorate(body: Node3D, at: Vector3, level: Resource, stone: Material
 	stain_node.mesh = stain
 	stain_node.position.y = h / 2.0 + 0.006
 	body.add_child(stain_node)
-	var wood := _material(level.house_beam_color)
+	var wood := Thatch.textured_material(level.house_beam_color, WOOD_TEXTURE, 0.5, 1.5)
 	var top := h / 2.0
 	var post_height := 0.85
 	var posts: Array[MeshInstance3D] = []
@@ -56,14 +59,24 @@ static func decorate(body: Node3D, at: Vector3, level: Resource, stone: Material
 	var roof := Node3D.new()
 	roof.name = "Roof"
 	roof.position = Vector3(0, top + post_height, 0)
-	var prism := PrismMesh.new()
-	prism.size = Vector3(r * 2.0 + 0.4, 0.3, r * 2.0 + 0.4)
-	var prism_node := MeshInstance3D.new()
-	prism_node.mesh = prism
-	prism_node.material_override = _material(level.house_thatch_color)
-	prism_node.position.y = 0.15
-	prism_node.rotation.y = PI / 2.0
-	roof.add_child(prism_node)
+	# The houses' roof at half size, with plank triangles.
+	var small := Node3D.new()
+	small.scale = Vector3.ONE * level.well_roof_scale
+	roof.add_child(small)
+	var span: float = (r * 2.0 + 0.4) / level.well_roof_scale
+	Thatch.build(small, Vector2(span, span), 0.3, 0.3 / level.well_roof_scale, level, Wall.rng_for(Vector2i(floori(at.x), floori(at.z)), 95))
+	# A short slanted support from each post to the roof.
+	for side in [-1.0, 1.0]:
+		for lean in [-1.0, 1.0]:
+			var support := MeshInstance3D.new()
+			support.name = "Support"
+			var stick := BoxMesh.new()
+			stick.size = Vector3(0.045, 0.28, 0.045)
+			support.mesh = stick
+			support.material_override = wood
+			support.position = Vector3(side * (r - 0.03), top + post_height - 0.12, lean * 0.1)
+			support.rotation.x = lean * PI / 4.0
+			body.add_child(support)
 	body.add_child(roof)
 	var rope := CylinderMesh.new()
 	rope.top_radius = 0.01

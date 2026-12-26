@@ -10,6 +10,7 @@ extends Node3D
 ## conditions pass, triggers and exits watch Ulun's cell, and the sword flag
 ## decides whether he can attack and whether the cone is gold.
 
+const Effects := preload("res://scripts/props/effects.gd")
 const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
 const GridPath := preload("res://scripts/level/grid_path.gd")
@@ -115,6 +116,7 @@ func _ready() -> void:
 		dialog_store = Dialog
 	for line in dialog_store.errors:
 		MessageOverlay.add_persistent(line)
+	_keep_sound_awake()
 	noise_bus = NoiseBus.new()
 	noise_bus.name = "Noises"
 	add_child(noise_bus)
@@ -188,7 +190,7 @@ func _physics_process(_delta: float) -> void:
 	_update_hidden_areas()
 	_lower_ulun_on_steps()
 	Fadeable.update(get_tree().get_nodes_in_group(Fadeable.GROUP), ulun.global_position + Vector3(0, 0.6, 0), camera.global_transform.basis.z, _delta, ConfigStore.level)
-	_update_plants()
+	_update_plants(_delta)
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -237,6 +239,7 @@ func _update_objective() -> void:
 	objective_hud.visible = not hidden
 	if hidden:
 		return
+	objective_hud.set_heading(_plain_text(router.heading))
 	objective_hud.set_text(_plain_text(step["text"]))
 	var points: Array[Vector2] = []
 	for cell in router.marker_points(step, story, level_name, _companion_of):
@@ -478,7 +481,7 @@ func _reveal_cue(carving: Node, done: Callable) -> void:
 	camera.look_at_point(wall.global_position * Vector3(1, 0, 1))
 	play_sound("rumble")
 	for each in carving.walls:
-		_add_dust(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
+		_add_rubble_puff(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
 	var seconds: float = ConfigStore.vision.door_open_seconds
 	wall.shake(level.look_shake_seconds, level.look_shake_tiles, func() -> void:
 		play_sound("stone_scrape")
@@ -492,6 +495,15 @@ func _reveal_cue(carving: Node, done: Callable) -> void:
 
 
 ## Plays one of the placeholder sounds (or its real recording) once.
+func _keep_sound_awake() -> void:
+	var player := AudioStreamPlayer.new()
+	player.name = "SoundKeepAwake"
+	player.stream = Sounds.silence()
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	player.autoplay = true
+	add_child(player)
+
+
 func play_sound(sound_name: String) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = Sounds.stream(sound_name)
@@ -809,8 +821,8 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 	return true
 
 
-## The field cracks open: cracks run out from the hole, slabs and soil drop in
-## with dust, then the flag is set (the hole is built) and the steps rise.
+## The field gives way: it shakes and throws up dust, then the flag is set (the
+## hole is built), lumps of soil tumble in and the steps rise.
 func _open_stairs(done: Callable) -> void:
 	var hole: Dictionary = companion.stairs_hole
 	if hole.is_empty():
@@ -818,41 +830,21 @@ func _open_stairs(done: Callable) -> void:
 		done.call()
 		return
 	var level := ConfigStore.level
-	var centre := (Vector2(hole["min"]) + Vector2(hole["max"]) + Vector2.ONE) / 2.0
 	play_sound("rumble")
+	camera.shake()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hole["min"].x * 31 + hole["min"].y
-	var cracks := Node3D.new()
-	cracks.name = "Cracks"
-	map_root.add_child(cracks)
-	var crack_material := StandardMaterial3D.new()
-	crack_material.albedo_color = level.soil_edge_color.darkened(0.5)
-	for i in 9:
-		var angle := rng.randf() * TAU
-		var length := rng.randf_range(2.0, 4.5)
-		var crack := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.06, 0.02, 1.0)
-		crack.mesh = mesh
-		crack.material_override = crack_material
-		crack.position = Vector3(centre.x, 0.01, centre.y)
-		crack.rotation.y = angle
-		crack.scale = Vector3(1, 1, 0.01)
-		cracks.add_child(crack)
-		var tween := create_tween()
-		tween.tween_property(crack, "scale:z", length, level.crack_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.parallel().tween_property(crack, "position", Vector3(centre.x, 0.01, centre.y) + Vector3(sin(angle), 0, cos(angle)) * length / 2.0, level.crack_seconds)
-	for i in 5:
-		var at := Vector3(rng.randf_range(hole["min"].x, hole["max"].x + 1.0), 0.0, rng.randf_range(hole["min"].y, hole["max"].y + 1.0))
-		_add_dust(at + Vector3(0, 0.1, 0), level.crack_seconds * 0.6 + rng.randf() * level.slab_fall_seconds)
-	get_tree().create_timer(level.crack_seconds + level.slab_fall_seconds).timeout.connect(func() -> void:
-		if not is_instance_valid(cracks):
-			return
-		cracks.queue_free()
+	for i in level.stairs_burst_count:
+		var at := Vector3(rng.randf_range(hole["min"].x, hole["max"].x + 1.0), 0.1, rng.randf_range(hole["min"].y, hole["max"].y + 1.0))
+		var wait: float = rng.randf() * level.stairs_break_seconds
+		Effects.dust(map_root, at, wait, level)
+		Effects.chips(map_root, at, wait, level, level.soil_edge_color)
+	get_tree().create_timer(level.stairs_break_seconds).timeout.connect(func() -> void:
 		story.set_flag("stairs_open")
 		for built in get_tree().get_nodes_in_group("stairs_hole"):
-			built.rise(level.steps_rise_seconds)
-		get_tree().create_timer(level.steps_rise_seconds).timeout.connect(done))
+			built.drop_soil(level.slab_fall_seconds, level.soil_edge_color, level.stairs_clod_count)
+			built.rise(level.steps_rise_seconds, level.slab_fall_seconds)
+		get_tree().create_timer(level.slab_fall_seconds + level.steps_rise_seconds).timeout.connect(done))
 
 
 ## Rumbles and shakes the picture; calls `done` when the shake ends.
@@ -893,47 +885,24 @@ func _drop_rubble() -> void:
 		tween.tween_interval(wait)
 		tween.tween_property(body, "position:y", height / 2.0, ConfigStore.level.rubble_fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		# A trickle of dust from the cracking ceiling, then the burst on landing.
-		_add_dust(Vector3(cell.x + 0.5, height, cell.y + 0.5), 0.0)
-		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), wait + ConfigStore.level.rubble_fall_seconds)
+		Effects.dust(map_root, Vector3(cell.x + 0.5, height, cell.y + 0.5), 0.0, ConfigStore.level)
+		_add_rubble_puff(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), wait + ConfigStore.level.rubble_fall_seconds)
 		index += 1
 
 
-func _add_dust(at: Vector3, delay: float) -> void:
-	var dust := CPUParticles3D.new()
-	dust.name = "Dust"
-	dust.emitting = false
-	dust.one_shot = true
-	dust.amount = 16
-	dust.lifetime = ConfigStore.level.dust_seconds
-	dust.explosiveness = 0.9
-	dust.direction = Vector3.UP
-	dust.spread = 60.0
-	dust.initial_velocity_min = 0.6
-	dust.initial_velocity_max = 1.6
-	dust.gravity = Vector3(0, -0.5, 0)
-	var puff := SphereMesh.new()
-	puff.radius = 0.12
-	puff.height = 0.24
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.7, 0.66, 0.6)
-	puff.material = material
-	dust.mesh = puff
-	dust.position = at
-	map_root.add_child(dust)
-	get_tree().create_timer(delay).timeout.connect(func() -> void:
-		if is_instance_valid(dust):
-			dust.emitting = true
-			get_tree().create_timer(2.0).timeout.connect(dust.queue_free))
+## Dust and a few chips of stone, where something heavy moves or lands.
+func _add_rubble_puff(at: Vector3, delay: float) -> void:
+	Effects.dust(map_root, at, delay, ConfigStore.level)
+	Effects.chips(map_root, at, delay, ConfigStore.level, ConfigStore.level.rock_color)
 
 
 ## Crops and small ground plants lean away from Ulun, and a grey crop plant he
-## walks into crumbles into one puff of ash.
-func _update_plants() -> void:
+## walks into breaks up into ash.
+func _update_plants(delta: float) -> void:
 	for details in get_tree().get_nodes_in_group(GroundDetails.GROUP):
 		details.update(ulun.global_position)
 	for crops in get_tree().get_nodes_in_group("crops"):
-		for spot in crops.update(ulun.global_position):
-			_add_dust(spot, 0.0)
+		crops.update(ulun.global_position, delta)
 
 
 ## Ulun's controls are off while a scene plays, a map is changing or he is

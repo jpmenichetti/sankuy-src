@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
-## The sword in Ulun's hand: its pose for each view, the walk sway and the
-## sweep, and what Ulun shows with and without it.
+## The sword in Ulun's hand: its pose for each view, where his hand is, the
+## sweep and its follow-through, and what Ulun shows with and without it.
 
 const HeldSword := preload("res://scripts/player/held_sword.gd")
 const SwordLookConfig := preload("res://scripts/config/sword_look_config.gd")
@@ -16,51 +16,81 @@ func _cfg() -> Resource:
 
 func test_the_resting_roll_is_the_views_own_roll() -> void:
 	var cfg := _cfg()
-	var pose := HeldSword.pose(cfg, "side", false, -1.0, -1.0, Vector2.RIGHT)
-	assert_almost(pose["roll"], cfg.side_roll, 0.001, "standing still")
-	assert_eq(pose["offset"], cfg.side_offset, "and its own offset")
+	var pose := HeldSword.pose(cfg, "side", false, 0.0, -1.0, Vector2.RIGHT)
+	assert_almost(pose["roll"], cfg.side_roll, 0.001)
+	assert_eq(pose["reach"], Vector2.ZERO, "the grip stays on the hand")
 
 
-func test_the_back_views_hold_the_sword_behind_and_the_front_views_in_front() -> void:
+func test_a_left_facing_view_mirrors_the_roll() -> void:
 	var cfg := _cfg()
-	assert_true(HeldSword.pose(cfg, "back", false, -1.0, -1.0, Vector2.UP)["behind"], "back is behind")
-	assert_true(HeldSword.pose(cfg, "back_side", false, -1.0, -1.0, Vector2.UP)["behind"], "back-side is behind")
-	assert_false(HeldSword.pose(cfg, "front", false, -1.0, -1.0, Vector2.UP)["behind"], "front is in front")
+	var right := HeldSword.pose(cfg, "side", false, 0.1, -1.0, Vector2.RIGHT)
+	var left := HeldSword.pose(cfg, "side", true, 0.1, -1.0, Vector2.LEFT)
+	assert_almost(left["roll"], -right["roll"], 0.001)
 
 
-func test_a_flipped_view_mirrors_the_offset_and_the_roll() -> void:
+func test_the_roll_follows_the_hand() -> void:
 	var cfg := _cfg()
-	var right := HeldSword.pose(cfg, "side", false, -1.0, -1.0, Vector2.RIGHT)
-	var left := HeldSword.pose(cfg, "side", true, -1.0, -1.0, Vector2.LEFT)
-	assert_almost(left["offset"].x, -right["offset"].x, 0.0001, "offset mirrored")
-	assert_almost(left["offset"].y, right["offset"].y, 0.0001, "same height")
-	assert_almost(left["roll"], -right["roll"], 0.0001, "roll mirrored")
+	var rest: float = HeldSword.pose(cfg, "side", false, 0.0, -1.0, Vector2.RIGHT)["roll"]
+	assert_true(HeldSword.pose(cfg, "side", false, 0.1, -1.0, Vector2.RIGHT)["roll"] > rest, "tips forward with the hand")
+	assert_true(HeldSword.pose(cfg, "side", false, -0.1, -1.0, Vector2.RIGHT)["roll"] < rest, "and back with it")
 
 
-func test_walking_sways_within_the_amount_and_repeats_with_the_cycle() -> void:
+func test_the_sweep_runs_across_the_arc_then_follows_through() -> void:
 	var cfg := _cfg()
-	var rest: float = cfg.side_roll
-	var highest := -999.0
-	var lowest := 999.0
-	for i in 40:
-		var roll: float = HeldSword.pose(cfg, "side", false, i / 40.0, -1.0, Vector2.RIGHT)["roll"]
-		highest = maxf(highest, roll)
-		lowest = minf(lowest, roll)
-	assert_true(highest <= rest + cfg.sway_roll_degrees + 0.01 and lowest >= rest - cfg.sway_roll_degrees - 0.01, "stays within the sway")
-	assert_true(highest - lowest > cfg.sway_roll_degrees, "and really moves")
-	assert_almost(HeldSword.pose(cfg, "side", false, 0.0, -1.0, Vector2.RIGHT)["roll"], HeldSword.pose(cfg, "side", false, 1.0, -1.0, Vector2.RIGHT)["roll"], 0.001, "repeats with the cycle")
-
-
-func test_a_swing_toward_screen_right_sweeps_across_right() -> void:
-	var cfg := _cfg()
-	var start: float = HeldSword.pose(cfg, "side", false, -1.0, 0.0, Vector2.RIGHT)["roll"]
-	var middle: float = HeldSword.pose(cfg, "side", false, -1.0, 0.5, Vector2.RIGHT)["roll"]
-	var end: float = HeldSword.pose(cfg, "side", false, -1.0, 0.999, Vector2.RIGHT)["roll"]
-	assert_almost(start, 90.0 - cfg.sweep_arc_degrees / 2.0, 0.01, "starts on one side of 'right'")
-	assert_true(end > 90.0 + cfg.sweep_arc_degrees / 2.0 - 2.0, "ends on the other side")
-	assert_true(start < 90.0 and middle > start and middle < end and end > 90.0, "passes across right (90 degrees)")
-	var up: float = HeldSword.pose(cfg, "side", false, -1.0, 0.0, Vector2.UP)["roll"]
+	var start: float = HeldSword.pose(cfg, "side", false, 0.0, 0.0, Vector2.RIGHT)["roll"]
+	var end: float = HeldSword.pose(cfg, "side", false, 0.0, cfg.sweep_seconds - 0.0001, Vector2.RIGHT)["roll"]
+	assert_almost(start, 90.0 - cfg.sweep_arc_degrees / 2.0, 0.01)
+	assert_almost(end, 90.0 + cfg.sweep_arc_degrees / 2.0, 0.1)
+	var carried: float = HeldSword.pose(cfg, "side", false, 0.0, cfg.sweep_seconds + cfg.follow_seconds / 2.0, Vector2.RIGHT)["roll"]
+	assert_almost(carried, end + cfg.follow_degrees, 0.5, "past the end of the arc")
+	var after: float = HeldSword.pose(cfg, "side", false, 0.0, HeldSword.swing_seconds(cfg), Vector2.RIGHT)["roll"]
+	assert_almost(after, cfg.side_roll, 0.001, "then home")
+	var up: float = HeldSword.pose(cfg, "side", false, 0.0, 0.0, Vector2.UP)["roll"]
 	assert_almost(up, 0.0 - cfg.sweep_arc_degrees / 2.0, 0.01, "looking up the sweep is centred on 'up'")
+
+
+func test_every_picture_has_a_hand_inside_it() -> void:
+	var hands: Resource = ConfigStore.sword_hands
+	for view in ["front", "back", "side", "front_side", "back_side"]:
+		assert_eq(hands.get(view).size(), hands.PICTURES_PER_VIEW, view)
+		for hand: Vector3 in hands.get(view):
+			assert_true(Rect2(0, 0, hands.picture_pixels, hands.picture_pixels).has_point(Vector2(hand.x, hand.y)), "%s %s" % [view, hand])
+
+
+func test_the_grip_is_on_the_marked_hand_in_every_view_and_picture() -> void:
+	var ulun := await _spawn()
+	ulun.set_physics_process(false)
+	var camera := _world.get_viewport().get_camera_3d()
+	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	var pixel: float = ulun.config.sprite_height_tiles / ConfigStore.sword_hands.picture_pixels
+	for view in ["front", "back", "side", "front_side", "back_side"]:
+		for flipped in [false, true]:
+			for picture in 5:
+				sprite.animation = view if picture == 0 else "walk_" + view
+				sprite.frame = maxi(picture - 1, 0)
+				ulun.facing.view = view
+				ulun.facing.flipped = flipped
+				ulun._update_held_sword()
+				var hand: Vector3 = ConfigStore.sword_hands.hand(view, picture)
+				var across := (hand.x - ConfigStore.sword_hands.picture_pixels / 2.0) * pixel * (-1.0 if flipped else 1.0)
+				var on_card: Vector3 = ulun.global_position + camera.global_basis.x * across \
+						+ Vector3.UP * (ConfigStore.sword_hands.picture_pixels - hand.y) * pixel
+				var off := camera.unproject_position(ulun.held_sword.global_position).distance_to(camera.unproject_position(on_card))
+				assert_true(off < 0.5, "%s flipped=%s picture %d is %s px off" % [view, flipped, picture, off])
+	_cleanup()
+
+
+func test_ulun_leans_into_a_swing_and_stands_up_again() -> void:
+	var ulun := await _spawn()
+	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	ulun.held_sword.start_sweep(Vector2.RIGHT)
+	await _frames(8)
+	assert_eq(sprite.billboard, BaseMaterial3D.BILLBOARD_DISABLED, "turned by hand while leaning")
+	assert_true(sprite.basis.y.angle_to(Vector3.UP) > deg_to_rad(2.0), "tipped")
+	await _frames(roundi((HeldSword.swing_seconds(ConfigStore.sword_look) + 0.2) * 60.0))
+	assert_eq(sprite.billboard, BaseMaterial3D.BILLBOARD_FIXED_Y, "a billboard again")
+	assert_almost(sprite.basis.y.angle_to(Vector3.UP), 0.0, 0.001, "upright again")
+	_cleanup()
 
 
 func test_the_sword_shows_only_when_he_can_attack_and_ends_at_rest_after_a_swing() -> void:
@@ -75,8 +105,8 @@ func test_the_sword_shows_only_when_he_can_attack_and_ends_at_rest_after_a_swing
 	ulun.held_sword.start_sweep(Vector2.RIGHT)
 	await _frames(4)
 	assert_true(absf(ulun.held_sword.last_pose["roll"] - rest) > 5.0, "mid-sweep it has moved off its rest")
-	await _frames(roundi((ConfigStore.sword_look.sweep_seconds + 0.2) * 60.0))
-	assert_almost(ulun.held_sword.last_pose["roll"], rest, 0.5, "back at rest after the sweep time")
+	await _frames(roundi((HeldSword.swing_seconds(ConfigStore.sword_look) + 0.2) * 60.0))
+	assert_almost(ulun.held_sword.last_pose["roll"], rest, 0.5, "back at rest after the follow-through")
 	_cleanup()
 
 
@@ -87,12 +117,12 @@ func test_the_sword_goes_behind_ulun_looking_away_and_in_front_looking_toward_th
 	ulun.look.hold = -toward
 	await _frames(30)
 	assert_eq(ulun.facing.view, "back", "he looks away from the camera")
-	var behind: float = camera.global_basis.z.dot(ulun.held_sword.global_position - ulun.global_position)
+	var behind: float = camera.global_basis.z.dot(ulun.held_sword.global_position - _grip(ulun))
 	assert_true(behind < -0.1, "farther from the camera than Ulun (%s)" % behind)
 	ulun.look.hold = toward
 	await _frames(30)
 	assert_eq(ulun.facing.view, "front", "now toward it")
-	var front: float = camera.global_basis.z.dot(ulun.held_sword.global_position - ulun.global_position)
+	var front: float = camera.global_basis.z.dot(ulun.held_sword.global_position - _grip(ulun))
 	assert_true(front > 0.1, "nearer the camera than Ulun (%s)" % front)
 	_cleanup()
 
@@ -106,6 +136,11 @@ func test_a_missing_picture_falls_back_to_a_plain_blade_with_no_error() -> void:
 	assert_true(sword.get_node("Picture") is MeshInstance3D, "a plain quad stands in")
 	sword.queue_free()
 	await tree.process_frame
+
+
+## The spot on Ulun's picture that the sword is held at, before the depth shift.
+func _grip(ulun: CharacterBody3D) -> Vector3:
+	return ulun.hand_spot(ConfigStore.sword_hands.hand(ulun.facing.view, ulun.shown_picture()))
 
 
 func _spawn() -> CharacterBody3D:

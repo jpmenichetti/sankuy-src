@@ -18,6 +18,7 @@ const SoundConfig := preload("res://scripts/config/sound_config.gd")
 const DialogConfig := preload("res://scripts/config/dialog_config.gd")
 const NpcConfig := preload("res://scripts/config/npc_config.gd")
 const SwordLookConfig := preload("res://scripts/config/sword_look_config.gd")
+const SwordHandsConfig := preload("res://scripts/config/sword_hands_config.gd")
 const MenuConfig := preload("res://scripts/config/menu_config.gd")
 const ObjectiveConfig := preload("res://scripts/config/objective_config.gd")
 const TextConfig := preload("res://scripts/config/text_config.gd")
@@ -43,6 +44,7 @@ var sound := SoundConfig.new()
 var dialog := DialogConfig.new()
 var npc := NpcConfig.new()
 var sword_look := SwordLookConfig.new()
+var sword_hands := SwordHandsConfig.new()
 var menu := MenuConfig.new()
 var text := TextConfig.new()
 var objective := ObjectiveConfig.new()
@@ -68,6 +70,7 @@ var _kinds := {
 	"dialog": DialogConfig,
 	"npc": NpcConfig,
 	"sword_look": SwordLookConfig,
+	"sword_hands": SwordHandsConfig,
 	"menu": MenuConfig,
 	"text": TextConfig,
 	"objective": ObjectiveConfig,

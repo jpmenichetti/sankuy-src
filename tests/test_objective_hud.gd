@@ -34,6 +34,8 @@ func test_the_line_writes_the_tag_with_its_icon_and_a_red_marker_floats_over_the
 	assert_true(hud.visible, "shown")
 	assert_eq(hud.shown_text(), "Ask about the grey in 🏡 Sankan", "the tag became icon and name")
 	assert_eq(hud.marker_count(), 1, "one marker, on the village exit")
+	assert_eq((hud.get_node("Heading/Words") as Label).text, "Next goal", "the heading from the file")
+	assert_true((hud.get_node("Heading") as Control).visible, "with the goal")
 	await _stop(game)
 
 
@@ -78,3 +80,36 @@ func test_the_objective_numbers_are_clamped() -> void:
 	config.text_size = 1
 	config.marker_size = 500.0
 	assert_eq(config.clamp_values().size(), 2, "two fields fixed")
+
+
+func test_a_new_goal_pulses_once_and_the_same_one_again_does_not() -> void:
+	var hud: Control = load("res://scripts/ui/objective_hud.gd").new()
+	tree.root.add_child(hud)
+	hud.set_heading("Next goal")
+	var config: Resource = ConfigStore.objective
+	hud.set_text("One")
+	hud._process(config.pulse_seconds * 0.5)
+	assert_true(hud.pulse() > 1.1, "swelling")
+	hud._process(config.highlight_seconds)
+	assert_eq(hud.pulse(), 1.0, "back to size")
+	hud.set_text("One")
+	hud._process(config.pulse_seconds * 0.5)
+	assert_eq(hud.pulse(), 1.0, "the same goal does not pulse again")
+	hud.set_text("Two")
+	hud._process(config.pulse_seconds * 0.5)
+	assert_true(hud.pulse() > 1.1, "a new one does")
+	hud.queue_free()
+
+
+func test_the_heading_hides_with_the_text_and_when_the_file_has_none() -> void:
+	var hud: Control = load("res://scripts/ui/objective_hud.gd").new()
+	tree.root.add_child(hud)
+	var row: Control = hud.get_node("Heading")
+	hud.set_text("Go")
+	assert_false(row.visible, "no heading in the file")
+	assert_eq(hud.shown_text(), "Go", "the goal stays")
+	hud.set_heading("Next goal")
+	assert_true(row.visible)
+	hud.set_text("")
+	assert_false(row.visible, "gone with the text")
+	hud.queue_free()

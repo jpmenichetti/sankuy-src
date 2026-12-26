@@ -39,6 +39,20 @@ static func full_volume_tiles(sound_name: String, config: Resource) -> float:
 	return float(config.get(sound_name + "_full_volume_tiles"))
 
 
+## A second of silence that repeats. Played all the time, it keeps the Mac's
+## sound output awake: once it dozes off, starting the next sound freezes the
+## game for a moment (seen as a stop in the middle of a line of dialog).
+static func silence() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(MIX_RATE)
+	var wav := _to_wav(samples)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	# The last sample the loop plays, not the count: one past it reads junk and
+	# clicks every time round.
+	wav.loop_end = samples.size() - 1
+	return wav
+
+
 static func _build(sound_name: String) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(sound_name)

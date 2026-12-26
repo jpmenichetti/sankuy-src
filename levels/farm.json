@@ -112,6 +112,13 @@
       ]
     }
   ],
+  "ground": {
+    "dryness": 0.3,
+    "flowers": 0.5
+  },
+  "worn": [
+    {"at": [30, 12], "radius": 1.5}
+  ],
   "grey_ground": {
     "at": [
       20,

@@ -170,6 +170,8 @@ func test_a_carving_faces_the_side_that_touches_floor() -> void:
 
 
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
+const MapLoader := preload("res://scripts/level/map_loader.gd")
+const House := preload("res://scripts/props/house.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const DARK := '{"time_of_day": "interior_dark"}'
 
@@ -281,12 +283,30 @@ func test_only_the_stones_in_the_ring_use_the_ring_variant() -> void:
 		if child.has_meta("ring"):
 			if child.get_meta("ring"):
 				ring += 1
-				assert_true(child.get_node("RockLook/Moss") != null, "ring stones have moss")
+				assert_true(child.find_child("Moss", true, false) != null, "ring stones have moss")
 			else:
 				plain += 1
 	assert_eq(ring, 1, "the stone near the centre")
 	assert_eq(plain, 1, "the far one is an ordinary rock")
 	parent.queue_free()
+
+
+func test_the_farm_ring_has_the_same_one_or_two_broken_stones_every_time() -> void:
+	var loaded := MapLoader.load_map("farm")
+	var found: Array = []
+	for i in 2:
+		var parent := Node3D.new()
+		tree.root.add_child(parent)
+		var root := Builder.build(loaded["grid"], parent, LevelConfig.new(), VisionConfig.new(), {}, loaded["companion"])
+		var broken: Array = []
+		for piece in root.find_children("Fallen", "MeshInstance3D", true, false):
+			var body: Node = piece.get_parent().get_parent()
+			broken.append((body as Node3D).position)
+			assert_eq(piece.find_children("*", "CollisionShape3D", true, false).size(), 0, "a fallen piece blocks nothing")
+		found.append(broken)
+		parent.free()
+	assert_true(found[0].size() >= 1 and found[0].size() <= 2, "one or two: %d" % found[0].size())
+	assert_eq(found[0], found[1])
 
 
 func test_the_village_details_get_colliders_that_block_walking_but_not_sight() -> void:
@@ -301,7 +321,6 @@ func test_the_village_details_get_colliders_that_block_walking_but_not_sight() -
 	for body in details:
 		assert_true((body.collision_layer & solid_bit) != 0, "blocks walking")
 		assert_eq(body.collision_layer & sight_bit, 0, "not sight")
-	assert_eq(root.find_children("Trail", "MeshInstance3D", true, false).size(), 1, "one trail run")
 	parent.queue_free()
 
 
@@ -314,3 +333,44 @@ func test_the_well_has_a_roof_a_rope_a_bucket_and_stains() -> void:
 	for part in ["Roof", "Rope", "Bucket", "Stain"]:
 		assert_true(well.has_node(part), "the well has a %s" % part)
 	parent.queue_free()
+
+
+func test_every_house_has_a_front_unlike_the_thatch_and_keeps_its_roof_size() -> void:
+	var level := LevelConfig.new()
+	for variant in [1, 2, 3]:
+		var house := House.new()
+		house.setup(Vector2i(0, 0), Vector2i(5, 2), variant, level, 0.5, 3)
+		tree.root.add_child(house)
+		var roof: Node3D = house.get_node("Roof")
+		var thatch: Material = (roof.find_child("Slopes", true, false) as MeshInstance3D).material_override
+		var fronts := roof.find_children("Front", "Node3D", true, false)
+		assert_true(not fronts.is_empty(), "variant %d has a front" % variant)
+		var fill: MeshInstance3D = fronts[0].get_child(0)
+		assert_true((fill.material_override as StandardMaterial3D).albedo_texture != (thatch as StandardMaterial3D).albedo_texture or (fill.material_override as StandardMaterial3D).albedo_color != (thatch as StandardMaterial3D).albedo_color, "not thatch")
+		var bounds := AABB()
+		for mesh: MeshInstance3D in roof.find_children("*", "MeshInstance3D", true, false):
+			if mesh.name != "Chimney":
+				var box := house.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+				bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
+		var overhang := level.house_roof_overhang
+		assert_true(bounds.size.x <= 6.0 + overhang * 2.0 + 0.3 and bounds.size.z <= 3.0 + overhang * 2.0 + 0.3, "variant %d no wider: %s" % [variant, bounds.size])
+		var tallest := 1.08 * level.house_roof_height * (1.25 if variant == 2 else 1.0)
+		assert_true(bounds.end.y <= house.get_node("Walls").position.y * 2.0 + tallest + 0.25, "variant %d no taller: %s" % [variant, bounds.end.y])
+		assert_eq(house.find_children("*", "CollisionShape3D", true, false).size(), 1, "only the walls block")
+		house.free()
+
+
+func test_every_front_window_of_the_second_house_has_two_shutters() -> void:
+	var house := House.new()
+	house.setup(Vector2i(0, 0), Vector2i(5, 2), 2, LevelConfig.new(), 0.5, 3)
+	tree.root.add_child(house)
+	var front_z: float = (house.get_node("Door") as Node3D).position.z
+	var windows := 0
+	var shutters := 0
+	for child: MeshInstance3D in house.find_children("*", "MeshInstance3D", false, false):
+		var size: Variant = (child.mesh as BoxMesh).size if child.mesh is BoxMesh else null
+		windows += int(size == Vector3(0.4, 0.4, 0.05) and is_equal_approx(child.position.z, front_z))
+		shutters += int(size == Vector3(0.16, 0.42, 0.04))
+	assert_true(windows >= 2, "several front windows: %d" % windows)
+	assert_eq(shutters, windows * 2)
+	house.free()

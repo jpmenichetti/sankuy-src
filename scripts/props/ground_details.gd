@@ -6,12 +6,15 @@ extends Node3D
 
 const Wall := preload("res://scripts/props/ancient_wall.gd")
 const Crops := preload("res://scripts/props/crops.gd")
+const Ground := preload("res://scripts/props/ground.gd")
 const PICTURES := "res://assets/ui"
 const GROUP := "ground_details"
 const FLAT := ["pebbles_a", "pebbles_b", "clover", "leaves"]
 const UPRIGHT := ["tuft_green", "tuft_dry", "flower_white", "flower_violet"]
 ## Tiles that are open grass.
 const GRASS := [".", "N"]
+## Tiles with a tree, where leaves fall.
+const TREES := ["T", "Y", "y"]
 ## Height above the floor of the flat pictures.
 const FLAT_HEIGHT := 0.02
 ## Share of an imported picture left empty under the object.
@@ -21,17 +24,21 @@ var _materials: Array[ShaderMaterial] = []
 
 
 ## The details on `cell`: [{kind, at (x, z), size, turn}], or none. The same
-## cell always gives the same ones.
-static func details_for(cell: Vector2i, tile: String, config: Resource) -> Array:
-	if not tile in GRASS:
+## cell always gives the same ones. `about` says what the place is like:
+## `density` (a share of the usual amount), `dry` (0 to 1) and `flowers` (1 is
+## the usual).
+static func details_for(cell: Vector2i, tile: String, config: Resource, about: Dictionary = {}) -> Array:
+	var under_tree := tile in TREES
+	if not (tile in GRASS or under_tree):
 		return []
 	var rng := Wall.rng_for(cell, 80)
-	if rng.randf() >= config.detail_group_chance:
+	var density: float = about.get("density", 1.0)
+	var chance: float = config.leaves_under_trees_chance if under_tree else config.detail_group_chance
+	if rng.randf() >= chance * density:
 		return []
 	var out: Array = []
 	var middle := Vector2(cell) + Vector2(rng.randf_range(0.3, 0.7), rng.randf_range(0.3, 0.7))
-	var kinds := FLAT + UPRIGHT
-	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
+	var kind := "leaves" if under_tree else _pick(rng, about, config)
 	for i in rng.randi_range(config.details_per_group_min, config.details_per_group_max):
 		var base: float = config.flat_detail_size if kind in FLAT else config.upright_detail_size
 		out.append({
@@ -43,16 +50,62 @@ static func details_for(cell: Vector2i, tile: String, config: Resource) -> Array
 	return out
 
 
-static func build(root: Node3D, grid: RefCounted, overrides: Dictionary, level: Resource, config: Resource) -> Node3D:
+## Which kind of detail grows: more dry tufts and pebbles on dry ground, more
+## green on the rest, and flowers as the map says.
+static func _pick(rng: RandomNumberGenerator, about: Dictionary, config: Resource) -> String:
+	var dry: float = about.get("dry", 0.0)
+	var flowers: float = about.get("flowers", 1.0)
+	# The order matters: the seeded pick walks it.
+	var weights := {
+		"pebbles_a": config.pebble_weight + dry, "pebbles_b": config.pebble_weight + dry,
+		"clover": config.clover_weight * (1.0 - dry * 0.8), "leaves": config.loose_leaves_weight,
+		"tuft_green": config.green_tuft_weight * (1.0 - dry), "tuft_dry": config.dry_tuft_weight + config.dry_tuft_dry_gain * dry,
+		"flower_white": config.flower_weight * flowers * (1.0 - dry * 0.8), "flower_violet": config.flower_weight * flowers * (1.0 - dry * 0.8),
+	}
+	var total := 0.0
+	for kind: String in weights:
+		total += weights[kind]
+	var at := rng.randf() * total
+	for kind: String in weights:
+		at -= weights[kind]
+		if at <= 0.0:
+			return kind
+	return "pebbles_a"
+
+
+## What the place at `cell` is like for details_for: fewer and drier toward the
+## old stones, none on bare earth, fewer where deer are fought.
+static func about_cell(cell: Vector2i, grid: RefCounted, companion: RefCounted, worn: Array, config: Resource) -> Dictionary:
+	var point := Vector2(cell) + Vector2(0.5, 0.5)
+	var density: float = Ground.calm_share(grid, config)
+	for patch: Dictionary in worn:
+		if point.distance_to(patch["at"]) < patch["radius"] * 0.75:
+			density = 0.0
+	var dry: float = companion.ground["dryness"] if companion != null else 0.0
+	var flowers: float = companion.ground["flowers"] if companion != null else 1.0
+	if companion != null and not companion.grey_ground.is_empty():
+		var grey: Dictionary = companion.grey_ground
+		var distance := point.distance_to(Ground.grey_middle(grey))
+		var share := smoothstep(grey["radius"], grey["radius"] + grey["falloff"] + config.grey_dry_reach_tiles, distance)
+		density *= share
+		dry = minf(dry + (1.0 - share), 1.0)
+	return {"density": density, "dry": dry, "flowers": flowers}
+
+
+static func build(root: Node3D, grid: RefCounted, overrides: Dictionary, companion: RefCounted, level: Resource, config: Resource) -> Node3D:
 	var node: Node3D = (load("res://scripts/props/ground_details.gd") as GDScript).new()
 	node.name = "GroundDetails"
 	node.add_to_group(GROUP)
 	root.add_child(node)
+	var worn := Ground.worn_patches(grid, overrides, companion, config)
 	var by_kind := {}
 	for r in grid.height:
 		for c in grid.width:
 			var cell := Vector2i(c, r)
-			for detail in details_for(cell, overrides.get(cell, grid.tile_at(c, r)), config):
+			var tile: String = overrides.get(cell, grid.tile_at(c, r))
+			if not (tile in GRASS or tile in TREES):
+				continue
+			for detail in details_for(cell, tile, config, about_cell(cell, grid, companion, worn, config)):
 				if not by_kind.has(detail["kind"]):
 					by_kind[detail["kind"]] = []
 				by_kind[detail["kind"]].append(detail)

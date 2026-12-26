@@ -6,9 +6,7 @@ extends RefCounted
 ## a row merge into one body. Villager and exit tiles are floor: the game
 ## places the villagers and the exits.
 
-const GRASS_TEXTURE := Ground.GRASS_TEXTURE
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
-const SOIL_TEXTURE := Ground.SOIL_TEXTURE
 const PATH_TEXTURE := Ground.PATH_TEXTURE
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
 ## Tiles drawn as plain floor.
@@ -22,7 +20,6 @@ const StandingStone := preload("res://scripts/props/standing_stone.gd")
 const RUIN_FLOOR_TEXTURE := "res://assets/textures/ruin_floor.png"
 const Rock := preload("res://scripts/props/rock.gd")
 const StairsHole := preload("res://scripts/props/stairs_hole.gd")
-const GreyGround := preload("res://scripts/props/grey_ground.gd")
 const CollapsedHole := preload("res://scripts/props/collapsed_hole.gd")
 const TreeProp := preload("res://scripts/props/tree.gd")
 const VillageProps := preload("res://scripts/props/village_props.gd")
@@ -63,23 +60,15 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var ancient: bool = companion != null and companion.time_of_day == "interior_dark"
 	var greens := _vine_greens(areas)
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
-	var samples: bool = companion != null and companion.samples
-	if samples:
-		GroundDetails.build(root, grid, main_overrides, level, ConfigStore.ground)
+	if not ancient:
+		GroundDetails.build(root, grid, main_overrides, companion, level, ConfigStore.ground)
 	var wall_layers: int = (1 << (level.solid_layer - 1)) | (1 << (level.blocks_sight_layer - 1))
 	for house in houses:
 		var built := House.new()
-		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers, samples)
+		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers)
 		root.add_child(built)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
-	if companion != null and not companion.grey_ground.is_empty():
-		var hole_rect := Rect2()
-		if not companion.stairs_hole.is_empty() and overrides.get(companion.stairs_hole["min"], "") in ["H", "C"]:
-			hole_rect = Rect2(Vector2(companion.stairs_hole["min"]), Vector2(companion.stairs_hole["max"] - companion.stairs_hole["min"] + Vector2i.ONE))
-		var grey := GreyGround.new()
-		grey.setup(companion.grey_ground, level, hole_rect)
-		root.add_child(grey)
 	if companion != null and not companion.stairs_hole.is_empty():
 		var hole: Dictionary = companion.stairs_hole
 		if overrides.get(hole["min"], "") == "H":
@@ -170,7 +159,6 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	var solid_bit: int = 1 << (level.solid_layer - 1)
 	var sight_bit: int = 1 << (level.blocks_sight_layer - 1)
 	var both: int = solid_bit | sight_bit
-	var grass := _material(level.ruin_floor_color, RUIN_FLOOR_TEXTURE, level.texture_tiling) if ancient else _material(level.floor_color, GRASS_TEXTURE, level.texture_tiling)
 	var stone := _material(level.ruin_wall_color if ancient else level.wall_color, STONE_TEXTURE, level.texture_tiling)
 	var worn: Array[StandardMaterial3D] = []
 	var detailed := {}
@@ -178,36 +166,28 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		worn = AncientWall.tinted(stone, level.ruin_tint_range)
 		detailed = _worn_cells(grid, overrides, every_wall)
 	var water := _material(level.water_color, "", 0.0)
-	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling)
-	var trail := _material(level.trail_color, SOIL_TEXTURE, level.texture_tiling)
-	# Crop rows: bare soil here; the ridges and plants stand on it (crops.gd).
-	var soil := _material(level.soil_color, SOIL_TEXTURE, level.texture_tiling)
-	var ash_soil := _material(level.soil_color.lerp(level.crop_grey_color, 0.45), SOIL_TEXTURE, level.texture_tiling)
 	var crop_kinds := {}
 	if companion != null:
 		for area in companion.crop_areas:
 			for cell in _rect_cells(area["min"], area["max"]):
 				crop_kinds[cell] = area["kind"]
-	var samples: bool = companion != null and companion.samples
-	if samples:
-		# One surface draws grass, paths and soil from the map's painted shapes.
-		var ground := Ground.material(grid, overrides, companion.worn, level, ConfigStore.ground)
-		for r in grid.height:
-			for run in _runs(grid, r, overrides, FLOOR_LIKE + [">", ":", "=", "%"]):
-				_add_flat(root, "Floor", run, r, 0.0, ground)
+	# The ruins keep their slab floor; everywhere else one surface draws grass,
+	# paths and soil from the map's painted shapes.
+	var floor_tiles: Array = FLOOR_LIKE + ([] if ancient else [">", ":", "=", "%"])
+	var ground: Material
+	if ancient:
+		ground = _material(level.ruin_floor_color, RUIN_FLOOR_TEXTURE, level.texture_tiling)
+	else:
+		ground = Ground.material(grid, overrides, companion, level, ConfigStore.ground)
+	var broken := _broken_stones(grid, overrides, companion)
 	var crop_cells := {}
+	var path := _material(level.path_color, PATH_TEXTURE, level.texture_tiling) if ancient else null
 	for r in grid.height:
-		if not samples:
-			for run in _runs(grid, r, overrides, FLOOR_LIKE):
-				_add_flat(root, "Floor", run, r, 0.0, grass)
+		for run in _runs(grid, r, overrides, floor_tiles):
+			_add_flat(root, "Floor", run, r, 0.0, ground)
+		if ancient:
 			for run in _runs(grid, r, overrides, [">"]):
 				_add_flat(root, "Path", run, r, 0.01, path)
-			for run in _runs(grid, r, overrides, [":"]):
-				_add_flat(root, "Trail", run, r, 0.012, trail)
-			for run in _runs(grid, r, overrides, ["="]):
-				_add_flat(root, "Soil", run, r, 0.0, soil)
-			for run in _runs(grid, r, overrides, ["%"]):
-				_add_flat(root, "Soil", run, r, 0.0, ash_soil)
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
@@ -252,26 +232,42 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				"*":
 					_add_carving(root, grid, overrides, c, r, maxf(level.wall_height, min_height), both, stone, companion)
 				"T", "Y", "y", "X":
-					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level, samples)
+					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level)
 				"R":
 					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
-					# The sample map shows its stones at the tall height.
-					var h := maxf(level.ring_rock_height if ring or samples else level.rock_height, min_height)
+					var h := maxf(level.ring_rock_height if ring else level.rock_height, min_height)
 					var rock := _add_body(root, "Rock", _box_shape(Vector3(level.rock_size, h, level.rock_size)),
 						Vector3(c + 0.5, h / 2.0, r + 0.5), both)
 					var look: Node3D
 					if ancient:
 						look = StairsBlockage.make_visual(Vector2i(c, r), h, level)
-					elif samples:
-						look = StandingStone.make_visual(Vector2i(c, r), h, level)
+					elif ring:
+						look = StandingStone.make_visual(Vector2i(c, r), h, level, broken.has(Vector2i(c, r)), min_height + 0.05)
 					else:
-						look = Rock.make_visual(Vector2i(c, r), h, level, ring)
+						look = Rock.make_visual(Vector2i(c, r), h, level)
 					look.position.y = -h / 2.0
 					rock.add_child(look)
 					rock.set_meta("ring", ring)
-	if not crop_cells.is_empty() and not samples:
+	if not crop_cells.is_empty():
 		Crops.build(root, crop_cells, level)
 	_link_carvings(root)
+
+
+## Which stones of the ring are broken: one, or two when the ring is big. The
+## same ones every time, picked by their order on the map.
+static func _broken_stones(grid: RefCounted, overrides: Dictionary, companion: RefCounted) -> Dictionary:
+	var ring: Array[Vector2i] = []
+	if companion != null:
+		for r in grid.height:
+			for c in grid.width:
+				if _tile(grid, overrides, c, r) == "R" and companion.in_ring(Vector2i(c, r)):
+					ring.append(Vector2i(c, r))
+	var out := {}
+	if not ring.is_empty():
+		out[ring[ring.size() / 5]] = true
+	if ring.size() >= 8:
+		out[ring[ring.size() * 4 / 5]] = true
+	return out
 
 
 ## The tile drawn at a cell: the override when there is one.
