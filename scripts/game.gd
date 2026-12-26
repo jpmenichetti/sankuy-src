@@ -14,6 +14,8 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const GridPath := preload("res://scripts/level/grid_path.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
+const CrowdPlacement := preload("res://scripts/npc/crowd_placement.gd")
+const CrowdWalker := preload("res://scripts/npc/crowd_walker.gd")
 const Fadeable := preload("res://scripts/props/fadeable.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
@@ -593,6 +595,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	npc_root.name = "Villagers"
 	map_root.add_child(npc_root)
 	_spawn_villagers()
+	_spawn_crowd()
 	deer_root = Node3D.new()
 	deer_root.name = "Deer"
 	map_root.add_child(deer_root)
@@ -710,6 +713,28 @@ func _spawn_villagers() -> void:
 		villager.id = entry["id"]
 		villager.scenes.assign(entry["scenes"])
 		villager.position = Grid.world_position(entry["cell"])
+		npc_root.add_child(villager)
+
+
+## The unnamed crowd: each villager gets the one-line scene "villager_<design>_<n>",
+## a palette, and (when walking) a route. They start apart from each other.
+func _spawn_crowd() -> void:
+	var entries: Array = []
+	for member in companion.crowd:
+		entries.append({"design": member["design"], "route": member["route"]})
+	var starts: Array[int] = CrowdPlacement.choose_starts(entries, hash(level_name))
+	for i in companion.crowd.size():
+		var member: Dictionary = companion.crowd[i]
+		var villager: Villager = VILLAGER_SCENE.instantiate()
+		villager.picture_slug = "villager_" + member["design"]
+		villager.palette = member["palette"]
+		villager.height_scale = member["scale"] * (0.8 if member["design"] == "child" else 1.0)
+		villager.scenes.assign([{"scene": member["scene"], "when": [] as Array[String], "unless": [] as Array[String]}])
+		var start: Vector2i = member["route"][starts[i]]
+		villager.position = Grid.world_position(start)
+		if member["mode"] == "walk":
+			villager.walker = CrowdWalker.new(grid, member["route"], starts[i], hash([level_name, i]))
+			villager.keep_away_from = ulun
 		npc_root.add_child(villager)
 
 

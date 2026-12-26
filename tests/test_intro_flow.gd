@@ -149,7 +149,9 @@ func test_walking_from_the_farm_exit_reaches_the_village_and_back() -> void:
 	await _wait(0.4)
 	assert_eq(game.level_name, "village", "the village is open")
 	assert_eq(game.ulun.global_position, Grid.world_position(game.companion.arrivals["from_farm"]), "on the village's arrival")
-	assert_eq(tree.get_nodes_in_group("npcs").size(), 2, "Yalan and Kalnal are there")
+	var named: Array = tree.get_nodes_in_group("npcs").filter(func(n: Node) -> bool: return n.id != "")
+	assert_eq(named.size(), 2, "Yalan and Kalnal are there")
+	assert_eq(tree.get_nodes_in_group("npcs").size(), 10, "and the eight villagers of the crowd")
 	var back: Vector2i = game.companion.exits[0]["cells"][0]
 	game.ulun.teleport(Grid.world_position(back))
 	await _wait(0.4)

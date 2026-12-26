@@ -15,6 +15,7 @@ extends StaticBody3D
 
 const Terms := preload("res://scripts/dialog/terms.gd")
 const Facing := preload("res://scripts/player/facing.gd")
+const CrowdRecolor := preload("res://scripts/npc/crowd_recolor.gd")
 const CHARACTER_DIR := "res://assets/characters/"
 const VIEWS := ["front", "side", "front_side", "back_side", "back"]
 
@@ -26,6 +27,17 @@ var config: Resource
 ## Where the pictures are read from. Tests point it elsewhere.
 var character_dir := CHARACTER_DIR
 var talking := false
+## Pictures are named from this instead of the ID when it is set (the crowd's
+## "villager_adult" and "villager_child" have no name).
+var picture_slug := ""
+## The green and blue to put in place of the picture's two key colors, or empty.
+var palette: Array[Color] = []
+## How tall this villager is next to the usual one (children are smaller).
+var height_scale := 1.0
+## Who this villager walks like, or null when it stays where it is: a
+## CrowdWalker, and the node it keeps its distance from.
+var walker: RefCounted
+var keep_away_from: Node3D
 ## The view looking toward Ulun while talking ("front", "side", "front_side",
 ## "back_side" or "back"), whether or not it has been drawn yet.
 var wanted_view := "front"
@@ -46,6 +58,50 @@ func _ready() -> void:
 	_build_look()
 	config.changed.connect(_apply_config)
 	_apply_config()
+
+
+func _physics_process(delta: float) -> void:
+	if walker == null or talking:
+		return
+	var from := Vector2(keep_away_from.global_position.x, keep_away_from.global_position.z) if keep_away_from else Vector2(-100, -100)
+	walker.step(delta, from, config)
+	position = Vector3(walker.position.x, position.y, walker.position.y)
+	if _sprite == null:
+		return
+	if walker.standing:
+		_play_standing()
+		return
+	var turned := Facing.view_toward(walker.direction, _camera_yaw())
+	var toward_camera: bool = turned["view"] in ["front", "front_side", "side"]
+	var walk_view := "walk_front_side" if toward_camera else "walk_back_side"
+	if _sprite.sprite_frames.has_animation(walk_view):
+		if _sprite.animation != walk_view:
+			_sprite.play(walk_view)
+		elif not _sprite.is_playing():
+			_sprite.play(walk_view)
+		_sprite.flip_h = turned["flipped"]
+	else:
+		_play_standing()
+
+
+func _sync_recolor_picture() -> void:
+	var material := _sprite.material_override as ShaderMaterial
+	if material != null:
+		material.set_shader_parameter("texture_albedo", _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame))
+
+
+func _play_standing() -> void:
+	if _sprite.animation != "front":
+		_sprite.play("front")
+	_sprite.flip_h = false
+
+
+func _camera_yaw() -> float:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return 0.0
+	var right := Vector2(camera.global_basis.x.x, camera.global_basis.x.z).normalized()
+	return atan2(-right.y, right.x)
 
 
 func _process(delta: float) -> void:
@@ -156,7 +212,7 @@ func _build_shape() -> void:
 
 
 func _build_look() -> void:
-	var slug := Terms.slug(id)
+	var slug := picture_slug if picture_slug != "" else Terms.slug(id)
 	var front := _picture("%s_front.png" % slug)
 	if front == null:
 		_build_stand_in()
@@ -170,9 +226,26 @@ func _build_look() -> void:
 		frames.add_animation(view)
 		frames.set_animation_loop(view, false)
 		frames.add_frame(view, picture)
+	for walk_view in ["walk_front_side", "walk_back_side"]:
+		var walk_frames: Array[Texture2D] = []
+		for i in 4:
+			var frame := _picture("%s_%s_%d.png" % [slug, walk_view, i])
+			if frame != null:
+				walk_frames.append(frame)
+		if walk_frames.size() == 4:
+			frames.add_animation(walk_view)
+			frames.set_animation_loop(walk_view, true)
+			frames.set_animation_speed(walk_view, config.walk_fps)
+			for frame in walk_frames:
+				frames.add_frame(walk_view, frame)
 	_sprite = AnimatedSprite3D.new()
 	_sprite.name = "Sprite"
 	_sprite.sprite_frames = frames
+	if palette.size() == 2:
+		# A sprite does not hand its picture to its own shader, so do it by hand.
+		_sprite.material_override = CrowdRecolor.make_material(palette[0], palette[1], config.recolor_tolerance)
+		_sprite.frame_changed.connect(_sync_recolor_picture)
+		_sprite.animation_changed.connect(_sync_recolor_picture)
 	_sprite.centered = true
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -180,8 +253,10 @@ func _build_look() -> void:
 	_sprite.animation = "front"
 	add_child(_sprite)
 	var texture: Texture2D = front
-	_sprite.pixel_size = config.height_tiles / float(texture.get_height())
+	_sprite.pixel_size = config.height_tiles * height_scale / float(texture.get_height())
 	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # feet on the origin
+	if palette.size() == 2:
+		_sync_recolor_picture.call_deferred()
 
 
 ## The view shown while `view` hasn't been drawn: the side picture, or the
@@ -202,6 +277,8 @@ func _build_stand_in() -> void:
 	_stand_in.mesh = mesh
 	_stand_in.position.y = config.height_tiles / 2.0
 	add_child(_stand_in)
+	if id == "":
+		return # the crowd has no names
 	var label := Label3D.new()
 	label.text = id
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -214,7 +291,7 @@ func _build_stand_in() -> void:
 func _apply_config() -> void:
 	if _sprite and _sprite.sprite_frames:
 		var texture: Texture2D = _sprite.sprite_frames.get_frame_texture("front", 0)
-		_sprite.pixel_size = config.height_tiles / float(texture.get_height())
+		_sprite.pixel_size = config.height_tiles * height_scale / float(texture.get_height())
 	if _stand_in:
 		(_stand_in.mesh as CapsuleMesh).height = config.height_tiles
 

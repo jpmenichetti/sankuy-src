@@ -130,5 +130,138 @@
       ],
       "variant": 1
     }
+  ],
+  "crowd": [
+    {
+      "design": "adult",
+      "mode": "walk",
+      "route": [
+        [
+          13,
+          6
+        ],
+        [
+          13,
+          17
+        ]
+      ],
+      "palette": [
+        "#B5533C",
+        "#3D6FB6"
+      ]
+    },
+    {
+      "design": "adult",
+      "mode": "walk",
+      "route": [
+        [
+          8,
+          10
+        ],
+        [
+          12,
+          10
+        ]
+      ],
+      "palette": [
+        "#6B8E4E",
+        "#8A5A9B"
+      ]
+    },
+    {
+      "design": "adult",
+      "mode": "walk",
+      "route": [
+        [
+          14,
+          19
+        ],
+        [
+          14,
+          29
+        ]
+      ],
+      "palette": [
+        "#D0A23C",
+        "#3A7F7A"
+      ]
+    },
+    {
+      "design": "adult",
+      "mode": "stay",
+      "at": [
+        9,
+        29
+      ],
+      "palette": [
+        "#A04A6E",
+        "#5B6FA6"
+      ]
+    },
+    {
+      "design": "adult",
+      "mode": "stay",
+      "at": [
+        17,
+        18
+      ],
+      "palette": [
+        "#4E9A4A",
+        "#B86B3A"
+      ]
+    },
+    {
+      "design": "child",
+      "mode": "walk",
+      "route": [
+        [
+          9,
+          28
+        ],
+        [
+          12,
+          28
+        ],
+        [
+          12,
+          23
+        ]
+      ],
+      "palette": [
+        "#E07B53",
+        "#4F8FC9"
+      ],
+      "scale": 1.0
+    },
+    {
+      "design": "child",
+      "mode": "walk",
+      "route": [
+        [
+          14,
+          5
+        ],
+        [
+          22,
+          5
+        ]
+      ],
+      "palette": [
+        "#C9B04A",
+        "#7A5BA6"
+      ]
+    },
+    {
+      "design": "child",
+      "mode": "stay",
+      "at": [
+        23,
+        28
+      ],
+      "palette": [
+        "#4EA38C",
+        "#D0645A"
+      ]
+    }
   ]
 }
