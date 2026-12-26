@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.10)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.11)
 
 *Project: Game 101 · Last updated: 2026-12-25*
 
@@ -555,14 +555,29 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 **Start with:** `/ce-plan M5 — First dungeon`
 
 ### M6 — Vertical slice polish
-**Build:** title screen, save/load, music and sound effects, real art swapped in for placeholders (including pictures of Ulun holding and swinging the sword; the request is written when M6 is planned), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
+**Build:** saving and a plain title screen (below), music and sound effects, real art swapped in for placeholders (including pictures of Ulun holding and swinging the sword; the request is written when M6 is planned), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
+- **Saving:** one automatic save, made at each map change and after key scenes. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
+- **Plain title screen:** Continue, New game, Quit. With no save, Continue is dimmed. New game asks before replacing a save. The illustrated version comes in M7.
+
 **Done when:**
+- [ ] Continue returns to the last automatic save, and New game never erases it without asking.
 - [ ] A new player can go from title screen through farm, intro and dungeon in ~15 minutes.
 - [ ] Quitting and reloading keeps progress, including opened chests, maximum hearts, the map and the library.
 - [ ] No placeholder art remains in the slice (or a known list is accepted).
 - [ ] The .app shows the sword icon in Finder and in the Dock.
 **Your part:** generate any remaining art from the prompts in `assets/requests/`; final playtest.
 **Start with:** `/ce-plan M6 — Vertical slice polish`
+
+### M7 — The opening
+**`m7-opening.md` is the reference:** full design, approved dialog, checks and image prompts. Built after M6.
+**Build:**
+- **Landing screen:** a painted dawn view of 🏡 Sankan in layers. Ulun's cone lights the selected option. It follows the save: pale cone before the sword, gold after it, and the hills breathe after the first scale.
+- **Comic intro, "The night the grey came":** three comic pages, 12 frames that appear one by one, no words, about 60 seconds. Skippable. The last frame opens into the game.
+- **Ulun's first scene** (`farm_ulun_morning`): he starts outside his house, and the player walks to 🌸 Ñay, with two small hints for moving and looking.
+
+**Done when:** every check in section 4 of `m7-opening.md` passes.
+**Your part:** generate the 15 images; playtest.
+**Start with:** `/ce-plan M7 — The opening (docs/m7-opening.md)`
 
 ---
 
@@ -592,6 +607,9 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - Permanent objective text and red marker, except where finding the way is the puzzle
 - Houses, ruins, trees and stairs are built in code, not from model packs
 - Font for all text: Macondo
+- New milestone M7, after M6: illustrated landing screen, a wordless comic intro in three pages, and a first scene for Ulun (`m7-opening.md`). M6 keeps saving and a plain title screen
+- The hills on the landing screen breathe only after the first scale
+- The player walks to 🌸 Ñay himself; her first scene no longer starts automatically (M7)
 
 ### Decided (2026-12-24)
 - New milestone M4b, after M4: a pause menu with a fogged valley map and a character library (section 5b)
