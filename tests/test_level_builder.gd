@@ -358,3 +358,19 @@ func test_every_house_has_a_front_unlike_the_thatch_and_keeps_its_roof_size() ->
 		assert_true(bounds.end.y <= house.get_node("Walls").position.y * 2.0 + tallest + 0.25, "variant %d no taller: %s" % [variant, bounds.end.y])
 		assert_eq(house.find_children("*", "CollisionShape3D", true, false).size(), 1, "only the walls block")
 		house.free()
+
+
+func test_every_front_window_of_the_second_house_has_two_shutters() -> void:
+	var house := House.new()
+	house.setup(Vector2i(0, 0), Vector2i(5, 2), 2, LevelConfig.new(), 0.5, 3)
+	tree.root.add_child(house)
+	var front_z: float = (house.get_node("Door") as Node3D).position.z
+	var windows := 0
+	var shutters := 0
+	for child: MeshInstance3D in house.find_children("*", "MeshInstance3D", false, false):
+		var size: Variant = (child.mesh as BoxMesh).size if child.mesh is BoxMesh else null
+		windows += int(size == Vector3(0.4, 0.4, 0.05) and is_equal_approx(child.position.z, front_z))
+		shutters += int(size == Vector3(0.16, 0.42, 0.04))
+	assert_true(windows >= 2, "several front windows: %d" % windows)
+	assert_eq(shutters, windows * 2)
+	house.free()

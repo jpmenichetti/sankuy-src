@@ -79,9 +79,9 @@ func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource,
 			_box("Post", center + Vector3(sx * (w / 2.0 - 0.03), wall_height / 2.0, sz * (d / 2.0 - 0.03)), Vector3(0.12, wall_height, 0.12), beam)
 	_box("BeamSouth", center + Vector3(0, wall_height - 0.06, d / 2.0 - 0.02), Vector3(w, 0.1, 0.08), beam)
 	_box("BeamEast", center + Vector3(w / 2.0 - 0.02, wall_height - 0.06, 0), Vector3(0.08, 0.1, d), beam)
-	_dress_south(center, w, d, base, wall_height, beam, dark)
+	var front_windows := _dress_south(center, w, d, base, wall_height, beam, dark)
 	_dress_east(center, w, d, base, wall_height, beam, dark)
-	_add_extras(center, w, d, base, wall_height, beam, rng)
+	_add_extras(front_windows, center, w, d, base, wall_height, beam, rng)
 	_add_roof(center, w, d, wall_height, config, stone, rng)
 
 
@@ -91,16 +91,15 @@ static func front_kind(variant_number: int) -> String:
 
 
 ## Small things on the walls, different on each house. None of them block.
-func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: float, wood: Material, rng: RandomNumberGenerator) -> void:
+func _add_extras(front_windows: Array[Vector3], center: Vector3, w: float, d: float, base: float, wall_height: float, wood: Material, rng: RandomNumberGenerator) -> void:
 	var south := center.z + d / 2.0
 	var door_x := center.x + door_share(rect_min, variant) * w
 	match variant:
 		2:
 			# Shutters folded back beside the front windows.
-			for child in get_children():
-				if child.name.begins_with("Window") and not child.name.begins_with("WindowSill") and is_equal_approx(child.position.z, south + 0.01):
-					for side in [-1.0, 1.0]:
-						_box("Shutter", child.position + Vector3(side * 0.29, 0.0, 0.015), Vector3(0.16, 0.42, 0.04), wood)
+			for window in front_windows:
+				for side in [-1.0, 1.0]:
+					_box("Shutter", window + Vector3(side * 0.29, 0.0, 0.015), Vector3(0.16, 0.42, 0.04), wood)
 		3:
 			# Split logs stacked against the east wall.
 			for row in 3:
@@ -125,18 +124,20 @@ func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: 
 				_box("Brace", Vector3(door_x + side * 0.4, top - 0.14, south + 0.07), Vector3(0.05, 0.22, 0.05), wood)
 
 
-func _dress_south(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material) -> void:
+func _dress_south(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material) -> Array[Vector3]:
 	var z := center.z + d / 2.0 + 0.01
 	var door_x := center.x + door_share(rect_min, variant) * w
 	_box("Door", Vector3(door_x, base + 0.45, z), Vector3(0.55, 0.9, 0.05), beam.duplicate())
 	_box("DoorFrame", Vector3(door_x, base + 0.48, z - 0.005), Vector3(0.7, 1.0, 0.03), dark)
+	var placed: Array[Vector3] = []
 	var windows := 1 + (variant % 3)
 	for i in windows:
 		var wx := center.x - w / 2.0 + (float(i) + 0.5) * w / float(windows)
 		if absf(wx - door_x) < 0.7:
 			continue
-		_box("Window", Vector3(wx, wall_height - 0.55, z), Vector3(0.4, 0.4, 0.05), dark)
+		placed.append(_box("Window", Vector3(wx, wall_height - 0.55, z), Vector3(0.4, 0.4, 0.05), dark).position)
 		_box("WindowSill", Vector3(wx, wall_height - 0.78, z + 0.02), Vector3(0.5, 0.05, 0.08), beam)
+	return placed
 
 
 func _dress_east(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material) -> void:
