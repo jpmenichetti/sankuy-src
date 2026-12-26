@@ -148,6 +148,13 @@ func test_two_points_on_one_wall_face_use_the_same_tile_even_at_the_cones_edge()
 	assert_eq(wall_a, Vector2(5.5, 3.5), "a full wall's face on the tile edge goes into the wall")
 
 
+func test_without_snapping_a_solid_keeps_its_own_angle() -> void:
+	var vision := VisionConfig.new()
+	assert_false(vision.snap_solids, "the cone cuts across solids by default")
+	var p := Visibility.lit_point(Vector3(5.9, 1.2, 3.1), Vector3.UP, vision.solid_height, vision.face_nudge, false)
+	assert_eq(p, Vector2(5.9, 3.1), "its true spot")
+
+
 func test_a_floor_point_keeps_its_own_position_so_the_soft_edge_stays() -> void:
 	var vision := VisionConfig.new()
 	var p := Visibility.lit_point(Vector3(5.2, 0.0, 3.7), Vector3.UP, vision.solid_height, vision.face_nudge)

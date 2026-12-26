@@ -29,6 +29,10 @@ uniform int ray_count = 3;
 uniform float solid_height = 0.08;
 // How far a side face's point is pushed into the solid before finding its tile.
 uniform float face_nudge = 0.3;
+// When on, a solid is lit or dimmed a whole tile at a time; when off, the
+// cone cuts across it at its true angle (the side faces still use the point
+// inside the solid so they agree with the top).
+uniform bool snap_solids = false;
 uniform float distances[256];
 
 void vertex() {
@@ -75,7 +79,7 @@ void fragment() {
 			if (abs(normal.y) < 0.5) {
 				inside -= normalize(normal.xz + vec2(0.0001)) * face_nudge;
 			}
-			ground = floor(inside) + 0.5;
+			ground = snap_solids ? floor(inside) + 0.5 : inside;
 		}
 		visible = visible_amount(ground);
 	}

@@ -28,6 +28,8 @@ extends "res://scripts/config/config_base.gd"
 ## is how far a side face's point is pushed into the solid to find its tile.
 @export var solid_height: float = 0.08
 @export var face_nudge: float = 0.3
+## On: a solid is lit a whole tile at a time. Off: the cone cuts across it.
+@export var snap_solids: bool = false
 ## Width of the medallion picture, in tiles.
 @export var carving_size_tiles: float = 0.8
 ## How long the eye takes to open once the carving is lit, in seconds.

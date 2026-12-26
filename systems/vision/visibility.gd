@@ -62,11 +62,13 @@ func _distance_at(a: float) -> float:
 ## dimmed together; a side face is first pushed `nudge` tiles into the solid
 ## (against `normal`, which faces the camera) so a point on the tile's edge
 ## lands in the right tile. The shader does the same math.
-static func lit_point(world: Vector3, normal: Vector3, solid_height: float, nudge: float) -> Vector2:
+static func lit_point(world: Vector3, normal: Vector3, solid_height: float, nudge: float, snap := true) -> Vector2:
 	var ground := Vector2(world.x, world.z)
 	if world.y <= solid_height:
 		return ground
 	var inside := ground
 	if absf(normal.y) < 0.5:
 		inside -= (Vector2(normal.x, normal.z) + Vector2(0.0001, 0.0001)).normalized() * nudge
+	if not snap:
+		return inside
 	return Vector2(floorf(inside.x) + 0.5, floorf(inside.y) + 0.5)

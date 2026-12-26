@@ -108,6 +108,7 @@ func _push_uniforms() -> void:
 	m.set_shader_parameter("ray_count", visibility.ray_count())
 	m.set_shader_parameter("solid_height", vision.solid_height)
 	m.set_shader_parameter("face_nudge", vision.face_nudge)
+	m.set_shader_parameter("snap_solids", vision.snap_solids)
 	_padded.resize(vision.MAX_RAYS)
 	for i in visibility.ray_count():
 		_padded[i] = visibility.distances[i]
