@@ -72,7 +72,7 @@ func test_he_is_never_nearer_the_camera_than_ulun() -> void:
 
 func test_in_the_one_tile_passage_he_floats_on_open_floor_behind_ulun() -> void:
 	var grid := Grid.load_level("ruins")
-	var is_open := func(cell: Vector2i) -> bool: return not grid.tile_at(cell.x, cell.y) in [Grid.WALL, Grid.SEALED, Grid.CARVING]
+	var is_open := func(cell: Vector2i) -> bool: return grid.is_open_floor(cell)
 	for cell in [Vector2i(4, 13), Vector2i(4, 14)]:
 		assert_true(is_open.call(cell), "setup: %s is floor" % cell)
 		assert_false(is_open.call(cell + Vector2i(1, 0)) or is_open.call(cell - Vector2i(1, 0)), "setup: walls on both sides")

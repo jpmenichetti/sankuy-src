@@ -36,5 +36,7 @@ void fragment() {
 	vec4 pixel = texture(picture, at);
 	float mist = smoothstep(0.0, 1.0, up + (drift - 0.5) * 0.7 * (1.0 - up));
 	ALBEDO = pixel.rgb;
-	ALPHA = pixel.a * mist * opacity;
+	// Blending happens in linear light, where a pale figure over dark ground
+	// looks far more solid than its number. The power makes 0.5 look like half.
+	ALPHA = pixel.a * mist * pow(opacity, 1.5);
 }

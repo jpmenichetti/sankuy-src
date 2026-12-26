@@ -170,3 +170,23 @@ func _cleanup() -> void:
 	if _world:
 		_world.queue_free()
 		_world = null
+
+
+func test_the_eye_glow_sits_on_the_eye_stone_and_fades_to_its_goal() -> void:
+	var ulun := await _spawn()
+	var sword: Node3D = ulun.held_sword
+	var eye: MeshInstance3D = sword.get_node("EyeGlow")
+	sword._process(1.0)
+	assert_false(eye.visible, "no glow by default")
+	sword.eye_glow_goal = 0.8
+	sword._process(0.01)
+	assert_true(eye.visible and sword._eye_glow < 0.8, "fading in")
+	sword._process(5.0)
+	assert_almost(sword._eye_glow, 0.8, 0.001, "at its goal")
+	var cfg: Resource = ConfigStore.sword_look
+	assert_almost(eye.position.y, (cfg.grip_fraction - cfg.eye_fraction) * cfg.picture_height_tiles, 0.001, "between the grip and the tip")
+	assert_true(eye.material_override.render_priority > 0, "drawn after the dimming")
+	sword.eye_glow_goal = 0.0
+	sword._process(5.0)
+	assert_false(eye.visible, "out again")
+	_cleanup()

@@ -6,6 +6,7 @@
 script = ExtResource("1_cfg")
 picture_height_tiles = 0.9
 grip_fraction = 0.85
+eye_fraction = 0.625
 stand_in_color = Color(1, 0.85, 0.4, 1)
 depth_shift_tiles = 0.55
 front_roll = -20.0

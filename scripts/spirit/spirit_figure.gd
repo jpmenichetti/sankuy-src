@@ -102,6 +102,11 @@ func is_showing() -> bool:
 	return _present and config.show == "figure" and may_show.call()
 
 
+## True on a line marked `@spirit faint`.
+func is_faint() -> bool:
+	return _faint
+
+
 ## How solid he is right now.
 func shown_opacity() -> float:
 	return _opacity

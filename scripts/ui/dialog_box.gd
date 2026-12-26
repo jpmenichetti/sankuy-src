@@ -35,6 +35,9 @@ var _pointer: Polygon2D
 ## Where the bubble's pointer aims, in screen pixels (set by the game every
 ## frame from the speaker's head). Unset, the bubble sits at the bottom.
 var _anchor := Vector2.INF
+## The part of the screen the bubble must not cover (set by the game every
+## frame while the spirit shows). Empty: only the anchor counts.
+var _clear_area := Rect2()
 
 var _typed := 0.0
 var _total := 0
@@ -106,6 +109,12 @@ func point_at(screen_point: Vector2) -> void:
 	_anchor = screen_point
 
 
+## Keeps the bubble off this part of the screen: above it, or below when it
+## does not fit above. An empty area puts the bubble right over the anchor.
+func keep_clear(area: Rect2) -> void:
+	_clear_area = area
+
+
 ## Says how to continue: the keys for the keyboard and mouse, or the gamepad's.
 func set_hint(gamepad: bool) -> void:
 	_hint.text = "A: next   Start: skip scene" if gamepad else "E or click: next   Esc: skip scene"
@@ -119,6 +128,7 @@ func show_box() -> void:
 func hide_box() -> void:
 	visible = false
 	_anchor = Vector2.INF
+	_clear_area = Rect2()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clear_options()
 
@@ -357,11 +367,36 @@ func _place() -> void:
 		_pointer.visible = false
 		return
 	var left := clampf(_anchor.x - panel_size.x / 2.0, margin, maxf(margin, screen.x - panel_size.x - margin))
+	if _clear_area.has_area():
+		_place_clear(left, panel_size, screen)
+		return
 	var top := maxf(margin, _anchor.y - config.bubble_gap - pointer_h - panel_size.y)
 	_panel.position = Vector2(left, top)
-	var tip := Vector2(clampf(_anchor.x, left + 24.0, left + panel_size.x - 24.0), top + panel_size.y + pointer_h)
-	var base_y := top + panel_size.y - 2.0
-	_pointer.polygon = PackedVector2Array([Vector2(tip.x - 12.0, base_y), Vector2(tip.x + 12.0, base_y), tip])
+	_draw_pointer(left, top + panel_size.y - 2.0, top + panel_size.y + pointer_h)
+
+
+## Above the clear area when the bubble fits there, else below it with the
+## pointer turned up. If it fits nowhere, on the side with more room.
+func _place_clear(left: float, panel_size: Vector2, screen: Vector2) -> void:
+	var margin: float = config.box_margin
+	var pointer_h: float = config.pointer_height
+	var taken: float = config.bubble_gap + pointer_h + panel_size.y
+	var room_above := _clear_area.position.y - margin
+	var room_below := screen.y - margin - _clear_area.end.y
+	if taken <= room_above or (taken > room_below and room_above >= room_below):
+		var top := maxf(margin, _clear_area.position.y - taken)
+		_panel.position = Vector2(left, top)
+		_draw_pointer(left, top + panel_size.y - 2.0, top + panel_size.y + pointer_h)
+	else:
+		var top := minf(screen.y - margin - panel_size.y, _clear_area.end.y + config.bubble_gap + pointer_h)
+		_panel.position = Vector2(left, top)
+		_draw_pointer(left, top + 2.0, top - pointer_h)
+
+
+## A triangle from the bubble's edge to a tip under (or over) the anchor.
+func _draw_pointer(left: float, base_y: float, tip_y: float) -> void:
+	var x := clampf(_anchor.x, left + 24.0, left + _panel.size.x - 24.0)
+	_pointer.polygon = PackedVector2Array([Vector2(x - 12.0, base_y), Vector2(x + 12.0, base_y), Vector2(x, tip_y)])
 	_pointer.visible = true
 
 
