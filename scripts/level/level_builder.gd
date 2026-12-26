@@ -25,6 +25,7 @@ const Rock := preload("res://scripts/props/rock.gd")
 const StairsHole := preload("res://scripts/props/stairs_hole.gd")
 const GreyGround := preload("res://scripts/props/grey_ground.gd")
 const CollapsedHole := preload("res://scripts/props/collapsed_hole.gd")
+const House := preload("res://scripts/props/house.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const Altar := preload("res://scripts/props/altar.gd")
@@ -49,9 +50,20 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			for section in area["sections"]:
 				for cell in _rect_cells(section["min"], section["max"]):
 					main_overrides[cell] = NOTHING
+	var houses: Array = companion.buildings if companion != null else []
+	if not houses.is_empty():
+		main_overrides = main_overrides.duplicate()
+		for house in houses:
+			for cell in _rect_cells(house["min"], house["max"]):
+				main_overrides[cell] = NOTHING
 	var ancient: bool = companion != null and companion.time_of_day == "interior_dark"
 	var greens := _vine_greens(areas)
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
+	var wall_layers: int = (1 << (level.solid_layer - 1)) | (1 << (level.blocks_sight_layer - 1))
+	for house in houses:
+		var built := House.new()
+		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers)
+		root.add_child(built)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
 	if companion != null and not companion.grey_ground.is_empty():

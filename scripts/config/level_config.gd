@@ -133,6 +133,24 @@ extends "res://scripts/config/config_base.gd"
 @export var grey_ground_color: Color = Color(0.6, 0.58, 0.53)
 @export var grey_ground_strength: float = 0.9
 
+@export_group("Houses")
+## The village houses: wall, base and roof heights and the roof's overhang, in tiles.
+@export var house_wall_height: float = 1.5
+@export var house_base_height: float = 0.35
+@export var house_roof_height: float = 1.2
+@export var house_roof_overhang: float = 0.3
+@export var house_plaster_color: Color = Color(0.86, 0.8, 0.68)
+@export var house_stone_color: Color = Color(0.5, 0.48, 0.44)
+@export var house_beam_color: Color = Color(0.32, 0.22, 0.14)
+@export var house_thatch_color: Color = Color(0.72, 0.6, 0.34)
+@export var house_window_color: Color = Color(0.16, 0.15, 0.18)
+
+@export_group("Fading")
+## Roofs and crowns between the camera and Ulun: how see-through they get (0 to 1)
+## and how long they take, in seconds.
+@export var fade_transparency: float = 0.8
+@export var fade_seconds: float = 0.25
+
 @export_group("Rocks")
 ## How far a rock leans, at most, in degrees, and how much its size and color vary.
 @export var rock_lean_degrees: float = 12.0
@@ -177,6 +195,12 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "ruin_block_min_share", 0.2, 1.0)
 	_clamp_field(report, "ruin_tint_range", 0.0, 0.4)
 	_clamp_field(report, "hole_depth", 0.3, 3.0)
+	_clamp_field(report, "house_wall_height", 0.5, 4.0)
+	_clamp_field(report, "house_base_height", 0.0, 1.5)
+	_clamp_field(report, "house_roof_height", 0.2, 3.0)
+	_clamp_field(report, "house_roof_overhang", 0.0, 1.0)
+	_clamp_field(report, "fade_transparency", 0.0, 1.0)
+	_clamp_field(report, "fade_seconds", 0.01, 3.0)
 	_clamp_field(report, "collapsed_depth", 0.1, 2.0)
 	_clamp_field(report, "ceiling_crack_seconds", 0.0, 3.0)
 	_clamp_field(report, "hole_steps", 2, 20)

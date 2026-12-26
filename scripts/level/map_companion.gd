@@ -47,6 +47,8 @@ var hidden_areas: Array[Dictionary] = []
 ## stones and the grey, dry ground inside it. The stones within `radius` tiles
 ## of the centre are the ring; the grey ground fades out over `falloff` more.
 var grey_ground: Dictionary = {}
+## Wall blocks drawn as houses. Each: {min, max, variant (1 to 3)}.
+var buildings: Array[Dictionary] = []
 ## {min: Vector2i, max: Vector2i, when, unless, collapsed: Array[String]}, or
 ## empty: the hole with steps going down toward the top line of its rectangle
 ## (north). It is open while its `when` flags are set; once all `collapsed`
@@ -54,7 +56,7 @@ var grey_ground: Dictionary = {}
 var stairs_hole: Dictionary = {}
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -132,6 +134,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_hidden_areas(data.get("hidden_areas", []), grid)
 	_read_grey_ground(data.get("grey_ground", {}), grid)
 	_read_stairs_hole(data.get("stairs_hole", {}), grid)
+	_read_buildings(data.get("buildings", []), grid)
 	_check_missing(grid)
 
 
@@ -447,6 +450,39 @@ func _read_grey_ground(value: Variant, grid: RefCounted) -> void:
 		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(cell)])
 		return
 	grey_ground = {"center": cell, "radius": float(radius), "falloff": float(falloff)}
+
+
+func _read_buildings(value: Variant, grid: RefCounted) -> void:
+	if not value is Array:
+		messages.append("%s: \"buildings\" must be a list" % source)
+		return
+	for entry in value:
+		if not entry is Dictionary:
+			messages.append("%s: every building must be an { ... } object" % source)
+			continue
+		var corners: Variant = entry.get("cells")
+		if not (corners is Array and corners.size() == 2):
+			messages.append("%s: a building needs \"cells\": [[line, column], [line, column]] (two corners)" % source)
+			continue
+		var a: Variant = _cell(corners[0], grid, "a building corner")
+		var b: Variant = _cell(corners[1], grid, "a building corner")
+		if a == null or b == null:
+			continue
+		var low := Vector2i(mini(a.x, b.x), mini(a.y, b.y))
+		var high := Vector2i(maxi(a.x, b.x), maxi(a.y, b.y))
+		var label := "the building at %s" % describe(low)
+		var variant: Variant = entry.get("variant", 1)
+		if not (variant is int or variant is float) or int(variant) < 1 or int(variant) > 3:
+			messages.append("%s: %s has an unknown \"variant\" (use 1, 2 or 3)" % [source, label])
+			continue
+		var solid := true
+		for y in range(low.y, high.y + 1):
+			for x in range(low.x, high.x + 1):
+				if grid.tile_at(x, y) != "#":
+					messages.append("%s: %s covers %s, which is not a wall block (#)" % [source, label, describe(Vector2i(x, y))])
+					solid = false
+		if solid:
+			buildings.append({"min": low, "max": high, "variant": int(variant)})
 
 
 func _read_stairs_hole(value: Variant, grid: RefCounted) -> void:

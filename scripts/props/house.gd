@@ -1,0 +1,173 @@
+extends Node3D
+## A village house built over a block of wall tiles: a stone base, plaster
+## walls with corner beams, a door and windows on the two sides the camera
+## sees, and a thatched roof that fades when it hides Ulun. The walls are one
+## box for walking and sight, like any wall; the roof has no collider.
+##
+## Three variations share the footprint rules but differ in roof shape, roof
+## height, chimney, window count and colors.
+
+const Fade := preload("res://scripts/props/fadeable.gd")
+const Wall := preload("res://scripts/props/ancient_wall.gd")
+const PLASTER_TEXTURE := "res://assets/textures/plaster.png"
+const THATCH_TEXTURE := "res://assets/textures/thatch.png"
+const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
+const WOOD_TEXTURE := "res://assets/textures/wood.png"
+
+var rect_min := Vector2i.ZERO
+var rect_max := Vector2i.ZERO
+var variant := 1
+
+
+## The roof shape of each variation: gable along x, gable along z, hip.
+static func roof_kind(variant_number: int) -> String:
+	match variant_number:
+		2:
+			return "gable_z"
+		3:
+			return "hip"
+		_:
+			return "gable_x"
+
+
+## Builds the house over the cells from `low` to `high` (inclusive).
+func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource, sight_height: float, layers: int) -> void:
+	rect_min = low
+	rect_max = high
+	variant = variant_number
+	name = "House"
+	var rng := Wall.rng_for(low, 90 + variant_number)
+	var w := float(high.x - low.x + 1)
+	var d := float(high.y - low.y + 1)
+	var center := Vector3(low.x + w / 2.0, 0.0, low.y + d / 2.0)
+	var wall_height := maxf(config.house_wall_height, sight_height + 0.1)
+	var base := minf(config.house_base_height, wall_height * 0.5)
+	var plaster := _material(config.house_plaster_color.lightened(rng.randf_range(-0.04, 0.06)), PLASTER_TEXTURE)
+	var stone := _material(config.house_stone_color, STONE_TEXTURE)
+	var beam := _material(config.house_beam_color, WOOD_TEXTURE)
+	var thatch := _material(config.house_thatch_color.lightened(rng.randf_range(-0.05, 0.05)), THATCH_TEXTURE)
+	var dark := _material(config.house_window_color, "")
+
+	# One box for walking and for sight.
+	var body := StaticBody3D.new()
+	body.name = "Walls"
+	body.collision_layer = layers
+	body.collision_mask = 0
+	body.position = center + Vector3(0, wall_height / 2.0, 0)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(w, wall_height, d)
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+
+	_box("Base", center + Vector3(0, base / 2.0, 0), Vector3(w, base, d), stone)
+	_box("Plaster", center + Vector3(0, base + (wall_height - base) / 2.0, 0), Vector3(w - 0.08, wall_height - base, d - 0.08), plaster)
+	# Corner posts and a beam under the eaves.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_box("Post", center + Vector3(sx * (w / 2.0 - 0.03), wall_height / 2.0, sz * (d / 2.0 - 0.03)), Vector3(0.12, wall_height, 0.12), beam)
+	_box("BeamSouth", center + Vector3(0, wall_height - 0.06, d / 2.0 - 0.02), Vector3(w, 0.1, 0.08), beam)
+	_box("BeamEast", center + Vector3(w / 2.0 - 0.02, wall_height - 0.06, 0), Vector3(0.08, 0.1, d), beam)
+	_dress_south(center, w, d, base, wall_height, beam, dark, rng)
+	_dress_east(center, w, d, base, wall_height, beam, dark, rng)
+	_add_roof(center, w, d, wall_height, config, thatch, stone, rng)
+
+
+func _dress_south(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material, rng: RandomNumberGenerator) -> void:
+	var z := center.z + d / 2.0 + 0.01
+	var door_x := center.x + rng.randf_range(-0.3, 0.3) * w * 0.4
+	_box("Door", Vector3(door_x, base + 0.45, z), Vector3(0.55, 0.9, 0.05), beam.duplicate())
+	_box("DoorFrame", Vector3(door_x, base + 0.48, z - 0.005), Vector3(0.7, 1.0, 0.03), dark)
+	var windows := 1 + (variant % 3)
+	for i in windows:
+		var wx := center.x - w / 2.0 + (float(i) + 0.5) * w / float(windows)
+		if absf(wx - door_x) < 0.7:
+			continue
+		_box("Window", Vector3(wx, wall_height - 0.55, z), Vector3(0.4, 0.4, 0.05), dark)
+		_box("WindowSill", Vector3(wx, wall_height - 0.78, z + 0.02), Vector3(0.5, 0.05, 0.08), beam)
+
+
+func _dress_east(center: Vector3, w: float, d: float, base: float, wall_height: float, beam: Material, dark: Material, rng: RandomNumberGenerator) -> void:
+	var x := center.x + w / 2.0 + 0.01
+	var windows := maxi(int(d) - 1, 1)
+	for i in windows:
+		var wz := center.z - d / 2.0 + (float(i) + 0.5) * d / float(windows)
+		_box("Window", Vector3(x, wall_height - 0.55, wz), Vector3(0.05, 0.4, 0.4), dark)
+		_box("WindowSill", Vector3(x + 0.02, wall_height - 0.78, wz), Vector3(0.08, 0.05, 0.5), beam)
+
+
+func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: Resource, thatch: Material, stone: Material, rng: RandomNumberGenerator) -> void:
+	var overhang: float = config.house_roof_overhang
+	var rise: float = config.house_roof_height * (1.0 + 0.25 * float(variant - 1) * (1.0 if variant == 2 else 0.0)) * rng.randf_range(0.92, 1.08)
+	var roof := Node3D.new()
+	roof.name = "Roof"
+	roof.position = Vector3(center.x, wall_height - 0.04, center.z)
+	add_child(roof)
+	var kind := roof_kind(variant)
+	var sx := w + overhang * 2.0
+	var sz := d + overhang * 2.0
+	match kind:
+		"hip":
+			var pyramid := Node3D.new()
+			pyramid.scale = Vector3(sx / sqrt(2.0), 1.0, sz / sqrt(2.0))
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.02
+			cone.bottom_radius = 1.0
+			cone.height = rise
+			cone.radial_segments = 4
+			cone.rings = 1
+			var cone_node := MeshInstance3D.new()
+			cone_node.mesh = cone
+			cone_node.material_override = thatch
+			cone_node.rotation.y = PI / 4.0
+			cone_node.position.y = rise / 2.0
+			pyramid.add_child(cone_node)
+			roof.add_child(pyramid)
+		_:
+			var prism := PrismMesh.new()
+			var along_x := kind == "gable_x"
+			# The prism's triangle is across its x and its length runs along z.
+			prism.size = Vector3(sz if along_x else sx, rise, sx if along_x else sz)
+			var prism_node := MeshInstance3D.new()
+			prism_node.mesh = prism
+			prism_node.material_override = thatch
+			prism_node.position.y = rise / 2.0
+			if along_x:
+				prism_node.rotation.y = PI / 2.0
+			roof.add_child(prism_node)
+	if variant == 2:
+		var chimney := MeshInstance3D.new()
+		chimney.name = "Chimney"
+		var chimney_mesh := BoxMesh.new()
+		chimney_mesh.size = Vector3(0.3, rise + 0.35, 0.3)
+		chimney.mesh = chimney_mesh
+		chimney.material_override = stone
+		chimney.position = Vector3(w * 0.28, (rise + 0.35) / 2.0 - 0.1, -d * 0.2)
+		roof.add_child(chimney)
+	var top := wall_height - 0.04 + rise
+	Fade.register(roof, AABB(Vector3(center.x - sx / 2.0, wall_height - 0.04, center.z - sz / 2.0), Vector3(sx, rise + 0.4, sz)))
+
+
+func _material(color: Color, texture_path: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 1.0
+	if texture_path != "" and ResourceLoader.exists(texture_path):
+		m.albedo_color = color.lerp(Color.WHITE, 0.7)
+		m.albedo_texture = load(texture_path)
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * 0.5
+	return m
+
+
+func _box(box_name: String, at: Vector3, size: Vector3, material: Material) -> void:
+	var node := MeshInstance3D.new()
+	node.name = box_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = material
+	node.position = at
+	add_child(node)
