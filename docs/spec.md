@@ -379,6 +379,7 @@ ULUN: A sword. The stone in the hilt looks like a closed eye.
 # lines starting with # are stage directions: events for the game, never shown as text
 KALUNUYKI: I was guardian of {Nilpauyki}, the eye of the sun.
 ```
+- **How the spirit looks.** A line of Kalunuyki's may end with `@spirit voice` (he isn't seen yet; only the sword's eye glows) or `@spirit faint` (he is fainter than usual). Without a mark he shows as normal. The mark is never shown as text, and it can stand next to `@when` and `@unless`.
 - **Name icons.** Names in dialog text are written in braces, e.g. `{Nilpauyki}`. Speaker labels are plain IDs (`KALUNUYKI:`).
 - `dialog/terms.json` lists every name once: ID, display name, icon, and whether it can speak. The game uses it to draw the icon before the name, both before the speaker label and inside the text. Renaming a name or changing its icon happens in this one file.
 - Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🪓 Suntun (Act 2) · 🐐 Tilli (Act 2) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 🌲 Yawalumpa (Act 2) · 🌙 Yampumpa (Act 2) · 💠 scale.

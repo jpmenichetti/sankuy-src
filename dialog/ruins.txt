@@ -23,9 +23,9 @@ ULUN: The whole place is coming down.
 [ruins_sword_wakes]
 # [draw_sword] Ulun draws the sword; the eye stone opens and glows; the cone shifts from pale white to warm gold
 ULUN: It's warm. And everything I look at... it's brighter.
-KALUNUYKI: Light. After so long... light.
+KALUNUYKI: Light. After so long... light. @spirit voice
 ULUN: Who's there? Show yourself!
-KALUNUYKI: Peace, farmer. You cannot see me. I am in the blade you hold.
+KALUNUYKI: Peace, farmer. You cannot see me. I am in the blade you hold. @spirit voice
 KALUNUYKI: I am {Kalunuyki}. I was guardian of {Nilpauyki}, the eye of the sun, when this valley was young.
 KALUNUYKI: I was laid here with it, to keep it until it was needed.
 ULUN: You're... a ghost?
@@ -35,7 +35,7 @@ KALUNUYKI: Tell me, farmer. Does the valley wither?
 ULUN: Grey. In the fields, in the well. It's spreading.
 KALUNUYKI: Then the seals are failing, and {Sanki}'s sight is going dark. It begins again.
 ULUN: {Yalan} told a story about that. A priest who wanted the serpent's sight.
-KALUNUYKI: ...Old stories grow strange in the telling. What matters is what comes next.
+KALUNUYKI: ...Old stories grow strange in the telling. What matters is what comes next. @spirit faint
 # [goto ruins_guide] the collapse already happened on the Leave path @when left_it
 # [goto ruins_collapse] on the Take path the collapse comes next
 
