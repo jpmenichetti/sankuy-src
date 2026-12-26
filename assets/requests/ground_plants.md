@@ -14,7 +14,7 @@ Notes for Claude Code:
 - Ask for a transparent background first. The violet flower needs it: violet edges can be damaged when magenta is removed.
 - The prompts start from `assets/requests/_style_ground.md`; keep them in sync with it.
 - The import step leaves padding under the plant. The game must sink each cutout by that padding so it does not float.
-- Until the images arrive, the game uses placeholder shapes (never block on art).
+- All four images have arrived and are imported.
 
 ## Prompt 1 — ground_tuft_green.png
 ```
