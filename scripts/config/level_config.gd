@@ -92,6 +92,56 @@ extends "res://scripts/config/config_base.gd"
 @export var well_color: Color = Color(0.55, 0.54, 0.52)
 @export var well_water_color: Color = Color(0.12, 0.2, 0.3)
 
+@export_group("Ruins")
+## Floor and wall colors of dark interiors, used until ruin_floor.png arrives (walls use the stone image).
+@export var ruin_floor_color: Color = Color(0.46, 0.45, 0.42)
+@export var ruin_wall_color: Color = Color(0.5, 0.48, 0.45)
+## A worn wall block is at least this share of the full wall height (1 = no wear).
+@export var ruin_block_min_share: float = 0.65
+## Chance a wall tile has a broken corner, a pile of rubble at its foot, a serpent panel, hanging roots, vines.
+@export var ruin_missing_corner_chance: float = 0.3
+@export var ruin_rubble_chance: float = 0.6
+@export var ruin_panel_chance: float = 0.1
+@export var ruin_root_chance: float = 0.15
+@export var ruin_vine_chance: float = 0.18
+## Chance a floor tile beside a wall has a fallen column.
+@export var ruin_column_chance: float = 0.05
+## How much lighter or darker each block of stone may be (0.08 = 8%).
+@export var ruin_tint_range: float = 0.08
+@export var ruin_vine_grey: Color = Color(0.5, 0.48, 0.4)
+@export var ruin_vine_green: Color = Color(0.25, 0.5, 0.2)
+@export var ruin_root_color: Color = Color(0.35, 0.24, 0.15)
+
+@export_group("Stairs")
+## The hidden stairs: how deep the hole is, how many steps, and how long the
+## ground takes to crack, the steps to rise and the slabs to fall, in seconds.
+@export var hole_depth: float = 0.9
+@export var hole_steps: int = 6
+@export var crack_seconds: float = 0.9
+@export var slab_fall_seconds: float = 0.5
+@export var steps_rise_seconds: float = 0.7
+## How deep the caved-in hole in the field is, and the pause of cracking in the
+## ruins ceiling before the first slab falls, in seconds.
+@export var collapsed_depth: float = 0.35
+@export var ceiling_crack_seconds: float = 0.8
+## Colors of the pit, its worn steps and the faint light in the doorway.
+@export var hole_wall_color: Color = Color(0.3, 0.27, 0.24)
+@export var hole_step_color: Color = Color(0.5, 0.47, 0.43)
+@export var hole_light_color: Color = Color(1.0, 0.8, 0.45)
+@export var soil_edge_color: Color = Color(0.3, 0.22, 0.15)
+## The grey, dry ground inside the ring of stones.
+@export var grey_ground_color: Color = Color(0.6, 0.58, 0.53)
+@export var grey_ground_strength: float = 0.9
+
+@export_group("Rocks")
+## How far a rock leans, at most, in degrees, and how much its size and color vary.
+@export var rock_lean_degrees: float = 12.0
+@export var rock_size_variation: float = 0.2
+@export var rock_tint_range: float = 0.08
+## The old stones of the field's ring: taller, with moss at the foot.
+@export var ring_rock_height: float = 1.1
+@export var moss_color: Color = Color(0.3, 0.5, 0.22)
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -122,4 +172,20 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "solid_layer", 1, 32)
 	_clamp_field(report, "blocks_sight_layer", 1, 32)
 	_clamp_field(report, "enemies_layer", 1, 32)
+	for key in ["ruin_block_min_share", "ruin_missing_corner_chance", "ruin_rubble_chance", "ruin_panel_chance", "ruin_root_chance", "ruin_vine_chance", "ruin_column_chance"]:
+		_clamp_field(report, key, 0.0, 1.0)
+	_clamp_field(report, "ruin_block_min_share", 0.2, 1.0)
+	_clamp_field(report, "ruin_tint_range", 0.0, 0.4)
+	_clamp_field(report, "hole_depth", 0.3, 3.0)
+	_clamp_field(report, "collapsed_depth", 0.1, 2.0)
+	_clamp_field(report, "ceiling_crack_seconds", 0.0, 3.0)
+	_clamp_field(report, "hole_steps", 2, 20)
+	_clamp_field(report, "crack_seconds", 0.0, 5.0)
+	_clamp_field(report, "slab_fall_seconds", 0.05, 3.0)
+	_clamp_field(report, "steps_rise_seconds", 0.0, 5.0)
+	_clamp_field(report, "grey_ground_strength", 0.0, 1.0)
+	_clamp_field(report, "rock_lean_degrees", 0.0, 40.0)
+	_clamp_field(report, "rock_size_variation", 0.0, 0.5)
+	_clamp_field(report, "rock_tint_range", 0.0, 0.4)
+	_clamp_field(report, "ring_rock_height", 0.3, 3.0)
 	return report

@@ -1,5 +1,5 @@
 # Asset request: crop_squash
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4c round 3 (squash plants on the farm)
 Files to save in assets/incoming/:

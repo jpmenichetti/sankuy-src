@@ -148,3 +148,14 @@ func test_a_bad_hidden_area_names_its_cell_and_the_map_still_loads() -> void:
 	assert_true(text.contains("overlaps another hidden section at line 2, column 2"), text)
 	assert_true(text.contains("needs a \"reveal\" flag"), text)
 	assert_eq(companion.hidden_areas[0]["sections"].size(), 1, "only the good section stays")
+
+
+func test_the_grey_ground_is_read_and_a_bad_one_is_reported() -> void:
+	var grid := _grid("P.....\n......\n......")
+	var good := Companion.parse('{"grey_ground": {"at": [2, 3], "radius": 2, "falloff": 3}}', grid, "m.json")
+	assert_eq(good.messages, [] as Array[String], "no messages")
+	assert_true(good.in_ring(Vector2i(3, 0)), "within the radius")
+	assert_false(good.in_ring(Vector2i(5, 2)), "outside it")
+	var bad := Companion.parse('{"grey_ground": {"at": [2, 3], "radius": 0}}', grid, "m.json")
+	assert_true("\n".join(bad.messages).contains("line 2, column 3"), "names the cell")
+	assert_true(bad.grey_ground.is_empty(), "ignored")

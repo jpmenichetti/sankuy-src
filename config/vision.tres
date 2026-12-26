@@ -30,3 +30,6 @@ fog_shape_min_speed = 0.3
 reveal_linger_seconds = 0.15
 fog_shape_color = Color(0.12, 0.12, 0.16, 1)
 fog_shape_blur = 12
+solid_height = 0.08
+face_nudge = 0.3
+snap_solids = false

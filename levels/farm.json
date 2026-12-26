@@ -35,7 +35,7 @@
       "unless": [
         "ruins_collapsed"
       ],
-      "hidden_as": "%",
+      "hidden_as": ".",
       "closed_as": "R"
     }
   ],
@@ -93,6 +93,49 @@
       "unless": [
         "seen:village_both_done"
       ]
+    },
+    {
+      "cells": [
+        [
+          18,
+          30
+        ],
+        [
+          24,
+          38
+        ]
+      ],
+      "scene": "field_collapsed",
+      "when": [
+        "has_sword",
+        "ruins_collapsed"
+      ]
     }
-  ]
+  ],
+  "grey_ground": {
+    "at": [
+      20,
+      34
+    ],
+    "radius": 5,
+    "falloff": 4
+  },
+  "stairs_hole": {
+    "cells": [
+      [
+        20,
+        33
+      ],
+      [
+        21,
+        35
+      ]
+    ],
+    "when": [
+      "stairs_open"
+    ],
+    "collapsed": [
+      "ruins_collapsed"
+    ]
+  }
 }

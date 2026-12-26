@@ -57,6 +57,11 @@ func _make_marker() -> Node2D:
 		var sprite := Sprite2D.new()
 		sprite.texture = load(TEXTURE_PATH)
 		sprite.name = "Marker"
+		# Scale the picture to the marker size, with its tip at the origin.
+		var texture_size: Vector2 = sprite.texture.get_size()
+		var factor: float = config.marker_size / maxf(texture_size.x, 1.0)
+		sprite.scale = Vector2.ONE * factor
+		sprite.offset = Vector2(0.0, -texture_size.y / 2.0)
 		return sprite
 	var arrow := Polygon2D.new()
 	arrow.name = "Marker"

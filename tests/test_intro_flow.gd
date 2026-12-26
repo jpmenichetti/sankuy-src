@@ -222,7 +222,7 @@ func _to_the_altar_and_back(choice: int) -> Node:
 	_read_through(game)
 	# Before the tremor the stairs are grey crops and can't be used.
 	var stairs := Vector2i(33, 19)
-	assert_eq(game._exit_overrides.get(stairs, ""), "%", "the stairs look like grey crops")
+	assert_eq(game._exit_overrides.get(stairs, ""), ".", "the stairs are plain ground")
 	# Reaching the grey patch by the old stones plays the tremor and opens them,
 	# once the village talks are done.
 	for flag in ["seen:village_yalan_legend", "seen:village_kalnal_before", "seen:village_both_done"]:
@@ -232,7 +232,7 @@ func _to_the_altar_and_back(choice: int) -> Node:
 	assert_eq(game.runner.current_scene, "field_tremor", "the tremor plays")
 	await _play_out(game)
 	assert_true(game.story.has("stairs_open"), "the stairs are open")
-	assert_false(game._exit_overrides.has(stairs), "and drawn as an exit")
+	assert_eq(game._exit_overrides.get(stairs, ""), "H", "and drawn as an open hole")
 	# Walking onto them leads into the ruins.
 	_stand_on(game, stairs)
 	await _wait(0.5)

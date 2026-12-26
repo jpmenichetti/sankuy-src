@@ -37,6 +37,8 @@ var health: RefCounted
 var sword: RefCounted
 ## Off while dead or while a scene plays: no walking, looking or swinging.
 var controls_enabled := true
+## How far his picture is lowered (negative), for walking down steps.
+var visual_drop := 0.0
 ## Emitted when a walk started with walk_along() reaches its last spot.
 signal walk_finished
 ## Asked before every swing; when it says no, the attack button does nothing.
@@ -390,6 +392,7 @@ func _update_sprite(delta: float) -> void:
 			_arc.visible = false
 		else:
 			_show_arc(_swing_elapsed / ConfigStore.sword_look.sweep_seconds)
+	_sprite.position.y += visual_drop
 	# Blinks while he can't be hurt; pictures can't fade, so it turns on and off.
 	if health.is_unhurtable():
 		_blink_time += delta

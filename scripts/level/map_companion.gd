@@ -43,9 +43,18 @@ var rubble: Array[Vector2i] = []
 ## Each: {reveal: String, sections: Array[{min, max, enter_min, enter_max}]}. Stone
 ## that hides parts of the map until the `reveal` flag is set (a carving's flag).
 var hidden_areas: Array[Dictionary] = []
+## {center: Vector2i, radius: float, falloff: float}, or empty: the ring of old
+## stones and the grey, dry ground inside it. The stones within `radius` tiles
+## of the centre are the ring; the grey ground fades out over `falloff` more.
+var grey_ground: Dictionary = {}
+## {min: Vector2i, max: Vector2i, when, unless, collapsed: Array[String]}, or
+## empty: the hole with steps going down toward the top line of its rectangle
+## (north). It is open while its `when` flags are set; once all `collapsed`
+## flags are set it is shown caved in.
+var stairs_hole: Dictionary = {}
 var messages: Array[String] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -121,6 +130,8 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_altar(data.get("altar", {}), grid)
 	_read_rubble(data.get("rubble", []), grid)
 	_read_hidden_areas(data.get("hidden_areas", []), grid)
+	_read_grey_ground(data.get("grey_ground", {}), grid)
+	_read_stairs_hole(data.get("stairs_hole", {}), grid)
 	_check_missing(grid)
 
 
@@ -414,7 +425,57 @@ func _read_section(item: Variant, grid: RefCounted, used: Dictionary) -> Diction
 	for y in range(low.y, high.y + 1):
 		for x in range(low.x, high.x + 1):
 			used[Vector2i(x, y)] = true
-	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high}
+	var green: Variant = item.get("green", 0.0)
+	if not _is_number(green):
+		messages.append("%s: %s: \"green\" must be a number from 0 to 1" % [source, label])
+		green = 0.0
+	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high, "green": clampf(float(green), 0.0, 1.0)}
+
+
+func _read_grey_ground(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"grey_ground\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var cell: Variant = _cell(value.get("at"), grid, "the grey ground's \"at\"")
+	if cell == null:
+		return
+	var radius: Variant = value.get("radius", 5.0)
+	var falloff: Variant = value.get("falloff", 4.0)
+	if not (_is_number(radius) and _is_number(falloff) and radius > 0 and falloff >= 0):
+		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(cell)])
+		return
+	grey_ground = {"center": cell, "radius": float(radius), "falloff": float(falloff)}
+
+
+func _read_stairs_hole(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"stairs_hole\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var corners: Variant = value.get("cells")
+	if not (corners is Array and corners.size() == 2):
+		messages.append("%s: \"stairs_hole\" needs \"cells\": [[line, column], [line, column]] (two corners)" % source)
+		return
+	var a: Variant = _cell(corners[0], grid, "a stairs_hole corner")
+	var b: Variant = _cell(corners[1], grid, "a stairs_hole corner")
+	if a == null or b == null:
+		return
+	var label := "the stairs hole at %s" % describe(a)
+	stairs_hole = {
+		"min": Vector2i(mini(a.x, b.x), mini(a.y, b.y)), "max": Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)),
+		"when": _flags(value, "when", label), "unless": _flags(value, "unless", label),
+		"collapsed": _flags(value, "collapsed", label),
+	}
+
+
+## True when the tile `cell` is one of the ring of old stones.
+func in_ring(cell: Vector2i) -> bool:
+	if grey_ground.is_empty():
+		return false
+	return Vector2(cell).distance_to(Vector2(grey_ground["center"])) <= grey_ground["radius"]
 
 
 func carving_at(cell: Vector2i) -> Dictionary:

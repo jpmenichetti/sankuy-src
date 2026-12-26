@@ -45,4 +45,5 @@ void fragment() {
 	color += gold * glow * 0.25 * eye_zone * eye_open * smoothstep(0.7, 1.0, fill);
 	ALBEDO = color;
 	ALPHA = art.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

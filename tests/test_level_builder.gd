@@ -171,3 +171,123 @@ func test_a_carving_faces_the_side_that_touches_floor() -> void:
 	assert_eq(carving.face, Vector2(0, 1), "its face looks down, into the floor tile")
 	assert_true(carving.sight_point().y > carving.position.z, "the sight point is in front of the face")
 	_free(root)
+
+
+const AncientWall := preload("res://scripts/props/ancient_wall.gd")
+const Companion := preload("res://scripts/level/map_companion.gd")
+const DARK := '{"time_of_day": "interior_dark"}'
+
+
+func _build_dark(text: String, json := DARK) -> Node3D:
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var grid := Grid.parse(text)
+	return Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new(), {}, Companion.parse(json, grid, "m.json"))
+
+
+func test_the_same_cell_always_makes_the_same_wall_blocks() -> void:
+	var level := LevelConfig.new()
+	var a := AncientWall.block_heights(Vector2i(7, 4), 1.0, level)
+	var b := AncientWall.block_heights(Vector2i(7, 4), 1.0, level)
+	var other := AncientWall.block_heights(Vector2i(8, 4), 1.0, level)
+	assert_eq(a, b, "same cell, same blocks")
+	assert_true(a != other, "a neighbour differs")
+	for h in a:
+		assert_true(h <= 1.0 + 0.0001, "never taller than the wall")
+
+
+func test_a_dark_map_gets_worn_walls_with_the_old_colliders_and_a_grass_map_does_not() -> void:
+	var map := "#####\n#P..#\n#...#\n#####"
+	var dark := _build_dark(map)
+	var plain := _build(map)
+	var worn := 0
+	var solid := 1 << (LevelConfig.new().solid_layer - 1)
+	var sight := 1 << (LevelConfig.new().blocks_sight_layer - 1)
+	for child in dark.get_children():
+		if child is StaticBody3D and child.get_node_or_null("Worn") != null:
+			worn += 1
+			assert_eq(child.collision_layer, solid | sight, "blocks walking and sight like a plain wall")
+			var shape: BoxShape3D = child.get_child(0).shape
+			assert_eq(shape.size, Vector3(1, LevelConfig.new().wall_height, 1), "the same box")
+	assert_true(worn > 0, "walls beside the floor are worn")
+	for child in plain.get_children():
+		assert_true(child.get_node_or_null("Worn") == null, "a grass map keeps plain walls")
+	_free(dark)
+	_free(plain)
+
+
+func test_a_dark_map_has_no_grass_and_builds_without_any_pictures() -> void:
+	var root := _build_dark("#####\n#P..#\n#####")
+	var floor_node: MeshInstance3D = root.get_node("Floor")
+	var material := (floor_node.mesh as PlaneMesh).material as StandardMaterial3D
+	var expected: Color = Color.WHITE if ResourceLoader.exists("res://assets/textures/ruin_floor.png") else LevelConfig.new().ruin_floor_color
+	assert_eq(material.albedo_color, expected, "the slab picture or stand-in color, not grass")
+	_free(root)
+
+
+func test_vines_are_grey_in_the_hall_and_green_in_a_corridor_section() -> void:
+	var level := LevelConfig.new()
+	level.ruin_vine_chance = 1.0
+	var grid := Grid.parse("#####\n#P..#\n#####")
+	var json := '{"time_of_day": "interior_dark", "hidden_areas": [{"reveal": "f", "sections": [{"cells": [[2, 3], [2, 4]], "green": 1.0}]}]}'
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var root := Builder.build(grid, parent, level, VisionConfig.new(), {}, Companion.parse(json, grid, "m.json"))
+	var hall: Array[Color] = []
+	var corridor: Array[Color] = []
+	for vine in root.find_children("Vine", "MeshInstance3D", true, false):
+		var color: Color = vine.material_override.albedo_color
+		var x: float = vine.get_parent().global_position.x
+		if x < 1.0:
+			hall.append(color)
+		elif x > 2.0 and x < 4.0:
+			corridor.append(color)
+	assert_true(not hall.is_empty() and not corridor.is_empty(), "vines hang in both places")
+	var greener: bool = corridor[0].g - corridor[0].r > hall[0].g - hall[0].r or corridor[0].b > hall[0].b
+	assert_true(greener, "the corridor's vines are greener than the hall's")
+	parent.queue_free()
+
+
+const Rock := preload("res://scripts/props/rock.gd")
+
+
+func test_the_same_cell_always_makes_the_same_rock_and_neighbors_differ() -> void:
+	var level := LevelConfig.new()
+	var a := Rock.look(Vector2i(4, 4), level)
+	assert_eq(a, Rock.look(Vector2i(4, 4), level), "same cell, same rock")
+	var b := Rock.look(Vector2i(5, 4), level)
+	assert_true(a["size"] != b["size"] or a["turn"] != b["turn"] or a["lean"] != b["lean"], "a neighbour differs in size or rotation")
+
+
+func test_a_rocks_collider_stays_inside_its_tile_and_blocks_walking_and_sight() -> void:
+	var root := _build("R")
+	var rock := _body(root, "Rock")
+	var level := LevelConfig.new()
+	var solid := 1 << (level.solid_layer - 1)
+	var sight := 1 << (level.blocks_sight_layer - 1)
+	assert_eq(rock.collision_layer, solid | sight, "blocks walking and sight")
+	var shape: BoxShape3D = rock.get_child(0).shape
+	assert_true(shape.size.x <= 1.0 and shape.size.z <= 1.0, "inside the tile")
+	assert_true(rock.position.y + shape.size.y / 2.0 >= VisionConfig.new().sight_height + 0.1 - 0.0001, "reaches the ray height")
+	assert_true(rock.get_node_or_null("RockLook") != null, "the worn picture is there")
+	_free(root)
+
+
+func test_only_the_stones_in_the_ring_use_the_ring_variant() -> void:
+	var grid := Grid.parse("R.....R\n.......\n...P...")
+	var json := '{"grey_ground": {"at": [1, 1], "radius": 2, "falloff": 3}}'
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var root := Builder.build(grid, parent, LevelConfig.new(), VisionConfig.new(), {}, Companion.parse(json, grid, "m.json"))
+	var ring := 0
+	var plain := 0
+	for child in root.get_children():
+		if child.has_meta("ring"):
+			if child.get_meta("ring"):
+				ring += 1
+				assert_true(child.get_node("RockLook/Moss") != null, "ring stones have moss")
+			else:
+				plain += 1
+	assert_eq(ring, 1, "the stone near the centre")
+	assert_eq(plain, 1, "the far one is an ordinary rock")
+	parent.queue_free()

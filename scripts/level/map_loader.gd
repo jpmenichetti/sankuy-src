@@ -69,6 +69,12 @@ static func exit_overrides(companion: RefCounted, story: RefCounted) -> Dictiona
 		if tile != "":
 			for cell in entry["cells"]:
 				out[cell] = tile
+	var hole: Dictionary = companion.stairs_hole
+	if not hole.is_empty() and story.passes(hole["when"], hole["unless"]):
+		var state := "C" if not hole["collapsed"].is_empty() and story.passes(hole["collapsed"], []) else "H"
+		for y in range(hole["min"].y, hole["max"].y + 1):
+			for x in range(hole["min"].x, hole["max"].x + 1):
+				out[Vector2i(x, y)] = state
 	return out
 
 

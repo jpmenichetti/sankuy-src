@@ -1,5 +1,5 @@
 # Asset request: sun_carving
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4c round 1 (the sun medallion on the secret wall)
 Files to save in assets/incoming/:

@@ -1,5 +1,5 @@
 # Asset request: roots
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                # character / texture / ui / illustration
 Used in: M4c round 2 (roots in the ruins and the field hole)
 Files to save in assets/incoming/:

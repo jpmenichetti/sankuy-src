@@ -35,6 +35,15 @@ func setup(cell: Vector2i, layers: int, material: Material, picture_path := SWOR
 	block.mesh = mesh
 	block.position.y = size.y / 2.0
 	add_child(block)
+	for step in [Vector2(1.7, 0.08), Vector2(1.3, 0.17)]:
+		var tread := BoxMesh.new()
+		tread.size = Vector3(step.x, step.y, step.x)
+		tread.material = material
+		var tread_node := MeshInstance3D.new()
+		tread_node.name = "Step"
+		tread_node.mesh = tread
+		tread_node.position.y = step.y / 2.0
+		add_child(tread_node)
 	_sword = _build_sword(size.y, picture_path)
 	add_child(_sword)
 	add_to_group("npcs")

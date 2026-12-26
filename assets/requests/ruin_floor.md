@@ -1,5 +1,5 @@
 # Asset request: ruin_floor
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: texture                # character / texture / ui / illustration
 Used in: M4c round 2 (floor of the ruins)
 Files to save in assets/incoming/:

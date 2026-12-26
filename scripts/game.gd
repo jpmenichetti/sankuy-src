@@ -14,6 +14,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const GridPath := preload("res://scripts/level/grid_path.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
+const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const StoryFlags := preload("res://scripts/story/story_flags.gd")
@@ -177,6 +178,7 @@ func _physics_process(_delta: float) -> void:
 	_update_talk_target()
 	_update_carvings(_delta)
 	_update_hidden_areas()
+	_lower_ulun_on_steps()
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
@@ -272,6 +274,9 @@ func _apply_screenshot_arguments() -> void:
 	var args := OS.get_cmdline_user_args()
 	for flag in Screenshot.parse_story(args):
 		story.set_flag(flag)
+	var at := Screenshot.parse_at(args)
+	if at.x >= 0:
+		ulun.teleport(Grid.world_position(at))
 	var play := Screenshot.parse_play(args)
 	if not play.is_empty():
 		for i in 10:
@@ -369,6 +374,15 @@ func _restore_props() -> void:
 				if story.has(_section_flag(area, i)):
 					area.show_section(i)
 	_update_altar()
+
+
+## Ulun's picture sinks as he walks down the steps of a hole.
+func _lower_ulun_on_steps() -> void:
+	var drop := 0.0
+	for built in get_tree().get_nodes_in_group("stairs_hole"):
+		if level_root != null and level_root.is_ancestor_of(built):
+			drop = built.drop_at(ulun.global_position)
+	ulun.visual_drop = drop
 
 
 func _section_flag(area: Node, index: int) -> String:
@@ -737,11 +751,10 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 		"shake":
 			_shake_then(done)
 		"open_stairs":
-			story.set_flag("stairs_open")
-			done.call()
+			_open_stairs(done)
 		"rubble":
 			_drop_rubble()
-			get_tree().create_timer(ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
+			get_tree().create_timer(ConfigStore.level.ceiling_crack_seconds + ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
 		"draw_sword":
 			story.set_flag("has_sword")
 			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
@@ -753,6 +766,52 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 	return true
 
 
+## The field cracks open: cracks run out from the hole, slabs and soil drop in
+## with dust, then the flag is set (the hole is built) and the steps rise.
+func _open_stairs(done: Callable) -> void:
+	var hole: Dictionary = companion.stairs_hole
+	if hole.is_empty():
+		story.set_flag("stairs_open")
+		done.call()
+		return
+	var level := ConfigStore.level
+	var centre := (Vector2(hole["min"]) + Vector2(hole["max"]) + Vector2.ONE) / 2.0
+	play_sound("rumble")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hole["min"].x * 31 + hole["min"].y
+	var cracks := Node3D.new()
+	cracks.name = "Cracks"
+	map_root.add_child(cracks)
+	var crack_material := StandardMaterial3D.new()
+	crack_material.albedo_color = level.soil_edge_color.darkened(0.5)
+	for i in 9:
+		var angle := rng.randf() * TAU
+		var length := rng.randf_range(2.0, 4.5)
+		var crack := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.06, 0.02, 1.0)
+		crack.mesh = mesh
+		crack.material_override = crack_material
+		crack.position = Vector3(centre.x, 0.01, centre.y)
+		crack.rotation.y = angle
+		crack.scale = Vector3(1, 1, 0.01)
+		cracks.add_child(crack)
+		var tween := create_tween()
+		tween.tween_property(crack, "scale:z", length, level.crack_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(crack, "position", Vector3(centre.x, 0.01, centre.y) + Vector3(sin(angle), 0, cos(angle)) * length / 2.0, level.crack_seconds)
+	for i in 5:
+		var at := Vector3(rng.randf_range(hole["min"].x, hole["max"].x + 1.0), 0.0, rng.randf_range(hole["min"].y, hole["max"].y + 1.0))
+		_add_dust(at + Vector3(0, 0.1, 0), level.crack_seconds * 0.6 + rng.randf() * level.slab_fall_seconds)
+	get_tree().create_timer(level.crack_seconds + level.slab_fall_seconds).timeout.connect(func() -> void:
+		if not is_instance_valid(cracks):
+			return
+		cracks.queue_free()
+		story.set_flag("stairs_open")
+		for built in get_tree().get_nodes_in_group("stairs_hole"):
+			built.rise(level.steps_rise_seconds)
+		get_tree().create_timer(level.steps_rise_seconds).timeout.connect(done))
+
+
 ## Rumbles and shakes the picture; calls `done` when the shake ends.
 func _shake_then(done: Callable) -> void:
 	play_sound("rumble")
@@ -760,37 +819,39 @@ func _shake_then(done: Callable) -> void:
 	camera.shake()
 
 
-## Drops rubble blocks (and dust) on the companion's `rubble` cells.
+## The ceiling cracks and trickles dust, then slabs of different sizes fall one
+## after another onto the companion's `rubble` cells and stay there, blocking
+## walking and sight.
 func _drop_rubble() -> void:
 	var solid_bit: int = 1 << (ConfigStore.level.solid_layer - 1)
 	var sight_bit: int = 1 << (ConfigStore.level.blocks_sight_layer - 1)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = ConfigStore.level.rock_color
+	var crack: float = ConfigStore.level.ceiling_crack_seconds
+	play_sound("rumble")
 	var index := 0
 	for cell in companion.rubble:
-		var size := ConfigStore.level.rock_size
 		var height := maxf(ConfigStore.level.rock_height, ConfigStore.vision.sight_height + 0.1)
 		var body := StaticBody3D.new()
 		body.name = "Rubble"
+		body.add_to_group("rubble")
 		body.collision_layer = solid_bit | sight_bit
 		body.collision_mask = 0
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(size, height, size)
+		box.size = Vector3(ConfigStore.level.rock_size, height, ConfigStore.level.rock_size)
 		shape.shape = box
 		body.add_child(shape)
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(size, height, size)
-		mesh.material = material
-		var block := MeshInstance3D.new()
-		block.mesh = mesh
-		body.add_child(block)
+		var look := StairsBlockage.make_visual(cell, height, ConfigStore.level)
+		look.position.y = -height / 2.0
+		body.add_child(look)
 		body.position = Vector3(cell.x + 0.5, height / 2.0 + ConfigStore.level.rubble_drop_tiles, cell.y + 0.5)
 		map_root.add_child(body)
+		var wait: float = crack + ConfigStore.level.rubble_stagger_seconds * index
 		var tween := create_tween()
-		tween.tween_interval(ConfigStore.level.rubble_stagger_seconds * index)
+		tween.tween_interval(wait)
 		tween.tween_property(body, "position:y", height / 2.0, ConfigStore.level.rubble_fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), ConfigStore.level.rubble_stagger_seconds * index + ConfigStore.level.rubble_fall_seconds)
+		# A trickle of dust from the cracking ceiling, then the burst on landing.
+		_add_dust(Vector3(cell.x + 0.5, height, cell.y + 0.5), 0.0)
+		_add_dust(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), wait + ConfigStore.level.rubble_fall_seconds)
 		index += 1
 
 
