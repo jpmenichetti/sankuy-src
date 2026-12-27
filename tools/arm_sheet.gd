@@ -2,7 +2,6 @@ extends SceneTree
 ## Draws the guardian with its sword arm in every pose, seen like in the game,
 ## next to its reference picture. Run it with tools/dev.sh arm-sheet <path.png>.
 
-const GuardianVisuals := preload("res://scripts/enemies/guardian_visuals.gd")
 const CELL := Vector2i(560, 560)
 const COLUMNS := 4
 const TILE_PIXELS := 170.0
@@ -13,6 +12,8 @@ func _initialize() -> void:
 
 
 func _draw() -> void:
+	# Loaded here: the script names an autoload, which only exists once the tree runs.
+	var GuardianVisuals: GDScript = load("res://scripts/enemies/guardian_visuals.gd")
 	var cfg: Resource = root.get_node("ConfigStore").guardian
 	var poses := [["Reference", 0.0, 0.0, 0.0], ["At rest", cfg.rest_degrees, 0.0, 0.0],
 		["Shield up", cfg.rest_degrees, 0.0, 1.0], ["Shield halfway", cfg.rest_degrees, 0.0, 0.5], ["Blade raised (the warning)", cfg.raised_degrees, -cfg.lean_back_degrees, 0.0],

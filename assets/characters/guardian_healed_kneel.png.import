@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hdo8dinatile"
-path="res://.godot/imported/guardian_stand_in_healed.png-2e65567e83b2a92a3b177b1409b8dffb.ctex"
+uid="uid://clq321oc6kaag"
+path="res://.godot/imported/guardian_healed_kneel.png-1b4e3a0a6695de9d02e1e81f0b121de8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/guardian_stand_in_healed.png"
-dest_files=["res://.godot/imported/guardian_stand_in_healed.png-2e65567e83b2a92a3b177b1409b8dffb.ctex"]
+source_file="res://assets/characters/guardian_healed_kneel.png"
+dest_files=["res://.godot/imported/guardian_healed_kneel.png-1b4e3a0a6695de9d02e1e81f0b121de8.ctex"]
 
 [params]
 

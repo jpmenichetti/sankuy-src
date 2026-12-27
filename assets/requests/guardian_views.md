@@ -1,5 +1,5 @@
 # Asset request: guardian_views
-Status: requested            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5, round 3 (the fight with the stone guardian)
 Files to save in assets/incoming/:
@@ -22,7 +22,7 @@ Notes for Claude Code:
 - `guardian_front.png` is the reference and is not replaced. Suggested height in the game: 150% of Ulun.
 - Each picture is scaled to fill its canvas, so the real sizes of the arm and the shield, and the shoulder point of each view, live in `config/guardian.tres`.
 - The crack in the back is drawn pale. The game makes it glow only while it can be hit.
-- Left-facing views are mirrored in code. Until the pictures arrive, the front picture and stone blocks stand in.
+- Left-facing views are mirrored in code. All nine images are in the game. The healed guardian standing is made from the bodies by `tools/make_guardian_healed.gd` (run it again if a body changes).
 
 ## Prompt 1 — guardian_body_front.png
 Attach `guardian_front.png`, then paste:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chvphesbx2p5i"
-path="res://.godot/imported/guardian_stand_in_back.png-66ee45272866e131ceaeba57c34b42ae.ctex"
+uid="uid://j36u4cd2665a"
+path="res://.godot/imported/guardian_body_front_side.png-53fa276c54e157b90b5f02b6782e8c72.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/guardian_stand_in_back.png"
-dest_files=["res://.godot/imported/guardian_stand_in_back.png-66ee45272866e131ceaeba57c34b42ae.ctex"]
+source_file="res://assets/characters/guardian_body_front_side.png"
+dest_files=["res://.godot/imported/guardian_body_front_side.png-53fa276c54e157b90b5f02b6782e8c72.ctex"]
 
 [params]
 

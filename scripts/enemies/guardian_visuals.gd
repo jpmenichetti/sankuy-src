@@ -89,10 +89,10 @@ func setup(guardian_config: Resource, picture_dir := CHARACTER_DIR) -> void:
 		var body := _load(picture_dir + "guardian_body_%s.png" % shown)
 		if body:
 			_bodies[shown] = body
-	for name_and_file in [["back", "stand_in_back"], ["healed", "stand_in_healed"], ["kneel", "kneel"], ["healed_kneel", "healed_kneel"]]:
-		var picture := _load(picture_dir + "guardian_%s.png" % name_and_file[1])
-		if picture and not _bodies.has(name_and_file[0]):
-			_bodies[name_and_file[0]] = picture
+	for extra: String in VIEWS.map(func(shown: String) -> String: return "healed_" + shown) + ["kneel", "healed_kneel"]:
+		var picture := _load(picture_dir + "guardian_%s.png" % extra)
+		if picture:
+			_bodies[extra] = picture
 	var arm := _load(picture_dir + "guardian_arm.png")
 	_crack = MeshInstance3D.new()
 	_crack.name = "Crack"
@@ -193,7 +193,9 @@ func refresh() -> void:
 		_card.visible = reveal_state != EnemyReveal.HIDDEN
 		return
 	var whole := _kneeling_picture()
-	var key := whole if whole != "" else ("healed" if healed and not away and _bodies.has("healed") else _picture_key())
+	var key := whole if whole != "" else _picture_key()
+	if whole == "" and healed and _bodies.has("healed_" + key):
+		key = "healed_" + key
 	var wide := _width() if whole == "" else 1.0
 	_body.texture = _bodies[key]
 	_body.flip_h = flipped
@@ -347,8 +349,8 @@ func _build_pictures(arm: Texture2D, shield: Texture2D) -> void:
 		area = area.expand(point)
 	var cut := _cut(_bodies["front"], Rect2i(area), func(at: Vector2) -> bool: return Geometry2D.is_point_in_polygon(at, line))
 	_bodies["front"] = cut[1]
-	if _bodies.has("healed"):
-		_bodies["healed"] = _cut(_bodies["healed"], Rect2i(area), func(at: Vector2) -> bool: return Geometry2D.is_point_in_polygon(at, line))[1]
+	if _bodies.has("healed_front"):
+		_bodies["healed_front"] = _cut(_bodies["healed_front"], Rect2i(area), func(at: Vector2) -> bool: return Geometry2D.is_point_in_polygon(at, line))[1]
 	_forearm = Node3D.new()
 	_forearm.name = "Forearm"
 	_card.add_child(_forearm)
@@ -383,7 +385,7 @@ func _sprite(part: String, texture: Texture2D, parent: Node3D) -> Sprite3D:
 ## per view.
 func _shoulder_stone(shown: String) -> Texture2D:
 	if not _stones.has(shown):
-		var shoulder: Vector3 = config.shoulder(shown if shown in VIEWS else "front")
+		var shoulder: Vector3 = config.shoulder(shown.trim_prefix("healed_"))
 		var middle := Vector2(shoulder.x, shoulder.y)
 		var half: Vector2 = config.shoulder_stone
 		_stones[shown] = _cut(_bodies[shown], Rect2i(middle - half, half * 2.0), func(at: Vector2) -> bool: return ((at - middle) / half).length() <= 1.0)[0]

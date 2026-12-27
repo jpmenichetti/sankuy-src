@@ -84,10 +84,10 @@ extends "res://scripts/config/config_base.gd"
 ## Per view: the middle of the shoulder on the body (x, y), and 1 when the arm
 ## goes behind the body there, 0 when it goes in front.
 @export var front_shoulder: Vector3 = Vector3(248, 372, 0)
-@export var front_side_shoulder: Vector3 = Vector3(248, 372, 0)
-@export var side_shoulder: Vector3 = Vector3(512, 372, 0)
-@export var back_side_shoulder: Vector3 = Vector3(776, 372, 0)
-@export var back_shoulder: Vector3 = Vector3(776, 372, 0)
+@export var front_side_shoulder: Vector3 = Vector3(341, 366, 0)
+@export var side_shoulder: Vector3 = Vector3(447, 371, 0)
+@export var back_side_shoulder: Vector3 = Vector3(684, 359, 0)
+@export var back_shoulder: Vector3 = Vector3(702, 365, 0)
 ## Where the shoulder ball is on the arm's own picture.
 @export var arm_pivot: Vector2 = Vector2(512, 112)
 ## The arm's picture is as tall as the body's; this brings it to its real size.
