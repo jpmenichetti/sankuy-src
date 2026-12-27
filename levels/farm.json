@@ -1,6 +1,10 @@
 {
   "title": "Ulun's farm",
-  "time_of_day": "morning",
+  "time_of_day": [{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}],
+  "green_rows": [
+    {"cells": [[7, 22], [7, 40]], "when": ["seen:shrine_first_memory"]},
+    {"cells": [[9, 22], [9, 40]], "when": ["seen:shrine_first_memory"]}
+  ],
   "start_scene": "farm_nay_intro",
   "intro_from": "from_village",
   "arrivals": {
@@ -11,9 +15,11 @@
     "from_ruins": [
       21,
       34
-    ]
+    ],
+    "from_house": [10, 9]
   },
   "exits": [
+    {"at": [9, 9], "to": "house", "arrive": "door"},
     {
       "at": [
         17,
@@ -47,6 +53,7 @@
       ],
       "id": "Ñay",
       "scenes": [
+        {"scene": "village_nay_first_scale", "when": ["seen:shrine_first_memory"]},
         {
           "scene": "village_nay_after",
           "when": [

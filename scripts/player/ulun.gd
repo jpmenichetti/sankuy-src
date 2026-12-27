@@ -42,6 +42,10 @@ var controls_enabled := true
 var visual_drop := 0.0
 ## True while he sits with his eyes closed.
 var resting := false
+## True while he lies in bed: the bed shows him, not his own picture.
+var lying := false
+## True while the sword stands somewhere instead of being in his hand.
+var hands_empty := false
 ## Where the player is making him walk, on the ground; zero when standing.
 var walk_direction := Vector2.ZERO
 ## Emitted when a walk started with walk_along() reaches its last spot.
@@ -389,6 +393,10 @@ func _show_cursor(visible_cursor: bool) -> void:
 
 func _update_sprite(delta: float) -> void:
 	_sprite.flip_h = facing.flipped
+	if lying:
+		_sprite.visible = false
+		held_sword.visible = false
+		return
 	if resting:
 		_show_resting()
 		return
@@ -450,7 +458,7 @@ func _show_resting() -> void:
 
 
 func _update_held_sword() -> void:
-	held_sword.visible = _may_attack() and _sprite.visible
+	held_sword.visible = _may_attack() and _sprite.visible and not hands_empty
 	if not held_sword.visible:
 		return
 	held_sword.camera = get_viewport().get_camera_3d()

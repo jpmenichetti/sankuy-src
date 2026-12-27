@@ -1,0 +1,26 @@
+{
+  "title": "Ulun's house",
+  "look": "house",
+  "closer": 1.8,
+  "time_of_day": [
+    {"preset": "morning"},
+    {"preset": "dusk", "when": ["seen:shrine_first_memory"]},
+    {"preset": "night", "when": ["seen:village_nay_first_scale", "seen:village_yalan_first_scale"]}
+  ],
+  "arrivals": {"door": [6, 5]},
+  "exits": [{"at": [7, 5], "to": "farm", "arrive": "from_house"}],
+  "resting_places": [{"at": [2, 2], "kind": "bed"}],
+  "furniture": [
+    {"at": [2, 4], "kind": "window"},
+    {"at": [2, 5], "kind": "shelf"},
+    {"at": [2, 7], "kind": "hearth"},
+    {"at": [4, 7], "kind": "table"},
+    {"at": [5, 7], "kind": "stool"},
+    {"at": [6, 8], "kind": "jars"},
+    {"at": [4, 4], "kind": "rug"}
+  ],
+  "night": {"scene": "house_sword_to_wall", "stand": [5, 4], "sword": [6, 3], "bedside": [3, 3]},
+  "triggers": [
+    {"cells": [[2, 2], [6, 8]], "scene": "house_sword_to_wall", "when": ["seen:village_nay_first_scale", "seen:village_yalan_first_scale"]}
+  ]
+}

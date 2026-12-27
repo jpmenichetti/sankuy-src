@@ -31,6 +31,10 @@ const Water := preload("res://scripts/props/water.gd")
 const ShrineRooms := preload("res://scripts/story/shrine_rooms.gd")
 const GuardianFight := preload("res://scripts/story/guardian_fight.gd")
 const FirstScale := preload("res://scripts/story/first_scale.gd")
+const HomeNight := preload("res://scripts/story/home_night.gd")
+const HouseInterior := preload("res://scripts/props/house_interior.gd")
+const DrinkingDeer := preload("res://scripts/props/drinking_deer.gd")
+const Bucket := preload("res://scripts/props/bucket.gd")
 const ReadSpot := preload("res://scripts/props/read_spot.gd")
 const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
 const DoorPuzzle := preload("res://scripts/story/door_puzzle.gd")
@@ -158,6 +162,10 @@ var shrine_rooms: Node
 var guardian_fight: Node
 ## The first scale's chamber of the open map.
 var first_scale: Node
+## The last image of the chapter, in the open map.
+var home_night: Node
+## Kalnal's bucket, while he sits at the river.
+var _bucket: Node3D
 ## The part of the chapter F8 or F9 opened last.
 var _part := -1
 
@@ -238,6 +246,9 @@ func _ready() -> void:
 	first_scale = FirstScale.new()
 	first_scale.game = self
 	add_child(first_scale)
+	home_night = HomeNight.new()
+	home_night.game = self
+	add_child(home_night)
 	story.flag_changed.connect(_on_flag_changed)
 	_add_spirit()
 	if ConfigStore.debug.dev_tools_enabled:
@@ -324,6 +335,8 @@ func _point_bubble() -> void:
 			area = area.merge(_screen_area(head, _head_height(speaker)))
 		if runner.current_speaker == SpiritFigure.SPEAKER:
 			head = spirit.head_point()
+	elif home_night.sword != null and runner.current_speaker == SpiritFigure.SPEAKER:
+		head = home_night.sword.global_position + Vector3.UP * ConfigStore.sword_look.picture_height_tiles
 	var watched: Node3D = guardian_fight.shown_in(runner.current_scene)
 	if watched != null:
 		var tall: float = ConfigStore.guardian.height_tiles
@@ -366,6 +379,8 @@ func _update_eye_glow() -> void:
 	if speaking and ConfigStore.spirit.show != "off":
 		goal = ConfigStore.spirit.glow_faint_strength if spirit.is_faint() else ConfigStore.spirit.glow_strength * spirit.flicker()
 	ulun.held_sword.eye_glow_goal = goal
+	if home_night.sword != null:
+		home_night.sword.show_glow(goal)
 
 
 ## The companion of any map by name (read once), for finding the exit toward a
@@ -384,7 +399,7 @@ func _companion_of(map_name: String) -> Variant:
 func _update_objective() -> void:
 	var router: RefCounted = dialog_store.objectives
 	var step: Dictionary = router.current_step(story)
-	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or step.is_empty()
+	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or home_night.is_ending or step.is_empty()
 	objective_hud.visible = not hidden
 	if hidden:
 		return
@@ -564,6 +579,7 @@ func _restore_props() -> void:
 	shrine_rooms.restore(level_root)
 	guardian_fight.restore(level_root)
 	first_scale.restore(level_root)
+	home_night.restore(level_root)
 	_update_altar()
 
 
@@ -721,6 +737,8 @@ func _apply_time_of_day() -> void:
 	_sun.light_energy = preset.sun_energy
 	_sun.visible = preset.sun_energy > 0.0
 	_sun.basis = Basis.from_euler(Vector3(-deg_to_rad(preset.sun_height_degrees), deg_to_rad(preset.sun_direction_degrees), 0.0))
+	for room in get_tree().get_nodes_in_group(HouseInterior.GROUP):
+		room.set_sky(preset.sky_color)
 	vision.set_overrides(preset.dimming, preset.cone_range_tiles)
 	carried_light.visible = preset.carried_light_energy > 0.0
 	carried_light.light_energy = preset.carried_light_energy
@@ -832,7 +850,7 @@ func _stop_using() -> void:
 		_using.free()
 	_using = null
 	ulun.stop_looking()
-	for reason in ["chest", "rest", "healed", "hall", "guardian", "scale"]:
+	for reason in ["chest", "rest", "healed", "hall", "guardian", "scale", "night"]:
 		world.set_held(reason, false)
 	_refresh_controls()
 
@@ -905,6 +923,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	level_name = map_name
 	_companions.clear()
 	_stop_using()
+	home_night.reset()
 	spirit.vanish()
 	if map_root:
 		remove_child(map_root)
@@ -927,6 +946,8 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	map_root.add_child(npc_root)
 	_spawn_villagers()
 	_spawn_crowd()
+	camera.closer = companion.closer
+	_spawn_drinking_deer()
 	deer_root = Node3D.new()
 	deer_root.name = "Deer"
 	map_root.add_child(deer_root)
@@ -1053,9 +1074,33 @@ func _spawn_villagers() -> void:
 		villager.scenes.assign(entry["scenes"])
 		villager.position = Grid.world_position(entry["cell"])
 		npc_root.add_child(villager)
-		if entry["walk_in"] != null and not story.seen(villager.current_scene(story)):
+		if not entry["sits_when"].is_empty() and story.passes(entry["sits_when"], []):
+			_sit_by_the_water(villager, entry["cell"])
+		elif entry["walk_in"] != null and not story.seen(villager.current_scene(story)):
 			villager.position = Grid.world_position(entry["walk_in"])
 			villager.walk_to(GridPath.find(grid, entry["walk_in"], entry["cell"]), ulun)
+
+
+## He sits on the bank with his legs over the edge and his bucket beside him.
+func _sit_by_the_water(villager: Node3D, cell: Vector2i) -> void:
+	var toward := Vector3.ZERO
+	for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+		if toward == Vector3.ZERO and grid.tile_at(cell.x + step.x, cell.y + step.y) in Water.WET:
+			toward = Vector3(step.x, 0, step.y)
+	villager.lowered = ConfigStore.home.sit_lowered_tiles
+	villager.position += toward * ConfigStore.home.sit_forward_tiles
+	_bucket = Bucket.new()
+	_bucket.setup(Grid.world_position(cell) + toward * 0.25 + toward.cross(Vector3.UP).abs() * 0.55, toward, ConfigStore.home)
+	_bucket.skipped = func() -> bool: return runner.skipping
+	npc_root.add_child(_bucket)
+
+
+func _spawn_drinking_deer() -> void:
+	for entry in companion.drinking_deer:
+		if story.passes(entry["when"], entry["unless"]):
+			var deer := DrinkingDeer.new()
+			deer.setup(entry, 1 << (ConfigStore.level.solid_layer - 1))
+			map_root.add_child(deer)
 
 
 ## A villager whose errand starts after `scene` walks off and is gone.
@@ -1165,6 +1210,14 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 			return first_scale.show_picture(_args[0] if not _args.is_empty() else "", done)
 		"guardian":
 			guardian_fight.act(_args[0] if not _args.is_empty() else "", done)
+		"night":
+			return home_night.act(_args[0] if not _args.is_empty() else "", done)
+		"bucket":
+			if runner.skipping or not is_instance_valid(_bucket):
+				done.call()
+			else:
+				play_sound("bucket")
+				_bucket.fill(done)
 		"fill_line":
 			shrine_rooms.fill_line(int(_args[0]) if not _args.is_empty() else 0, done)
 		"draw_sword":

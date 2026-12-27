@@ -144,7 +144,7 @@ func test_talking_turns_ulun_toward_the_villager() -> void:
 func test_walking_from_the_farm_exit_reaches_the_village_and_back() -> void:
 	var game := await _game()
 	_read_through(game)
-	var exit_cell: Vector2i = game.companion.exits[0]["cells"][0]
+	var exit_cell: Vector2i = game.companion.exits.filter(func(entry: Dictionary) -> bool: return entry["to"] == "village")[0]["cells"][0]
 	game.ulun.teleport(Grid.world_position(exit_cell))
 	await _wait(0.4)
 	assert_eq(game.level_name, "village", "the village is open")

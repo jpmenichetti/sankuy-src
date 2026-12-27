@@ -48,15 +48,15 @@ still opens.
 | Field | What it does |
 |---|---|
 | `title` | Name shown in the top-left corner |
-| `time_of_day` | Light preset: the name of a file in `config/time_of_day/`, such as `morning`. Or a list, for a map whose light follows the story: `[{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_memory"]}]`. The last one whose flags fit is used, and the first one when none does |
+| `time_of_day` | Light preset: the name of a file in `config/time_of_day/`, such as `morning`. Or a list, for a map whose light follows the story: `[{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}]`. The last one whose flags fit is used, and the first one when none does |
 | `look` | `ancient` (ruin stone) or `house`. Left out, a map lit by `interior_dark` is ancient |
 | `water_grey` | How grey the water is, from 0 to 1. Or a list like the one for `time_of_day`: `[{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}]` |
 | `ambience` | `["stream_loop"]`: background sounds that repeat while Ulun is here (`stream_loop`, `wood_wind_loop`) |
 | `grey_ground` | `{"at": [19, 34], "radius": 4, "falloff": 3}`: dead grey ground around a cell, whose rocks inside `radius` are drawn as old standing stones. Or around a rectangle, with `"cells": [[a, b], [c, d]]` instead of `at`: only the ground turns grey |
-| `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
+| `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_first_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
 | `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |
 | `chests` | `[{"at": [13, 28], "id": "wood_path"}]`: every `C` needs an entry with a name no other chest in the game has. An opened chest stays open for good |
-| `resting_places` | `[{"at": [8, 40], "kind": "stone"}]`: where Ulun can close his eyes and get his hearts back. `kind` is `stone` (on a patch that is still green), `bench` or `bed`. It needs a floor tile and blocks walking, not sight |
+| `resting_places` | `[{"at": [8, 40], "kind": "stone"}]`: where Ulun can close his eyes and get his hearts back. `kind` is `stone` (on a patch that is still green), `bench` or `bed` (which also covers the tile to its right). It needs a floor tile and blocks walking, not sight |
 | `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good (a deer in a herd only once the whole herd is healed), and optionally other pictures and a herd. `wakes_after` names a scene it stands still until, and `healed_scene` one that plays once it is healed. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
 | `herds` | `[{"id": "clearing", "wait": [[7, 32]], "gather": [[12, 42]], "leave": [24, 35], "show": [10, 48]}]`: deer that fight in steps, in the order `enemies` lists them. Healed ones go to a `wait` cell. When all are healed they meet at the `gather` cells, look back, run to `leave`, and the camera shows `show` |
 | `npcs` … `walk_in`, `walk_off` | On a villager. `"walk_in": [11, 7]`: until its scene has been seen, it comes walking from that cell. `"walk_off": {"after": "village_kalnal_after", "to": [13, 38]}`: after that scene it walks there and is gone |
@@ -66,6 +66,14 @@ still opens.
 | `writing` | `{"cells": [[30, 5], [30, 14]], "scene": "name", "scratched_scene": "name"}`: `#` tiles on one line whose writing only the gold cone shows. `scene` plays when he first finds it, `scratched_scene` when the cone is held on the last third. With `"again_scenes": ["one", "two", "three"]` Ulun can read each line again from close by, after its first time |
 | `examine` | `[{"at": [30, 19], "kind": "toys", "scene": "name"}]`: something Ulun can look at. `kind` is `toys`, `struggle` or `drawings`. Drawings need a wall behind them: from two tiles left of the spot to one right of it |
 | `watching_hall` | `{"statues": [[21, 29]], "raise": [[a, b], [c, d]], "lift": [[a, b], [c, d]], "ahead": [e, f], "back": [g, h], "raised_scene": "name", "lifted_scene": "name"}`: statues that move only outside the cone, and stop halfway when it touches them. In the `raise` rectangle their heads go up; in `lift` Ulun looks at `ahead`, the blades go up, and he turns to `back` |
+| `guardian` | `{"at": [11, 43], "cells": [[6, 43], [16, 56]], "home": [14, 45], "watch": [11, 48], "wakes_scene": "name", "hint_scene": "name", "falls_scene": "name"}`: the stone guardian. It kneels at `at` until Ulun comes near, fights inside `cells`, and rests at `home` once healed, while Ulun stands at `watch` |
+| `seal` | `{"cells": [[10, 42], [12, 42]], "needs": ["flag"]}`: `D` tiles in one column, drawn as the great round seal with a sun carving in its middle. The carving works once the `needs` flags are set |
+| `scale_basin` | `{"at": [11, 36], "scene": "name", "memory_scene": "name", "to": "wood", "arrive": "from_shrine"}`: the scale in its stone basin. `scene` holds the look that clears it, `memory_scene` follows by itself, and after that Ulun is on the map `to` |
+| `drinking_deer` | `[{"at": [9, 24], "faces": [10, 23], "look": "stag", "when": ["flag"]}]`: healed deer that stand and drink, looking toward the cell `faces`. Only to be seen: nothing can fight them |
+| `npcs` … `sits_when` | On a villager next to water: `["flag"]`. Once these flags are set, he sits on the edge with his bucket |
+| `closer` | `1.8`: how much closer than usual the camera is on this map |
+| `furniture` | `[{"at": [4, 7], "kind": "table"}]`, for a map with the look `house`. `kind` is `table`, `stool`, `hearth`, `jars` (these block walking), `shelf`, `window` (both need a wall above them on the map) or `rug` |
+| `night` | `{"scene": "house_sword_to_wall", "stand": [5, 4], "sword": [6, 3], "bedside": [3, 3]}`: the cells of the chapter's last image: where Ulun stands to put the sword down, where it leans, and where he gets into bed. It needs a `bed` in `resting_places`. After `scene` the game starts again |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |
 | `intro_from` | Name of an arrival: the first time, Ulun starts there and walks to `P` before the start scene |

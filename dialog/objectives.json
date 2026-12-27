@@ -62,6 +62,31 @@
       "when": ["visited:siltikalun"],
       "text": "Find the scale",
       "targets": []
+    },
+    {
+      "id": "go_back_to_kalnal",
+      "when": ["seen:shrine_first_memory"],
+      "text": "Go back to {Kalnal}",
+      "targets": [
+        {"map": "river", "npc": "Kalnal"}
+      ]
+    },
+    {
+      "id": "tell_nay_and_yalan",
+      "when": ["seen:river_kalnal_return"],
+      "text": "Tell {Ñay} and {Yalan}",
+      "targets": [
+        {"map": "farm", "npc": "Ñay", "unless": ["seen:village_nay_first_scale"]},
+        {"map": "village", "npc": "Yalan", "unless": ["seen:village_yalan_first_scale"]}
+      ]
+    },
+    {
+      "id": "go_home_and_sleep",
+      "when": ["seen:village_nay_first_scale", "seen:village_yalan_first_scale"],
+      "text": "Go home and sleep",
+      "targets": [
+        {"map": "farm", "exit": "house"}
+      ]
     }
   ]
 }

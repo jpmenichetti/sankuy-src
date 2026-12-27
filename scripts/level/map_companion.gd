@@ -15,6 +15,7 @@ const DRAW_AS := [".", "#", "~", "T", "R", "=", "%", "-", "O"]
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 const Presets := preload("res://scripts/autoload/config_store.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const HouseInterior := preload("res://scripts/props/house_interior.gd")
 const RESTING_KINDS := ["stone", "bench", "bed"]
 const LOOKS := ["ancient", "house"]
 
@@ -65,6 +66,16 @@ var seal: Dictionary = {}
 ## {cell, scene (the scale clears), memory_scene, to (a map), arrive}, or empty:
 ## the basin with the first scale, and where Ulun is after the memory.
 var scale_basin: Dictionary = {}
+## How much closer the camera is on this map; 2 shows half as much.
+var closer := 1.0
+## What stands in a room with the look "house": each {cell, kind}.
+var furniture: Array[Dictionary] = []
+## {scene, stand (where Ulun leans and turns the sword), sword (where it leans),
+## bedside}, or empty: the cells of the chapter's last image. It needs a bed.
+var night: Dictionary = {}
+## Healed deer that drink at the water, only to be seen: each {cell, look, faces
+## (a cell), when, unless}.
+var drinking_deer: Array[Dictionary] = []
 ## Blocks Ulun can push along a line of cells: each {id, track (cells), start (which one)}.
 var push_blocks: Array[Dictionary] = []
 ## True for maps where Ulun can attack from the start (the deer clearing).
@@ -81,6 +92,7 @@ var exits: Array[Dictionary] = []
 ## Each: {cell: Vector2i, id, scenes: Array[{scene, when, unless}], when, unless,
 ## walk_in (the cell it comes walking from until its scene has been seen, or
 ## null), walk_off ({after (a scene), to (a cell)}, or empty: it then leaves)}.
+## sits_when (flags: it sits at the edge of the tile, by the water)}.
 ## The villager is on the map only while its own `when` and `unless` pass.
 var npcs: Array[Dictionary] = []
 ## Each: {min: Vector2i, max: Vector2i, scene, when, unless}.
@@ -128,7 +140,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin", "closer", "furniture", "night", "drinking_deer"]
 const EXAMINE_KINDS := ["toys", "struggle", "drawings"]
 
 
@@ -226,6 +238,11 @@ func is_ancient() -> bool:
 	return look == "ancient" or (look == "" and time_of_day == "interior_dark")
 
 
+## True for the inside of a house.
+func is_house() -> bool:
+	return look == "house"
+
+
 static func _last_passing(entries: Array[Dictionary], story: RefCounted) -> Dictionary:
 	var found: Dictionary = entries[0] if not entries.is_empty() else {}
 	for entry in entries:
@@ -271,6 +288,14 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_guardian(data.get("guardian", {}), grid)
 	_read_seal(data.get("seal", {}), grid)
 	_read_scale_basin(data.get("scale_basin", {}), grid)
+	var near: Variant = data.get("closer", 1.0)
+	if _is_number(near) and near >= 0.5 and near <= 4.0:
+		closer = float(near)
+	else:
+		messages.append("%s: \"closer\" must be a number from 0.5 to 4" % source)
+	_read_furniture(data.get("furniture", []), grid)
+	_read_night(data.get("night", {}), grid)
+	_read_drinking_deer(data.get("drinking_deer", []), grid)
 	_read_ambience(data.get("ambience", []))
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
@@ -598,6 +623,54 @@ func _read_scale_basin(value: Variant, grid: RefCounted) -> void:
 	grid.occupied.append(cell)
 
 
+func _read_furniture(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "furniture"):
+		var cell: Variant = _cell(entry.get("at"), grid, "a piece of furniture")
+		if cell == null:
+			continue
+		var kind := _text(entry, "kind")
+		if not HouseInterior.KINDS.has(kind) or not grid.is_open_floor(cell):
+			messages.append("%s: the furniture at %s needs a floor tile and a \"kind\": %s" % [source, describe(cell), ", ".join(HouseInterior.KINDS.keys())])
+			continue
+		furniture.append({"cell": cell, "kind": kind})
+		if HouseInterior.KINDS[kind]:
+			grid.occupied.append(cell)
+
+
+func _read_night(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"night\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var found := {"scene": _text(value, "scene")}
+	for field in ["stand", "sword", "bedside"]:
+		var cell: Variant = _cell(value.get(field), grid, "the night's \"%s\"" % field)
+		if cell == null:
+			return
+		if not grid.is_open_floor(cell):
+			messages.append("%s: the night's \"%s\", %s, is not a floor tile" % [source, field, describe(cell)])
+			return
+		found[field] = cell
+	if found["scene"] == "" or not resting_places.any(func(place: Dictionary) -> bool: return place["kind"] == "bed"):
+		messages.append("%s: \"night\" needs a \"scene\", and a bed in \"resting_places\"" % source)
+		return
+	night = found
+
+
+func _read_drinking_deer(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "drinking_deer"):
+		var cell: Variant = _cell(entry.get("at"), grid, "a drinking deer")
+		var faces: Variant = _cell(entry.get("faces"), grid, "a drinking deer's \"faces\"")
+		if cell == null or faces == null:
+			continue
+		if not grid.is_open_floor(cell) or cell == faces:
+			messages.append("%s: the drinking deer at %s needs a floor tile, and \"faces\" another cell" % [source, describe(cell)])
+			continue
+		var what := "the drinking deer at %s" % describe(cell)
+		drinking_deer.append({"cell": cell, "faces": faces, "look": _text(entry, "look"), "when": _flags(entry, "when", what), "unless": _flags(entry, "unless", what)})
+
+
 func herd_called(id: String) -> Dictionary:
 	for herd in herds:
 		if herd["id"] == id:
@@ -746,6 +819,7 @@ func _read_npcs(value: Variant, grid: RefCounted) -> void:
 				continue
 			scenes.append({"scene": item["scene"], "when": _flags(item, "when", label), "unless": _flags(item, "unless", label)})
 		npcs.append({"cell": cell, "id": id, "scenes": scenes, "when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label),
+			"sits_when": _flags(entry, "sits_when", label),
 			"walk_in": _cell(entry["walk_in"], grid, label + "'s \"walk_in\"") if entry.has("walk_in") else null,
 			"walk_off": _walk_off(entry.get("walk_off", {}), grid, label)})
 

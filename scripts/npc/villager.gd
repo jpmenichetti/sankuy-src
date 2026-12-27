@@ -47,6 +47,9 @@ var keep_away_from: Node3D
 ## "back_side" or "back"), whether or not it has been drawn yet.
 var wanted_view := "front"
 
+## How far its picture is lowered while it sits on an edge, in tiles.
+var lowered := 0.0
+
 var _sprite: AnimatedSprite3D
 var _stand_in: MeshInstance3D
 ## What this villager's pictures are named from.
@@ -144,7 +147,7 @@ func _process(delta: float) -> void:
 	var lift := absf(sin(_time * PI * config.bob_hz))
 	var hop: float = absf(sin(_time * PI * config.walk_hop_hz)) * config.walk_hop_tiles if _is_hopping() else 0.0
 	var node: Node3D = _sprite if _sprite else _stand_in
-	node.position.y = lift * config.bob_height_tiles + hop + _rest_height()
+	node.position.y = lift * config.bob_height_tiles + hop + _rest_height() - lowered
 	node.scale = _base_scale * Vector3(1.0 + lift * config.bob_squash, 1.0 - lift * config.bob_squash, 1.0)
 	if _sprite:
 		_sprite.scale.x *= ConfigStore.character_widths.scale_for(_slug, _sprite.animation)
@@ -196,7 +199,7 @@ func stop_facing() -> void:
 
 ## How high the villager's head is above its feet, in tiles.
 func head_height() -> float:
-	return config.height_tiles
+	return config.height_tiles - lowered
 
 
 func uses_picture() -> bool:

@@ -29,10 +29,10 @@ func _points(router: RefCounted, flags: Array, map_name: String) -> Array[Vector
 	return router.marker_points(router.current_step(story), story, map_name, _companion_of)
 
 
-func test_the_real_file_is_clean_and_has_the_eight_steps() -> void:
+func test_the_real_file_is_clean_and_has_the_eleven_steps() -> void:
 	var router := _real()
 	assert_eq(router.errors, [] as Array[String], "no problems")
-	assert_eq(router.steps.size(), 8, "eight steps")
+	assert_eq(router.steps.size(), 11, "eleven steps")
 
 
 func test_inside_the_shrine_the_goal_has_no_marker() -> void:
@@ -57,7 +57,7 @@ func test_after_nay_the_marker_is_the_village_exit_and_then_each_villager_until_
 	var router := _real()
 	var on_farm := _points(router, ["seen:farm_nay_intro"], "farm")
 	assert_eq(on_farm.size(), 1, "both villagers are through the same exit: one marker")
-	var exit_cell: Vector2i = _companion_of("farm").exits[0]["cells"][0]
+	var exit_cell: Vector2i = _companion_of("farm").exits.filter(func(entry: Dictionary) -> bool: return entry["to"] == "village")[0]["cells"][0]
 	assert_true(on_farm[0].distance_to(Vector2(exit_cell.x + 0.5, exit_cell.y + 0.5)) < 3.0, "on the village exit")
 	assert_eq(_points(router, ["seen:farm_nay_intro"], "village").size(), 2, "in the village, Yalan and Kalnal")
 	assert_eq(_points(router, ["seen:farm_nay_intro", "seen:village_yalan_legend"], "village").size(), 1, "only Kalnal is left")

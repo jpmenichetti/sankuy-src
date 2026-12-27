@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="HomeConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/home_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+far_wall_tiles = 1.9
+near_wall_tiles = 0.22
+wall_thickness_tiles = 0.18
+floor_color = Color(0.62, 0.46, 0.31, 1)
+plaster_color = Color(0.86, 0.8, 0.68, 1)
+beam_color = Color(0.36, 0.25, 0.16, 1)
+stone_color = Color(0.55, 0.52, 0.47, 1)
+clay_color = Color(0.72, 0.4, 0.27, 1)
+rug_color = Color(0.55, 0.25, 0.22, 1)
+ember_color = Color(1, 0.45, 0.15, 1)
+ember_light = 0.7
+outside_color = Color(0.03, 0.03, 0.05, 1)
+sit_lowered_tiles = 0.34
+sit_forward_tiles = 0.56
+bucket_seconds = 2.6
+bucket_reach_tiles = 0.45
+drink_seconds = 3.4
+drink_squash = 0.07
+pause_seconds = 4.0
+lean_seconds = 1.2
+lie_down_seconds = 1.2
+turn_seconds = 1.6
+dark_seconds = 3.0
+black_fade_seconds = 2.5
+black_seconds = 2.5
+sword_lean_degrees = 14.0

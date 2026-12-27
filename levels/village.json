@@ -1,6 +1,6 @@
 {
   "title": "Sankan",
-  "time_of_day": "morning",
+  "time_of_day": [{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}],
   "arrivals": {
     "from_farm": [
       13,
@@ -55,6 +55,7 @@
       ],
       "id": "Yalan",
       "scenes": [
+        {"scene": "village_yalan_first_scale", "when": ["seen:shrine_first_memory"]},
         {
           "scene": "village_yalan_after",
           "when": [

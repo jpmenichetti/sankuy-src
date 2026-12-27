@@ -1,8 +1,8 @@
 {
   "title": "The river",
-  "time_of_day": "morning",
+  "time_of_day": [{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}],
   "ambience": ["stream_loop"],
-  "water_grey": 0.55,
+  "water_grey": [{"value": 0.55}, {"value": 0.15, "when": ["seen:shrine_first_memory"]}],
   "ground": {"greenness": 0.25, "flowers": 1.2},
   "grey_ground": {"cells": [[1, 27], [22, 36]], "radius": 2, "falloff": 1.5},
   "worn": [
@@ -24,10 +24,17 @@
       "id": "Kalnal",
       "walk_in": [11, 7],
       "when": ["seen:village_kalnal_after"],
-      "scenes": [{"scene": "river_kalnal"}]
+      "sits_when": ["seen:shrine_first_memory"],
+      "scenes": [{"scene": "river_kalnal_return", "when": ["seen:shrine_first_memory"]}, {"scene": "river_kalnal"}]
     }
   ],
+  "drinking_deer": [
+    {"at": [14, 24], "faces": [14, 23], "look": "stag", "when": ["seen:shrine_first_memory"]},
+    {"at": [9, 24], "faces": [10, 23], "when": ["seen:shrine_first_memory"]},
+    {"at": [14, 17], "faces": [13, 18], "when": ["seen:shrine_first_memory"]}
+  ],
   "triggers": [
+    {"cells": [[2, 14], [21, 16]], "scene": "river_kalnal_return", "when": ["seen:shrine_first_memory"]},
     {"cells": [[2, 14], [21, 14]], "scene": "river_kalnal"}
   ]
 }

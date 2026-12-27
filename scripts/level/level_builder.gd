@@ -30,6 +30,7 @@ const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const ShrineDoor := preload("res://scripts/props/shrine_door.gd")
+const HouseInterior := preload("res://scripts/props/house_interior.gd")
 const ScaleBasin := preload("res://scripts/props/scale_basin.gd")
 const GreatSeal := preload("res://scripts/props/great_seal.gd")
 const Chest := preload("res://scripts/props/chest.gd")
@@ -71,7 +72,12 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var ancient: bool = companion != null and companion.is_ancient()
 	var greens := _vine_greens(areas)
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
-	if not ancient:
+	var indoors: bool = companion != null and companion.is_house()
+	if indoors:
+		var room := HouseInterior.new()
+		room.setup(grid, companion.furniture, ConfigStore.home, 1 << (level.solid_layer - 1))
+		root.add_child(room)
+	elif not ancient:
 		GroundDetails.build(root, grid, main_overrides, companion, level, ConfigStore.ground)
 	var wall_layers: int = (1 << (level.solid_layer - 1)) | (1 << (level.blocks_sight_layer - 1))
 	for house in houses:
@@ -271,6 +277,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	var ground: Material
 	if ancient:
 		ground = _material(level.ruin_floor_color, RUIN_FLOOR_TEXTURE, level.texture_tiling)
+	elif companion != null and companion.is_house():
+		ground = HouseInterior.floor_material(ConfigStore.home)
 	else:
 		ground = Ground.material(grid, overrides, companion, level, ConfigStore.ground)
 	var broken := _broken_stones(grid, overrides, companion)
@@ -284,7 +292,10 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				_add_flat(root, "Path", run, r, 0.01, path)
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
-			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
+			if companion != null and companion.is_house():
+				_add_body(root, "Walls", _box_shape(Vector3(run.y, h, 1.0)), _center(run, r, h), both)
+			else:
+				_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
 		for run in _runs(grid, r, overrides, Water.WET):
 			_add_flat(root, "Water", run, r, -level.water_depth, water)
 		for run in _runs(grid, r, overrides, ["~"]):
