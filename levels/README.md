@@ -52,6 +52,7 @@ still opens.
 | `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
 | `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |
 | `chests` | `[{"at": [13, 28], "id": "wood_path"}]`: every `C` needs an entry with a name no other chest in the game has. An opened chest stays open for good |
+| `resting_places` | `[{"at": [8, 40], "kind": "stone"}]`: where Ulun can close his eyes and get his hearts back. `kind` is `stone` (on a patch that is still green), `bench` or `bed`. It needs a floor tile and doesn't block walking |
 | `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good, and optionally other pictures and a herd. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |

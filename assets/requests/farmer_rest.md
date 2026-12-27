@@ -1,5 +1,5 @@
 # Asset request: farmer_rest
-Status: received            # requested / received / done
+Status: done                # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5, round 1 (Ulun at the resting places and in his bed)
 Files to save in assets/incoming/:

@@ -14,6 +14,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const DRAW_AS := [".", "#", "~", "T", "R", "=", "%", "-", "O"]
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 const Presets := preload("res://scripts/autoload/config_store.gd")
+const RESTING_KINDS := ["stone", "bench", "bed"]
 const LOOKS := ["ancient", "house"]
 
 var source := ""
@@ -83,6 +84,8 @@ var crowd: Array[Dictionary] = []
 var stairs_hole: Dictionary = {}
 ## The heart chests: each {cell, id}.
 var chests: Array[Dictionary] = []
+## Where Ulun can rest: each {cell, kind ("stone", "bench" or "bed")}.
+var resting_places: Array[Dictionary] = []
 var messages: Array[String] = []
 ## How the grass of this map looks: dryness and greenness (0 to 1), and how
 ## many flowers it has (1 is the usual).
@@ -90,7 +93,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -221,6 +224,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_green_rows(data.get("green_rows", []), grid)
 	_read_checkpoints(data.get("checkpoints", []), grid)
 	_read_chests(data.get("chests", []), grid)
+	_read_resting_places(data.get("resting_places", []), grid)
 	_read_enemies(data.get("enemies", []), grid)
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
@@ -345,6 +349,21 @@ func _read_chests(value: Variant, grid: RefCounted) -> void:
 			messages.append("%s: the chest at %s needs an \"id\" of its own" % [source, describe(cell)])
 			continue
 		chests.append({"cell": cell, "id": id})
+
+
+func _read_resting_places(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "resting_places"):
+		var cell: Variant = _cell(entry.get("at"), grid, "a resting place's \"at\"")
+		if cell == null:
+			continue
+		var kind := _text(entry, "kind")
+		if not kind in RESTING_KINDS:
+			messages.append("%s: the resting place at %s needs a \"kind\": %s" % [source, describe(cell), ", ".join(RESTING_KINDS)])
+			continue
+		if not grid.is_open_floor(cell):
+			messages.append("%s: the resting place at %s is on a tile Ulun can't walk on" % [source, describe(cell)])
+			continue
+		resting_places.append({"cell": cell, "kind": kind})
 
 
 func _read_enemies(value: Variant, grid: RefCounted) -> void:

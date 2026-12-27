@@ -67,6 +67,11 @@ func ground_position() -> Vector2:
 	return Vector2(global_position.x, global_position.z)
 
 
+## True while it could hear Ulun and charge.
+func is_awake() -> bool:
+	return brain.state != Brain.State.HEALED
+
+
 ## How fast the deer moves right now, in tiles per second.
 func speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()

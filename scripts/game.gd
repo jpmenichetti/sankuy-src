@@ -28,6 +28,8 @@ const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const ChestOpening := preload("res://scripts/props/chest_opening.gd")
+const RestingPlace := preload("res://scripts/props/resting_place.gd")
+const Rest := preload("res://scripts/player/rest.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
@@ -126,7 +128,9 @@ var _broken_exit: Dictionary = {}
 ## Where Ulun comes back after falling: the last checkpoint he entered on this
 ## map, else the map's start.
 var _return_cell := Vector2i.ZERO
-## The chest opening that is running, if any.
+## Set once Ulun has rested with the sword in his hand.
+const FIRST_REST_SCENE := "first_rest"
+## The chest opening or rest that is running, if any.
 var _using: Node
 ## Tiles the story changed when the map opened (green crop rows).
 var _story_tiles := {}
@@ -486,6 +490,9 @@ func _restore_props() -> void:
 	for chest in get_tree().get_nodes_in_group(Chest.GROUP):
 		if chest is Chest and level_root.is_ancestor_of(chest) and story.has(Chest.flag(chest.id)):
 			chest.show_open()
+	for place in get_tree().get_nodes_in_group(Chest.GROUP):
+		if place is RestingPlace and level_root.is_ancestor_of(place):
+			place.allowed = _no_enemy_near
 	_update_altar()
 
 
@@ -707,6 +714,29 @@ func _open_chest(chest: Chest) -> void:
 	$Hud.move_child(opening, _fade.get_index())
 
 
+## Ulun sits down and closes his eyes. The first time he does it with the sword
+## in his hand, its voice asks why, and he only opens them after that.
+func _rest_at(place: RestingPlace) -> void:
+	_hold("rest", true)
+	var rest := Rest.new()
+	_using = rest
+	rest.setup(place, ulun, vision, ConfigStore.rest)
+	rest.sound.connect(play_sound)
+	rest.eyes_closed.connect(func() -> void:
+		if can_attack() and not story.seen(FIRST_REST_SCENE) and runner.play(FIRST_REST_SCENE):
+			rest.waiting = true)
+	rest.finished.connect(_hold.bind("rest", false))
+	add_child(rest)
+
+
+## True when no enemy that could hear Ulun is near him.
+func _no_enemy_near() -> bool:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.is_awake() and enemy.ground_position().distance_to(ulun.ground_position()) <= ConfigStore.rest.enemy_distance_tiles:
+			return false
+	return true
+
+
 ## Drops a chest opening or rest that the map change cut short.
 func _stop_using() -> void:
 	if is_instance_valid(_using):
@@ -925,6 +955,8 @@ func _clear_talk_target() -> void:
 func _use(target: Node) -> void:
 	if target is Chest:
 		_open_chest(target)
+	elif target is RestingPlace:
+		_rest_at(target)
 	else:
 		_talk_to(target)
 
@@ -942,6 +974,8 @@ func _talk_to(villager: Node) -> void:
 
 
 func _on_scene_finished(_scene_id: String) -> void:
+	if is_instance_valid(_using) and _using is Rest:
+		_using.waiting = false
 	ulun.stop_looking()
 	if _talking != null and is_instance_valid(_talking):
 		_talking.stop_facing()

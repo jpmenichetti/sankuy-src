@@ -1,0 +1,5 @@
+[first_rest]
+# Ulun sits; the cone closes
+KALUNUYKI: Why have you closed your eyes?
+ULUN: I'm tired.
+KALUNUYKI: ...Do not be long.
