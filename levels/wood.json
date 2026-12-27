@@ -51,5 +51,5 @@
     {"at": [8, 45], "link": "eyes"},
     {"at": [8, 51], "link": "eyes"}
   ],
-  "push_blocks": [{"id": "fallen", "track": [[9, 51], [9, 52]]}]
+  "fallen_pillar": {"at": [9, 51], "button": [13, 49]}
 }

@@ -42,7 +42,8 @@ const HiddenWriting := preload("res://scripts/props/hidden_writing.gd")
 const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
 const Offerings := preload("res://scripts/props/offerings.gd")
 const WatchingStatue := preload("res://scripts/props/watching_statue.gd")
-const PushBlock := preload("res://scripts/props/push_block.gd")
+const FallenPillar := preload("res://scripts/props/fallen_pillar.gd")
+const FloorButton := preload("res://scripts/props/floor_button.gd")
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
 
@@ -114,10 +115,13 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var statue := WatchingStatue.new()
 		statue.setup(cell, ConfigStore.puzzle, 1 << (level.solid_layer - 1))
 		root.add_child(statue)
-	for entry in companion.push_blocks if companion != null else []:
-		var block := PushBlock.new()
-		block.setup(entry["id"], entry["track"], entry["start"], grid, ConfigStore.puzzle, wall_layers)
-		root.add_child(block)
+	if companion != null and not companion.fallen_pillar.is_empty():
+		var pillar := FallenPillar.new()
+		pillar.setup(companion.fallen_pillar["cell"], ConfigStore.puzzle, wall_layers)
+		root.add_child(pillar)
+		var button := FloorButton.new()
+		button.setup(companion.fallen_pillar["button"], ConfigStore.puzzle)
+		root.add_child(button)
 	if companion != null and not companion.wall_carving.is_empty():
 		_add_wall_carving(root, companion.wall_carving, level)
 	for entry in companion.resting_places if companion != null else []:

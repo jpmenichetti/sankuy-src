@@ -76,8 +76,9 @@ var night: Dictionary = {}
 ## Healed deer that drink at the water, only to be seen: each {cell, look, faces
 ## (a cell), when, unless}.
 var drinking_deer: Array[Dictionary] = []
-## Blocks Ulun can push along a line of cells: each {id, track (cells), start (which one)}.
-var push_blocks: Array[Dictionary] = []
+## {cell: Vector2i, button: Vector2i}, or empty: the pillar in front of a door
+## eye, and the floor button (S) that lowers it.
+var fallen_pillar: Dictionary = {}
 ## True for maps where Ulun can attack from the start (the deer clearing).
 var grants_sword := false
 ## Scene played when the map first loads in a game.
@@ -145,7 +146,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin", "closer", "furniture", "night", "drinking_deer", "wall_carving"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "fallen_pillar", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin", "closer", "furniture", "night", "drinking_deer", "wall_carving"]
 const EXAMINE_KINDS := ["toys", "struggle", "drawings"]
 
 
@@ -286,7 +287,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_enemies(data.get("enemies", []), grid)
 	_read_herds(data.get("herds", []), grid)
 	_read_shrine_door(data.get("shrine_door", {}), grid)
-	_read_push_blocks(data.get("push_blocks", []), grid)
+	_read_fallen_pillar(data.get("fallen_pillar", {}), grid)
 	_read_writing(data.get("writing", {}), grid)
 	_read_examine(data.get("examine", []), grid)
 	_read_watching_hall(data.get("watching_hall", {}), grid)
@@ -493,24 +494,23 @@ func _read_shrine_door(value: Variant, grid: RefCounted) -> void:
 				shrine_door[field] = _text(value, field)
 
 
-func _read_push_blocks(value: Variant, grid: RefCounted) -> void:
-	for entry in _entries(value, "push_blocks"):
-		var id := _text(entry, "id")
-		var track: Array[Vector2i] = []
-		for spot in entry.get("track") if entry.get("track") is Array else []:
-			var cell: Variant = _cell(spot, grid, "the push block \"%s\"'s \"track\"" % id)
-			if cell != null:
-				track.append(cell)
-		var start := int(entry.get("start", 0)) if _is_number(entry.get("start", 0)) else -1
-		var in_steps := range(1, track.size()).all(func(i: int) -> bool: return (track[i] - track[i - 1]).length_squared() == 1)
-		if id == "" or track.size() < 2 or not in_steps or start < 0 or start >= track.size():
-			messages.append("%s: every push block needs an \"id\", a \"track\" of touching cells, and a \"start\" counted from 0" % source)
-			continue
-		var blocked := track.filter(func(cell: Vector2i) -> bool: return not grid.is_open_floor(cell))
-		if not blocked.is_empty():
-			messages.append("%s: the push block \"%s\" can't move over %s" % [source, id, describe(blocked[0])])
-			continue
-		push_blocks.append({"id": id, "track": track, "start": start})
+func _read_fallen_pillar(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"fallen_pillar\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var cell: Variant = _cell(value.get("at"), grid, "the fallen pillar's \"at\"")
+	var button: Variant = _cell(value.get("button"), grid, "the fallen pillar's \"button\"")
+	if cell == null or button == null:
+		return
+	if not grid.is_open_floor(cell):
+		messages.append("%s: the fallen pillar can't stand at %s" % [source, describe(cell)])
+		return
+	if not button in grid.switches:
+		messages.append("%s: the fallen pillar's button at %s is not on an 'S' tile" % [source, describe(button)])
+		return
+	fallen_pillar = {"cell": cell, "button": button}
 
 
 func _read_writing(value: Variant, grid: RefCounted) -> void:

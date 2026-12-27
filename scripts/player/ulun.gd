@@ -48,8 +48,6 @@ var stepping := false
 var lying := false
 ## True while the sword stands somewhere instead of being in his hand.
 var hands_empty := false
-## Where the player is making him walk, on the ground; zero when standing.
-var walk_direction := Vector2.ZERO
 ## Emitted when a walk started with walk_along() reaches its last spot.
 signal walk_finished
 ## Asked before every swing; when it says no, the attack button does nothing.
@@ -152,7 +150,6 @@ func _physics_process(delta: float) -> void:
 	if controls_enabled and _knock_left <= 0.0:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = (right * input.x + back * input.y) * config.move_speed
-	walk_direction = Vector2(velocity.x, velocity.z).normalized()
 	var walking := _step_walk()
 	if walking:
 		velocity = _walk_velocity()

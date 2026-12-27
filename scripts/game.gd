@@ -157,7 +157,7 @@ var _water_grey := 0.0
 var _ambience: Node
 ## The herds of the open map.
 var herds: Node
-## The two-eyed door and the push blocks of the open map.
+## The two-eyed door of the open map, with its pillar and floor button.
 var door_puzzle: Node
 ## The hidden writing and the watching statues of the open map.
 var shrine_rooms: Node

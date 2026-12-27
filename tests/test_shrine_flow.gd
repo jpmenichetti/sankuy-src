@@ -3,11 +3,13 @@ extends "res://tests/chapter_case.gd"
 ## offering room and the watching hall.
 
 const Statue := preload("res://scripts/props/watching_statue.gd")
-const PushBlock := preload("res://scripts/props/push_block.gd")
+const DoorPuzzle := preload("res://scripts/story/door_puzzle.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const Pose := Statue.Pose
 
 const SEES_BOTH := Vector2i(47, 11)
+const BUTTON := Vector2i(48, 12)
+const PILLAR := Vector2i(50, 8)
 const IN_THE_HALL := IN_THE_SHRINE + ["seen:shrine_inscription"]
 
 
@@ -38,6 +40,11 @@ func _poses(game: Node) -> Array:
 
 ## Places from which the cone could light both eyes, over every spot of every
 ## cell Ulun can walk to.
+func _lower_pillar(game: Node) -> void:
+	game.door_puzzle.pillar.lower(0.0)
+	game.grid.occupied.erase(PILLAR)
+
+
 func _places_that_see_both(game: Node) -> Array:
 	var puzzle: Node = game.door_puzzle
 	var out := []
@@ -55,52 +62,49 @@ func _places_that_see_both(game: Node) -> Array:
 	return out
 
 
-func test_the_block_hides_an_eye_until_it_is_moved_and_the_door_can_always_be_opened() -> void:
+func test_the_pillar_hides_an_eye_and_pushing_it_does_nothing() -> void:
 	var game := await _game("wood", AT_THE_DOOR)
-	var block: Node = game.door_puzzle.blocks[0]
-	game.set_physics_process(false)
-	game.vision.set_physics_process(false)
-	assert_eq(_places_that_see_both(game), [], "with the block where it fell, no place shows both")
-	assert_true(_reachable(game.grid, game.companion.arrivals["from_shrine"]).has(block.track[0] + Vector2i.LEFT), "Ulun can get behind it")
-	assert_eq(block.next_for(Vector2(block.track[0]) + Vector2(-0.3, 0.5), Vector2.RIGHT, 0.4), 1, "and push it aside")
-	for i in range(1, block.track.size()):
-		block.place(i)
-		await _frames(2)
-		assert_true(_places_that_see_both(game).size() > 5, "with it moved, several do")
-	await _stop(game)
-
-
-func test_ulun_pushes_the_block_on_foot_and_it_stays_there() -> void:
-	var game := await _game("wood", AT_THE_DOOR)
-	var block: Node = game.door_puzzle.blocks[0]
-	_stand_on(game, block.track[0] + Vector2i.LEFT)
-	_look(game, Vector2.DOWN)
-	# Right and down on the screen is along the wall.
+	var pillar: Node3D = game.door_puzzle.pillar
+	assert_false(game.grid.is_open_floor(PILLAR), "it stands on its cell")
+	_stand_on(game, PILLAR + Vector2i.LEFT)
+	# Right and down on the screen is along the wall, into it.
 	Input.action_press("move_right")
 	Input.action_press("move_down")
-	for i in 150:
-		await tree.physics_frame
-		if block.index == 1 and not block.sliding:
-			break
+	await _frames(120)
 	Input.action_release("move_right")
 	Input.action_release("move_down")
-	assert_eq(block.index, 1, "it slid aside")
-	game.load_map("wood", "from_shrine")
-	await _frames(2)
-	assert_eq(game.door_puzzle.blocks[0].index, 1, "and is still there later")
-	assert_false(game.grid.is_open_floor(block_cell(game)), "blocking that cell")
+	assert_eq(Vector2(pillar.position.x, pillar.position.z), Vector2(PILLAR) + Vector2(0.5, 0.5), "it hasn't moved")
+	game.set_physics_process(false)
+	game.vision.set_physics_process(false)
+	assert_eq(_places_that_see_both(game), [], "and while it stands, no place shows both eyes")
 	await _stop(game)
 
 
-func block_cell(game: Node) -> Vector2i:
-	var block: Node = game.door_puzzle.blocks[0]
-	return block.track[block.index]
+func test_the_button_lowers_the_pillar_once_and_for_good() -> void:
+	var game := await _game("wood", AT_THE_DOOR)
+	_stand_on(game, BUTTON)
+	await _frames(3)
+	assert_true(game.door_puzzle.button.pressed, "pressed")
+	assert_true(game.story.has(DoorPuzzle.pillar_flag("wood")), "remembered at once")
+	assert_true(game.camera.is_looking() and not game.ulun.controls_enabled, "the view shows the pillar")
+	var seconds: float = ConfigStore.camera.look_shake_seconds + ConfigStore.puzzle.pillar_sink_seconds + 2.0
+	await _frames(ceili(seconds * 60.0))
+	assert_false(game.door_puzzle.pillar.visible, "gone into the ground")
+	assert_true(game.grid.is_open_floor(PILLAR), "its cell is free")
+	game.load_map("wood", "from_shrine")
+	await _frames(2)
+	assert_true(game.door_puzzle.pillar.down and game.door_puzzle.button.pressed, "still down later")
+	assert_true(game.grid.is_open_floor(PILLAR), "and still free")
+	game.set_physics_process(false)
+	game.vision.set_physics_process(false)
+	assert_true(Vector2(BUTTON) + Vector2(0.5, 0.5) in _places_that_see_both(game), "from the button both eyes can be lit")
+	await _stop(game)
 
 
 func test_the_door_opens_with_both_eyes_lit_and_leads_in() -> void:
 	var game := await _game("wood", AT_THE_DOOR)
 	assert_eq(game._exit_overrides.get(Vector2i(46, 7)), "#", "the mouth is shut")
-	game.door_puzzle.blocks[0].place(1)
+	_lower_pillar(game)
 	_stand_on(game, SEES_BOTH)
 	_look(game, Vector2.UP)
 	assert_eq(await _wait_for_scene(game, 600), "shrine_door_opens", "it opens")
@@ -118,7 +122,7 @@ func test_the_door_opens_with_both_eyes_lit_and_leads_in() -> void:
 
 func test_the_pale_cone_opens_no_eye() -> void:
 	var game := await _game("wood", AT_THE_DOOR.filter(func(flag: String) -> bool: return flag != "has_sword"))
-	game.door_puzzle.blocks[0].place(1)
+	_lower_pillar(game)
 	_stand_on(game, SEES_BOTH)
 	_look(game, Vector2.UP)
 	await _frames(120)

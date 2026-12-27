@@ -1,11 +1,12 @@
 extends Node
 ## The shrine's two-eyed door in the open map: feeds the light on its eyes to
-## the rule (linked_carvings.gd), lets Ulun push the fallen block, gives the hint
-## when the player is stuck, and opens the jaws. What was opened and moved is
+## the rule (linked_carvings.gd), watches the floor button that lowers the fallen
+## pillar, gives the hint when the player is stuck, and opens the jaws. What was opened and lowered is
 ## remembered by the story.
 
 const LinkedCarvings := preload("res://scripts/props/linked_carvings.gd")
-const PushBlock := preload("res://scripts/props/push_block.gd")
+const FallenPillar := preload("res://scripts/props/fallen_pillar.gd")
+const FloorButton := preload("res://scripts/props/floor_button.gd")
 const StuckTimer := preload("res://scripts/story/stuck_timer.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
 
@@ -14,7 +15,8 @@ var game: Node
 var logic: RefCounted
 var eyes: Array[Node] = []
 var door: Node3D
-var blocks: Array[Node] = []
+var pillar: Node3D
+var button: Node3D
 var stuck: RefCounted
 
 var _entry := {}
@@ -25,8 +27,9 @@ static func flag(map: String, link: String) -> String:
 	return "door:%s:%s" % [map, link]
 
 
-static func block_flag(map: String, id: String, index: int) -> String:
-	return "block:%s:%s:%d" % [map, id, index]
+## The flag that remembers the floor button lowered the pillar.
+static func pillar_flag(map: String) -> String:
+	return "pillar:%s:down" % map
 
 
 ## Picks up the parts of a level that was just built, as the story left them.
@@ -34,16 +37,15 @@ func restore(level_root: Node3D) -> void:
 	logic = null
 	door = null
 	eyes.clear()
-	blocks.clear()
+	pillar = null
+	button = null
 	_entry = game.companion.shrine_door
 	for node in level_root.get_children():
-		if node is PushBlock:
-			blocks.append(node)
-			node.sound.connect(game.play_sound)
-			node.moved.connect(_remember_block.bind(node))
-			for i in node.track.size():
-				if game.story.has(block_flag(game.level_name, node.id, i)):
-					node.place(i)
+		if node is FallenPillar:
+			pillar = node
+		elif node is FloorButton:
+			button = node
+	_restore_pillar()
 	if _entry.is_empty() or _entry["link"] == "":
 		return
 	for carving in get_tree().get_nodes_in_group("carvings"):
@@ -67,8 +69,9 @@ func restore(level_root: Node3D) -> void:
 ## Runs while nothing holds the world.
 func tick(delta: float) -> void:
 	var at: Vector2 = game.ulun.ground_position()
-	for block in blocks:
-		block.lean(at, game.ulun.walk_direction, game.ulun.config.body_radius + 0.12, delta)
+	if button != null and not button.pressed and button.under(at):
+		_press()
+		return
 	if logic == null:
 		return
 	var gold: bool = game.vision.is_gold()
@@ -122,8 +125,33 @@ func _light(eye: Node, quietly: bool) -> void:
 	eye.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength, quietly)
 
 
-func _remember_block(index: int, block: Node) -> void:
-	for i in block.track.size():
-		if i != index:
-			game.story.clear_flag(block_flag(game.level_name, block.id, i))
-	game.story.set_flag(block_flag(game.level_name, block.id, index))
+## The pillar stands on its cell unless the story has it lowered.
+func _restore_pillar() -> void:
+	if pillar == null:
+		return
+	game.grid.occupied.erase(pillar.cell)
+	if game.story.has(pillar_flag(game.level_name)):
+		pillar.lower(0.0)
+		if button != null:
+			button.press(0.0)
+	else:
+		game.grid.occupied.append(pillar.cell)
+
+
+## The button sinks, the view goes to the pillar, and the pillar slides into the
+## ground. The story remembers it at once, so it can't be undone by falling or
+## leaving.
+func _press() -> void:
+	var config: Resource = ConfigStore.puzzle
+	button.press(config.button_press_seconds)
+	game.story.set_flag(pillar_flag(game.level_name))
+	game.grid.occupied.erase(pillar.cell)
+	var shake: float = ConfigStore.camera.look_shake_seconds
+	var seconds: float = config.pillar_sink_seconds
+	game.play_sound("stone_scrape")
+	game.show_cue(pillar.global_position * Vector3(1, 0, 1), seconds + shake + 0.6)
+	var sinking := pillar
+	get_tree().create_timer(shake).timeout.connect(func() -> void:
+		if is_instance_valid(sinking):
+			game.play_sound("stone_scrape")
+			sinking.lower(seconds))

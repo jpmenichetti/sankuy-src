@@ -18,12 +18,17 @@ extends "res://scripts/config/config_base.gd"
 @export var hint_after_seconds: float = 45.0
 @export var hint_near_tiles: float = 9.0
 
-@export_group("The block")
-@export var block_height_tiles: float = 1.9
-@export var block_size_tiles: float = 0.92
-## How long Ulun leans on it before it moves, and how long one tile takes.
-@export var push_hold_seconds: float = 0.3
-@export var push_slide_seconds: float = 0.6
+@export_group("The pillar and its button")
+@export var pillar_height_tiles: float = 1.9
+@export var pillar_width_tiles: float = 0.92
+## How long the pillar takes to go into the ground, and the button to sink.
+@export var pillar_sink_seconds: float = 1.6
+@export var button_press_seconds: float = 0.15
+## The button's stone, the bare soil around it, and how near its middle Ulun
+## must stand.
+@export var button_radius_tiles: float = 0.42
+@export var button_color: Color = Color(1.9, 1.8, 1.55)
+@export var button_soil_color: Color = Color(1.0, 0.8, 0.6)
 
 @export_group("The hidden writing")
 @export var writing_height_tiles: float = 1.5
@@ -72,10 +77,11 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "hint_after_seconds", 1.0, 600.0)
 	_clamp_field(report, "hint_near_tiles", 1.0, 50.0)
 	# Lower than what the cone sees over, it would hide nothing.
-	_clamp_field(report, "block_height_tiles", 0.7, 5.0)
-	_clamp_field(report, "block_size_tiles", 0.8, 0.98)
-	_clamp_field(report, "push_hold_seconds", 0.0, 3.0)
-	_clamp_field(report, "push_slide_seconds", 0.05, 5.0)
+	_clamp_field(report, "pillar_height_tiles", 0.7, 5.0)
+	_clamp_field(report, "pillar_width_tiles", 0.8, 0.98)
+	_clamp_field(report, "pillar_sink_seconds", 0.05, 10.0)
+	_clamp_field(report, "button_press_seconds", 0.0, 3.0)
+	_clamp_field(report, "button_radius_tiles", 0.2, 0.6)
 	_clamp_field(report, "writing_height_tiles", 0.5, 4.0)
 	_clamp_field(report, "writing_wall_lighter", 0.0, 1.0)
 	_clamp_field(report, "writing_fade_seconds", 0.01, 5.0)
