@@ -42,8 +42,12 @@ extends "res://scripts/config/config_base.gd"
 @export var writing_notice_share: float = 0.25
 ## How long the middle of the cone must rest on the scratched line, and how
 ## many degrees off the middle still count.
-@export var scratched_hold_seconds: float = 1.5
-@export var scratched_degrees: float = 16.0
+@export var scratched_hold_seconds: float = 0.8
+@export var scratched_degrees: float = 28.0
+## How long a full hold takes to drain away again after the cone leaves, and how
+## bright the eye is as soon as it is found (0 to 1).
+@export var scratched_drain_seconds: float = 2.0
+@export var scratched_first_glow: float = 0.45
 
 @export_group("The watching statues")
 @export var statue_height_tiles: float = 1.45
@@ -89,6 +93,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "writing_notice_share", 0.01, 1.0)
 	_clamp_field(report, "scratched_hold_seconds", 0.1, 10.0)
 	_clamp_field(report, "scratched_degrees", 1.0, 45.0)
+	_clamp_field(report, "scratched_drain_seconds", 0.1, 30.0)
+	_clamp_field(report, "scratched_first_glow", 0.0, 1.0)
 	_clamp_field(report, "statue_height_tiles", 0.5, 4.0)
 	_clamp_field(report, "statue_blade_shift", -0.5, 0.5)
 	_clamp_field(report, "statue_unseen_seconds", 0.0, 5.0)

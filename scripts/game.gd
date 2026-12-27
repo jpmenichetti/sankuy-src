@@ -1246,6 +1246,8 @@ func _use(target: Node) -> void:
 	elif target is ExamineSpot or target is ReadSpot:
 		if runner.play(target.scene):
 			ulun.look_toward(target.global_position)
+			if target is ReadSpot:
+				target.used.emit()
 	else:
 		_talk_to(target)
 
