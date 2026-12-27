@@ -414,10 +414,18 @@ func _update_objective() -> void:
 	objective_hud.set_heading(_plain_text(router.heading))
 	objective_hud.set_text(_plain_text(step["text"]))
 	var points: Array[Vector2] = []
-	for cell in router.marker_points(step, story, level_name, _companion_of):
+	for cell in router.marker_points(step, story, level_name, _companion_of, _villager_spot):
 		var world := Vector3(cell.x, ConfigStore.objective.height_tiles, cell.y)
 		points.append(camera.unproject_position(world))
 	objective_hud.show_markers(points, get_viewport().get_visible_rect())
+
+
+## Where that villager is on this map now, or null.
+func _villager_spot(id: String) -> Variant:
+	for villager in get_tree().get_nodes_in_group("npcs"):
+		if villager.id == id and not villager.is_queued_for_deletion():
+			return villager.ground_position()
+	return null
 
 
 ## Text with its {Name} tags written as "icon Name".

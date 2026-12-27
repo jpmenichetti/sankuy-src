@@ -382,3 +382,36 @@ func test_the_statues_are_spoken_of_halfway_along_the_hidden_corridor() -> void:
 		assert_true(Loader.trigger_under(companion, Vector2i(x, 10), story).is_empty(), "silent by the secret door, column %d" % x)
 	for row in [10, 11]:
 		assert_eq(Loader.trigger_under(companion, Vector2i(16, row), story).get("scene", ""), "ruins_statues_after", "row %d" % row)
+
+
+func _goal(game: Node) -> String:
+	return game.dialog_store.objectives.current_step(game.story)["id"]
+
+
+func _marks(game: Node) -> Array:
+	var router: RefCounted = game.dialog_store.objectives
+	return router.marker_points(router.current_step(game.story), game.story, game.level_name, game._companion_of, game._villager_spot)
+
+
+func test_after_the_well_the_goal_is_to_follow_kalnal_wherever_he_is() -> void:
+	var flags := ["has_sword", "ruins_collapsed", "visited:farm", "visited:village", "seen:village_both_done", "seen:village_yalan_legend", "seen:village_kalnal_before"]
+	var game := await _game("village@from_well", flags)
+	game.runner.play("village_kalnal_after")
+	await _read(game)
+	assert_eq(_goal(game), "follow_kalnal")
+	await _frames(20)
+	var kalnal := _kalnal(game)
+	assert_eq(_marks(game), [kalnal.ground_position()], "the marker is on him as he walks")
+	for i in 1200:
+		if _kalnal(game) == null:
+			break
+		await tree.physics_frame
+	assert_eq(_marks(game), [Vector2(37.5, 12.5)], "then on the way he took")
+	await _stop(game)
+	game = await _game("river@from_village", AFTER_INTRO)
+	await _frames(5)
+	assert_eq(_goal(game), "follow_kalnal")
+	assert_eq(_marks(game), [_kalnal(game).ground_position()], "on him at the river, walking in")
+	game.story.set_flag("seen:river_kalnal")
+	assert_eq(_goal(game), "take_the_sword_to_siltikalun", "the older goal returns")
+	await _stop(game)

@@ -29,10 +29,10 @@ func _points(router: RefCounted, flags: Array, map_name: String) -> Array[Vector
 	return router.marker_points(router.current_step(story), story, map_name, _companion_of)
 
 
-func test_the_real_file_is_clean_and_has_the_eleven_steps() -> void:
+func test_the_real_file_is_clean_and_has_the_twelve_steps() -> void:
 	var router := _real()
 	assert_eq(router.errors, [] as Array[String], "no problems")
-	assert_eq(router.steps.size(), 11, "eleven steps")
+	assert_eq(router.steps.size(), 12, "twelve steps")
 
 
 func test_inside_the_shrine_the_goal_has_no_marker() -> void:
@@ -92,9 +92,9 @@ func test_in_the_ruins_the_altar_is_marked_after_the_statues_scene() -> void:
 func test_the_last_step_leads_from_the_farm_to_the_river_and_the_wood() -> void:
 	var router := _real()
 	var flags := ["ruins_collapsed", "seen:village_kalnal_after"]
-	assert_eq(router.current_step(_story(flags))["id"], "take_the_sword_to_siltikalun", "last step")
+	assert_eq(router.current_step(_story(flags))["id"], "follow_kalnal", "first he follows Kalnal")
+	assert_eq(router.current_step(_story(flags + ["seen:river_kalnal"]))["id"], "take_the_sword_to_siltikalun", "then on")
 	for seen in [[], ["seen:river_kalnal"]]:
-		var story := _story(flags + seen)
 		for way in [["farm", "village"], ["village", "river"]]:
 			var gate: Dictionary = _companion_of(way[0]).exits.filter(func(e: Dictionary) -> bool: return e["to"] == way[1])[0]
 			assert_eq(_points(router, flags + seen, way[0]), [Vector2(router._exit_cell(gate)) + Vector2(0.5, 0.5)], "%s points to %s" % way)

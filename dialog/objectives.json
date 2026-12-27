@@ -58,6 +58,15 @@
       ]
     },
     {
+      "id": "follow_kalnal",
+      "when": ["seen:village_kalnal_after"],
+      "unless": ["seen:river_kalnal"],
+      "text": "Follow {Kalnal}",
+      "targets": [
+        {"map": "river", "follow": "Kalnal"}
+      ]
+    },
+    {
       "id": "find_the_scale",
       "when": ["visited:siltikalun"],
       "text": "Find the scale",
