@@ -38,8 +38,13 @@ var water_grey: Array[Dictionary] = []
 var green_rows: Array[Dictionary] = []
 ## Where Ulun comes back after falling: each {min, max, back (a cell), when, unless}.
 var checkpoints: Array[Dictionary] = []
-## The deer that have a name: each {cell, id, look, herd}.
+## The deer that have a name: each {cell, id, look, herd, wakes_after (a scene
+## it stands still until, or ""), healed_scene (played once it is healed, or "")}.
 var enemies: Array[Dictionary] = []
+## The herds: each {id, wait (cells), gather (cells), leave (cell), show (cell)}.
+var herds: Array[Dictionary] = []
+## {min, max}, or empty: the wall tiles the shrine's door covers.
+var shrine_door: Dictionary = {}
 ## True for maps where Ulun can attack from the start (the deer clearing).
 var grants_sword := false
 ## Scene played when the map first loads in a game.
@@ -97,7 +102,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -230,6 +235,8 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_chests(data.get("chests", []), grid)
 	_read_resting_places(data.get("resting_places", []), grid)
 	_read_enemies(data.get("enemies", []), grid)
+	_read_herds(data.get("herds", []), grid)
+	_read_shrine_door(data.get("shrine_door", {}), grid)
 	_read_ambience(data.get("ambience", []))
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
@@ -383,7 +390,44 @@ func _read_enemies(value: Variant, grid: RefCounted) -> void:
 		if id == "" or enemies.any(func(other: Dictionary) -> bool: return other["id"] == id or other["cell"] == cell):
 			messages.append("%s: the enemy at %s needs an \"id\" and a cell of its own" % [source, describe(cell)])
 			continue
-		enemies.append({"cell": cell, "id": id, "look": _text(entry, "look"), "herd": _text(entry, "herd")})
+		enemies.append({"cell": cell, "id": id, "look": _text(entry, "look"), "herd": _text(entry, "herd"),
+			"wakes_after": _text(entry, "wakes_after"), "healed_scene": _text(entry, "healed_scene")})
+
+
+func _read_herds(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "herds"):
+		var id := _text(entry, "id")
+		var herd := {"id": id}
+		for list in ["wait", "gather"]:
+			var cells: Array[Vector2i] = []
+			for spot in entry.get(list) if entry.get(list) is Array else []:
+				var cell: Variant = _cell(spot, grid, "the herd \"%s\"'s \"%s\"" % [id, list])
+				if cell != null:
+					cells.append(cell)
+			herd[list] = cells
+		for spot in ["leave", "show"]:
+			herd[spot] = _cell(entry.get(spot), grid, "the herd \"%s\"'s \"%s\"" % [id, spot])
+		if id == "" or herd["wait"].is_empty() or herd["gather"].is_empty() or herd["leave"] == null or herd["show"] == null:
+			messages.append("%s: every herd needs an \"id\", \"wait\" and \"gather\" (lists of cells), \"leave\" and \"show\" (one cell each)" % source)
+			continue
+		herds.append(herd)
+	for enemy in enemies:
+		if enemy["herd"] != "" and herd_called(enemy["herd"]).is_empty():
+			messages.append("%s: the enemy at %s is in the herd \"%s\", which is not in \"herds\"" % [source, describe(enemy["cell"]), enemy["herd"]])
+
+
+func _read_shrine_door(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"shrine_door\" must be an { ... } object" % source)
+	elif not value.is_empty():
+		shrine_door = _area(value, grid, "the shrine's door")
+
+
+func herd_called(id: String) -> Dictionary:
+	for herd in herds:
+		if herd["id"] == id:
+			return herd
+	return {}
 
 
 ## The { ... } objects of a list, with a message for anything else.

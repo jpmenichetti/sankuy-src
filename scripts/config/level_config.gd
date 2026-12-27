@@ -138,6 +138,9 @@ extends "res://scripts/config/config_base.gd"
 @export var water_color: Color = Color(0.25, 0.45, 0.7)
 ## The water's color where the poison has turned it all grey.
 @export var water_grey_color: Color = Color(0.47, 0.47, 0.45)
+## The shrine's door in the grey wood.
+@export var shrine_door_height: float = 2.4
+@export var shrine_door_color: Color = Color(0.42, 0.44, 0.46)
 @export var stepping_stone_color: Color = Color(0.86, 0.84, 0.78)
 @export var soil_color: Color = Color(0.4, 0.28, 0.18)
 ## The sandy path drawn on exit tiles, so you can see where a map ends.
@@ -201,6 +204,9 @@ extends "res://scripts/config/config_base.gd"
 ## Tall (Y) and young (y) trees are this many times the usual height.
 @export var tall_tree_scale: float = 1.6
 @export var young_tree_scale: float = 0.6
+## An old dry (Q) tree: how many times as thick and as tall as a usual one.
+@export var thick_tree_scale: float = 2.2
+@export var thick_tree_height_scale: float = 1.7
 ## The dry (X) tree's grey, and how much crowns sway (tiles) and how fast.
 @export var dry_tree_color: Color = Color(0.45, 0.42, 0.38)
 @export var tree_sway: float = 0.03
@@ -321,6 +327,9 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "tree_lean_degrees", 0.0, 20.0)
 	_clamp_field(report, "tall_tree_scale", 0.5, 3.0)
 	_clamp_field(report, "young_tree_scale", 0.2, 1.5)
+	_clamp_field(report, "thick_tree_scale", 1.0, 2.4)
+	_clamp_field(report, "thick_tree_height_scale", 0.5, 3.0)
+	_clamp_field(report, "shrine_door_height", 0.5, 5.0)
 	_clamp_field(report, "tree_sway", 0.0, 0.2)
 	_clamp_field(report, "tree_sway_speed", 0.0, 6.0)
 	_clamp_field(report, "fade_transparency", 0.0, 1.0)

@@ -64,7 +64,7 @@ func _reachable(grid: RefCounted, start: Vector2i, closed: Callable = func(_cell
 
 
 func test_the_chapters_maps_have_no_messages() -> void:
-	for map_name in ["river"]:
+	for map_name in ["river", "wood"]:
 		assert_eq(Loader.load_map(map_name)["messages"], [] as Array[String], map_name)
 
 
@@ -136,4 +136,148 @@ func test_the_water_is_as_grey_as_the_map_says_and_keeps_it() -> void:
 	assert_eq(game._ambience.playing.keys(), ["stream_loop"], "the stream is heard")
 	game.load_map("village", "from_river")
 	assert_eq(game._ambience.playing.keys(), [], "and stops in the village")
+	await _stop(game)
+
+
+## Reads the running scene to its end with the Interact button.
+func _read(game: Node) -> void:
+	for i in 400:
+		if not game.runner.is_playing():
+			return
+		game.runner.interact()
+		await tree.physics_frame
+
+
+func _deer(game: Node, id: String) -> Node:
+	for deer in game.deer_root.get_children():
+		if deer.id == id:
+			return deer
+	return null
+
+
+func _heal(deer: Node) -> void:
+	for i in ConfigStore.deer.hits_to_heal:
+		deer.receive_hit(deer.global_position + Vector3(0, 0, 1))
+
+
+const IN_THE_WOOD := AFTER_INTRO + ["visited:river", "seen:river_kalnal"]
+
+
+func test_the_wood_can_be_walked_from_the_river_to_the_door_past_the_chest() -> void:
+	var loaded := Loader.load_map("wood")
+	var grid: RefCounted = loaded["grid"]
+	var companion: RefCounted = loaded["companion"]
+	var start: Vector2i = companion.arrivals["from_river"]
+	var all := _reachable(grid, start)
+	assert_true(all.has(companion.arrivals["from_shrine"]), "the door")
+	var trigger: Dictionary = companion.triggers[0]
+	var without_trigger := _reachable(grid, start, func(cell: Vector2i) -> bool: return Rect2i(trigger["min"], trigger["max"] - trigger["min"] + Vector2i.ONE).has_point(cell))
+	assert_false(without_trigger.has(Vector2i(11, 13)), "the stag's scene can't be walked around")
+	# The clearing: columns 29 to 43, lines 6 to 21.
+	var thick := 0
+	for y in range(5, 21):
+		for x in range(28, 43):
+			var cell := Vector2i(x, y)
+			assert_true(all.has(cell) or not grid.is_open_floor(cell), "%s can be reached" % cell)
+			if grid.tile_at(x, y) == "Q" and [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].all(func(step: Vector2i) -> bool: return grid.is_open_floor(cell + step)):
+				thick += 1
+	assert_true(thick >= 4, "%d thick trees stand free" % thick)
+	var chest: Vector2i = grid.chests[0]
+	var before_clearing := _reachable(grid, start, func(cell: Vector2i) -> bool: return cell.x >= 28)
+	assert_true(before_clearing.has(chest + Vector2i.DOWN), "the chest is on this side of the clearing")
+
+
+func test_the_stag_waits_to_be_found_and_then_charges() -> void:
+	var game := await _game("wood", IN_THE_WOOD)
+	var stag := _deer(game, "stag")
+	assert_eq(game.time_of_day, "overcast", "flat light")
+	game.ulun.look.hold = Vector2.DOWN
+	_stand_on(game, Vector2i(7, 13))
+	await _frames(3)
+	assert_eq(game.runner.current_scene, "wood_first_deer", "the scene")
+	for i in 30:
+		game.runner.interact()
+		await tree.physics_frame
+		if game.runner.state == game.runner.State.EVENT:
+			break
+	assert_eq(game.runner.state, game.runner.State.EVENT, "it waits")
+	assert_true(game.ulun.aim_enabled and not game.ulun.controls_enabled, "Ulun can look but not walk")
+	game.ulun.look.hold = Vector2.DOWN
+	await _frames(60)
+	assert_eq(game.runner.state, game.runner.State.EVENT, "still waiting while the cone is elsewhere")
+	game.ulun.look.hold = stag.ground_position() - game.ulun.ground_position()
+	await _frames(90)
+	assert_true(game.runner.state != game.runner.State.EVENT, "found")
+	assert_false(game.ulun.aim_enabled, "back to the scene")
+	await _read(game)
+	assert_eq(stag.brain.state, stag.Brain.State.WARNING, "it comes for him")
+	await _stop(game)
+
+
+func test_skipping_the_stags_scene_never_hangs() -> void:
+	var game := await _game("wood", IN_THE_WOOD)
+	_stand_on(game, Vector2i(7, 13))
+	await _frames(3)
+	game.runner.skip()
+	await _frames(5)
+	assert_false(game.runner.is_playing(), "over")
+	assert_true(_deer(game, "stag").is_awake(), "and the stag is awake")
+	await _stop(game)
+
+
+func test_healing_the_stag_plays_its_scene_once_it_has_bolted() -> void:
+	var game := await _game("wood", IN_THE_WOOD + ["seen:wood_first_deer"])
+	var stag := _deer(game, "stag")
+	_stand_on(game, Vector2i(9, 11))
+	await _frames(2)
+	_heal(stag)
+	await _frames(20)
+	assert_true(game.world.is_held(), "Ulun stands and watches")
+	assert_true(stag.speed() < 0.1, "it looks at him first")
+	await _frames(ceili(ConfigStore.herd.heal_scene_seconds * 60.0))
+	assert_eq(game.runner.current_scene, "wood_deer_healed", "then the scene")
+	assert_true(stag.speed() > 1.0, "and it is running")
+	await _read(game)
+	assert_false(game.world.is_held(), "over")
+	assert_true(game.story.has("healed:wood:stag"), "healed for good")
+	await _stop(game)
+
+
+func test_after_two_healed_and_a_fall_one_deer_is_left_and_awake() -> void:
+	var game := await _game("wood", IN_THE_WOOD + ["seen:wood_first_deer", "healed:wood:stag"])
+	_stand_on(game, Vector2i(26, 13))
+	await _frames(3)
+	assert_eq(["leader", "second", "third"].map(func(id: String) -> bool: return _deer(game, id).is_awake()), [true, false, false], "only the leader is awake")
+	_heal(_deer(game, "leader"))
+	_heal(_deer(game, "second"))
+	await _frames(3)
+	game.ulun.health.take(1)
+	game.restart_room()
+	await _frames(3)
+	assert_eq(game.ulun.ground_position(), Vector2(24.5, 13.5), "back at the edge of the clearing")
+	assert_eq(game.ulun.health.hearts, game.ulun.health.max_hearts, "with full hearts")
+	assert_eq(tree.get_nodes_in_group("enemies").map(func(deer: Node) -> String: return deer.id), ["third"], "one is left to fight")
+	assert_true(_deer(game, "third").is_awake(), "and it is awake")
+	assert_true(_deer(game, "leader") != null and _deer(game, "second") != null, "the healed ones wait at the edge")
+	await _stop(game)
+
+
+func test_the_healed_herd_leaves_and_the_camera_shows_the_door() -> void:
+	var game := await _game("wood", IN_THE_WOOD + ["seen:wood_first_deer", "healed:wood:stag"])
+	_stand_on(game, Vector2i(36, 13))
+	for id in ["third", "leader", "second"]:
+		_heal(_deer(game, id))
+	Engine.time_scale = 4.0
+	for i in 900:
+		await tree.physics_frame
+		if game.camera.is_looking():
+			break
+	Engine.time_scale = 1.0
+	assert_true(game.camera.is_looking(), "the camera turns to the door")
+	assert_false(game.ulun.controls_enabled, "Ulun waits meanwhile")
+	await _frames(ceili(ConfigStore.herd.door_look_seconds * 60.0) + 5)
+	assert_true(game.ulun.controls_enabled, "then he goes on")
+	assert_eq(game.deer_root.get_child_count(), 0, "the herd is gone")
+	game.load_map("wood", "from_river")
+	assert_eq(game.deer_root.get_child_count(), 0, "for good")
 	await _stop(game)

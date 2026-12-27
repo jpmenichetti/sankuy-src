@@ -76,6 +76,10 @@ var _arc: MeshInstance3D
 var _voice: AudioStreamPlayer
 
 
+## True while he may look around with the stick although his controls are off.
+var aim_enabled := false
+
+
 func _ready() -> void:
 	if config == null:
 		config = ConfigStore.player
@@ -152,7 +156,7 @@ func _physics_process(delta: float) -> void:
 
 	if controls_enabled and ((Input.is_action_just_pressed("attack") and _may_attack() and sword.press()) or remembered_swing):
 		_swing()
-	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled else Vector2.ZERO
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled or aim_enabled else Vector2.ZERO
 	var previous_device := look.device
 	look.update(stick, yaw, _cursor_on_ground(camera), Vector2(global_position.x, global_position.z), delta)
 	if look.device != previous_device:

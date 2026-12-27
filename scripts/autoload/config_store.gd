@@ -27,6 +27,7 @@ const TextConfig := preload("res://scripts/config/text_config.gd")
 const GroundConfig := preload("res://scripts/config/ground_config.gd")
 const ChestConfig := preload("res://scripts/config/chest_config.gd")
 const RestConfig := preload("res://scripts/config/rest_config.gd")
+const HerdConfig := preload("res://scripts/config/herd_config.gd")
 const TimeOfDayConfig := preload("res://scripts/config/time_of_day_config.gd")
 
 const PACKED_DIR := "res://config"
@@ -57,6 +58,7 @@ var objective := ObjectiveConfig.new()
 var ground := GroundConfig.new()
 var chest := ChestConfig.new()
 var rest := RestConfig.new()
+var herd := HerdConfig.new()
 ## The time-of-day presets by name ("morning", "interior_dark"): each one is
 ## config/time_of_day/<name>.tres.
 var time_of_day := {}
@@ -87,6 +89,7 @@ var _kinds := {
 	"ground": GroundConfig,
 	"chest": ChestConfig,
 	"rest": RestConfig,
+	"herd": HerdConfig,
 }
 
 ## The presets a map can name.

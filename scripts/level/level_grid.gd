@@ -33,6 +33,7 @@ const EXIT := ">"
 const TREE_TALL := "Y"
 const TREE_YOUNG := "y"
 const TREE_DRY := "X"
+const TREE_THICK := "Q"
 const TRAIL := ":"
 const BUSH := "b"
 const TALL_GRASS := "g"
@@ -47,7 +48,7 @@ const SEALED := "D"
 ## A sun carving on a wall. Blocks walking and sight.
 const CARVING := "*"
 ## Everything that can't be walked on.
-const BLOCKS_WALKING := [WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, FENCE, WELL, BUSH, STUMP, FIREWOOD, ALTAR, GUARDIAN, SEALED, CARVING]
+const BLOCKS_WALKING := [WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, TREE_THICK, ROCK, FENCE, WELL, BUSH, STUMP, FIREWOOD, ALTAR, GUARDIAN, SEALED, CARVING]
 ## Legend characters that later milestones build. Until then they are floor.
 const LATER := {
 	"K": "key", "B": "push block", "S": "floor switch",
@@ -182,7 +183,7 @@ func _parse(text: String) -> void:
 		for c in line.length():
 			var ch := line[c]
 			match ch:
-				FLOOR, WALL, WATER, STEPPING_STONE, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
+				FLOOR, WALL, WATER, STEPPING_STONE, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, TREE_THICK, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
 					out += ch
 				NPC:
 					npcs.append(Vector2i(c, r))

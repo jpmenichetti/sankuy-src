@@ -16,6 +16,8 @@ Files to save in assets/incoming/:
 
 Why: the first animal Ulun fights is an antlered stag, and the crash of its antlers wakes the herd. Do the five poisoned images first. The healed ones are seen for a few seconds.
 
+Received 2026-12-27: the five poisoned images, imported and in the game. Still missing: the five healed ones.
+
 Notes for Claude Code:
 
 - File names follow `deer_*`, with the same eight directions. Left-facing views are mirrored in code.

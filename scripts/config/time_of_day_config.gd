@@ -27,6 +27,9 @@ extends "res://scripts/config/config_base.gd"
 ## How much the world outside the cone is darkened (replaces vision.tres).
 @export var dimming: float = 0.45
 ## How far the cone reaches, in tiles (replaces vision.tres).
+## How strongly a deer moving outside the cone shows as a shape. 0 uses the
+## usual strength from vision.tres.
+@export var fog_shape_opacity: float = 0.0
 @export var cone_range_tiles: float = 8.0
 
 @export_group("Light that travels with Ulun")
@@ -44,5 +47,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sun_direction_degrees", -360.0, 360.0)
 	_clamp_field(report, "dimming", 0.0, 1.0)
 	_clamp_field(report, "cone_range_tiles", 1.0, 30.0)
+	_clamp_field(report, "fog_shape_opacity", 0.0, 1.0)
 	_clamp_field(report, "carried_light_energy", 0.0, 8.0)
 	return report

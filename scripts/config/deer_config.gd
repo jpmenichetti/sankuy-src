@@ -86,6 +86,10 @@ extends "res://scripts/config/config_base.gd"
 @export var facing_hysteresis_degrees: float = 10.0
 ## How tall a deer stands in its picture, from hooves to ear tips.
 @export var sprite_height_tiles: float = 1.3
+## How tall a stag stands, from hooves to the tips of its antlers, and how
+## tall from the side, where its head hangs low.
+@export var stag_height_tiles: float = 1.65
+@export var stag_side_height_tiles: float = 1.25
 ## Seconds between hoof sounds while walking and while charging.
 @export var hoof_interval_walk: float = 0.45
 @export var hoof_interval_charge: float = 0.16

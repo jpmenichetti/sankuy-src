@@ -40,9 +40,14 @@ var config: Resource
 var reveal_state: int = EnemyReveal.SHOWN
 ## Where the deer's pictures are read from. Tests point it elsewhere.
 var character_dir := CHARACTER_DIR
+## The first word of its picture files. A picture this look doesn't have is
+## the ordinary deer's.
+var look := "deer"
 
 var _textures := {}
 var _cycles := {}
+## How tall each still picture stands, in tiles.
+var _heights := {}
 ## Per walk sheet: how much to size its frames so the tallest frame stands as
 ## tall as the still picture.
 var _cycle_fit := {}
@@ -80,14 +85,20 @@ func setup(deer_config: Resource) -> void:
 	for state in ["poisoned", "healed"]:
 		for view in VIEWS:
 			var key: String = "%s_%s" % [state, view]
-			var still := _load_picture("deer_%s.png" % key)
+			# Walk sheets only go with stills of the same look.
+			var own := look
+			var still := _load_picture("%s_%s.png" % [own, key])
+			if still == null:
+				own = "deer"
+				still = _load_picture("deer_%s.png" % key)
 			if still:
 				_textures[key] = still
+				_heights[still] = _standing_height(own, view)
 			# Walk sheets: deer_walk_<view>_N (poisoned), deer_walk_healed_<view>_N.
 			var sheet: String = "walk_%s" % view if state == "poisoned" else "walk_healed_%s" % view
 			var frames: Array[Texture2D] = []
 			for i in WALK_FRAMES:
-				var frame := _load_picture("deer_%s_%d.png" % [sheet, i])
+				var frame := _load_picture("%s_%s_%d.png" % [own, sheet, i])
 				if frame:
 					frames.append(frame)
 			if frames.size() == WALK_FRAMES and _textures.has(key):
@@ -100,6 +111,13 @@ func setup(deer_config: Resource) -> void:
 		_build_blocks()
 	_build_ash()
 	_build_daze()
+
+
+## A stag's antlers stand above the ears; from the side its head hangs low.
+func _standing_height(own: String, view: String) -> float:
+	if own != "stag":
+		return config.sprite_height_tiles
+	return config.stag_side_height_tiles if view == "side" else config.stag_height_tiles
 
 
 ## A walk sheet for a still picture, sized so its tallest frame stands as
@@ -320,7 +338,7 @@ func _set_texture(texture: Texture2D, size_from: Texture2D = null, fit: float = 
 	_fog.texture = _blurred_copy(texture, ConfigStore.vision.fog_shape_blur)
 	_flash.texture = _white_copy(texture)
 	# Sized by the figure, not the canvas, so every view stands the same height.
-	_sprite.pixel_size = config.sprite_height_tiles / _figure_height(size_from) * float(size_from.get_height()) / float(texture.get_height()) * fit
+	_sprite.pixel_size = _heights.get(size_from, config.sprite_height_tiles) / _figure_height(size_from) * float(size_from.get_height()) / float(texture.get_height()) * fit
 	_fog.pixel_size = _sprite.pixel_size
 	_sprite.offset = Vector2(0.0, texture.get_height() / 2.0) # hooves on the origin
 	_fog.offset = _sprite.offset

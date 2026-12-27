@@ -13,6 +13,7 @@ one tile is one step of walking (one world unit).
 | `Y` | Tall, narrow tree |
 | `y` | Young, small tree |
 | `X` | Dry tree: grey, bare, a few branches and no crown |
+| `Q` | Old dry tree with a thick trunk: a charging deer crashes into it |
 | `R` | Rock (blocks walking and sight) |
 | `P` | Where Ulun starts. Exactly one per level. |
 | `E` | Where a poisoned deer starts. As many as you like. |
@@ -56,7 +57,9 @@ still opens.
 | `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |
 | `chests` | `[{"at": [13, 28], "id": "wood_path"}]`: every `C` needs an entry with a name no other chest in the game has. An opened chest stays open for good |
 | `resting_places` | `[{"at": [8, 40], "kind": "stone"}]`: where Ulun can close his eyes and get his hearts back. `kind` is `stone` (on a patch that is still green), `bench` or `bed`. It needs a floor tile and doesn't block walking |
-| `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good, and optionally other pictures and a herd. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
+| `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good, and optionally other pictures and a herd. `wakes_after` names a scene it stands still until, and `healed_scene` one that plays once it is healed. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
+| `herds` | `[{"id": "clearing", "wait": [[7, 32]], "gather": [[12, 42]], "leave": [24, 35], "show": [10, 48]}]`: deer that fight in steps, in the order `enemies` lists them. Healed ones go to a `wait` cell. When all are healed they meet at the `gather` cells, look back, run to `leave`, and the camera shows `show` |
+| `shrine_door` | `{"cells": [[8, 46], [8, 50]]}`: `#` tiles on one line, drawn as the shrine's door |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |
 | `intro_from` | Name of an arrival: the first time, Ulun starts there and walks to `P` before the start scene |

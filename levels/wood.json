@@ -1,0 +1,44 @@
+{
+  "title": "The grey wood",
+  "time_of_day": "overcast",
+  "ambience": ["wood_wind_loop", "stream_loop"],
+  "water_grey": 1,
+  "ground": {"dryness": 1.0, "greenness": 0.0, "flowers": 0},
+  "grey_ground": {"cells": [[1, 1], [26, 52]], "radius": 4, "falloff": 1},
+  "worn": [
+    {"at": [14, 34], "radius": 3.0},
+    {"at": [10, 48], "radius": 1.8}
+  ],
+  "arrivals": {
+    "from_river": [14, 4],
+    "from_shrine": [10, 48]
+  },
+  "exits": [
+    {"at": [14, 1], "to": "river", "arrive": "from_wood"}
+  ],
+  "checkpoints": [
+    {"cells": [[7, 7], [20, 10]], "return": [14, 5]},
+    {"cells": [[13, 25], [15, 28]], "return": [14, 25]}
+  ],
+  "triggers": [
+    {"cells": [[2, 8], [25, 8]], "scene": "wood_first_deer"}
+  ],
+  "enemies": [
+    {"at": [9, 11], "id": "stag", "look": "stag", "wakes_after": "wood_first_deer", "healed_scene": "wood_deer_healed"},
+    {"at": [12, 34], "id": "leader", "look": "stag", "herd": "clearing"},
+    {"at": [8, 40], "id": "second", "herd": "clearing"},
+    {"at": [19, 37], "id": "third", "herd": "clearing"}
+  ],
+  "herds": [
+    {
+      "id": "clearing",
+      "wait": [[7, 32], [7, 38], [12, 43]],
+      "gather": [[12, 42], [14, 43], [13, 41]],
+      "leave": [24, 35],
+      "show": [10, 48]
+    }
+  ],
+  "chests": [{"at": [11, 23], "id": "wood_path"}],
+  "resting_places": [{"at": [10, 46], "kind": "stone"}],
+  "shrine_door": {"cells": [[8, 46], [8, 50]]}
+}

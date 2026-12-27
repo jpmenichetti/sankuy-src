@@ -12,6 +12,8 @@ const LightCard := preload("res://systems/vision/light_card.gd")
 signal left
 ## Emitted when the last hit heals it.
 signal healed
+## Emitted when it runs head-on into something.
+signal crashed
 
 var config: Resource
 ## Where noises come from. Set before adding the deer to the tree.
@@ -27,6 +29,10 @@ var brain: RefCounted
 var world: RefCounted
 ## Its name in the map's companion file, or "" for a deer with no entry.
 var id := ""
+## Which pictures it uses ("stag"), or "" for the ordinary deer.
+var look := ""
+## How strongly it shows as a shape in the fog; 0 uses the usual strength.
+var fog_opacity := 0.0
 
 @onready var visuals: Node3D = $Visuals
 @onready var _shape: CollisionShape3D = $Collision
@@ -57,6 +63,8 @@ func _ready() -> void:
 	_shape.position.y = config.body_height / 2.0
 	_hooves = _player("Hooves")
 	_voice = _player("Voice")
+	if look != "":
+		visuals.look = look
 	visuals.setup(config)
 	if noise_bus:
 		noise_bus.noise_made.connect(_on_noise)
@@ -69,7 +77,19 @@ func ground_position() -> Vector2:
 
 ## True while it could hear Ulun and charge.
 func is_awake() -> bool:
-	return brain.state != Brain.State.HEALED
+	return not brain.state in [Brain.State.HEALED, Brain.State.ASLEEP]
+
+
+## Healed before the room opened: calm, in its own colors, from the start.
+func show_healed() -> void:
+	remove_from_group("enemies")
+	visuals.heal()
+	set_reveal(EnemyReveal.SHOWN)
+
+
+## One scrape of a hoof, for finding it by ear.
+func scrape() -> void:
+	_play(_hooves, "deer_hoof")
 
 
 ## How fast the deer moves right now, in tiles per second.
@@ -90,7 +110,7 @@ func card() -> Dictionary:
 
 ## Called by the reveal pass: shown, fog shape or hidden.
 func set_reveal(state: int) -> void:
-	visuals.set_reveal(state, ConfigStore.vision.fog_shape_opacity)
+	visuals.set_reveal(state, fog_opacity if fog_opacity > 0.0 else ConfigStore.vision.fog_shape_opacity)
 
 
 ## A sword hit from a swing made at `from`.
@@ -166,6 +186,7 @@ func _handle_events() -> void:
 				_play(_voice, "deer_crash")
 				if noise_bus:
 					noise_bus.make_noise(ground_position(), config.crash_loudness, self)
+				crashed.emit()
 			"hit":
 				visuals.show_hit(float(brain.hits) / float(config.hits_to_heal))
 				_play(_voice, "deer_hit")

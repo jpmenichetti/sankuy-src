@@ -54,7 +54,7 @@
       "text": "Take {Nilpauyki} to {Siltikalun}",
       "targets": [
         {"map": "river", "npc": "Kalnal", "unless": ["seen:river_kalnal"]},
-        {"map": "wood", "cell": [8, 40], "when": ["seen:river_kalnal"]}
+        {"map": "wood", "cell": [9, 48], "when": ["seen:river_kalnal"]}
       ]
     }
   ]

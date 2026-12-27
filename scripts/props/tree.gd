@@ -1,8 +1,9 @@
 extends RefCounted
 ## A tree built from a trunk and a crown, seeded by its cell so a rebuilt map
-## looks the same. Four kinds, written in the map as:
+## looks the same. Five kinds, written in the map as:
 ##   T  an ordinary tree      Y  a tall, narrow tree
 ##   y  a young tree          X  a dry tree: grey, bare, with a few branches
+##   Q  an old dry tree with a trunk as wide as a deer
 ## Every tree stands a little off the middle of its tile, with its own height,
 ## width, turn, lean and green. Its collider (and sight blocker) is its trunk,
 ## wherever the trunk stands. The crown can fade (see fadeable.gd) and sways.
@@ -13,7 +14,7 @@ const Fade := preload("res://scripts/props/fadeable.gd")
 const CROWN_SHADER := preload("res://scripts/props/tree_crown.gdshader")
 const BARK_TEXTURE := "res://assets/textures/bark.png"
 const LEAVES_TEXTURE := "res://assets/textures/leaves.png"
-const KINDS := ["T", "Y", "y", "X"]
+const KINDS := ["T", "Y", "y", "X", "Q"]
 
 # Crown shapes and bark materials, built once and shared by every tree.
 static var _crowns := {}
@@ -33,6 +34,9 @@ static func look(cell: Vector2i, kind: String, config: Resource) -> Dictionary:
 		"y":
 			kind_height = config.young_tree_scale
 			kind_width = 0.7
+		"Q":
+			kind_height = config.thick_tree_height_scale
+			kind_width = config.thick_tree_scale
 	return {
 		"offset": Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * config.tree_offset_max,
 		"height": kind_height * (1.0 + rng.randf_range(-1.0, 1.0) * config.tree_height_variation),
@@ -90,7 +94,7 @@ static func build(root: Node3D, cell: Vector2i, kind: String, min_height: float,
 	body.add_child(visual)
 
 	var rng := Wall.rng_for(cell, 62)
-	var dry := kind == "X"
+	var dry := kind in ["X", "Q"]
 	var bark := _bark(config.dry_tree_color if dry else config.trunk_color, config)
 	# The trunk stands straight over its collider up to the sight height and
 	# only bends above it.

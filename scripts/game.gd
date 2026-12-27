@@ -28,6 +28,8 @@ const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Ambience := preload("res://scripts/audio/ambience.gd")
 const Water := preload("res://scripts/props/water.gd")
+const Herds := preload("res://scripts/enemies/herds.gd")
+const LookForEvent := preload("res://scripts/story/look_for_event.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const ChestOpening := preload("res://scripts/props/chest_opening.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
@@ -139,6 +141,8 @@ var _story_tiles := {}
 ## How grey the water is, read when the map opened.
 var _water_grey := 0.0
 var _ambience: Node
+## The herds of the open map.
+var herds: Node
 
 
 func _ready() -> void:
@@ -172,6 +176,12 @@ func _ready() -> void:
 	reveal.name = "EnemyReveal"
 	reveal.vision_system = vision
 	add_child(reveal)
+	herds = Herds.new()
+	herds.world = world
+	herds.ulun = ulun
+	herds.vision = vision
+	herds.herd_left.connect(_on_herd_left)
+	add_child(herds)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
@@ -751,7 +761,7 @@ func _stop_using() -> void:
 		_using.free()
 	_using = null
 	ulun.stop_looking()
-	for reason in ["chest", "rest"]:
+	for reason in ["chest", "rest", "healed"]:
 		world.set_held(reason, false)
 	_refresh_controls()
 
@@ -983,7 +993,8 @@ func _talk_to(villager: Node) -> void:
 		villager.stop_facing()
 
 
-func _on_scene_finished(_scene_id: String) -> void:
+func _on_scene_finished(scene_id: String) -> void:
+	_wake_deer_after(scene_id)
 	if is_instance_valid(_using) and _using is Rest:
 		_using.waiting = false
 	ulun.stop_looking()
@@ -1005,6 +1016,8 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 		"rubble":
 			_drop_rubble()
 			get_tree().create_timer(ConfigStore.level.ceiling_crack_seconds + ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
+		"look_for":
+			_look_for(_args, done)
 		"draw_sword":
 			story.set_flag("has_sword")
 			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
@@ -1149,20 +1162,97 @@ func healed_flag(id: String) -> String:
 ## One poisoned deer on each E of the level. A named deer that was healed
 ## doesn't come back.
 func _spawn_deer() -> void:
+	herds.clear()
 	for cell in grid.enemies:
-		var id: String = companion.enemy_at(cell).get("id", "")
-		if id != "" and story.has(healed_flag(id)):
-			continue
-		var deer: CharacterBody3D = DEER_SCENE.instantiate()
-		deer.noise_bus = noise_bus
-		deer.ulun = ulun
-		deer.terrain = deer_terrain
-		deer.world = world
-		deer.id = id
-		if id != "":
-			deer.healed.connect(func() -> void: story.set_flag(healed_flag(id)))
-		deer.position = Grid.world_position(cell)
-		deer_root.add_child(deer)
+		var entry: Dictionary = companion.enemy_at(cell)
+		if entry.get("herd", "") == "" and not (entry.has("id") and story.has(healed_flag(entry["id"]))):
+			_add_deer(cell, entry)
+	for herd in companion.herds:
+		_spawn_herd(herd)
+
+
+## The deer of one herd, in the order of the companion file. The healed ones
+## wait at the edge until the rest are healed too; a herd that is all healed
+## has left.
+func _spawn_herd(herd: Dictionary) -> void:
+	var entries: Array = companion.enemies.filter(func(entry: Dictionary) -> bool: return entry["herd"] == herd["id"])
+	var healed: Array = entries.map(func(entry: Dictionary) -> bool: return story.has(healed_flag(entry["id"])))
+	if not false in healed:
+		return
+	var deer := []
+	for i in entries.size():
+		deer.append(_add_deer(herd["wait"][i % herd["wait"].size()] if healed[i] else entries[i]["cell"], entries[i]))
+	herds.start(herd, deer, healed)
+
+
+func _add_deer(cell: Vector2i, entry: Dictionary) -> Node3D:
+	var id: String = entry.get("id", "")
+	var deer: CharacterBody3D = DEER_SCENE.instantiate()
+	deer.noise_bus = noise_bus
+	deer.ulun = ulun
+	deer.terrain = deer_terrain
+	deer.world = world
+	deer.id = id
+	deer.look = entry.get("look", "")
+	var light: Resource = ConfigStore.time_of_day.get(companion.preset_for(story))
+	deer.fog_opacity = light.fog_shape_opacity if light != null else 0.0
+	if id != "":
+		deer.healed.connect(func() -> void: story.set_flag(healed_flag(id)))
+	deer.position = Grid.world_position(cell)
+	deer_root.add_child(deer)
+	var wakes_after: String = entry.get("wakes_after", "")
+	if wakes_after != "" and not story.seen(wakes_after):
+		deer.brain.sleep()
+	var scene: String = entry.get("healed_scene", "")
+	if scene != "":
+		deer.brain.look_first = ConfigStore.herd.heal_look_seconds
+		deer.healed.connect(_play_healed_scene.bind(scene))
+	return deer
+
+
+## A deer that stood still for a scene goes for Ulun when the scene is over.
+func _wake_deer_after(scene: String) -> void:
+	for deer in deer_root.get_children():
+		if companion.enemies.any(func(entry: Dictionary) -> bool: return entry["id"] == deer.id and entry["wakes_after"] == scene):
+			deer.brain.join_hunt(ulun.ground_position())
+
+
+## Ulun stands and watches a healed deer look at him and bolt, and then its
+## scene plays.
+func _play_healed_scene(scene: String) -> void:
+	if story.seen(scene):
+		return
+	_hold("healed", true)
+	var here := level_name
+	get_tree().create_timer(ConfigStore.herd.heal_scene_seconds, false).timeout.connect(func() -> void:
+		_hold("healed", false)
+		if level_name == here and not _restarting:
+			runner.play(scene))
+
+
+## `[look_for <deer>]`: the scene waits until the player finds it.
+func _look_for(args: Array, done: Callable) -> void:
+	var found := deer_root.get_children().filter(func(deer: Node) -> bool: return not args.is_empty() and deer.id == args[0])
+	if found.is_empty():
+		done.call()
+		return
+	var event := LookForEvent.new()
+	event.target = found[0]
+	event.ulun = ulun
+	event.vision = vision
+	event.runner = runner
+	event.finished.connect(done)
+	map_root.add_child(event)
+
+
+## The herd is gone, and the camera shows what it leaves behind.
+func _on_herd_left(entry: Dictionary) -> void:
+	_cue_active = true
+	_refresh_controls()
+	camera.look_finished.connect(func() -> void:
+		_cue_active = false
+		_refresh_controls(), CONNECT_ONE_SHOT)
+	camera.look_at_point(Grid.world_position(entry["show"]), ConfigStore.herd.door_look_seconds)
 
 
 func _label_text() -> String:

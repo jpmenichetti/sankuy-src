@@ -10,7 +10,7 @@ const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const PATH_TEXTURE := Ground.PATH_TEXTURE
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
 ## Tiles drawn as plain floor.
-const FLOOR_LIKE := [".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
+const FLOOR_LIKE := [".", "T", "Y", "y", "X", "Q", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
 const HiddenArea := preload("res://scripts/props/hidden_area.gd")
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
 const RuinDressing := preload("res://scripts/props/ruin_dressing.gd")
@@ -29,6 +29,7 @@ const House := preload("res://scripts/props/house.gd")
 const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
+const ShrineDoor := preload("res://scripts/props/shrine_door.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Altar := preload("res://scripts/props/altar.gd")
@@ -74,6 +75,10 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var chest := Chest.new()
 		chest.setup(cell, companion.chest_at(cell).get("id", "") if companion != null else "", 1 << (level.solid_layer - 1))
 		root.add_child(chest)
+	if companion != null and not companion.shrine_door.is_empty():
+		var door := ShrineDoor.new()
+		door.setup(companion.shrine_door["min"], companion.shrine_door["max"], level, wall_layers)
+		root.add_child(door)
 	for entry in companion.resting_places if companion != null else []:
 		var place := RestingPlace.new()
 		place.setup(entry["cell"], entry["kind"], ConfigStore.rest, level)
@@ -252,7 +257,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					root.add_child(sealed)
 				"*":
 					_add_carving(root, grid, overrides, c, r, maxf(level.wall_height, min_height), both, stone, companion)
-				"T", "Y", "y", "X":
+				"T", "Y", "y", "X", "Q":
 					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level)
 				"R":
 					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
@@ -308,7 +313,7 @@ static func _worn_cells(grid: RefCounted, overrides: Dictionary, every_wall: boo
 
 
 ## Tiles that count as open floor beside a wall.
-const OPEN := ["P", ".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w", "o"]
+const OPEN := ["P", ".", "T", "Y", "y", "X", "Q", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w", "o"]
 
 
 ## The first of the four directions whose neighbour's tile is in `chars`, or zero.
