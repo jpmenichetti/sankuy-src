@@ -1,5 +1,5 @@
 # Asset request: chest
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui
 Used in: M5 (the heart chests in the grey wood and the watching hall)
 Files to save in assets/incoming/:
