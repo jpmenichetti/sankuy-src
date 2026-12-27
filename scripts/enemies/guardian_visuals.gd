@@ -28,6 +28,7 @@ var _arm: Node3D
 var _body: Sprite3D
 var _stone: Sprite3D
 var _shield: Node3D
+var _forearm: Node3D
 
 
 ## The arm and the lean at `time` seconds into a warning of `warning` seconds
@@ -87,16 +88,29 @@ func refresh() -> void:
 	_arm.position = _spot(Vector2(shoulder.x, shoulder.y), -LAYER if shoulder.z > 0.5 else LAYER)
 	# Clockwise on the screen moves a hanging arm to the left, away from the body.
 	_arm.rotation.z = -deg_to_rad(arm_degrees) * side
-	_shield.position = _spot(config.shield_low.lerp(config.shield_high, shield_raise), LAYER * 3.0)
+	# The forearm carries the shield, which stays upright.
+	var bend: float = deg_to_rad(config.shield_raised_degrees) * shield_raise
+	_forearm.position = _spot(config.elbow, LAYER * 3.0)
+	_forearm.rotation.z = -bend * side
+	_shield.position = _spot(config.elbow + config.shield_on_arm.rotated(bend), LAYER * 4.0)
 	if not uses_pictures:
 		return
 	_body.texture = _bodies[shown]
 	_body.flip_h = flipped
-	_arm.get_child(0).flip_h = flipped
+	_mirror(_arm.get_child(0), config.arm_pivot)
+	_mirror(_forearm.get_child(0), config.elbow)
+	_forearm.visible = shown == "front"
 	_stone.visible = shoulder.z <= 0.5 and config.shoulder_stone != Vector2.ZERO
 	if _stone.visible:
 		_stone.texture = _shoulder_stone(shown)
 		_stone.flip_h = flipped
+
+
+## Turns a part's picture over around the point it turns at.
+func _mirror(sprite: Sprite3D, pivot: Vector2) -> void:
+	var half: float = config.picture_pixels / 2.0
+	sprite.flip_h = flipped
+	sprite.offset = Vector2((pivot.x - half) if flipped else (half - pivot.x), pivot.y - half)
 
 
 ## The view whose picture is up: the front one until the others are drawn.
@@ -149,12 +163,20 @@ func _build_pictures(arm: Texture2D, shield: Texture2D) -> void:
 	_arm = Node3D.new()
 	_arm.name = "Arm"
 	_card.add_child(_arm)
-	var arm_picture := _sprite("Picture", arm, _arm)
-	arm_picture.pixel_size *= config.arm_scale
-	arm_picture.offset = Vector2(half - config.arm_pivot.x, config.arm_pivot.y - half)
+	_sprite("Picture", arm, _arm).pixel_size *= config.arm_scale
 	_stone = _sprite("ShoulderStone", null, _card)
 	_stone.offset = Vector2(0.0, half)
 	_stone.position.z = LAYER * 2.0
+	var line: PackedVector2Array = config.forearm
+	var area := Rect2(line[0], Vector2.ZERO)
+	for point in line:
+		area = area.expand(point)
+	var cut := _cut(_bodies["front"], Rect2i(area), func(at: Vector2) -> bool: return Geometry2D.is_point_in_polygon(at, line))
+	_bodies["front"] = cut[1]
+	_forearm = Node3D.new()
+	_forearm.name = "Forearm"
+	_card.add_child(_forearm)
+	_sprite("Picture", cut[0], _forearm)
 	_shield = _sprite("Shield", shield, _card)
 	_shield.pixel_size *= config.shield_size
 
@@ -174,22 +196,31 @@ func _sprite(part: String, texture: Texture2D, parent: Node3D) -> Sprite3D:
 ## per view.
 func _shoulder_stone(shown: String) -> Texture2D:
 	if not _stones.has(shown):
-		var image: Image = _bodies[shown].get_image()
-		if image.is_compressed():
-			image.decompress()
-		image.convert(Image.FORMAT_RGBA8)
 		var shoulder: Vector3 = config.shoulder(shown)
 		var middle := Vector2(shoulder.x, shoulder.y)
 		var half: Vector2 = config.shoulder_stone
-		var cut := Image.create(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
-		var area := Rect2i(middle - half, half * 2.0).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
-		for y in range(area.position.y, area.end.y):
-			for x in range(area.position.x, area.end.x):
-				if ((Vector2(x, y) - middle) / half).length() <= 1.0:
-					cut.set_pixel(x, y, image.get_pixel(x, y))
-		cut.generate_mipmaps()
-		_stones[shown] = ImageTexture.create_from_image(cut)
+		_stones[shown] = _cut(_bodies[shown], Rect2i(middle - half, half * 2.0), func(at: Vector2) -> bool: return ((at - middle) / half).length() <= 1.0)[0]
 	return _stones[shown]
+
+
+## Splits a picture in two: what `inside` accepts within `area`, and the rest.
+func _cut(texture: Texture2D, area: Rect2i, inside: Callable) -> Array[Texture2D]:
+	var rest := texture.get_image()
+	if rest.is_compressed():
+		rest.decompress()
+	rest.convert(Image.FORMAT_RGBA8)
+	var part := Image.create(rest.get_width(), rest.get_height(), false, Image.FORMAT_RGBA8)
+	area = area.intersection(Rect2i(Vector2i.ZERO, rest.get_size()))
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if inside.call(Vector2(x, y)):
+				part.set_pixel(x, y, rest.get_pixel(x, y))
+				rest.set_pixel(x, y, Color.TRANSPARENT)
+	var pictures: Array[Texture2D] = []
+	for image: Image in [part, rest]:
+		image.generate_mipmaps()
+		pictures.append(ImageTexture.create_from_image(image))
+	return pictures
 
 
 func _build_blocks() -> void:
@@ -203,6 +234,7 @@ func _build_blocks() -> void:
 	_card.add_child(_arm)
 	_block(Vector3(0.12, 0.34, 0.14) * tall, Vector3(0, -0.15, 0.1) * tall, _arm)
 	_block(Vector3(0.1, 0.4, 0.05) * tall, Vector3(0, -0.5, 0.1) * tall, _arm)
+	_forearm = _block(Vector3(0.11, 0.3, 0.12) * tall, Vector3(0, -0.13, 0.1) * tall, _card)
 	_shield = _block(Vector3(0.4, 0.4, 0.06) * tall, Vector3.ZERO, _card)
 	_shield.get_child(0).position.z = 0.2 * tall
 

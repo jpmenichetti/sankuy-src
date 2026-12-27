@@ -31,7 +31,6 @@ extends "res://scripts/config/config_base.gd"
 @export var rest_degrees: float = 27.0
 @export var raised_degrees: float = 165.0
 @export var down_degrees: float = -24.0
-@export var held_out_degrees: float = 84.0
 ## The share of the warning spent lifting the blade; then it is held up.
 @export_range(0.05, 1.0) var lift_share: float = 0.55
 ## How much the blade shakes while it is held up.
@@ -46,9 +45,14 @@ extends "res://scripts/config/config_base.gd"
 
 @export_group("The shield")
 @export var shield_size: float = 0.46
-## Its middle on the front picture, lowered and raised.
-@export var shield_low: Vector2 = Vector2(775, 640)
-@export var shield_high: Vector2 = Vector2(590, 520)
+## The forearm and hand that carry it, cut out of the front picture along this
+## line, and the elbow they bend at.
+@export var forearm: PackedVector2Array = PackedVector2Array([Vector2(668, 546), Vector2(700, 535), Vector2(733, 514), Vector2(777, 506), Vector2(797, 480), Vector2(808, 470), Vector2(890, 470), Vector2(890, 825), Vector2(720, 825), Vector2(690, 802), Vector2(656, 760), Vector2(650, 600), Vector2(650, 556)])
+@export var elbow: Vector2 = Vector2(760, 520)
+## The middle of the shield from the elbow, while the arm hangs.
+@export var shield_on_arm: Vector2 = Vector2(15, 125)
+## How far the elbow bends to bring the shield in front of the body.
+@export var shield_raised_degrees: float = 100.0
 
 
 ## The shoulder of a view: (x, y, behind).

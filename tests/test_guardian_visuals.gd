@@ -57,6 +57,27 @@ func test_without_pictures_the_blocks_turn_their_arm_the_same_way() -> void:
 	blocks.free()
 
 
+func test_the_raised_shield_hides_the_arm_that_carries_it() -> void:
+	var guardian := _guardian()
+	var cfg: Resource = ConfigStore.guardian
+	guardian.shield_raise = 1.0
+	for turned in [false, true]:
+		guardian.flipped = turned
+		guardian.refresh()
+		var middle: Vector3 = guardian._shield.global_position
+		var radius: float = cfg.height_tiles * cfg.shield_size * 0.45
+		var arm: Sprite3D = guardian._forearm.get_child(0)
+		var picture := arm.texture.get_image()
+		for y in range(0, picture.get_height(), 8):
+			for x in range(0, picture.get_width(), 8):
+				if picture.get_pixel(x, y).a < 0.5:
+					continue
+				var from: Vector2 = (Vector2(x, y) - cfg.elbow) * arm.pixel_size
+				var at: Vector3 = guardian._forearm.global_transform * Vector3(-from.x if turned else from.x, -from.y, 0.0)
+				assert_true(Vector2(at.x - middle.x, at.y - middle.y).length() < radius, "arm pixel %d, %d shows" % [x, y])
+	guardian.free()
+
+
 func test_the_swing_warns_first_and_ends_at_rest() -> void:
 	var cfg: Resource = ConfigStore.guardian
 	var at := func(time: float) -> float: return GuardianVisuals.swing_pose(cfg, time, 1.0)["arm"]

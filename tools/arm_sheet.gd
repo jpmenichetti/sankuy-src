@@ -15,9 +15,9 @@ func _initialize() -> void:
 func _draw() -> void:
 	var cfg: Resource = root.get_node("ConfigStore").guardian
 	var poses := [["Reference", 0.0, 0.0, 0.0], ["At rest", cfg.rest_degrees, 0.0, 0.0],
-		["Shield up", cfg.rest_degrees, 0.0, 1.0], ["Blade raised (the warning)", cfg.raised_degrees, -cfg.lean_back_degrees, 0.0],
+		["Shield up", cfg.rest_degrees, 0.0, 1.0], ["Shield halfway", cfg.rest_degrees, 0.0, 0.5], ["Blade raised (the warning)", cfg.raised_degrees, -cfg.lean_back_degrees, 0.0],
 		["Mid-swing", (cfg.raised_degrees + cfg.down_degrees) / 2.0, 0.0, 0.0], ["Blade down", cfg.down_degrees, cfg.lean_in_degrees, 0.0],
-		["Held out", cfg.held_out_degrees, 0.0, 0.0], ["Mirrored", cfg.raised_degrees, -cfg.lean_back_degrees, 0.0]]
+		["Mirrored", cfg.raised_degrees, -cfg.lean_back_degrees, 1.0]]
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.size = Vector2i(CELL.x * COLUMNS, CELL.y * ceili(poses.size() / float(COLUMNS)))
