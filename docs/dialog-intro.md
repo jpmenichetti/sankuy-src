@@ -1,6 +1,6 @@
-# Sankuy — Intro dialog (M4, reworked in M4c) · v4
+# Sankuy — Intro dialog (M4, reworked in M4c and M5b) · v5
 
-*Last updated: 2026-12-25 (v4: M4c changes from `docs/m4c-first-scenes.md` section 2; v3: collapse in both branches, hidden exit to the well) · Status: **approved by Juan Pablo** (2026-12-21).*
+*Last updated: 2026-12-27 (v5: M5b changes from `docs/m5b-first-dungeon-fixes.md` section 2; v4: M4c changes from `docs/m4c-first-scenes.md` section 2; v3: collapse in both branches, hidden exit to the well) · Status: **approved by Juan Pablo** (2026-12-21).*
 
 **How to read this draft**
 - Lines are shown as they will look in the game: the icon comes before every name, both as speaker and inside the text. In the real `dialog/` files, speaker labels are plain IDs (`ULUN:`) and names in the text are tags (`{Nilpauyki}`); `dialog/terms.json` adds the icons. Icons here are emoji stand-ins.
@@ -93,8 +93,12 @@ Opens the game. 🌸 Ñay is at the fence between the two farms.
 ## 5. Inside ☀️ Nilpaumpa (pale cone; dark ruins, so the narrow cone matters)
 ```
 [ruins_entrance]
-🌱 ULUN: Carvings on every wall. Serpents, all of them. And one sun, with an eye.
+🌱 ULUN: Carvings on every wall. Serpents, all of them.
 🌱 ULUN: Someone built this place to be found. Or to never be found.
+
+[ruins_sun_seen]
+# plays once, the first time his cone finds the sun carving, and only before he has the sword
+🌱 ULUN: A sun, with an eye. It's the only one.
 
 [ruins_statues]
 # broken stone guardians line the hall; all of them face the altar
@@ -156,8 +160,8 @@ Both choices lead here, but never with two tremors. The stairs collapse, and the
 👁️ KALUNUYKI: I had a long time to learn it.
 
 [ruins_statues_after]
-# plays in the main hall once the carving is open, just before Ulun enters the secret door; he turns back to look at the statues, then goes in
-🌱 ULUN: These statues. Their blades all point inward. At the altar. At the sword.
+# plays about halfway along the hidden corridor, well after the secret door; the statues are out of sight behind him
+🌱 ULUN: Those statues back there. Their blades all point inward. At the altar. At the sword.
 👁️ KALUNUYKI: They guarded 🗡️ Nilpauyki for an age. The tremor was cruel to them.
 🌱 ULUN: Guarded it... facing it?
 👁️ KALUNUYKI: Toward what they protected, farmer. Come. We have little time.
@@ -206,6 +210,8 @@ Both choices lead here, but never with two tremors. The stairs collapse, and the
 🌱 ULUN: This might fix the well.
 🪣 KALNAL: Might. That thing looks at you when you're not looking at it. I don't like it.
 🪣 KALNAL: Go if you must. But watch it as closely as it watches you.
+🪣 KALNAL: Come on. I'll walk you to the river.
+# he sets off toward the river; the goal becomes "Follow Kalnal"
 ```
 
 ## 9. Villagers of 🏡 Sankan (unnamed; the same before and after the sword)
