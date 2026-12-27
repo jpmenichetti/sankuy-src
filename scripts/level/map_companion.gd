@@ -43,7 +43,8 @@ var checkpoints: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 ## The herds: each {id, wait (cells), gather (cells), leave (cell), show (cell)}.
 var herds: Array[Dictionary] = []
-## {min, max}, or empty: the wall tiles the shrine's door covers.
+## {min, max, body: {min, max} or empty}, or empty: the wall tiles the shrine's
+## door covers, and those of the building behind it.
 var shrine_door: Dictionary = {}
 ## True for maps where Ulun can attack from the start (the deer clearing).
 var grants_sword := false
@@ -421,6 +422,8 @@ func _read_shrine_door(value: Variant, grid: RefCounted) -> void:
 		messages.append("%s: \"shrine_door\" must be an { ... } object" % source)
 	elif not value.is_empty():
 		shrine_door = _area(value, grid, "the shrine's door")
+		if not shrine_door.is_empty():
+			shrine_door["body"] = _area({"cells": value["body"]}, grid, "the shrine's body") if value.has("body") else {}
 
 
 func herd_called(id: String) -> Dictionary:

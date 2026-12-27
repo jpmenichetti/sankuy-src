@@ -29,6 +29,8 @@ uniform float grey_falloff = 1.0;
 uniform float grey_dry_reach = 8.0;
 uniform vec3 grey_color : source_color = vec3(0.6, 0.58, 0.53);
 uniform float grey_strength = 0.0;
+// How clearly dead grass and dust show on the grey; 0 is one flat color.
+uniform float grey_texture = 0.0;
 
 varying vec3 world_position;
 
@@ -45,6 +47,42 @@ float noise(vec2 p) {
 	vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// How light a picture is here compared with its own average (1 = average).
+float relief(sampler2D picture, vec2 uv) {
+	const vec3 weights = vec3(0.299, 0.587, 0.114);
+	return dot(texture(picture, uv).rgb, weights) / max(dot(textureLod(picture, uv, 12.0).rgb, weights), 0.01);
+}
+
+// Cracks of dried earth: 1 on a crack, 0 on the plates between them.
+float cracks(vec2 p, float width) {
+	vec2 cell = floor(p);
+	vec2 f = p - cell;
+	vec2 to_nearest = vec2(0.0);
+	float best = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 step_to = vec2(float(x), float(y));
+			vec2 to = step_to + vec2(hash(cell + step_to), hash(cell + step_to + 57.0)) * 0.8 + 0.1 - f;
+			if (dot(to, to) < best) {
+				best = dot(to, to);
+				to_nearest = to;
+			}
+		}
+	}
+	float border = 8.0;
+	for (int y = -2; y <= 2; y++) {
+		for (int x = -2; x <= 2; x++) {
+			vec2 step_to = vec2(float(x), float(y));
+			vec2 to = step_to + vec2(hash(cell + step_to), hash(cell + step_to + 57.0)) * 0.8 + 0.1 - f;
+			vec2 between = to - to_nearest;
+			if (dot(between, between) > 0.0001) {
+				border = min(border, dot(0.5 * (to + to_nearest), normalize(between)));
+			}
+		}
+	}
+	return 1.0 - smoothstep(width * 0.4, width, border);
 }
 
 float edge(float value) {
@@ -76,7 +114,18 @@ void fragment() {
 	color = mix(color, mix(earth, ash, painted.a), edge(painted.b));
 	// The grey lies over grass and soil, and under paths and trails.
 	float grey = (1.0 - smoothstep(grey_radius, grey_edge, away)) * grey_strength;
-	color = mix(color, grey_color, grey);
+	// Dead grass with patches of bare, cracked earth, both in the one grey.
+	if (grey > 0.0) {
+		float dust = smoothstep(0.42, 0.56, noise(at * 0.45 + 23.0) + (noise(at * 2.7 + 3.0) - 0.5) * 0.3);
+		float blades = (relief(grass_picture, uv * 1.5) - 1.0) * 4.5;
+		// The cracks are wavy, and thin out toward the edge of a patch.
+		float lines = cracks(at * 1.25 + wave * 0.35, 0.02 + 0.055 * noise(at * 1.9 + 11.0)) * smoothstep(0.35, 0.9, dust);
+		float earthy = (relief(path_picture, uv) - 1.0) * 1.6 + 0.07 - lines * 0.24;
+		float surface = mix(blades, earthy, dust);
+		vec3 dead = grey_color * max(1.0 + (surface + light * 0.14) * grey_texture, 0.2);
+		dead *= mix(vec3(1.0), vec3(1.06, 1.0, 0.9), dust * min(grey_texture, 1.0));
+		color = mix(color, dead, grey);
+	}
 	color = mix(color, earth * 1.08, edge(painted.g) * (1.0 - edge(painted.b)));
 	color = mix(color, texture(path_picture, uv).rgb * path_color, edge(painted.r));
 	ALBEDO = color;

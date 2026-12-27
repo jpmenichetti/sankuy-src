@@ -112,7 +112,7 @@ func test_bad_ground_settings_name_the_file_and_field_and_keep_the_usual() -> vo
 
 func test_the_grey_is_painted_before_paths_and_trails() -> void:
 	var code: String = Ground.SHADER.code
-	var grey := code.find("mix(color, grey_color")
+	var grey := code.find("mix(color, dead, grey")
 	assert_true(grey > 0, "the grey is painted")
 	assert_true(grey < code.find("painted.g)"), "trails lie over the grey")
 	assert_true(grey < code.find("painted.r)"), "paths lie over the grey")

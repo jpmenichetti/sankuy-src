@@ -41,6 +41,10 @@ extends "res://scripts/config/config_base.gd"
 @export var deer_heal_full_volume_tiles: float = 3.0
 ## Beyond this distance in tiles a sound can't be heard at all.
 @export var max_distance_tiles: float = 30.0
+## The river plays at full volume within this many tiles of the water, gets
+## quieter beyond it, and is silent at the second distance.
+@export var stream_full_volume_tiles: float = 2.0
+@export var stream_silent_tiles: float = 18.0
 
 
 func clamp_values() -> Array[String]:
@@ -55,4 +59,6 @@ func clamp_values() -> Array[String]:
 			"deer_hit_full_volume_tiles", "deer_heal_full_volume_tiles"]:
 		_clamp_field(report, field, 0.1, 50.0)
 	_clamp_field(report, "max_distance_tiles", 1.0, 200.0)
+	_clamp_field(report, "stream_full_volume_tiles", 0.0, 50.0)
+	_clamp_field(report, "stream_silent_tiles", 1.0, 200.0)
 	return report

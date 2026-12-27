@@ -228,6 +228,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_ambience.listen(ulun.ground_position(), _delta)
 	if _changing_map or _restarting:
 		return
 	if runner.is_playing():
@@ -837,6 +838,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 		_story_tiles[cell] = Grid.CROP
 	_water_grey = companion.grey_water_for(story)
 	_ambience.play(companion.ambience)
+	_ambience.set_water(grid.cells_with(Water.WET))
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
 	_build_level()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)

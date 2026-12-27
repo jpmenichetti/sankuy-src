@@ -59,7 +59,7 @@ still opens.
 | `resting_places` | `[{"at": [8, 40], "kind": "stone"}]`: where Ulun can close his eyes and get his hearts back. `kind` is `stone` (on a patch that is still green), `bench` or `bed`. It needs a floor tile and doesn't block walking |
 | `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good, and optionally other pictures and a herd. `wakes_after` names a scene it stands still until, and `healed_scene` one that plays once it is healed. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
 | `herds` | `[{"id": "clearing", "wait": [[7, 32]], "gather": [[12, 42]], "leave": [24, 35], "show": [10, 48]}]`: deer that fight in steps, in the order `enemies` lists them. Healed ones go to a `wait` cell. When all are healed they meet at the `gather` cells, look back, run to `leave`, and the camera shows `show` |
-| `shrine_door` | `{"cells": [[8, 46], [8, 50]]}`: `#` tiles on one line, drawn as the shrine's door |
+| `shrine_door` | `{"cells": [[8, 46], [8, 50]]}`: `#` tiles on one line, drawn as the shrine's door. With `"body": [[a, b], [c, d]]`, the `#` tiles behind it are drawn as the shrine's building; its top and right sides should lie on the map's edge |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |
 | `intro_from` | Name of an arrival: the first time, Ulun starts there and walks to `P` before the start scene |

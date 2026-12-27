@@ -78,6 +78,9 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	if companion != null and not companion.shrine_door.is_empty():
 		var door := ShrineDoor.new()
 		door.setup(companion.shrine_door["min"], companion.shrine_door["max"], level, wall_layers)
+		var behind: Dictionary = companion.shrine_door["body"]
+		if not behind.is_empty():
+			door.add_body(behind["min"], behind["max"], level)
 		root.add_child(door)
 	for entry in companion.resting_places if companion != null else []:
 		var place := RestingPlace.new()

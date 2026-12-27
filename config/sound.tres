@@ -27,3 +27,5 @@ deer_crash_full_volume_tiles = 2.0
 deer_hit_full_volume_tiles = 3.0
 deer_heal_full_volume_tiles = 3.0
 max_distance_tiles = 30.0
+stream_full_volume_tiles = 2.0
+stream_silent_tiles = 18.0

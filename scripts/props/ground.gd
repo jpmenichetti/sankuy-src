@@ -186,5 +186,6 @@ static func material(grid: RefCounted, overrides: Dictionary, companion: RefCoun
 			m.set_shader_parameter("grey_falloff", grey["falloff"])
 			m.set_shader_parameter("grey_color", level.grey_ground_color)
 			m.set_shader_parameter("grey_strength", level.grey_ground_strength)
+			m.set_shader_parameter("grey_texture", level.grey_ground_texture)
 			m.set_shader_parameter("grey_dry_reach", config.grey_dry_reach_tiles)
 	return m

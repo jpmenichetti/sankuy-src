@@ -1,0 +1,42 @@
+extends "res://tests/test_case.gd"
+## The background sounds: fading between maps, and the river by distance.
+
+const Ambience := preload("res://scripts/audio/ambience.gd")
+
+
+func _new(sounds: Array[String], water: Array[Vector2i]) -> Node:
+	var ambience: Node = Ambience.new()
+	tree.root.add_child(ambience)
+	ambience.play(sounds)
+	ambience.set_water(water)
+	return ambience
+
+
+func _settle(ambience: Node, at: Vector2) -> void:
+	for i in 400:
+		ambience.listen(at, 1.0 / 60.0)
+
+
+func test_the_river_is_quieter_far_from_the_water() -> void:
+	var ambience := _new(["stream_loop", "wood_wind_loop"], [Vector2i(0, 0)])
+	var volumes := []
+	for x in [1.0, 6.0, 12.0, 40.0]:
+		_settle(ambience, Vector2(x, 0.5))
+		volumes.append(ambience.playing["stream_loop"].volume_db)
+		assert_almost(ambience.playing["wood_wind_loop"].volume_db, ConfigStore.sound.wood_wind_loop_volume_db, 0.01, "the wind is the same everywhere")
+	assert_almost(volumes[0], ConfigStore.sound.stream_loop_volume_db, 0.01, "full volume on the bank")
+	assert_true(volumes[0] > volumes[1] and volumes[1] > volumes[2] and volumes[2] > volumes[3], "quieter each time: %s" % str(volumes))
+	assert_almost(volumes[3], Ambience.SILENT_DB, 0.01, "silent far away")
+	ambience.free()
+
+
+func test_a_sound_the_next_map_lacks_fades_out_and_goes() -> void:
+	var ambience := _new(["stream_loop"], [Vector2i(0, 0)])
+	_settle(ambience, Vector2(1, 0.5))
+	var player: Node = ambience.playing["stream_loop"]
+	ambience.play([] as Array[String])
+	ambience.listen(Vector2(1, 0.5), 0.1)
+	assert_false(player.is_queued_for_deletion(), "still fading")
+	_settle(ambience, Vector2(1, 0.5))
+	assert_true(player.is_queued_for_deletion(), "gone")
+	ambience.free()

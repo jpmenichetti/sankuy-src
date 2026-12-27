@@ -147,6 +147,16 @@ static func world_position(cell: Vector2i) -> Vector3:
 	return Vector3(cell.x + 0.5, 0.0, cell.y + 0.5)
 
 
+## Every cell drawn with one of `tiles`, in reading order.
+func cells_with(tiles: Array) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in height:
+		for x in width:
+			if tile_at(x, y) in tiles:
+				out.append(Vector2i(x, y))
+	return out
+
+
 ## True for a cell someone could stand on. A sealed wall counts as closed.
 func is_open_floor(cell: Vector2i) -> bool:
 	return not tile_at(cell.x, cell.y) in BLOCKS_WALKING and not cell in chests

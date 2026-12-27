@@ -134,6 +134,7 @@ func test_the_water_is_as_grey_as_the_map_says_and_keeps_it() -> void:
 	Water.set_grey(game.level_root, 0.0)
 	assert_almost(water.mesh.material.get_shader_parameter("grey"), 0.0, 0.001, "and it can clear")
 	assert_eq(game._ambience.playing.keys(), ["stream_loop"], "the stream is heard")
+	assert_false(game._ambience.water.is_empty(), "from where the water is")
 	game.load_map("village", "from_river")
 	assert_eq(game._ambience.playing.keys(), [], "and stops in the village")
 	await _stop(game)
@@ -185,6 +186,19 @@ func test_the_wood_can_be_walked_from_the_river_to_the_door_past_the_chest() -> 
 	var chest: Vector2i = grid.chests[0]
 	var before_clearing := _reachable(grid, start, func(cell: Vector2i) -> bool: return cell.x >= 28)
 	assert_true(before_clearing.has(chest + Vector2i.DOWN), "the chest is on this side of the clearing")
+
+
+func test_the_shrine_fills_the_wood_from_its_door_to_the_edge() -> void:
+	var loaded := Loader.load_map("wood")
+	var grid: RefCounted = loaded["grid"]
+	var companion: RefCounted = loaded["companion"]
+	assert_eq(loaded["messages"], [], "no messages")
+	var body: Dictionary = companion.shrine_door["body"]
+	assert_eq(body["min"].y, 0, "up to the top edge")
+	assert_eq(body["max"], Vector2i(grid.width - 1, companion.shrine_door["min"].y), "and the right edge, level with the door")
+	for y in range(body["min"].y, body["max"].y + 1):
+		for x in range(body["min"].x, body["max"].x + 1):
+			assert_eq(grid.tile_at(x, y), "#", "no tree stands in the shrine at %d,%d" % [x, y])
 
 
 func test_the_stag_waits_to_be_found_and_then_charges() -> void:
