@@ -1,9 +1,9 @@
 ---
 title: A custom shader on a sprite or cutout needs its texture, its billboard and its transparency done by hand
 date: 2026-12-25
-last_updated: 2026-12-26
+last_updated: 2026-12-27
 category: developer-experience
-module: scripts/npc/villager_recolor.gdshader, scripts/props/sun_carving.gdshader, scripts/props/tree_crown.gdshader
+module: scripts/npc/villager_recolor.gdshader, scripts/props/sun_carving.gdshader, scripts/props/tree_crown.gdshader, scripts/spirit/spirit.gdshader
 problem_type: developer_experience
 component: tooling
 severity: medium
@@ -18,8 +18,10 @@ symptoms:
   - A carving and tree crowns that wrote a blended ALPHA were not drawn over opaque geometry at all
   - A recolor left green blotches on some walk frames
   - "Particles or a flat mark with a blended material are invisible in the game, with no error"
+  - "Changing a sprite's scale.x does nothing on characters that use a custom shader"
+  - A see-through figure set to 0.5 looks about 70 percent solid over dark ground
 root_cause: wrong_api
-tags: [godot, shader, sprite3d, billboard, alpha-scissor, alpha-hash, render-priority, post-process, particles, recolor, m4c, m4d]
+tags: [godot, shader, sprite3d, billboard, alpha-scissor, alpha-hash, render-priority, post-process, particles, recolor, m4c, m4d, m4e]
 ---
 
 # A custom shader on a sprite or cutout needs its texture, its billboard and its transparency done by hand
@@ -32,6 +34,7 @@ During M4c three separate things looked like art or logic bugs and were really t
 
 1. **The sprite does not hand its picture to your shader.** Declare `uniform sampler2D texture_albedo` and set it yourself from `_sprite.sprite_frames.get_frame_texture(animation, frame)` on both `frame_changed` and `animation_changed` (`villager.gd`, `_sync_recolor_picture`). Skip this and the quad is white.
 2. **The sprite stops billboarding.** `billboard = BILLBOARD_FIXED_Y` only works through the built-in material. Put the equivalent in the shader's `vertex()` (see `villager_recolor.gdshader`). Without it the picture is a flat card in the world: against this game's 45 degree camera it looks about 30 percent too narrow and shows its front picture "on the diagonal". Compare against Ulun in a screenshot; he is the reference.
+   **Copy the scale too.** `INV_VIEW_MATRIX[0]` has length 1, so a billboard built from it ignores the node's `scale.x`. The crowd silently lost its bob's widening this way until M4e needed `scale.x` to narrow pictures. Multiply that column by `length(MODEL_MATRIX[0].xyz)`. A test that reads `sprite.scale` passes either way; only a picture shows it, so measure one (`tools/dev.sh widths <path.png>` prints drawn widths).
 3. **Blended materials are painted over by the dimming.** This applies to shaders and to `StandardMaterial3D` with `TRANSPARENCY_ALPHA`. The vision effect (`systems/vision/vision_post.gdshader`) is a quad over the whole picture, at draw priority 0, that redraws it from `screen_texture`; a blended material drawn before it disappears. Pick by what the thing should look like:
    - **Part of the world, so dimmed with it** (plants, carvings, dust, flakes, soil marks): a cutout. `ALPHA_SCISSOR_THRESHOLD = 0.5`, or for soft fading `ALPHA_HASH_SCALE = 1.0` in a shader and `TRANSPARENCY_ALPHA_HASH` on a material, which dithers.
    - **A signal that stays on top, not dimmed** (deer fog, daze stars, the sword's arc): keep it blended and set `render_priority` above 0, as `FOG_RENDER_PRIORITY` does.
@@ -39,9 +42,11 @@ During M4c three separate things looked like art or logic bugs and were really t
    An earlier version of this note said blended `ALPHA` "was not drawn over opaque geometry", without the cause, and the same mistake came back in M4d with the ash and dust effects.
 4. **Recolor by hue, never by distance from one key color.** Artists shade a flat key color with darker folds and olive edges. A distance test missed them, and they flashed on some walk frames only. Compare hue (about 50 degrees either side) with a minimum saturation (`crowd_recolor.gd`, mirrored in the shader). Scan every frame of every picture with the real function when widening the band; the worst frames are not the standing ones.
 
+5. **Half see-through is not `ALPHA = 0.5`.** Blending happens in linear light, so a pale figure over dark ground looks far more solid than its number. `spirit.gdshader` uses `pow(opacity, 1.5)`, chosen by eye in the dark ruins and the daylit village, so that 0.5 in `config/spirit.tres` looks like about half. Check any see-through thing against both.
+
 ## Why This Matters
 
-All four look like art problems ("the villager picture is wrong") but live in the shader. Several playtest rounds went into guessing at pictures and animation choice before a screenshot beside Ulun showed the cause.
+These look like art problems ("the villager picture is wrong") but live in the shader. Several playtest rounds went into guessing at pictures and animation choice before a screenshot beside Ulun showed the cause.
 
 ## When to Apply
 
