@@ -8,6 +8,7 @@ one tile is one step of walking (one world unit).
 | `#` | Wall (blocks walking and sight) |
 | `.` | Floor (grass) |
 | `~` | Water (blocks walking, you can see across it) |
+| `o` | Flat stone in the water (walkable). Put them side by side, not only corner to corner, or Ulun can't get across. |
 | `T` | Tree (blocks walking and sight). Each tree stands a little off its tile's middle, with its own height and shade |
 | `Y` | Tall, narrow tree |
 | `y` | Young, small tree |
@@ -49,6 +50,8 @@ still opens.
 | `time_of_day` | Light preset: the name of a file in `config/time_of_day/`, such as `morning`. Or a list, for a map whose light follows the story: `[{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_memory"]}]`. The last one whose flags fit is used, and the first one when none does |
 | `look` | `ancient` (ruin stone) or `house`. Left out, a map lit by `interior_dark` is ancient |
 | `water_grey` | How grey the water is, from 0 to 1. Or a list like the one for `time_of_day`: `[{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}]` |
+| `ambience` | `["stream_loop"]`: background sounds that repeat while Ulun is here (`stream_loop`, `wood_wind_loop`) |
+| `grey_ground` | `{"at": [19, 34], "radius": 4, "falloff": 3}`: dead grey ground around a cell, whose rocks inside `radius` are drawn as old standing stones. Or around a rectangle, with `"cells": [[a, b], [c, d]]` instead of `at`: only the ground turns grey |
 | `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
 | `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |
 | `chests` | `[{"at": [13, 28], "id": "wood_path"}]`: every `C` needs an entry with a name no other chest in the game has. An opened chest stays open for good |

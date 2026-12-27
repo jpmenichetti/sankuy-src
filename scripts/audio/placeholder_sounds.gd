@@ -6,7 +6,9 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick", "stream_loop", "wood_wind_loop"]
+## The ones that play over and over as a place's background.
+const LOOPS := ["stream_loop", "wood_wind_loop"]
 
 static var _cache := {}
 
@@ -93,7 +95,29 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 			samples = _mix(_tone(1.0, 659.0, 659.0, 3.0), _tone(1.0, 988.0, 988.0, 3.5))
 		"heart_tick":
 			samples = _tone(0.12, 1175.0, 1175.0, 25.0)
-	return _to_wav(samples)
+		"stream_loop":
+			# A soft hiss that swells and falls a whole number of times.
+			samples = _endless(_noise(rng, 6.5, 0.2, 0.0), 0.5)
+			_shape(samples, func(t: float) -> float: return 0.5 + 0.12 * sin(TAU * t * 0.5) + 0.08 * sin(TAU * t * 1.5))
+		"wood_wind_loop":
+			samples = _endless(_noise(rng, 8.5, 0.02, 0.0), 0.5)
+			_shape(samples, func(t: float) -> float: return 1.6 + 0.6 * sin(TAU * t / 8.0))
+	var wav := _to_wav(samples)
+	if sound_name in LOOPS:
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_end = samples.size() - 1
+	return wav
+
+
+## Blends the last `seconds` of a sound into its start, so it repeats with no gap.
+static func _endless(samples: PackedFloat32Array, seconds: float) -> PackedFloat32Array:
+	var tail := int(seconds * MIX_RATE)
+	var length := samples.size() - tail
+	var out := samples.slice(0, length)
+	for i in tail:
+		var share := float(i) / tail
+		out[i] = samples[i] * sqrt(share) + samples[length + i] * sqrt(1.0 - share)
+	return out
 
 
 ## White noise smoothed by a one-pole filter (smaller `smoothing` is duller),

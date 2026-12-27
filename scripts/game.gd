@@ -26,6 +26,8 @@ const StoryFlags := preload("res://scripts/story/story_flags.gd")
 const WorldHold := preload("res://scripts/story/world_hold.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const Ambience := preload("res://scripts/audio/ambience.gd")
+const Water := preload("res://scripts/props/water.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const ChestOpening := preload("res://scripts/props/chest_opening.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
@@ -134,6 +136,9 @@ const FIRST_REST_SCENE := "first_rest"
 var _using: Node
 ## Tiles the story changed when the map opened (green crop rows).
 var _story_tiles := {}
+## How grey the water is, read when the map opened.
+var _water_grey := 0.0
+var _ambience: Node
 
 
 func _ready() -> void:
@@ -142,6 +147,8 @@ func _ready() -> void:
 	for line in dialog_store.errors:
 		MessageOverlay.add_persistent(line)
 	_keep_sound_awake()
+	_ambience = Ambience.new()
+	add_child(_ambience)
 	noise_bus = NoiseBus.new()
 	noise_bus.name = "Noises"
 	add_child(noise_bus)
@@ -467,6 +474,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build_level() -> void:
 	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _story_tiles.merged(_exit_overrides, true), companion)
+	Water.set_grey(level_root, _water_grey)
 	_restore_props()
 
 
@@ -790,6 +798,8 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_story_tiles.clear()
 	for cell in companion.green_row_cells(grid, story):
 		_story_tiles[cell] = Grid.CROP
+	_water_grey = companion.grey_water_for(story)
+	_ambience.play(companion.ambience)
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
 	_build_level()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)

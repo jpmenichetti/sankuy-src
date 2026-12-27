@@ -56,9 +56,14 @@ static func worn_patches(grid: RefCounted, overrides: Dictionary, companion: Ref
 	return out
 
 
-## The middle of the grey circle, in tiles.
+## The middle of the grey ground, in tiles.
 static func grey_middle(grey: Dictionary) -> Vector2:
-	return Vector2(grey["center"]) + Vector2(0.5, 0.5)
+	return Vector2(grey["center"]) + grey["half"] + Vector2(0.5, 0.5)
+
+
+## How far `point` (in tiles) is from the grey ground's middle or rectangle.
+static func grey_distance(point: Vector2, grey: Dictionary) -> float:
+	return ((point - grey_middle(grey)).abs() - grey["half"]).max(Vector2.ZERO).length()
 
 
 ## The share of the usual ground details and grass marks a map gets: less where
@@ -176,6 +181,7 @@ static func material(grid: RefCounted, overrides: Dictionary, companion: RefCoun
 		var grey: Dictionary = companion.grey_ground
 		if not grey.is_empty():
 			m.set_shader_parameter("grey_centre", grey_middle(grey))
+			m.set_shader_parameter("grey_half", grey["half"])
 			m.set_shader_parameter("grey_radius", grey["radius"])
 			m.set_shader_parameter("grey_falloff", grey["falloff"])
 			m.set_shader_parameter("grey_color", level.grey_ground_color)

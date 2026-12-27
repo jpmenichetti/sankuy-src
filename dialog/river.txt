@@ -1,0 +1,16 @@
+[river_kalnal]
+KALNAL: This is as far as I go.
+ULUN: You've never crossed?
+KALNAL: Once. As a boy. Got as far as the door.
+ULUN: What happened?
+KALNAL: Nothing. But something was watching me. I ran all the way home.
+# across the water, the far bank is grey
+KALNAL: It wasn't grey then.
+KALNAL: If it goes bad in there, drop that thing and run.
+ULUN: I can't. Its light burns the grey away.
+KALNAL: Who says?
+ULUN: ...The sword.
+# Kalnal looks at the sword for a long moment
+KALNAL: And does it say you'll come back?
+ULUN: ...No.
+KALNAL: Then I'm saying it. Come back.

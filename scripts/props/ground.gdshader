@@ -22,6 +22,8 @@ uniform float dryness = 0.0;
 uniform float greenness = 0.0;
 // The grey ground around the old stones; strength 0 means none.
 uniform vec2 grey_centre = vec2(0.0);
+// Half the size of a grey rectangle; zero for a circle.
+uniform vec2 grey_half = vec2(0.0);
 uniform float grey_radius = 0.0;
 uniform float grey_falloff = 1.0;
 uniform float grey_dry_reach = 8.0;
@@ -61,7 +63,7 @@ void fragment() {
 	vec3 color = texture(grass_picture, uv).rgb * grass_color;
 	color *= 1.0 + light * 2.0 * tint_strength;
 	// Drier toward the old stones, until the grass meets the grey.
-	float away = distance(at, grey_centre);
+	float away = length(max(abs(at - grey_centre) - grey_half, 0.0));
 	float grey_edge = grey_radius + max(grey_falloff, 0.01);
 	float toward_grey = grey_strength > 0.0 ? 1.0 - smoothstep(grey_edge, grey_edge + grey_dry_reach, away) : 0.0;
 	float parched = dry * tint_strength * 4.0 + dryness * (0.6 + 0.8 * noise(at * 0.9 + 7.0)) + toward_grey * 0.7;

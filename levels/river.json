@@ -1,0 +1,32 @@
+{
+  "title": "The river",
+  "time_of_day": "morning",
+  "ambience": ["stream_loop"],
+  "water_grey": 0.55,
+  "ground": {"greenness": 0.25, "flowers": 1.2},
+  "grey_ground": {"cells": [[1, 27], [22, 36]], "radius": 2, "falloff": 1.5},
+  "worn": [
+    {"at": [12, 16], "radius": 1.6},
+    {"at": [10, 17], "radius": 1.0},
+    {"at": [12, 25], "radius": 1.4}
+  ],
+  "arrivals": {
+    "from_village": [12, 4],
+    "from_wood": [12, 33]
+  },
+  "exits": [
+    {"at": [11, 1], "to": "village", "arrive": "from_river"},
+    {"at": [11, 36], "to": "wood", "arrive": "from_river"}
+  ],
+  "npcs": [
+    {
+      "at": [10, 17],
+      "id": "Kalnal",
+      "when": ["seen:village_kalnal_after"],
+      "scenes": [{"scene": "river_kalnal"}]
+    }
+  ],
+  "triggers": [
+    {"cells": [[2, 14], [21, 14]], "scene": "river_kalnal"}
+  ]
+}

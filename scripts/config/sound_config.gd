@@ -20,6 +20,11 @@ extends "res://scripts/config/config_base.gd"
 @export var chest_open_volume_db: float = -5.0
 @export var heart_chime_volume_db: float = -8.0
 @export var heart_tick_volume_db: float = -8.0
+## The background of a place: the river, the grey wood. They fade in and out
+## over `ambience_fade_seconds` when Ulun changes maps.
+@export var stream_loop_volume_db: float = -22.0
+@export var wood_wind_loop_volume_db: float = -20.0
+@export var ambience_fade_seconds: float = 2.0
 
 @export_group("Distance")
 ## How a deer's sounds fade with distance beyond their full-volume range:
@@ -42,8 +47,9 @@ func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	for field in ["master_volume_db", "deer_hoof_volume_db", "deer_snort_volume_db", "deer_crash_volume_db",
 			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db", "rumble_volume_db", "stone_scrape_volume_db",
-			"chest_open_volume_db", "heart_chime_volume_db", "heart_tick_volume_db"]:
+			"chest_open_volume_db", "heart_chime_volume_db", "heart_tick_volume_db", "stream_loop_volume_db", "wood_wind_loop_volume_db"]:
 		_clamp_field(report, field, -60.0, 12.0)
+	_clamp_field(report, "ambience_fade_seconds", 0.0, 10.0)
 	_clamp_field(report, "fade_model", 0, 2)
 	for field in ["deer_hoof_full_volume_tiles", "deer_snort_full_volume_tiles", "deer_crash_full_volume_tiles",
 			"deer_hit_full_volume_tiles", "deer_heal_full_volume_tiles"]:

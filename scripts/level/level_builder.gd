@@ -18,6 +18,7 @@ const Ground := preload("res://scripts/props/ground.gd")
 const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const StandingStone := preload("res://scripts/props/standing_stone.gd")
 const RUIN_FLOOR_TEXTURE := "res://assets/textures/ruin_floor.png"
+const Water := preload("res://scripts/props/water.gd")
 const Rock := preload("res://scripts/props/rock.gd")
 const StairsHole := preload("res://scripts/props/stairs_hole.gd")
 const CollapsedHole := preload("res://scripts/props/collapsed_hole.gd")
@@ -175,7 +176,12 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	if ancient:
 		worn = AncientWall.tinted(stone, level.ruin_tint_range)
 		detailed = _worn_cells(grid, overrides, every_wall)
-	var water := _material(level.water_color, "", 0.0)
+	var size := Vector2i(grid.width, grid.height)
+	var tile_of := func(cell: Vector2i) -> String: return _tile(grid, overrides, cell.x, cell.y)
+	var water := Water.material(size, tile_of, level)
+	var banks := Water.bank_sides(size, tile_of, level)
+	if banks != null:
+		root.add_child(banks)
 	var crop_kinds := {}
 	if companion != null:
 		for area in companion.crop_areas:
@@ -201,8 +207,9 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
-		for run in _runs(grid, r, overrides, ["~"]):
+		for run in _runs(grid, r, overrides, Water.WET):
 			_add_flat(root, "Water", run, r, -level.water_depth, water)
+		for run in _runs(grid, r, overrides, ["~"]):
 			_add_body(root, "WaterBlock", _box_shape(Vector3(run.y, level.water_collider_height, 1.0)),
 				_center(run, r, level.water_collider_height), solid_bit)
 		for c in grid.width:
@@ -215,6 +222,10 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 			match _tile(grid, overrides, c, r):
 				"=", "%":
 					crop_cells[Vector2i(c, r)] = {"grey": _tile(grid, overrides, c, r) == "%", "kind": crop_kinds.get(Vector2i(c, r), "beans")}
+				"o":
+					var stone_look := Water.stepping_stone(Vector2i(c, r), level)
+					stone_look.position += Vector3(c + 0.5, 0.0, r + 0.5)
+					root.add_child(stone_look)
 				"-":
 					_add_fence(root, grid, overrides, c, r, level)
 				"O":
@@ -297,7 +308,7 @@ static func _worn_cells(grid: RefCounted, overrides: Dictionary, every_wall: boo
 
 
 ## Tiles that count as open floor beside a wall.
-const OPEN := ["P", ".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w"]
+const OPEN := ["P", ".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w", "o"]
 
 
 ## The first of the four directions whose neighbour's tile is in `chars`, or zero.

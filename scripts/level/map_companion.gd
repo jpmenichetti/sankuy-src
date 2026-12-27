@@ -14,6 +14,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const DRAW_AS := [".", "#", "~", "T", "R", "=", "%", "-", "O"]
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 const Presets := preload("res://scripts/autoload/config_store.gd")
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const RESTING_KINDS := ["stone", "bench", "bed"]
 const LOOKS := ["ancient", "house"]
 
@@ -66,9 +67,10 @@ var rubble: Array[Vector2i] = []
 ## Each: {reveal: String, sections: Array[{min, max, enter_min, enter_max}]}. Stone
 ## that hides parts of the map until the `reveal` flag is set (a carving's flag).
 var hidden_areas: Array[Dictionary] = []
-## {center: Vector2i, radius: float, falloff: float}, or empty: the ring of old
-## stones and the grey, dry ground inside it. The stones within `radius` tiles
-## of the centre are the ring; the grey ground fades out over `falloff` more.
+## {center: Vector2i (its first corner), half: Vector2 (tiles), radius: float, falloff: float}, or empty:
+## grey, dry ground that fades out over `falloff` tiles beyond `radius`. Around
+## one cell (`half` is zero) it is the ring of old stones: the rocks within
+## `radius` are the ring. Around a rectangle it is only grey ground.
 var grey_ground: Dictionary = {}
 ## Wall blocks drawn as houses. Each: {min, max, variant (1 to 3)}.
 var buildings: Array[Dictionary] = []
@@ -86,6 +88,8 @@ var stairs_hole: Dictionary = {}
 var chests: Array[Dictionary] = []
 ## Where Ulun can rest: each {cell, kind ("stone", "bench" or "bed")}.
 var resting_places: Array[Dictionary] = []
+## Sounds that play over and over while Ulun is on this map.
+var ambience: Array[String] = []
 var messages: Array[String] = []
 ## How the grass of this map looks: dryness and greenness (0 to 1), and how
 ## many flowers it has (1 is the usual).
@@ -93,7 +97,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -226,6 +230,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_chests(data.get("chests", []), grid)
 	_read_resting_places(data.get("resting_places", []), grid)
 	_read_enemies(data.get("enemies", []), grid)
+	_read_ambience(data.get("ambience", []))
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
 	grants_sword = data.get("grants_sword", false) == true
@@ -696,21 +701,44 @@ func _read_ground(value: Variant) -> void:
 			ground[key] = float(value[key])
 
 
+func _read_ambience(value: Variant) -> void:
+	if not value is Array:
+		messages.append("%s: \"ambience\" must be a list of sound names" % source)
+		return
+	for sound in value:
+		if sound is String and sound in Sounds.LOOPS:
+			ambience.append(sound)
+		else:
+			messages.append("%s: \"ambience\" doesn't know the sound \"%s\"; use one of %s" % [source, sound, ", ".join(Sounds.LOOPS)])
+
+
 func _read_grey_ground(value: Variant, grid: RefCounted) -> void:
 	if not value is Dictionary:
 		messages.append("%s: \"grey_ground\" must be an { ... } object" % source)
 		return
 	if value.is_empty():
 		return
-	var cell: Variant = _cell(value.get("at"), grid, "the grey ground's \"at\"")
-	if cell == null:
-		return
+	var low := Vector2i.ZERO
+	var high := Vector2i.ZERO
+	if value.has("cells"):
+		var area := _area(value, grid, "the grey ground")
+		if area.is_empty():
+			return
+		low = area["min"]
+		high = area["max"]
+	else:
+		var at: Variant = _cell(value.get("at"), grid, "the grey ground's \"at\"")
+		if at == null:
+			return
+		low = at
+		high = at
+	var cell := low
 	var radius: Variant = value.get("radius", 5.0)
 	var falloff: Variant = value.get("falloff", 4.0)
 	if not (_is_number(radius) and _is_number(falloff) and radius > 0 and falloff >= 0):
 		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(cell)])
 		return
-	grey_ground = {"center": cell, "radius": float(radius), "falloff": float(falloff)}
+	grey_ground = {"center": low, "half": Vector2(high - low) / 2.0, "radius": float(radius), "falloff": float(falloff)}
 
 
 func _read_crop_areas(value: Variant, grid: RefCounted) -> void:
@@ -844,7 +872,7 @@ func _read_stairs_hole(value: Variant, grid: RefCounted) -> void:
 
 ## True when the tile `cell` is one of the ring of old stones.
 func in_ring(cell: Vector2i) -> bool:
-	if grey_ground.is_empty():
+	if grey_ground.is_empty() or grey_ground["half"] != Vector2.ZERO:
 		return false
 	return Vector2(cell).distance_to(Vector2(grey_ground["center"])) <= grey_ground["radius"]
 

@@ -85,7 +85,7 @@ static func about_cell(cell: Vector2i, grid: RefCounted, companion: RefCounted, 
 	var flowers: float = companion.ground["flowers"] if companion != null else 1.0
 	if companion != null and not companion.grey_ground.is_empty():
 		var grey: Dictionary = companion.grey_ground
-		var distance := point.distance_to(Ground.grey_middle(grey))
+		var distance: float = Ground.grey_distance(point, grey)
 		var share := smoothstep(grey["radius"], grey["radius"] + grey["falloff"] + config.grey_dry_reach_tiles, distance)
 		density *= share
 		dry = minf(dry + (1.0 - share), 1.0)

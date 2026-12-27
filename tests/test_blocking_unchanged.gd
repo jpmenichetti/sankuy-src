@@ -10,7 +10,7 @@ const MapLoader := preload("res://scripts/level/map_loader.gd")
 const StoryFlags := preload("res://scripts/story/story_flags.gd")
 
 const FIXTURE := "res://tests/blocking.json"
-const MAPS := ["farm", "village", "ruins", "test_clearing", "test_field"]
+const MAPS := ["farm", "village", "ruins", "river", "test_clearing", "test_field"]
 const VILLAGER_SCENE := "res://scenes/villager.tscn"
 
 

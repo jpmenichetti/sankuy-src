@@ -52,7 +52,10 @@
       "id": "take_the_sword_to_siltikalun",
       "when": ["seen:village_kalnal_after"],
       "text": "Take {Nilpauyki} to {Siltikalun}",
-      "targets": []
+      "targets": [
+        {"map": "river", "npc": "Kalnal", "unless": ["seen:river_kalnal"]},
+        {"map": "wood", "cell": [8, 40], "when": ["seen:river_kalnal"]}
+      ]
     }
   ]
 }

@@ -1,13 +1,13 @@
 extends "res://tests/test_case.gd"
-## Every line in dialog/ matches the approved docs/dialog-intro.md word for
-## word, once its icons and names are written as {Name} tags and its speakers
+## Every line in dialog/ matches the approved text in docs/ word for word, once its icons and names are written as {Name} tags and its speakers
 ## as plain IDs. This test converts the approved text its own way, so a slip
 ## in the conversion shows up here.
 
 const Terms := preload("res://scripts/dialog/terms.gd")
 const Parser := preload("res://scripts/dialog/dialog_parser.gd")
 const StoreScript := preload("res://scripts/dialog/dialog_store.gd")
-const APPROVED := "res://docs/dialog-intro.md"
+const INTRO := "res://docs/dialog-intro.md"
+const CHAPTER := "res://docs/dialog-siltikalun.md"
 const VARIATION_SELECTOR := "\ufe0f"
 
 ## Scenes that must be in dialog/ at this point of the milestone.
@@ -21,12 +21,16 @@ const REQUIRED := [
 	"villager_child_1", "villager_child_2", "villager_child_3",
 ]
 
+## The same for the Siltikalun chapter. Each round adds its own. (wood_herd has
+## no lines, so it is in no dialog file.)
+const REQUIRED_CHAPTER := ["river_kalnal", "first_rest"]
+
 
 ## Approved scene id -> Array of [SPEAKER_ID_lowercase, text with {Tags}, when flags, unless flags].
 ## A speaker with no icon in front (VILLAGER) is an unnamed one.
-func _approved(terms: RefCounted) -> Dictionary:
+func _approved(terms: RefCounted, file: String) -> Dictionary:
 	var out := {}
-	var parts := FileAccess.get_file_as_string(APPROVED).split("```")
+	var parts := FileAccess.get_file_as_string(file).split("```")
 	for i in range(1, parts.size(), 2):
 		var current := ""
 		for raw in parts[i].split("\n"):
@@ -68,10 +72,29 @@ func _tag_names(text: String, terms: RefCounted) -> String:
 func test_every_required_scene_matches_the_approved_text_line_for_line() -> void:
 	var store := StoreScript.new()
 	store.load_from("res://dialog")
-	var approved := _approved(store.terms)
-	for id in REQUIRED:
-		assert_true(approved.has(id), "%s is in the approved dialog" % id)
-		assert_true(store.has_scene(id), "%s is in dialog/" % id)
+	for file in [[INTRO, REQUIRED], [CHAPTER, REQUIRED_CHAPTER]]:
+		var approved := _approved(store.terms, file[0])
+		for id in file[1]:
+			assert_true(approved.has(id), "%s is in the approved dialog" % id)
+			assert_true(store.has_scene(id), "%s is in dialog/" % id)
+		for line in _differences(store, approved):
+			fail(line)
+	store.free()
+
+
+func test_a_changed_word_is_found() -> void:
+	var store := StoreScript.new()
+	store.load_from("res://dialog")
+	var approved := _approved(store.terms, CHAPTER)
+	assert_eq(_differences(store, approved), [] as Array[String], "the same to begin with")
+	approved["river_kalnal"][0][1] = "This is as far as we go."
+	assert_eq(_differences(store, approved).size(), 1, "one line differs")
+	store.free()
+
+
+## What differs between the scenes that are in both, one line each.
+func _differences(store: Node, approved: Dictionary) -> Array[String]:
+	var out: Array[String] = []
 	for id in approved:
 		if not store.has_scene(id):
 			continue
@@ -79,10 +102,12 @@ func test_every_required_scene_matches_the_approved_text_line_for_line() -> void
 		for item in store.scene(id)["items"]:
 			if item["type"] == "line":
 				written.append([item["speaker"].to_lower(), item["text"], item.get("when", []), item.get("unless", [])])
-		assert_eq(written.size(), approved[id].size(), "%s has the same number of lines" % id)
+		if written.size() != approved[id].size():
+			out.append("%s has %d lines instead of %d" % [id, written.size(), approved[id].size()])
 		for n in mini(written.size(), approved[id].size()):
-			assert_eq(written[n], approved[id][n], "%s line %d" % [id, n + 1])
-	store.free()
+			if written[n] != approved[id][n]:
+				out.append("%s line %d: %s instead of %s" % [id, n + 1, written[n], approved[id][n]])
+	return out
 
 
 func test_every_name_tag_in_dialog_is_in_terms_json() -> void:

@@ -18,6 +18,12 @@ extends "res://scripts/config/config_base.gd"
 @export var rock_height: float = 0.6
 ## How far the water surface sits below the floor, in tiles.
 @export var water_depth: float = 0.3
+## How the water slides, in tiles a second (across the map's columns, down its lines).
+@export var water_flow: Vector2 = Vector2(0.0, 0.35)
+## How bright the light streaks on the water are.
+@export var water_streaks: float = 0.22
+## Size of a flat stone in the water, in tiles.
+@export var stepping_stone_radius: float = 0.46
 
 @export_group("Rubble")
 ## How high above the floor a falling rubble block starts, in tiles.
@@ -130,6 +136,9 @@ extends "res://scripts/config/config_base.gd"
 @export var crown_color: Color = Color(0.25, 0.5, 0.25)
 @export var rock_color: Color = Color(0.5, 0.5, 0.52)
 @export var water_color: Color = Color(0.25, 0.45, 0.7)
+## The water's color where the poison has turned it all grey.
+@export var water_grey_color: Color = Color(0.47, 0.47, 0.45)
+@export var stepping_stone_color: Color = Color(0.86, 0.84, 0.78)
 @export var soil_color: Color = Color(0.4, 0.28, 0.18)
 ## The sandy path drawn on exit tiles, so you can see where a map ends.
 @export var path_color: Color = Color(0.85, 0.74, 0.5)
@@ -250,6 +259,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "tree_height", 0.3, 4.0)
 	_clamp_field(report, "rock_height", 0.3, 4.0)
 	_clamp_field(report, "water_depth", 0.05, 2.0)
+	_clamp_field(report, "water_streaks", 0.0, 1.0)
+	_clamp_field(report, "stepping_stone_radius", 0.2, 0.5)
 	_clamp_field(report, "rubble_drop_tiles", 0.5, 20.0)
 	_clamp_field(report, "rubble_fall_seconds", 0.05, 3.0)
 	_clamp_field(report, "rubble_stagger_seconds", 0.0, 1.0)

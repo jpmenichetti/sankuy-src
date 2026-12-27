@@ -6,6 +6,8 @@ extends RefCounted
 const FLOOR := "."
 const WALL := "#"
 const WATER := "~"
+## A flat stone in the water. Walkable.
+const STEPPING_STONE := "o"
 const TREE := "T"
 const ROCK := "R"
 const START := "P"
@@ -55,7 +57,7 @@ var source := ""
 var width := 0
 var height := 0
 ## One string per row, padded to the width, with only the tile characters
-## (. # ~ T R = % - O N > A G D *).
+## (. # ~ o T R = % - O N > A G D *).
 var rows: Array[String] = []
 var starts: Array[Vector2i] = []
 ## Deer starting spots, in reading order (row by row, left to right).
@@ -180,7 +182,7 @@ func _parse(text: String) -> void:
 		for c in line.length():
 			var ch := line[c]
 			match ch:
-				FLOOR, WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
+				FLOOR, WALL, WATER, STEPPING_STONE, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
 					out += ch
 				NPC:
 					npcs.append(Vector2i(c, r))
