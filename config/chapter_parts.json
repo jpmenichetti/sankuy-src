@@ -55,6 +55,12 @@
       "map": "siltikalun",
       "arrive": "watching_hall",
       "adds": ["seen:shrine_offerings_toys", "seen:shrine_offerings_struggle", "seen:shrine_offerings_drawings"]
+    },
+    {
+      "name": "The guardian",
+      "map": "siltikalun",
+      "arrive": "guardian",
+      "adds": ["seen:shrine_watching_hall_1", "seen:shrine_watching_hall_2"]
     }
   ]
 }

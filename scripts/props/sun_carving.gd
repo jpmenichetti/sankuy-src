@@ -25,6 +25,8 @@ var is_lit := false
 ## The door this carving is an eye of (see linked_carvings.gd), or "" for one
 ## that opens its walls by itself.
 var link := ""
+## Story flags without which no light wakes it.
+var needs: Array[String] = []
 ## How much of the medallion's rays are gold (0 to 1), and how open its eye is.
 var fill := 0.0
 var eye_open := 0.0
@@ -110,6 +112,12 @@ func shut() -> void:
 func mount(height: float, size: float, out: float) -> void:
 	_picture.position = Vector3(face.x * out, height, face.y * out)
 	(_picture.mesh as QuadMesh).size = Vector2.ONE * size
+
+
+## For a carving that something else carries: takes its own wall block away.
+func hang_on(height: float, size: float, out: float) -> void:
+	get_node("Wall").free()
+	mount(height, size, out)
 
 
 func _set_eye(value: float) -> void:

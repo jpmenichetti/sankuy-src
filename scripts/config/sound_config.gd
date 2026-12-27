@@ -16,6 +16,15 @@ extends "res://scripts/config/config_base.gd"
 ## The ruins: the ground shaking and a sealed wall sliding down.
 @export var rumble_volume_db: float = -4.0
 @export var statue_scrape_volume_db: float = -10.0
+@export var guardian_turn_volume_db: float = -9.0
+@export var guardian_step_volume_db: float = -6.0
+@export var guardian_raise_volume_db: float = -4.0
+@export var guardian_blow_volume_db: float = -2.0
+@export var guardian_hit_volume_db: float = -2.0
+@export var shield_ring_volume_db: float = -8.0
+@export var seal_break_volume_db: float = -3.0
+@export var water_clears_volume_db: float = -8.0
+@export var bucket_volume_db: float = -8.0
 @export var stone_scrape_volume_db: float = -6.0
 ## A heart chest: opening, the heart coming out, each heart filling.
 @export var chest_open_volume_db: float = -5.0
@@ -40,6 +49,8 @@ extends "res://scripts/config/config_base.gd"
 @export var deer_crash_full_volume_tiles: float = 2.0
 @export var deer_hit_full_volume_tiles: float = 3.0
 @export var deer_heal_full_volume_tiles: float = 3.0
+## Within this distance the guardian is heard at full volume.
+@export var guardian_full_volume_tiles: float = 5.0
 ## Beyond this distance in tiles a sound can't be heard at all.
 @export var max_distance_tiles: float = 30.0
 ## The river plays at full volume within this many tiles of the water, gets

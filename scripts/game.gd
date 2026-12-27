@@ -29,6 +29,7 @@ const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Ambience := preload("res://scripts/audio/ambience.gd")
 const Water := preload("res://scripts/props/water.gd")
 const ShrineRooms := preload("res://scripts/story/shrine_rooms.gd")
+const GuardianFight := preload("res://scripts/story/guardian_fight.gd")
 const ReadSpot := preload("res://scripts/props/read_spot.gd")
 const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
 const DoorPuzzle := preload("res://scripts/story/door_puzzle.gd")
@@ -152,6 +153,8 @@ var herds: Node
 var door_puzzle: Node
 ## The hidden writing and the watching statues of the open map.
 var shrine_rooms: Node
+## The stone guardian of the open map.
+var guardian_fight: Node
 ## The part of the chapter F8 or F9 opened last.
 var _part := -1
 
@@ -199,6 +202,9 @@ func _ready() -> void:
 	shrine_rooms = ShrineRooms.new()
 	shrine_rooms.game = self
 	add_child(shrine_rooms)
+	guardian_fight = GuardianFight.new()
+	guardian_fight.game = self
+	add_child(guardian_fight)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
@@ -260,6 +266,8 @@ func _physics_process(_delta: float) -> void:
 		door_puzzle.tick(_delta)
 		if not runner.is_playing():
 			shrine_rooms.tick(_delta)
+		if not runner.is_playing() and not world.is_held():
+			guardian_fight.tick()
 		if runner.is_playing() or world.is_held():
 			return
 	_update_hidden_areas()
@@ -308,6 +316,11 @@ func _point_bubble() -> void:
 			area = area.merge(_screen_area(head, _head_height(speaker)))
 		if runner.current_speaker == SpiritFigure.SPEAKER:
 			head = spirit.head_point()
+	var watched: Node3D = guardian_fight.shown_in(runner.current_scene)
+	if watched != null:
+		var tall: float = ConfigStore.guardian.height_tiles
+		var there := _screen_area(watched.global_position + Vector3.UP * tall, tall)
+		area = there if area.size == Vector2.ZERO else area.merge(there)
 	dialog_box.keep_clear(area)
 	dialog_box.point_at(camera.unproject_position(head))
 
@@ -541,6 +554,7 @@ func _restore_props() -> void:
 			place.allowed = _no_enemy_near
 	door_puzzle.restore(level_root)
 	shrine_rooms.restore(level_root)
+	guardian_fight.restore(level_root)
 	_update_altar()
 
 
@@ -582,7 +596,7 @@ func _update_altar() -> void:
 ## when it has rested long enough.
 func _update_carvings(delta: float) -> void:
 	for carving in get_tree().get_nodes_in_group("carvings"):
-		if carving.link != "" or carving.timer.is_open or not level_root.is_ancestor_of(carving):
+		if carving.link != "" or carving.timer.is_open or not level_root.is_ancestor_of(carving) or not story.passes(carving.needs, []):
 			continue
 		var seen: bool = vision.visibility.is_point_visible(carving.sight_point())
 		var opened: bool = carving.timer.step(vision.is_gold(), seen, delta)
@@ -629,7 +643,7 @@ func _reveal_cue(carving: Node, done: Callable) -> void:
 		_add_rubble_puff(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
 	var seconds: float = ConfigStore.vision.door_open_seconds
 	wall.shake(level.look_shake_seconds, level.look_shake_tiles, func() -> void:
-		play_sound("stone_scrape")
+		play_sound(wall.open_sound if "open_sound" in wall else "stone_scrape")
 		for each in carving.walls:
 			each.open(seconds)
 		var flag := carving_flag(carving)
@@ -809,7 +823,7 @@ func _stop_using() -> void:
 		_using.free()
 	_using = null
 	ulun.stop_looking()
-	for reason in ["chest", "rest", "healed", "hall"]:
+	for reason in ["chest", "rest", "healed", "hall", "guardian"]:
 		world.set_held(reason, false)
 	_refresh_controls()
 
@@ -1132,6 +1146,8 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 			get_tree().create_timer(ConfigStore.level.ceiling_crack_seconds + ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
 		"look_for":
 			_look_for(_args, done)
+		"guardian":
+			guardian_fight.act(_args[0] if not _args.is_empty() else "", done)
 		"fill_line":
 			shrine_rooms.fill_line(int(_args[0]) if not _args.is_empty() else 0, done)
 		"draw_sword":

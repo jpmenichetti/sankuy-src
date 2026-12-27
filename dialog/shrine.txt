@@ -81,3 +81,36 @@ ULUN: Like the ones under my field. Blades pointing in.
 KALUNUYKI: They honor {Nilpauyki}.
 ULUN: That isn't what it looks like.
 KALUNUYKI: Do not turn your back on them, farmer.
+
+[shrine_guardian_wakes]
+# a great round seal in the far wall, cracked down the middle; grey water runs from it into a channel in the floor
+# a stone guardian kneels in the water, its back to the seal; pale light runs through its cracks
+ULUN: The water. It's coming from in there.
+ULUN: It goes under the floor. To the wood. To the river. To our well.
+KALUNUYKI: The seal is failing. And its guardian knelt too close, too long.
+# [guardian rise] it lifts its head, turns past Ulun's face, and looks straight at the sword
+ULUN: It isn't looking at me.
+KALUNUYKI: Raise the blade! And do not look away from it!
+
+[shrine_guardian_hint]
+# only if the player is stuck; a strike glances off the shield
+ULUN: It follows the light. Not me. The light.
+KALUNUYKI: Keep your eyes on it, farmer!
+ULUN: No. I don't think I will.
+
+[shrine_guardian_falls]
+# the grey burns off; the cracks go dark; the guardian lowers its blade, calm
+ULUN: It's stopped. It's awake.
+# [guardian home] it looks at Ulun, then at the sword; slowly, it reaches out an open hand
+ULUN: What does it want?
+KALUNUYKI: Nothing. Its work is done. Leave it.
+# the hand stays open; the stone goes still
+ULUN: It was only doing its job.
+KALUNUYKI: Yes. They were always faithful.
+
+[shrine_seal_opens]
+# the healed guardian is still, its hand held out; behind it, the cracked seal carries a sun carving
+KALUNUYKI: Now the seal. Open it.
+ULUN: The wall said to let no hand wake it.
+KALUNUYKI: It is already waking, farmer. Would you leave it to rot?
+# the gold cone rests on the carving; the seal breaks open

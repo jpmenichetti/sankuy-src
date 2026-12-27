@@ -30,6 +30,7 @@ const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const ShrineDoor := preload("res://scripts/props/shrine_door.gd")
+const GreatSeal := preload("res://scripts/props/great_seal.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Altar := preload("res://scripts/props/altar.gd")
@@ -92,6 +93,8 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var writing := HiddenWriting.new()
 		writing.setup(companion.writing["min"], companion.writing["max"], ConfigStore.puzzle, level)
 		root.add_child(writing)
+	if companion != null and not companion.seal.is_empty():
+		_add_seal(root, companion.seal, level, vision, wall_layers)
 	for entry in companion.examine if companion != null else []:
 		var spot := ExamineSpot.new()
 		spot.setup(entry["cell"], entry["kind"], entry["scene"], level, 1 << (level.solid_layer - 1))
@@ -121,6 +124,26 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			caved.setup(hole["min"], hole["max"], level)
 			root.add_child(caved)
 	return root
+
+
+static func _under_seal(companion: RefCounted, cell: Vector2i) -> bool:
+	return companion != null and not companion.seal.is_empty() and Rect2i(companion.seal["min"], companion.seal["max"] - companion.seal["min"] + Vector2i.ONE).has_point(cell)
+
+
+## The great round seal, with the sun carving in its middle that opens it.
+static func _add_seal(root: Node3D, entry: Dictionary, level: Resource, vision: Resource, layers: int) -> void:
+	var height := maxf(level.wall_height, vision.sight_height + 0.1)
+	var seal := GreatSeal.new()
+	seal.setup(entry["min"], entry["max"], level, layers, height)
+	root.add_child(seal)
+	var carving := SunCarving.new()
+	carving.setup((entry["min"] + entry["max"]) / 2, Vector2.RIGHT, height, 0, null, vision.carving_rest_seconds)
+	carving.hang_on(seal.middle_height(), level.seal_carving_tiles, GreatSeal.RINGS[2].y + 0.04)
+	carving.needs = entry["needs"]
+	carving.walls.append(seal)
+	carving.add_to_group("carvings")
+	seal.carving = carving
+	root.add_child(carving)
 
 
 static func _new_chest(cell: Vector2i, companion: RefCounted, level: Resource) -> Node3D:
@@ -293,6 +316,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				"#":
 					if detailed.has(Vector2i(c, r)):
 						_add_worn_wall(root, grid, overrides, Vector2i(c, r), maxf(level.wall_height, min_height), both, worn, level, greens.get(Vector2i(c, r), 0.0), not bare.has(Vector2i(c, r)))
+				"D" when _under_seal(companion, Vector2i(c, r)):
+					pass # The great seal fills it.
 				"D":
 					var sealed := SealedWall.new()
 					sealed.setup(Vector2i(c, r), maxf(level.wall_height, min_height), both, stone)

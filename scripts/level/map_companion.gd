@@ -56,6 +56,12 @@ var examine: Array[Dictionary] = []
 ## {statues (cells), raise and lift ({min, max}), ahead and back (cells),
 ## raised_scene, lifted_scene}, or empty: the statues that move while nobody looks.
 var watching_hall: Dictionary = {}
+## {cell (where it kneels), min, max (its room), home (where it goes once healed),
+## watch (where Ulun stands then), wakes_scene, hint_scene, falls_scene}, or empty.
+var guardian: Dictionary = {}
+## {min, max, needs (flags)}, or empty: the sealed-wall tiles the great round
+## seal covers. The carving on it works once the flags are set.
+var seal: Dictionary = {}
 ## Blocks Ulun can push along a line of cells: each {id, track (cells), start (which one)}.
 var push_blocks: Array[Dictionary] = []
 ## True for maps where Ulun can attack from the start (the deer clearing).
@@ -119,7 +125,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall", "guardian", "seal"]
 const EXAMINE_KINDS := ["toys", "struggle", "drawings"]
 
 
@@ -259,6 +265,8 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_writing(data.get("writing", {}), grid)
 	_read_examine(data.get("examine", []), grid)
 	_read_watching_hall(data.get("watching_hall", {}), grid)
+	_read_guardian(data.get("guardian", {}), grid)
+	_read_seal(data.get("seal", {}), grid)
 	_read_ambience(data.get("ambience", []))
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
@@ -523,6 +531,48 @@ func _read_watching_hall(value: Variant, grid: RefCounted) -> void:
 		return
 	watching_hall = hall
 	grid.occupied.append_array(statues)
+
+
+func _read_guardian(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"guardian\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var found := _area(value, grid, "the guardian's room")
+	if found.is_empty():
+		return
+	for field in ["at", "home", "watch"]:
+		var cell: Variant = _cell(value.get(field), grid, "the guardian's \"%s\"" % field)
+		if cell == null:
+			return
+		if not grid.is_open_floor(cell):
+			messages.append("%s: the guardian's \"%s\", %s, is not a floor tile" % [source, field, describe(cell)])
+			return
+		found["cell" if field == "at" else field] = cell
+	for field in ["wakes_scene", "hint_scene", "falls_scene"]:
+		found[field] = _text(value, field)
+		if found[field] == "":
+			messages.append("%s: the guardian needs a \"%s\"" % [source, field])
+			return
+	guardian = found
+
+
+func _read_seal(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"seal\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var found := _area(value, grid, "the great seal")
+	if found.is_empty():
+		return
+	for y in range(found["min"].y, found["max"].y + 1):
+		if found["min"].x != found["max"].x or grid.tile_at(found["min"].x, y) != Grid.SEALED:
+			messages.append("%s: the great seal needs one column of 'D' tiles, from %s to %s" % [source, describe(found["min"]), describe(found["max"])])
+			return
+	found["needs"] = _flags(value, "needs", "the great seal")
+	seal = found
 
 
 func herd_called(id: String) -> Dictionary:
