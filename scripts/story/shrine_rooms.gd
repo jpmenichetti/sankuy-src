@@ -89,14 +89,19 @@ func fill_line(number: int, done: Callable) -> void:
 
 
 ## In front of each line, so he can read that one again after the first time.
+## The scratched one can also be read the first time from here, once the other
+## two are known.
 func _add_read_spots() -> void:
 	var again: Array = _entry["again_scenes"]
 	for line in again.size():
 		var scratched := line == HiddenWriting.LINES - 1
-		var first: String = _entry["scratched_scene" if scratched else "scene"]
+		var first: String = _entry["scene"]
 		var at: Vector2 = writing.line_point(line)
 		var spot := ReadSpot.new()
 		spot.setup(at - Vector2(writing.position.x, writing.position.z), ConfigStore.puzzle.writing_height_tiles, again[line], func() -> bool: return game.story.seen(first) and game.vision.is_gold())
+		if scratched:
+			spot.until_seen(_entry["scratched_scene"], game.story)
+			spot.used.connect(func() -> void: writing.fill_line(line, ConfigStore.puzzle.writing_fill_seconds))
 		writing.add_child(spot)
 
 
@@ -111,7 +116,10 @@ func _read_wall(delta: float) -> void:
 	var spot: Vector2 = writing.line_point(2)
 	var off := absf(rad_to_deg(game.ulun.look.direction.angle_to(spot - game.ulun.ground_position())))
 	var on_it: bool = game.vision.is_gold() and off <= config.scratched_degrees and game.vision.visibility.is_point_visible(spot)
-	_on_scratches = _on_scratches + delta if on_it else 0.0
+	# Looking away loses it only slowly, and the eye glows as it fills.
+	var drain: float = delta * config.scratched_hold_seconds / config.scratched_drain_seconds
+	_on_scratches = _on_scratches + delta if on_it else maxf(_on_scratches - drain, 0.0)
+	writing.warm_mark(_on_scratches / config.scratched_hold_seconds)
 	if _on_scratches >= config.scratched_hold_seconds:
 		writing.fill_line(2, config.writing_fill_seconds)
 		game.runner.play(_entry["scratched_scene"])

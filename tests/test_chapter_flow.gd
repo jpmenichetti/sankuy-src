@@ -298,3 +298,120 @@ func test_a_herd_that_leaves_while_ulun_walks_out_does_not_turn_the_camera() -> 
 	game._refresh_controls()
 	assert_true(game.ulun.controls_enabled, "and nothing holds him on the next map")
 	await _stop(game)
+
+
+## Everything a level is made of, as sorted text, to compare two builds of it.
+func _made_of(node: Node, out: Array[String] = []) -> Array[String]:
+	for child in node.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		var script: Script = child.get_script()
+		var at: Vector3 = child.position if child is Node3D else Vector3.ZERO
+		out.append("%s %s %s" % [child.get_class(), script.resource_path if script else "", at.snapped(Vector3.ONE * 0.01)])
+		_made_of(child, out)
+	out.sort()
+	return out
+
+
+## A map that changes while Ulun is on it is swapped for one built in advance.
+## It must be the same as a map loaded with the change already made.
+func test_a_change_under_ulun_gives_the_same_level_as_loading_it_changed() -> void:
+	for row in [["farm", [], "stairs_open"], ["wood", AT_THE_DOOR.slice(0, -1), "door:wood:eyes"],
+			["village", ["has_sword", "ruins_collapsed"], "seen:village_kalnal_after"], ["ruins", ["has_sword"], "ruins_collapsed"]]:
+		var map_name: String = row[0]
+		var flags: Array = row[1] + ["visited:" + map_name]
+		var game := await _game(map_name, flags)
+		var ready: Array = game._prepared.values()
+		assert_eq(ready.size(), 1, map_name + " has its change built ahead")
+		var before: Node = game.level_root
+		game.story.set_flag("seen:nothing_to_do_with_exits")
+		assert_eq(game.level_root, before, "another flag changes nothing")
+		game.story.set_flag(row[2])
+		await _frames(2)
+		assert_eq(game.level_root, ready[0], map_name + " swaps in the one built ahead")
+		var swapped := _made_of(game.level_root)
+		await _stop(game)
+		game = await _game(map_name, flags + [row[2]])
+		assert_eq(swapped, _made_of(game.level_root), map_name + " is the same either way")
+		await _stop(game)
+
+
+func test_leaving_a_map_frees_the_level_built_ahead() -> void:
+	var game := await _game("farm", ["visited:farm"])
+	var ready: Node = game._prepared.values()[0]
+	game.load_map("village")
+	await _frames(2)
+	assert_false(is_instance_valid(ready), "freed")
+	await _stop(game)
+
+
+func test_the_carving_he_speaks_of_is_lit_as_he_arrives() -> void:
+	var game := await _game("ruins@from_farm", [])
+	await _frames(30)
+	assert_eq(game.runner.current_scene, "ruins_entrance", "he speaks on arriving")
+	assert_true(game.level_root.has_node("WallCarving"), "a large serpent on the wall")
+	var carving: Node3D = game.level_root.get_node("WallCarving")
+	var face := Vector2(carving.position.x, carving.position.z + 0.3)
+	assert_true(game.vision.visibility.is_point_visible(face), "inside the cone")
+	assert_true(face.distance_to(game.ulun.ground_position()) < ConfigStore.vision.cone_range_tiles, "and in range")
+	await _stop(game)
+
+
+func test_he_speaks_of_the_sun_once_and_only_before_the_sword() -> void:
+	var game := await _game("ruins@from_farm", ["seen:ruins_entrance", "seen:ruins_statues"])
+	_stand_on(game, Vector2i(27, 6))
+	game.ulun.look.hold = Vector2.UP
+	await _frames(10)
+	assert_eq(game.runner.current_scene, "ruins_sun_seen", "the cone found it")
+	await _read(game)
+	await _frames(10)
+	assert_false(game.runner.is_playing(), "only once")
+	await _stop(game)
+	game = await _game("ruins@from_farm", ["has_sword", "seen:ruins_entrance", "seen:ruins_statues"])
+	_stand_on(game, Vector2i(27, 6))
+	game.ulun.look.hold = Vector2.UP
+	await _frames(10)
+	assert_true(game.runner.current_scene != "ruins_sun_seen", "with the sword it opens the way instead")
+	await _stop(game)
+
+
+func test_the_statues_are_spoken_of_halfway_along_the_hidden_corridor() -> void:
+	var companion: RefCounted = Loader.load_map("ruins")["companion"]
+	var story := _story(["has_sword", "carving:ruins:27,3", "seen:ruins_entrance"])
+	for x in range(27, 31):
+		assert_true(Loader.trigger_under(companion, Vector2i(x, 10), story).is_empty(), "silent by the secret door, column %d" % x)
+	for row in [10, 11]:
+		assert_eq(Loader.trigger_under(companion, Vector2i(16, row), story).get("scene", ""), "ruins_statues_after", "row %d" % row)
+
+
+func _goal(game: Node) -> String:
+	return game.dialog_store.objectives.current_step(game.story)["id"]
+
+
+func _marks(game: Node) -> Array:
+	var router: RefCounted = game.dialog_store.objectives
+	return router.marker_points(router.current_step(game.story), game.story, game.level_name, game._companion_of, game._villager_spot)
+
+
+func test_after_the_well_the_goal_is_to_follow_kalnal_wherever_he_is() -> void:
+	var flags := ["has_sword", "ruins_collapsed", "visited:farm", "visited:village", "seen:village_both_done", "seen:village_yalan_legend", "seen:village_kalnal_before"]
+	var game := await _game("village@from_well", flags)
+	game.runner.play("village_kalnal_after")
+	await _read(game)
+	assert_eq(_goal(game), "follow_kalnal")
+	await _frames(20)
+	var kalnal := _kalnal(game)
+	assert_eq(_marks(game), [kalnal.ground_position()], "the marker is on him as he walks")
+	for i in 1200:
+		if _kalnal(game) == null:
+			break
+		await tree.physics_frame
+	assert_eq(_marks(game), [Vector2(37.5, 12.5)], "then on the way he took")
+	await _stop(game)
+	game = await _game("river@from_village", AFTER_INTRO)
+	await _frames(5)
+	assert_eq(_goal(game), "follow_kalnal")
+	assert_eq(_marks(game), [_kalnal(game).ground_position()], "on him at the river, walking in")
+	game.story.set_flag("seen:river_kalnal")
+	assert_eq(_goal(game), "take_the_sword_to_siltikalun", "the older goal returns")
+	await _stop(game)

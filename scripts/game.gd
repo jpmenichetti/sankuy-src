@@ -125,6 +125,9 @@ var _companions := {}
 var _restarting := false
 var _changing_map := false
 var _exit_overrides := {}
+## Levels built ahead of time for the changes this map may go through, kept
+## outside the tree until then: str(overrides) -> level node.
+var _prepared := {}
 var _pending_start_scene := ""
 ## Spots Ulun walks through to reach the start before the opening scene.
 var _intro_walk: Array[Vector3] = []
@@ -154,7 +157,7 @@ var _water_grey := 0.0
 var _ambience: Node
 ## The herds of the open map.
 var herds: Node
-## The two-eyed door and the push blocks of the open map.
+## The two-eyed door of the open map, with its pillar and floor button.
 var door_puzzle: Node
 ## The hidden writing and the watching statues of the open map.
 var shrine_rooms: Node
@@ -276,7 +279,7 @@ func _physics_process(_delta: float) -> void:
 		_clear_talk_target()
 	else:
 		_update_talk_target()
-	if not world.is_held() and _notice_chest():
+	if not world.is_held() and (_notice_chest() or _notice_carving()):
 		return
 	_update_carvings(_delta)
 	if not world.is_held():
@@ -299,11 +302,16 @@ func _physics_process(_delta: float) -> void:
 		_return_cell = checkpoint["back"]
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
-		runner.play(trigger["scene"])
+		if runner.play(trigger["scene"]) and trigger["look_at"] != null:
+			ulun.look_toward(Grid.world_position(trigger["look_at"]))
 		return
 	var entry := MapLoader.exit_under(companion, cell, story)
 	if not entry.is_empty():
 		_use_exit(entry)
+
+
+func _exit_tree() -> void:
+	_drop_prepared_levels()
 
 
 func _process(_delta: float) -> void:
@@ -406,10 +414,18 @@ func _update_objective() -> void:
 	objective_hud.set_heading(_plain_text(router.heading))
 	objective_hud.set_text(_plain_text(step["text"]))
 	var points: Array[Vector2] = []
-	for cell in router.marker_points(step, story, level_name, _companion_of):
+	for cell in router.marker_points(step, story, level_name, _companion_of, _villager_spot):
 		var world := Vector3(cell.x, ConfigStore.objective.height_tiles, cell.y)
 		points.append(camera.unproject_position(world))
 	objective_hud.show_markers(points, get_viewport().get_visible_rect())
+
+
+## Where that villager is on this map now, or null.
+func _villager_spot(id: String) -> Variant:
+	for villager in get_tree().get_nodes_in_group("npcs"):
+		if villager.id == id and not villager.is_queued_for_deletion():
+			return villager.ground_position()
+	return null
 
 
 ## Text with its {Name} tags written as "icon Name".
@@ -547,7 +563,32 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- the level's props: the altar and the sun carvings ---
 
 func _build_level() -> void:
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _story_tiles.merged(_exit_overrides, true), companion)
+	level_root = _built(map_root, _exit_overrides)
+	_dress_level()
+
+
+func _built(parent: Node, overrides: Dictionary) -> Node3D:
+	return Builder.build(grid, parent, ConfigStore.level, ConfigStore.vision, _story_tiles.merged(overrides, true), companion)
+
+
+## Building a whole map takes long enough to be seen as a freeze, so the levels
+## this map may change to are built now, while the screen is still black.
+func _prepare_coming_levels() -> void:
+	for overrides in MapLoader.coming_overrides(companion, story):
+		var holder := Node3D.new()
+		var level := _built(holder, overrides)
+		holder.remove_child(level)
+		holder.free()
+		_prepared[str(overrides)] = level
+
+
+func _drop_prepared_levels() -> void:
+	for level: Node in _prepared.values():
+		level.free()
+	_prepared.clear()
+
+
+func _dress_level() -> void:
 	Water.set_grey(level_root, _water_grey)
 	_restore_props()
 
@@ -821,6 +862,21 @@ func _notice_chest() -> bool:
 	return false
 
 
+## The same for a sun carving: its scene plays the first time the cone finds it.
+func _notice_carving() -> bool:
+	for carving in get_tree().get_nodes_in_group("carvings"):
+		if not level_root.is_ancestor_of(carving):
+			continue
+		var entry: Dictionary = carving.get_meta("entry", {})
+		var scene: String = entry.get("seen_scene", "")
+		if scene == "" or story.seen(scene) or not story.passes([], entry["seen_unless"]) or not vision.visibility.is_point_visible(carving.sight_point()):
+			continue
+		if runner.play(scene):
+			ulun.look_toward(carving.global_position)
+			return true
+	return false
+
+
 ## Ulun sits down and closes his eyes. The first time he does it with the sword
 ## in his hand, its voice asks why, and he only opens them after that.
 func _rest_at(place: RestingPlace) -> void:
@@ -939,7 +995,9 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_ambience.play(companion.ambience)
 	_ambience.set_water(grid.cells_with(Water.WET))
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
+	_drop_prepared_levels()
 	_build_level()
+	_prepare_coming_levels()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
 	npc_root = Node3D.new()
 	npc_root.name = "Villagers"
@@ -1059,7 +1117,14 @@ func _refresh_exits() -> void:
 	_exit_overrides = overrides
 	map_root.remove_child(level_root)
 	level_root.queue_free()
-	_build_level()
+	var key := str(overrides)
+	if _prepared.has(key):
+		level_root = _prepared[key]
+		_prepared.erase(key)
+		map_root.add_child(level_root)
+		_dress_level()
+	else:
+		_build_level()
 	map_root.move_child(level_root, 0)
 
 
@@ -1148,8 +1213,26 @@ func _spawn_crowd() -> void:
 
 func _update_talk_target() -> void:
 	var near := get_tree().get_nodes_in_group("npcs").filter(func(villager: Node) -> bool: return villager.current_scene(story) != "")
-	near.append_array(get_tree().get_nodes_in_group(Chest.GROUP).filter(func(thing: Node) -> bool: return thing.can_use()))
+	var places: Array[Node] = []
+	for thing in get_tree().get_nodes_in_group(Chest.GROUP):
+		if thing.can_use():
+			(places if thing is RestingPlace else near).append(thing)
 	talk_target = Villager.pick(near, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
+	# A resting place needs no facing: standing beside it is enough, unless
+	# someone or something he faces is in reach.
+	if talk_target == null:
+		talk_target = _resting_place_beside(places)
+
+
+func _resting_place_beside(places: Array[Node]) -> Node:
+	var best: Node = null
+	var closest: float = ConfigStore.rest.reach_tiles
+	for place in places:
+		var away: float = place.edge_distance(ulun.ground_position())
+		if away <= closest:
+			best = place
+			closest = away
+	return best
 
 
 func _clear_talk_target() -> void:
@@ -1164,6 +1247,8 @@ func _use(target: Node) -> void:
 	elif target is ExamineSpot or target is ReadSpot:
 		if runner.play(target.scene):
 			ulun.look_toward(target.global_position)
+			if target is ReadSpot:
+				target.used.emit()
 	else:
 		_talk_to(target)
 
@@ -1491,7 +1576,7 @@ func show_cue(at: Vector3, seconds: float, done := Callable()) -> void:
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M5: %s" % title
+	var text := "Sankuy M5b: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
 		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, F9 shrine, G gold cone]"
 	return text

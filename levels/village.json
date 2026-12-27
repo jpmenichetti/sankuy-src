@@ -55,6 +55,7 @@
       ],
       "id": "Yalan",
       "scenes": [
+        {"scene": "village_yalan_again", "when": ["seen:village_yalan_first_scale"]},
         {"scene": "village_yalan_first_scale", "when": ["seen:shrine_first_memory"]},
         {
           "scene": "village_yalan_after",

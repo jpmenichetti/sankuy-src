@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.14)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.15)
 
 *Project: Game 101 · Last updated: 2026-12-27*
 
@@ -68,7 +68,7 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 - Sealed doors and mechanisms marked with a sun carving open when the **gold cone** rests on them for a moment (with line of sight). The pale cone does nothing.
 - First use: the hidden exit of ☀️ Nilpaumpa in M4, which teaches the player that where you look can open things. Later shrines reuse it for field-of-view puzzles.
 - Tunable: time the cone must rest on a carving (start: ~0.5 s), in `config/vision.tres`.
-- **Linked carvings (M5):** a door can need several carvings lit at the same time. Each one closes again shortly after the cone leaves it. First use: the two eyes of 🏛️ Siltikalun's door, where the player must step back so both fit in the cone. Links live in the map's companion file.
+- **Linked carvings (M5):** a door can need several carvings lit at the same time. Each one closes again shortly after the cone leaves it. First use: the two eyes of 🏛️ Siltikalun's door, where the player must step back so both fit in the cone. A floor button there lowers the pillar that hides one eye (M5b). Links live in the map's companion file.
 
 ### Hidden writing (M5)
 - The priests' inscriptions are invisible until the **gold cone** falls on them; then the letters fill with light. The pale cone does nothing.
@@ -104,7 +104,7 @@ Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Eac
 | Color transition time | ~1 second |
 
 ### Later (after the vertical slice)
-- **Upgrades widen the cone** (e.g., a lantern, sword power-ups).
+- **Upgrades widen the cone.** The first is the 💠 scale of 🏛️ Siltikalun: the cone widens when Ulun takes it (M5b). Others are possible (e.g., a lantern, sword power-ups).
 - **Running day/night cycle** (optional), built on the time-of-day presets.
 
 ### Technical approach (guidance for Claude Code)
@@ -292,7 +292,7 @@ Decided 2026-12-27. To rest, Ulun closes his eyes.
 - From M6, resting also saves the game.
 - **Where:** in every chapter, one after the main fight outside and one before the guardian. Ulun's bed at home works as one too.
 - The first rest plays `[first_rest]` (`dialog-siltikalun.md`), once only.
-- Image: one full pose, `farmer_rest.png` (sitting, eyes closed), used everywhere. Until it arrives, his front picture lowered a little stands in.
+- Image: one full pose, `farmer_rest.png` (sitting, eyes closed), used for every rest. Until it arrives, his front picture lowered a little stands in. Only the last image of M5 shows him lying down, with `farmer_sleep.png` (M5b).
 - The time, the distance to enemies and the positions live in `config/` and the map's companion files.
 
 ---
@@ -547,7 +547,7 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 ### M5 — First dungeon
 **Build:**
 - The river crossing and the **grey wood**: one deer alone, then a herd of three in a clearing (one charges, then two, then three). Dying restarts at the edge of the clearing.
-- 🏛️ Siltikalun, a small dungeon (5–8 rooms): the two-eyed door with a push block, the hidden inscription, the offering room, the watching hall, the guardian's room, the sealed chamber. No keys, locked doors or floor switches here; they wait for a later shrine.
+- 🏛️ Siltikalun, a small dungeon (5–8 rooms): the two-eyed door with a push block, the hidden inscription, the offering room, the watching hall, the guardian's room, the sealed chamber. No keys, locked doors or floor switches here; they wait for a later shrine. (M5b replaces pushing the block with one floor button outside the door.)
 - **Watching hall:** statues move only while outside the cone, stop halfway when it touches them, and never attack.
 - **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
 - The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
@@ -575,8 +575,19 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 **Your part:** play it through; report anything confusing.
 **Start with:** `/ce-plan M5 — First dungeon`
 
+### M5b — First dungeon fixes
+Juan Pablo's observations from the M5 playtest. **`m5b-first-dungeon-fixes.md` is the reference:** details, approved dialog changes and checks. Built after M5 and before M6, in three rounds, with a playtest after each.
+**Build:**
+- **Round 1, fixes and dialog:** no freeze when the stairs open, a floor button that lowers the pillar at 🏛️ Siltikalun's door, easier resting places and inscription, dialog that matches what is on screen, the goal "Follow 🪣 Kalnal", and short lines for a second talk.
+- **Round 2, art and staging:** the guardian's movements, separate looks for the vision and the memory, the river turning grey, Ulun taking the 💠 scale (the cone widens then), Ulun asleep, and a sword back with no eye.
+- **Round 3, Ulun with the sword:** new pictures of him holding and swinging it, starting with a test of the side view.
+
+**Done when:** every check in section 3 of `m5b-first-dungeon-fixes.md` passes.
+**Your part:** generate 3 images for round 2, 3 test images for round 3, and 12 more once the test is approved; playtest after each round.
+**Start with:** `/ce-plan M5b — First dungeon fixes (docs/m5b-first-dungeon-fixes.md), in three rounds`
+
 ### M6 — Vertical slice polish
-**Build:** saving and a plain title screen (below), music and sound effects (below), real art swapped in for placeholders (including pictures of Ulun holding and swinging the sword; the request is written when M6 is planned), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
+**Build:** saving and a plain title screen (below), music and sound effects (below), real art swapped in for placeholders (the pictures of Ulun with the sword are made in M5b), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
 - **Saving:** one automatic save, made at each map change and after key scenes. From M6, resting also saves. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
 - **Plain title screen:** Continue, New game, Quit. With no save, Continue is dimmed. New game asks before replacing a save. The illustrated version comes in M7.
 - **Music:** `music.md` is the reference. The pieces are ready in `assets/audio/music/`. Build the player: layers that stay in step, 👁️ Kalunuyki's pipe following the gold cone, fades between places, quieter while an enemy hunts Ulun.
@@ -634,6 +645,10 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - None right now. Everything needed before M5 is decided.
 
 ### Decided (2026-12-27)
+- New milestone M5b, after M5 and before M6: fixes from the M5 playtest (`m5b-first-dungeon-fixes.md`)
+- 🏛️ Siltikalun's door has a floor button that lowers the pillar for good. It is the only floor switch in the first chapter
+- Ulun takes the 💠 scale with his own hand; the cone widens then, and the basin stays empty
+- The pictures of Ulun holding and swinging the sword move from M6 to M5b, starting with a side view test
 - Music: Andean-inspired, with two pipes that follow the cone. Music system and sound effects in M6, the opening's in M7 (`music.md`)
 - Ulun recovers hearts at resting places, by closing his eyes (section 5)
 

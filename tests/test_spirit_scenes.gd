@@ -153,8 +153,11 @@ func test_he_changes_nothing_ulun_sees_or_bumps_into() -> void:
 	for choice in ["figure", "off"]:
 		var game := await _game(ALTAR, true)
 		ConfigStore.spirit.show = choice
+		# He has to hold still: what he sees mid-turn depends on frame times.
+		game.ulun.look.hold = Vector2.LEFT
 		game.runner.play("ruins_guide")
-		await _frames(10)
+		for i in 60:
+			await tree.physics_frame
 		assert_eq(game.spirit.visible, choice == "figure", "setup: " + choice)
 		var bodies: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(game.ulun.global_position + Vector3(0, 0.5, 0), game.ulun.global_position + Vector3(-6, 0.5, -1), 0xFFFFFFFF, [game.ulun.get_rid()]))
 		var sight := []

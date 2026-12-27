@@ -53,6 +53,7 @@
       ],
       "id": "Ñay",
       "scenes": [
+        {"scene": "village_nay_again", "when": ["seen:village_nay_first_scale"]},
         {"scene": "village_nay_first_scale", "when": ["seen:shrine_first_memory"]},
         {
           "scene": "village_nay_after",

@@ -41,7 +41,11 @@
           7
         ]
       ],
-      "scene": "ruins_entrance"
+      "scene": "ruins_entrance",
+      "look_at": [
+        4,
+        11
+      ]
     },
     {
       "cells": [
@@ -59,12 +63,12 @@
     {
       "cells": [
         [
-          8,
-          28
+          11,
+          16
         ],
         [
-          9,
-          31
+          12,
+          17
         ]
       ],
       "scene": "ruins_statues_after",
@@ -116,6 +120,13 @@
       "has_sword"
     ]
   },
+  "wall_carving": {
+    "at": [
+      4,
+      11
+    ],
+    "width": 3.0
+  },
   "carvings": [
     {
       "at": [
@@ -133,6 +144,10 @@
         ]
       ],
       "scene": "ruins_sun_carving",
+      "seen_scene": "ruins_sun_seen",
+      "seen_unless": [
+        "has_sword"
+      ],
       "when": [
         "has_sword"
       ]

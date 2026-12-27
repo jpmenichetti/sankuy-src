@@ -92,11 +92,7 @@ static func mask(grid: RefCounted, overrides: Dictionary, worn: Array, config: R
 	var per_tile: int = config.mask_pixels_per_tile
 	var image := Image.create_empty(grid.width * per_tile, grid.height * per_tile, false, Image.FORMAT_RGBA8)
 	var tile := func(cell: Vector2i) -> String: return overrides.get(cell, grid.tile_at(cell.x, cell.y))
-	var layers := [
-		func(cell: Vector2i) -> bool: return tile.call(cell) == ">",
-		func(cell: Vector2i) -> bool: return tile.call(cell) == ":",
-		func(cell: Vector2i) -> bool: return tile.call(cell) in SOIL,
-	]
+	var layers := _layers(tile)
 	for row in grid.height:
 		for column in grid.width:
 			_paint_tile(image, Vector2i(column, row), tile, layers, worn, config)
@@ -169,13 +165,69 @@ static func _greyness(soil: Array, point: Vector2, fade: float) -> float:
 	return grey / all if all > 0.0 else 0.0
 
 
+## The mask of a map, as `mask` paints it. The map remembers its last painting,
+## and only the tiles near a change since then are painted again, because
+## painting a whole map is slow.
+static func painted(grid: RefCounted, overrides: Dictionary, companion: RefCounted, config: Resource) -> Image:
+	var worn := worn_patches(grid, overrides, companion, config)
+	var settings := [config.mask_pixels_per_tile, config.corner_radius, config.grey_fade_tiles, config.field_edge_tiles, config.worn_strength]
+	var last: Dictionary = grid.ground_paint
+	var image: Image
+	if last.get("settings") != settings:
+		image = mask(grid, overrides, worn, config)
+	else:
+		image = last["image"].duplicate()
+		var tile := func(cell: Vector2i) -> String: return overrides.get(cell, grid.tile_at(cell.x, cell.y))
+		var layers := _layers(tile)
+		for cell: Vector2i in _stale_cells(grid, overrides, worn, last, config):
+			_paint_tile(image, cell, tile, layers, worn, config)
+	grid.ground_paint = {"settings": settings, "overrides": overrides.duplicate(), "worn": worn, "image": image}
+	return image
+
+
+## The cells whose painting may differ from `last`: those a changed tile can
+## colour, and those under a bare patch that came or went.
+static func _stale_cells(grid: RefCounted, overrides: Dictionary, worn: Array, last: Dictionary, config: Resource) -> Array:
+	var spots: Array = [] # {middle, reach}
+	var old: Dictionary = last["overrides"]
+	var reach := ceili(config.grey_fade_tiles) + 1
+	var changed := {}
+	for cell: Vector2i in old.keys() + overrides.keys():
+		if old.get(cell, grid.tile_at(cell.x, cell.y)) != overrides.get(cell, grid.tile_at(cell.x, cell.y)):
+			changed[cell] = true
+	for cell: Vector2i in changed:
+		spots.append({"middle": cell, "reach": reach})
+	for patch: Dictionary in worn + last["worn"]:
+		if not (patch in worn and patch in last["worn"]):
+			spots.append({"middle": Vector2i(Vector2(patch["at"]).floor()), "reach": ceili(patch["radius"]) + 1})
+	var out := {}
+	var map := Rect2i(0, 0, grid.width, grid.height)
+	for spot: Dictionary in spots:
+		for dy in range(-spot["reach"], spot["reach"] + 1):
+			for dx in range(-spot["reach"], spot["reach"] + 1):
+				var cell: Vector2i = spot["middle"] + Vector2i(dx, dy)
+				if map.has_point(cell):
+					out[cell] = true
+	return out.keys()
+
+
+## What each of the mask's painted channels covers.
+static func _layers(tile: Callable) -> Array:
+	return [
+		func(cell: Vector2i) -> bool: return tile.call(cell) == ">",
+		func(cell: Vector2i) -> bool: return tile.call(cell) == ":",
+		func(cell: Vector2i) -> bool: return tile.call(cell) in SOIL,
+	]
+
+
 ## The material every floor strip of the map shares. `companion` (or null) gives
 ## the map's worn spots, grey ground and how dry or green it is.
 static func material(grid: RefCounted, overrides: Dictionary, companion: RefCounted, level: Resource, config: Resource) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
-	var worn := worn_patches(grid, overrides, companion, config)
-	m.set_shader_parameter("mask", ImageTexture.create_from_image(mask(grid, overrides, worn, config)))
+	# A hidden section's ground (no companion) is another picture: not remembered.
+	var image := painted(grid, overrides, companion, config) if companion != null else mask(grid, overrides, worn_patches(grid, overrides, companion, config), config)
+	m.set_shader_parameter("mask", ImageTexture.create_from_image(image))
 	m.set_shader_parameter("map_size", Vector2(grid.width, grid.height))
 	m.set_shader_parameter("tiling", level.texture_tiling)
 	for entry in [["grass", GRASS_TEXTURE, level.floor_color], ["path", PATH_TEXTURE, level.path_color], ["soil", SOIL_TEXTURE, level.soil_color]]:

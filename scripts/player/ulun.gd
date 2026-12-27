@@ -42,12 +42,12 @@ var controls_enabled := true
 var visual_drop := 0.0
 ## True while he sits with his eyes closed.
 var resting := false
+## Set while something else moves him on his feet, so that he walks.
+var stepping := false
 ## True while he lies in bed: the bed shows him, not his own picture.
 var lying := false
 ## True while the sword stands somewhere instead of being in his hand.
 var hands_empty := false
-## Where the player is making him walk, on the ground; zero when standing.
-var walk_direction := Vector2.ZERO
 ## Emitted when a walk started with walk_along() reaches its last spot.
 signal walk_finished
 ## Asked before every swing; when it says no, the attack button does nothing.
@@ -150,7 +150,6 @@ func _physics_process(delta: float) -> void:
 	if controls_enabled and _knock_left <= 0.0:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = (right * input.x + back * input.y) * config.move_speed
-	walk_direction = Vector2(velocity.x, velocity.z).normalized()
 	var walking := _step_walk()
 	if walking:
 		velocity = _walk_velocity()
@@ -402,13 +401,14 @@ func _update_sprite(delta: float) -> void:
 		return
 	var wanted: String = facing.view
 	var walk_cycle := "walk_" + facing.view
-	var has_cycle := _moving and _sprite.sprite_frames.has_animation(walk_cycle)
+	var moving: bool = _moving or stepping
+	var has_cycle := moving and _sprite.sprite_frames.has_animation(walk_cycle)
 	if has_cycle:
 		wanted = walk_cycle
 	if _sprite.animation != wanted:
 		_sprite.play(wanted)
 	# Views without a drawn walk cycle are animated in code: a hop and a squash.
-	if _moving and not has_cycle:
+	if moving and not has_cycle:
 		_bob_time += delta
 		var hop := absf(sin(_bob_time * PI * config.bob_hz))
 		_sprite.position.y = hop * config.bob_amplitude
@@ -463,9 +463,17 @@ func _update_held_sword() -> void:
 		return
 	held_sword.camera = get_viewport().get_camera_3d()
 	var hands: Resource = ConfigStore.sword_hands
-	var hand: Vector3 = hands.hand(facing.view, shown_picture())
+	var hand := carrying_hand()
 	var swing: float = (hand.x - hands.hand(facing.view, 0).x) / hands.picture_pixels * config.sprite_height_tiles
 	held_sword.update_pose(hand_spot(hand), facing.view, facing.flipped, swing, hand.z > 0.5)
+
+
+## Where the sword's grip is, on the picture. The drawn fist jumps a long way
+## between walking pictures, so the sword follows it only part of the way.
+func carrying_hand() -> Vector3:
+	var hands: Resource = ConfigStore.sword_hands
+	var standing: Vector3 = hands.hand(facing.view, 0)
+	return standing.lerp(hands.hand(facing.view, shown_picture()), ConfigStore.sword_look.walk_hand_follow)
 
 
 ## Which of the view's pictures is showing: 0 standing, 1 to 4 walking.

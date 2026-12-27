@@ -143,3 +143,27 @@ func test_a_resting_stone_has_a_green_patch_with_its_own_plants() -> void:
 	for plant in plants:
 		var away: float = plant["at"].distance_to(Vector2(4.5, 2.5))
 		assert_true(away > 0.55 and away < ConfigStore.rest.green_radius_tiles, "beside the stone, on the patch")
+
+
+## Repainting only around what changed must give the same picture as painting
+## the whole map, for every change a player can cause.
+func test_repainting_a_changed_map_matches_painting_it_whole() -> void:
+	var config := GroundConfig.new()
+	for row in [["farm", [], ["stairs_open"]], ["wood", [], ["door:wood:eyes"]],
+			["village", [], ["seen:village_kalnal_after"]], ["farm", ["stairs_open"], ["stairs_open", "ruins_collapsed"]]]:
+		var loaded := MapLoader.load_map(row[0])
+		var grid: RefCounted = loaded["grid"]
+		var companion: RefCounted = loaded["companion"]
+		var before := MapLoader.exit_overrides(companion, _flags(row[1]))
+		var after := MapLoader.exit_overrides(companion, _flags(row[2]))
+		assert_true(before != after, "%s changes" % row[0])
+		Ground.painted(grid, before, companion, config)
+		var again := Ground.painted(grid, after, companion, config)
+		var whole := Ground.mask(grid, after, Ground.worn_patches(grid, after, companion, config), config)
+		assert_true(again.get_data() == whole.get_data(), "%s with %s" % [row[0], row[2]])
+
+
+func _flags(flags: Array) -> RefCounted:
+	var story := preload("res://scripts/story/story_flags.gd").new()
+	story.start_from(flags)
+	return story

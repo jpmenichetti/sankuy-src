@@ -248,6 +248,13 @@ func _to_the_altar_and_back(choice: int) -> Node:
 	assert_eq(game.runner.current_scene, "ruins_statues", "the statue scene plays")
 	await _play_out(game)
 	assert_false(game.can_attack(), "no sword before the altar")
+	# On the way down the hall his cone finds the sun carving.
+	_stand_on(game, Vector2i(27, 6))
+	game.ulun.look.hold = Vector2.UP
+	await _wait(0.2)
+	assert_eq(game.runner.current_scene, "ruins_sun_seen", "he notices the sun")
+	await _play_out(game)
+	game.ulun.look.hold = null
 	# Interact at the altar starts the choice.
 	var altar: Node = null
 	for node in tree.get_nodes_in_group("npcs"):
@@ -316,7 +323,7 @@ func _finish_the_way_out(game: Node) -> void:
 	assert_eq(carving.walls[0].collision_layer, 0, "the wall no longer blocks")
 	assert_true(area.revealed, "the corridor is uncovered")
 	game.ulun.look.hold = null
-	_stand_on(game, Vector2i(28, 8))
+	_stand_on(game, Vector2i(16, 10))
 	await _wait(0.2)
 	assert_eq(game.runner.current_scene, "ruins_statues_after", "the statues-after scene")
 	await _play_out(game)

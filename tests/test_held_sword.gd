@@ -58,6 +58,8 @@ func test_every_picture_has_a_hand_inside_it() -> void:
 
 
 func test_the_grip_is_on_the_marked_hand_in_every_view_and_picture() -> void:
+	var saved: float = ConfigStore.sword_look.walk_hand_follow
+	ConfigStore.sword_look.walk_hand_follow = 1.0
 	var ulun := await _spawn()
 	ulun.set_physics_process(false)
 	var camera := _world.get_viewport().get_camera_3d()
@@ -79,6 +81,25 @@ func test_the_grip_is_on_the_marked_hand_in_every_view_and_picture() -> void:
 						+ Vector3.UP * (ConfigStore.sword_hands.picture_pixels - hand.y) * pixel
 				var off := camera.unproject_position(ulun.held_sword.global_position).distance_to(camera.unproject_position(on_card))
 				assert_true(off < 0.5, "%s flipped=%s picture %d is %s px off" % [view, flipped, picture, off])
+	ConfigStore.sword_look.walk_hand_follow = saved
+	_cleanup()
+
+
+func test_the_sword_stays_nearly_still_while_he_walks() -> void:
+	var ulun := await _spawn()
+	ulun.set_physics_process(false)
+	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	for view in ["front", "back", "side", "front_side", "back_side"]:
+		ulun.facing.view = view
+		ulun._moving = false
+		ulun._update_sprite(0.0)
+		var standing: Vector3 = ulun.carrying_hand()
+		ulun._moving = true
+		ulun._update_sprite(0.0)
+		for picture in 4:
+			sprite.frame = picture
+			var moved := Vector2(ulun.carrying_hand().x - standing.x, ulun.carrying_hand().y - standing.y).length()
+			assert_true(moved < 60.0, "%s picture %d moves the grip %s of 1024" % [view, picture + 1, moved])
 	_cleanup()
 
 
@@ -142,7 +163,7 @@ func test_a_missing_picture_falls_back_to_a_plain_blade_with_no_error() -> void:
 
 ## The spot on Ulun's picture that the sword is held at, before the depth shift.
 func _grip(ulun: CharacterBody3D) -> Vector3:
-	return ulun.hand_spot(ConfigStore.sword_hands.hand(ulun.facing.view, ulun.shown_picture()))
+	return ulun.hand_spot(ulun.carrying_hand())
 
 
 func _spawn() -> CharacterBody3D:

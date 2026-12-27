@@ -49,9 +49,11 @@ const SEALED := "D"
 const CARVING := "*"
 ## Everything that can't be walked on.
 const BLOCKS_WALKING := [WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, TREE_THICK, ROCK, FENCE, WELL, BUSH, STUMP, FIREWOOD, ALTAR, GUARDIAN, SEALED, CARVING]
+## A button in the floor (what it does: the companion file). Drawn as floor.
+const SWITCH := "S"
 ## Legend characters that later milestones build. Until then they are floor.
 const LATER := {
-	"K": "key", "B": "push block", "S": "floor switch",
+	"K": "key", "B": "push block",
 }
 
 var source := ""
@@ -67,6 +69,8 @@ var enemies: Array[Vector2i] = []
 var occupied: Array[Vector2i] = []
 ## Heart chests (C), in reading order.
 var chests: Array[Vector2i] = []
+## Floor buttons (S), in reading order.
+var switches: Array[Vector2i] = []
 ## Villager spots (N), in reading order.
 var npcs: Array[Vector2i] = []
 ## Every exit tile (>), in reading order.
@@ -78,6 +82,9 @@ var guardians: Array[Vector2i] = []
 var sealed_cells: Array[Vector2i] = []
 var carvings: Array[Vector2i] = []
 var errors: Array[String] = []
+## The ground's last painting, so a map that changes during play repaints
+## only around what changed (see Ground.painted).
+var ground_paint := {}
 var warnings: Array[String] = []
 var notes: Array[String] = []
 
@@ -220,6 +227,9 @@ func _parse(text: String) -> void:
 					out += FLOOR
 				CHEST:
 					chests.append(Vector2i(c, r))
+					out += FLOOR
+				SWITCH:
+					switches.append(Vector2i(c, r))
 					out += FLOOR
 				ENEMY:
 					enemies.append(Vector2i(c, r))

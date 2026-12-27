@@ -1,6 +1,10 @@
 [ruins_entrance]
-ULUN: Carvings on every wall. Serpents, all of them. And one sun, with an eye.
+ULUN: Carvings on every wall. Serpents, all of them.
 ULUN: Someone built this place to be found. Or to never be found.
+
+[ruins_sun_seen]
+# plays once, the first time his cone finds the sun carving, and only before he has the sword
+ULUN: A sun, with an eye. It's the only one.
 
 [ruins_statues]
 # broken stone guardians line the hall; all of them face the altar
@@ -58,8 +62,8 @@ ULUN: You know this place well, for a guardian.
 KALUNUYKI: I had a long time to learn it.
 
 [ruins_statues_after]
-# the passage leads back through the hall of broken statues, now lit gold
-ULUN: These statues. Their blades all point inward. At the altar. At the sword.
+# plays about halfway along the hidden corridor, well after the secret door; the statues are out of sight behind him
+ULUN: Those statues back there. Their blades all point inward. At the altar. At the sword.
 KALUNUYKI: They guarded {Nilpauyki} for an age. The tremor was cruel to them.
 ULUN: Guarded it... facing it?
 KALUNUYKI: Toward what they protected, farmer. Come. We have little time.

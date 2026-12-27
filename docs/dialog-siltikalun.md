@@ -1,6 +1,6 @@
-# Sankuy — Siltikalun dialog (M5) · v1
+# Sankuy — Siltikalun dialog (M5, reworked in M5b) · v2
 
-*Last updated: 2026-12-27 · Status: **reviewed scene by scene with Juan Pablo** (2026-12-23; first rest added 2026-12-27). This file is the reference for the chapter's dialog.*
+*Last updated: 2026-12-27 · Status: **reviewed scene by scene with Juan Pablo** (2026-12-23; first rest added 2026-12-27; v2: M5b changes from `docs/m5b-first-dungeon-fixes.md` section 2, approved 2026-12-27). This file is the reference for the chapter's dialog.*
 
 **How to read this file**
 - Same format as `dialog-intro.md`: the icon comes before every name. In the real `dialog/` files, speaker labels are plain IDs (`ULUN:`) and names in the text are tags (`{Nilpauyki}`). Icons here are emoji stand-ins.
@@ -219,7 +219,12 @@ Three things to examine; the layout leads to the drawings last.
 👁️ KALUNUYKI: Somewhere near. One 💠 scale shows only so much.
 🌱 ULUN: And there's more grey water. Three streams of it.
 👁️ KALUNUYKI: Three more 💠 scales.
-# the cone widens
+
+[shrine_scale_taken]
+# Ulun walks to the basin; the scale rises from the water and floats to his hand; the cone widens slowly
+🌱 ULUN: The light is wider. I can see more of the room.
+👁️ KALUNUYKI: So can I, farmer. So can I.
+# the sword's eye flares gold; the memory begins
 
 [shrine_first_memory]
 # MEMORY (through his eyes): a crowd of children, their laughter loud and clear, their faces only blurs; a young man's hands trace carved letters as he reads aloud
@@ -241,11 +246,19 @@ Three things to examine; the layout leads to the drawings last.
 # he fills the bucket and tastes it
 🪣 KALNAL: Tastes like water. ...Mostly. There's still grey coming down from the marsh.
 
+[river_kalnal_again]
+# every talk after that one; the bucket stays beside him
+🪣 KALNAL: Go on home, 🌱 Ulun. I'll sit here a while.
+
 [village_nay_first_scale]
 🌸 ÑAY: Shoots. Green ones. Two whole rows.
 🌱 ULUN: Then it's working.
 🌸 ÑAY: It's two rows, 🌱 Ulun. I have forty.
 🌸 ÑAY: ...Thank you. Now go and get the rest.
+
+[village_nay_again]
+# every talk after that one
+🌸 ÑAY: Still two rows. I counted again. Go and sleep, 🌱 Ulun.
 
 [village_yalan_first_scale]
 🌱 ULUN: I saw the valley from above. The hills were breathing.
@@ -255,6 +268,10 @@ Three things to examine; the layout leads to the drawings last.
 🌱 ULUN: And I saw 👁️ Kalunuyki. He was a priest. He read to children.
 🌧️ YALAN: A priest. ...Was he.
 # she looks at the sword and says nothing more
+
+[village_yalan_again]
+# every talk after that one
+🌧️ YALAN: A priest who read to children. ...Let me think about that, child.
 ```
 
 ## 10. Last image: the eye to the wall (night)
@@ -272,7 +289,8 @@ Three things to examine; the layout leads to the drawings last.
 
 ## Hints planted in this chapter
 - **The hills are 🐍 Sanki:** "I had to step back to see all of it"; the breathing hills; 🌧️ Yalan's grandmother.
-- **👁️ Kalunuyki is the priest:** the eye under the chisel marks; the tall figure in the drawings; the bronze missing from his armor; the statues' blades; "We were priests first".
+- **👁️ Kalunuyki is the priest:** the eye under the chisel marks; the tall figure in the drawings; the bronze missing from his armor; the statues' blades; "We were priests first"; 🌧️ Yalan can't let it go.
 - **He was going blind:** he remembers noise, not faces; the blurred children; his fingers on the letters.
+- **He wants the sight for himself:** "So can I, farmer. So can I."
 - **The guardian's open hand** asks for the sword.
 - **How he can be beaten:** "When you look away, I am in the dark"; the guardian fight; the sword turned to the wall.

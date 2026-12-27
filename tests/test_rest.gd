@@ -6,7 +6,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const FIXTURE := "user://rest_fixture"
-const PLACES := '{"resting_places": [{"at": [2, 4], "kind": "stone"}, {"at": [2, 20], "kind": "bench"}]%s}'
+const PLACES := '{"resting_places": [{"at": [2, 4], "kind": "stone"}, {"at": [2, 20], "kind": "bench"}, {"at": [2, 14], "kind": "bed"}]%s}'
 const EMPTY := "######################\n#P...................#\n#....................#\n######################\n"
 const DEER := "######################\n#P.......E...........#\n#....................#\n######################\n"
 
@@ -67,6 +67,8 @@ func test_resting_fills_the_hearts_every_time() -> void:
 		_sit(game)
 		assert_true(game.world.is_held_by("rest") and not game.ulun.controls_enabled, "the world stands still")
 		_advance(game, 0.1)
+		assert_true(game.ulun.stepping and not game.ulun.resting, "he walks over")
+		_advance(game, ConfigStore.rest.sit_end)
 		assert_true(game.ulun.resting, "he sits")
 		_advance(game, ConfigStore.rest.close_end)
 		assert_true(game.vision.openness <= 0.01, "the cone is closed")
@@ -168,4 +170,61 @@ func test_the_stone_stops_him_but_he_can_still_rest_from_any_side() -> void:
 		await _frames(3)
 		assert_almost(game.ulun.ground_position().distance_to(stood), 0.0, 0.05, "he gets up where he stood")
 		assert_true(game.ulun.test_move(game.ulun.global_transform, Vector3(-side.x, 0, -side.y)), "and it is solid again")
+	await _stop(game)
+
+
+func test_the_prompt_shows_beside_it_even_with_his_back_turned() -> void:
+	var game := await _game()
+	for row in [[Vector2(3.5, 1.5), 0.85], [Vector2(19.5, 1.5), 0.6]]:
+		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
+			var from: Vector2 = row[0] + side * (row[1])
+			game.ulun.teleport(Vector3(from.x, 0, from.y))
+			for look: Vector2 in [-side, side]:
+				game.ulun.look.hold = look
+				await _frames(30)
+				assert_true(game.talk_target is RestingPlace, "at %s facing %s" % [from, look])
+	# The bed reaches onto the tile to its right: past that end, and below it.
+	for row in [[Vector2(15.4, 1.5), Vector2.RIGHT], [Vector2(14.6, 2.4), Vector2.DOWN]]:
+		game.ulun.teleport(Vector3(row[0].x, 0, row[0].y))
+		game.ulun.look.hold = row[1]
+		await _frames(30)
+		assert_true(game.talk_target is RestingPlace and game.talk_target.kind == "bed", "the bed from %s" % row[0])
+	game.ulun.teleport(Vector3(10.5, 0, 1.5))
+	await _frames(3)
+	assert_true(game.talk_target == null, "not from across the room")
+	await _stop(game)
+
+
+func test_someone_he_faces_wins_over_the_resting_place() -> void:
+	var game := await _game(EMPTY.replace("#P..................", "#P..N..............."), ', "npcs": [{"at": [2, 5], "id": "Ñay", "scenes": [{"scene": "hello"}]}]')
+	game.ulun.teleport(Vector3(3.5, 0, 2.4))
+	game.ulun.look.hold = Vector2(1, -1).normalized()
+	await _frames(40)
+	assert_false(game.talk_target is RestingPlace, "facing her")
+	assert_true(game.talk_target != null, "she can be talked to")
+	game.ulun.look.hold = Vector2.LEFT
+	await _frames(40)
+	assert_true(game.talk_target is RestingPlace, "turned away, the stone")
+	await _stop(game)
+
+
+func test_he_never_moves_while_sitting_and_stands_before_stepping_away() -> void:
+	var game := await _game()
+	var stood: Vector2 = game.ulun.ground_position()
+	_sit(game)
+	var seats: Array[Vector2] = []
+	var stood_up_on_the_spot := false
+	for i in 200:
+		if not is_instance_valid(game._using) or game._using.is_queued_for_deletion():
+			break
+		game._using.advance(0.05)
+		if game.ulun.resting:
+			seats.append(game.ulun.ground_position())
+		elif not seats.is_empty() and game.ulun.ground_position().is_equal_approx(seats[0]):
+			stood_up_on_the_spot = true
+	assert_true(seats.size() > 20, "setup: he sat")
+	for at in seats:
+		assert_true(at.is_equal_approx(seats[0]), "still while sitting: %s" % at)
+	assert_true(stood_up_on_the_spot, "up first")
+	assert_almost(game.ulun.ground_position().distance_to(stood), 0.0, 0.05, "then back")
 	await _stop(game)

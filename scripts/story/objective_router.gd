@@ -6,8 +6,10 @@ extends RefCounted
 ## milestone only appends steps.
 ##
 ## A target names a map and one of: {"npc": id}, {"exit": "map it leads to"},
-## {"cell": [line, column]} or {"altar": true}, with optional `when`/`unless`.
-## A target on another map is shown as the exit that leads toward it.
+## {"cell": [line, column]}, {"altar": true} or {"follow": id}, with optional
+## `when`/`unless`. A target on another map is shown as the exit that leads
+## toward it. A followed villager is marked where they are while on the map Ulun
+## is on, and like an "npc" target once gone from it.
 
 ## Each: {id, when, unless, text, targets: Array[{map, kind, value, when, unless}]}.
 var steps: Array[Dictionary] = []
@@ -81,14 +83,14 @@ func _read_target(item: Variant, step_id: String) -> Dictionary:
 		errors.append("%s: step \"%s\": every target needs a \"map\"" % [source, step_id])
 		return {}
 	var kind := ""
-	for candidate in ["npc", "exit", "cell", "altar"]:
+	for candidate in ["npc", "follow", "exit", "cell", "altar"]:
 		if item.has(candidate):
 			kind = candidate
 	var value: Variant = item.get(kind) if kind != "" else null
-	var ok: bool = (kind in ["npc", "exit"] and value is String and value != "") or (kind == "altar") \
+	var ok: bool = (kind in ["npc", "follow", "exit"] and value is String and value != "") or (kind == "altar") \
 		or (kind == "cell" and value is Array and value.size() == 2)
 	if not ok:
-		errors.append("%s: step \"%s\": a target needs \"npc\", \"exit\", \"cell\" or \"altar\"" % [source, step_id])
+		errors.append("%s: step \"%s\": a target needs \"npc\", \"follow\", \"exit\", \"cell\" or \"altar\"" % [source, step_id])
 		return {}
 	if kind == "cell":
 		value = Vector2i(int(value[1]) - 1, int(value[0]) - 1)
@@ -130,10 +132,17 @@ func live_targets(step: Dictionary, story: RefCounted) -> Array[Dictionary]:
 ## Where to put a marker on the map Ulun is on, for each live target: a
 ## tile position (the middle of the tile) in the map's own cell coordinates.
 ## `companion_of` takes a map name and returns that map's companion, or null.
-func marker_points(step: Dictionary, story: RefCounted, map_name: String, companion_of: Callable) -> Array[Vector2]:
+## `spot_of` takes a villager's ID and returns where they are on this map now,
+## or null.
+func marker_points(step: Dictionary, story: RefCounted, map_name: String, companion_of: Callable, spot_of: Callable = Callable()) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for target in live_targets(step, story):
 		var cell: Variant = null
+		if target["kind"] == "follow" and spot_of.is_valid():
+			var spot: Variant = spot_of.call(target["value"])
+			if spot != null:
+				out.append(spot)
+				continue
 		if target["map"] == map_name:
 			cell = _target_cell(target, companion_of.call(map_name), story)
 		else:
@@ -181,7 +190,7 @@ func _target_cell(target: Dictionary, companion: Variant, story: RefCounted) -> 
 			return target["value"]
 		"altar":
 			return companion.altar["cell"] if not companion.altar.is_empty() else null
-		"npc":
+		"npc", "follow":
 			for entry in companion.npcs:
 				if entry["id"] == target["value"] and story.passes(entry["when"], entry["unless"]):
 					return entry["cell"]

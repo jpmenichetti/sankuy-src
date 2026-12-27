@@ -22,3 +22,7 @@ ULUN: You waited.
 KALNAL: I was checking the water.
 # [bucket] he fills the bucket and tastes it
 KALNAL: Tastes like water. ...Mostly. There's still grey coming down from the marsh.
+
+[river_kalnal_again]
+# every talk after that one; the bucket stays beside him
+KALNAL: Go on home, {Ulun}. I'll sit here a while.

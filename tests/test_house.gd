@@ -2,6 +2,7 @@ extends "res://tests/chapter_case.gd"
 ## The way home and the last image: dusk after the memory, Kalnal and the deer
 ## at the river, the green rows, Ulun's house, and the sword's eye to the wall.
 
+const Villager := preload("res://scripts/npc/villager.gd")
 const DrinkingDeer := preload("res://scripts/props/drinking_deer.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
@@ -95,6 +96,27 @@ func test_the_healed_deer_drink_and_kalnal_sits_by_the_water() -> void:
 	await _stop(game)
 
 
+func _scene_of(map_name: String, id: String, flags: Array) -> String:
+	var companion: RefCounted = Loader.load_map(map_name)["companion"]
+	var story := _story(flags)
+	for npc in companion.npcs:
+		if npc["id"] == id:
+			var villager := Villager.new()
+			villager.scenes = npc["scenes"]
+			var scene: String = villager.current_scene(story)
+			villager.free()
+			return scene
+	return ""
+
+
+func test_a_second_talk_is_one_short_line() -> void:
+	for row in [["river", "Kalnal", "river_kalnal_return", "river_kalnal_again"],
+			["farm", "Ñay", "village_nay_first_scale", "village_nay_again"],
+			["village", "Yalan", "village_yalan_first_scale", "village_yalan_again"]]:
+		assert_eq(_scene_of(row[0], row[1], AFTER_MEMORY), row[2], row[1] + " the first time")
+		assert_eq(_scene_of(row[0], row[1], AFTER_MEMORY + ["seen:" + row[2]]), row[3], row[1] + " after that")
+
+
 func test_the_doorstep_leads_in_and_out_again() -> void:
 	var game := await _game("farm", AFTER_INTRO)
 	_stand_on(game, Vector2i(8, 8))
@@ -116,7 +138,7 @@ func test_resting_in_the_bed_by_day_only_fills_his_hearts() -> void:
 	game.ulun.health.take(1)
 	_stand_on(game, Vector2i(2, 2))
 	game._use(_bed(game))
-	await _frames(ceili(ConfigStore.rest.finish * 60.0) + 10)
+	await _frames(ceili((ConfigStore.rest.finish + ConfigStore.rest.stand_seconds + ConfigStore.rest.sit_end) * 60.0) + 10)
 	assert_eq(game.ulun.health.hearts, game.ulun.health.max_hearts, "full again")
 	assert_false(game.world.is_held(), "and up")
 	assert_eq(asked[0], 0, "the chapter goes on")

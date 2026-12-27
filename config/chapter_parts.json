@@ -42,7 +42,7 @@
       "name": "Inside the shrine",
       "map": "siltikalun",
       "arrive": "from_wood",
-      "adds": ["seen:shrine_arrival", "door:wood:eyes", "seen:shrine_door_one_eye", "seen:shrine_door_opens"]
+      "adds": ["seen:shrine_arrival", "door:wood:eyes", "pillar:wood:down", "seen:shrine_door_one_eye", "seen:shrine_door_opens"]
     },
     {
       "name": "The offering room",

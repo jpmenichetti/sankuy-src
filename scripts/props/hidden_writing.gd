@@ -109,6 +109,14 @@ func fill_line(line: int, seconds: float) -> void:
 	create_tween().tween_method(_set_fill.bind(line), fill[line], 1.0, seconds)
 
 
+## The eye on the third line glows by the share of the way to being found (0 to
+## 1). It starts bright enough to be noticed at once.
+func warm_mark(share: float) -> void:
+	var value: float = 0.0 if share <= 0.0 else lerpf(_config.scratched_first_glow, 1.0, minf(share, 1.0))
+	if value != fill[LINES - 1]:
+		_set_fill(value, LINES - 1)
+
+
 func _set_fill(value: float, line: int) -> void:
 	fill[line] = value
 	_material.set_shader_parameter("fill", Vector3(fill[0], fill[1], fill[2]))
