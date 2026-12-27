@@ -1221,16 +1221,17 @@ func _update_talk_target() -> void:
 	# A resting place needs no facing: standing beside it is enough, unless
 	# someone or something he faces is in reach.
 	if talk_target == null:
-		talk_target = _resting_place_beside()
+		talk_target = _resting_place_beside(places)
 
 
-func _resting_place_beside() -> Node:
+func _resting_place_beside(places: Array[Node]) -> Node:
 	var best: Node = null
 	var closest: float = ConfigStore.rest.reach_tiles
-	for place in get_tree().get_nodes_in_group(Chest.GROUP):
-		if place is RestingPlace and place.can_use() and place.edge_distance(ulun.ground_position()) <= closest:
+	for place in places:
+		var away: float = place.edge_distance(ulun.ground_position())
+		if away <= closest:
 			best = place
-			closest = place.edge_distance(ulun.ground_position())
+			closest = away
 	return best
 
 

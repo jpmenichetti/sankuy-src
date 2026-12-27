@@ -2,6 +2,7 @@ extends "res://tests/chapter_case.gd"
 ## The way home and the last image: dusk after the memory, Kalnal and the deer
 ## at the river, the green rows, Ulun's house, and the sword's eye to the wall.
 
+const Villager := preload("res://scripts/npc/villager.gd")
 const DrinkingDeer := preload("res://scripts/props/drinking_deer.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
@@ -100,9 +101,11 @@ func _scene_of(map_name: String, id: String, flags: Array) -> String:
 	var story := _story(flags)
 	for npc in companion.npcs:
 		if npc["id"] == id:
-			for entry in npc["scenes"]:
-				if story.passes(entry["when"], entry["unless"]):
-					return entry["scene"]
+			var villager := Villager.new()
+			villager.scenes = npc["scenes"]
+			var scene: String = villager.current_scene(story)
+			villager.free()
+			return scene
 	return ""
 
 

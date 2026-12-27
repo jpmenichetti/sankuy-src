@@ -96,9 +96,7 @@ static func coming_overrides(companion: RefCounted, story: RefCounted) -> Array[
 		if story.has(flag):
 			continue
 		var then: RefCounted = story.get_script().new()
-		for known in story.all_flags():
-			then.set_flag(known)
-		then.set_flag(flag)
+		then.start_from(story.all_flags() + [flag])
 		var overrides := exit_overrides(companion, then)
 		if overrides != now and not overrides in out:
 			out.append(overrides)

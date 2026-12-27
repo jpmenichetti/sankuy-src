@@ -177,7 +177,7 @@ func test_the_prompt_shows_beside_it_even_with_his_back_turned() -> void:
 	var game := await _game()
 	for row in [[Vector2(3.5, 1.5), 0.85], [Vector2(19.5, 1.5), 0.6]]:
 		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
-			var from: Vector2 = row[0] + side * (row[1] + (0.0 if side == Vector2.DOWN else 0.0))
+			var from: Vector2 = row[0] + side * (row[1])
 			game.ulun.teleport(Vector3(from.x, 0, from.y))
 			for look: Vector2 in [-side, side]:
 				game.ulun.look.hold = look

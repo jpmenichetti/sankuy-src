@@ -166,8 +166,8 @@ static func _greyness(soil: Array, point: Vector2, fade: float) -> float:
 
 
 ## The mask of a map, as `mask` paints it. The map remembers its last painting,
-## and only the tiles near a change since then are painted again: painting a
-## whole map takes over a second, which froze the game when an exit opened.
+## and only the tiles near a change since then are painted again, because
+## painting a whole map is slow.
 static func painted(grid: RefCounted, overrides: Dictionary, companion: RefCounted, config: Resource) -> Image:
 	var worn := worn_patches(grid, overrides, companion, config)
 	var settings := [config.mask_pixels_per_tile, config.corner_radius, config.grey_fade_tiles, config.field_edge_tiles, config.worn_strength]

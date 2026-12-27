@@ -38,13 +38,13 @@ func _poses(game: Node) -> Array:
 	return _statues(game).map(func(statue: Node) -> int: return statue.pose)
 
 
-## Places from which the cone could light both eyes, over every spot of every
-## cell Ulun can walk to.
 func _lower_pillar(game: Node) -> void:
 	game.door_puzzle.pillar.lower(0.0)
 	game.grid.occupied.erase(PILLAR)
 
 
+## Places from which the cone could light both eyes, over every spot of every
+## cell Ulun can walk to.
 func _places_that_see_both(game: Node) -> Array:
 	var puzzle: Node = game.door_puzzle
 	var out := []

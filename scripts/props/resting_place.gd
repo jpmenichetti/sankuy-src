@@ -14,6 +14,10 @@ const WOOD_TEXTURE := "res://assets/textures/wood.png"
 ## The bed is longer than its tile: it reaches onto the one to the right.
 const BED_TILES := 1.7
 const BED_SHIFT := 0.36
+## The ground each kind stands on, which `edge_distance` measures from.
+const STONE_RADIUS := 0.5
+const BENCH_SIZE := Vector2(1.0, 0.55)
+const BED_SIZE := Vector2(BED_TILES, 0.95)
 const LINEN := Color(0.84, 0.8, 0.7)
 ## His sitting picture, with his eyes closed: its upper part is the sleeper's head.
 const SLEEPER := "res://assets/characters/farmer_rest.png"
@@ -42,11 +46,11 @@ func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) ->
 			# One slab: the same picture, much larger, so its joints read as cracks.
 			_add_disc(0.45, seat + 0.03, _material(config.stone_color, STONE_TEXTURE, config.slab_texture_scale), 8)
 			var round := CylinderShape3D.new()
-			round.radius = 0.5
+			round.radius = STONE_RADIUS
 			_add_shape(round)
 		"bench":
 			seat = 0.35
-			_add_solid_box(Vector2(1.0, 0.55))
+			_add_solid_box(BENCH_SIZE)
 			# A thick slab with a worn edge on two blocks.
 			var mossy := _mossy(config, seat)
 			_add_box(Vector3(1.06, 0.13, 0.6), Vector3(0, seat - 0.065, 0), mossy)
@@ -55,7 +59,7 @@ func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) ->
 				_add_box(Vector3(0.24, seat - 0.17, 0.46), Vector3(side * 0.33, (seat - 0.17) / 2.0, 0), mossy)
 		"bed":
 			seat = 0.3
-			_add_solid_box(Vector2(BED_TILES, 0.95), BED_SHIFT)
+			_add_solid_box(BED_SIZE, BED_SHIFT)
 			var wood := _material(config.wood_color, WOOD_TEXTURE)
 			_add_box(Vector3(BED_TILES, 0.16, 0.95), Vector3(BED_SHIFT, seat - 0.08, 0), wood)
 			for x: float in [-0.5, 0.5]:
@@ -120,8 +124,8 @@ func ground_position() -> Vector2:
 func edge_distance(point: Vector2) -> float:
 	var from := point - ground_position()
 	if kind == "stone":
-		return maxf(from.length() - 0.5, 0.0)
-	var size := Vector2(BED_TILES, 0.95) if kind == "bed" else Vector2(1.0, 0.55)
+		return maxf(from.length() - STONE_RADIUS, 0.0)
+	var size := BED_SIZE if kind == "bed" else BENCH_SIZE
 	from.x -= BED_SHIFT if kind == "bed" else 0.0
 	return (from.abs() - size / 2.0).max(Vector2.ZERO).length()
 
