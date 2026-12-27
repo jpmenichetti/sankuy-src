@@ -1,5 +1,5 @@
 # Asset request: farmer_sleep
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                     # character / texture / ui / illustration
 Used in: M5b, round 2 (the last image of the chapter: Ulun in his bed)
 Files to save in assets/incoming/:

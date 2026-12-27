@@ -16,6 +16,9 @@ func _initialize() -> void:
 		var body := Image.load_from_file(ProjectSettings.globalize_path(FROM % view))
 		body.convert(Image.FORMAT_RGBA8)
 		failed = _healed(body).save_png(OUT % view) != OK or failed
+	var rising := Image.load_from_file(ProjectSettings.globalize_path("res://assets/characters/guardian_rise.png"))
+	rising.convert(Image.FORMAT_RGBA8)
+	failed = _healed(rising).save_png("res://assets/characters/guardian_healed_rise.png") != OK or failed
 	quit(1 if failed else 0)
 
 

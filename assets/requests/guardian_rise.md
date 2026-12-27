@@ -1,5 +1,5 @@
 # Asset request: guardian_rise
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5b, round 2 (the stone guardian getting up, and kneeling again at the end)
 Files to save in assets/incoming/:

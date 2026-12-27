@@ -1,5 +1,5 @@
 # Asset request: nilpauyki_back
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5b, round 2 (Ulun turns the sword to the wall) and round 3 (reference for his back views)
 Files to save in assets/incoming/:
