@@ -116,6 +116,16 @@ func ground_position() -> Vector2:
 	return Vector2(global_position.x, global_position.z)
 
 
+## How far `point` (on the ground) is from the edge of what is drawn.
+func edge_distance(point: Vector2) -> float:
+	var from := point - ground_position()
+	if kind == "stone":
+		return maxf(from.length() - 0.5, 0.0)
+	var size := Vector2(BED_TILES, 0.95) if kind == "bed" else Vector2(1.0, 0.55)
+	from.x -= BED_SHIFT if kind == "bed" else 0.0
+	return (from.abs() - size / 2.0).max(Vector2.ZERO).length()
+
+
 func head_height() -> float:
 	return seat + 0.6
 

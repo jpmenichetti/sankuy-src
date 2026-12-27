@@ -28,7 +28,7 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Walking")
 ## How far the sword tips as the hand swings: degrees for each tile the hand
 ## has moved sideways from where it is standing.
-@export var walk_roll_per_tile: float = 100.0
+@export var walk_roll_per_tile: float = 12.0
 
 @export_group("Swinging")
 ## How long the sweep takes, in seconds.

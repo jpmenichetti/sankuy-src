@@ -42,6 +42,8 @@ var controls_enabled := true
 var visual_drop := 0.0
 ## True while he sits with his eyes closed.
 var resting := false
+## Set while something else moves him on his feet, so that he walks.
+var stepping := false
 ## True while he lies in bed: the bed shows him, not his own picture.
 var lying := false
 ## True while the sword stands somewhere instead of being in his hand.
@@ -402,13 +404,14 @@ func _update_sprite(delta: float) -> void:
 		return
 	var wanted: String = facing.view
 	var walk_cycle := "walk_" + facing.view
-	var has_cycle := _moving and _sprite.sprite_frames.has_animation(walk_cycle)
+	var moving: bool = _moving or stepping
+	var has_cycle := moving and _sprite.sprite_frames.has_animation(walk_cycle)
 	if has_cycle:
 		wanted = walk_cycle
 	if _sprite.animation != wanted:
 		_sprite.play(wanted)
 	# Views without a drawn walk cycle are animated in code: a hop and a squash.
-	if _moving and not has_cycle:
+	if moving and not has_cycle:
 		_bob_time += delta
 		var hop := absf(sin(_bob_time * PI * config.bob_hz))
 		_sprite.position.y = hop * config.bob_amplitude

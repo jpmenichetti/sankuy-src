@@ -11,8 +11,13 @@ extends "res://scripts/config/config_base.gd"
 @export var open_start: float = 1.9
 ## The cone is open again and Ulun stands up.
 @export var finish: float = 3.0
+## He stands this long on the seat before stepping back to where he was.
+@export var stand_seconds: float = 0.25
 
 @export_group("Rules")
+## The Rest prompt shows with Ulun's middle this close to the thing's edge,
+## whichever way he faces.
+@export var reach_tiles: float = 0.85
 ## With an awake enemy closer than this, Ulun can't rest.
 @export var enemy_distance_tiles: float = 8.0
 
@@ -47,6 +52,8 @@ func clamp_values() -> Array[String]:
 	for field in ["close_end", "open_start", "finish"]:
 		_clamp_field(report, field, get(before) + 0.01, 30.0)
 		before = field
+	_clamp_field(report, "stand_seconds", 0.0, 3.0)
+	_clamp_field(report, "reach_tiles", 0.4, 3.0)
 	_clamp_field(report, "enemy_distance_tiles", 0.0, 50.0)
 	_clamp_field(report, "sitting_height_tiles", 0.2, 3.0)
 	_clamp_field(report, "sit_forward_tiles", 0.0, 1.0)

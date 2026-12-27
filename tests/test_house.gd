@@ -135,7 +135,7 @@ func test_resting_in_the_bed_by_day_only_fills_his_hearts() -> void:
 	game.ulun.health.take(1)
 	_stand_on(game, Vector2i(2, 2))
 	game._use(_bed(game))
-	await _frames(ceili(ConfigStore.rest.finish * 60.0) + 10)
+	await _frames(ceili((ConfigStore.rest.finish + ConfigStore.rest.stand_seconds + ConfigStore.rest.sit_end) * 60.0) + 10)
 	assert_eq(game.ulun.health.hearts, game.ulun.health.max_hearts, "full again")
 	assert_false(game.world.is_held(), "and up")
 	assert_eq(asked[0], 0, "the chapter goes on")

@@ -1213,8 +1213,25 @@ func _spawn_crowd() -> void:
 
 func _update_talk_target() -> void:
 	var near := get_tree().get_nodes_in_group("npcs").filter(func(villager: Node) -> bool: return villager.current_scene(story) != "")
-	near.append_array(get_tree().get_nodes_in_group(Chest.GROUP).filter(func(thing: Node) -> bool: return thing.can_use()))
+	var places: Array[Node] = []
+	for thing in get_tree().get_nodes_in_group(Chest.GROUP):
+		if thing.can_use():
+			(places if thing is RestingPlace else near).append(thing)
 	talk_target = Villager.pick(near, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
+	# A resting place needs no facing: standing beside it is enough, unless
+	# someone or something he faces is in reach.
+	if talk_target == null:
+		talk_target = _resting_place_beside()
+
+
+func _resting_place_beside() -> Node:
+	var best: Node = null
+	var closest: float = ConfigStore.rest.reach_tiles
+	for place in get_tree().get_nodes_in_group(Chest.GROUP):
+		if place is RestingPlace and place.can_use() and place.edge_distance(ulun.ground_position()) <= closest:
+			best = place
+			closest = place.edge_distance(ulun.ground_position())
+	return best
 
 
 func _clear_talk_target() -> void:

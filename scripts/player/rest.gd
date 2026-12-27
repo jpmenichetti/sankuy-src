@@ -1,6 +1,7 @@
 extends Node
-## Ulun resting: he sits down, the cone closes like an eye, his hearts fill, the
-## cone opens and he goes back to where he stood. The game can keep his eyes closed for as long as
+## Ulun resting: he steps over to the seat, sits down, the cone closes like an
+## eye, his hearts fill, the cone opens, he stands up and only then steps back
+## to where he stood. The game can keep his eyes closed for as long as
 ## a scene plays. Times are in config/rest.tres. It frees itself when it is over,
 ## and leaves the cone open and Ulun standing however it ends.
 
@@ -37,7 +38,7 @@ func setup(resting_place: Node3D, player: Node3D, vision_system: Node3D, rest_co
 	front = Vector3(front.x, 0.0, front.z).normalized() * config.sit_forward_tiles
 	_spot = Vector3(place.global_position.x, _from.y, place.global_position.z) + front
 	_missing = ulun.health.max_hearts - ulun.health.hearts
-	ulun.resting = true
+	ulun.stepping = true
 	# He sits closer to it than he can walk.
 	_layers = place.collision_layer
 	place.collision_layer = 0
@@ -55,7 +56,12 @@ func advance(delta: float) -> void:
 	if before < config.close_end and time >= config.close_end:
 		# Stop exactly here, so a scene starts with the cone closed.
 		time = config.close_end
-	ulun.global_position = _on_the_way(_share(0.0, config.sit_end) - _share(config.open_start, config.finish))
+	# He only moves on his feet: over before he sits, back after he stands.
+	var back: float = config.finish + config.stand_seconds
+	var end: float = back + config.sit_end
+	ulun.global_position = _on_the_way(_share(0.0, config.sit_end) - _share(back, end))
+	ulun.resting = time >= config.sit_end and time < config.finish
+	ulun.stepping = time < config.sit_end or (time > back and time < end)
 	vision.openness = 1.0 - _share(config.sit_end, config.close_end) + _share(config.open_start, config.finish)
 	if before < config.close_end and time >= config.close_end:
 		eyes_closed.emit()
@@ -65,7 +71,7 @@ func advance(delta: float) -> void:
 		while _filled < due and ulun.health.refill_one():
 			_filled += 1
 			sound.emit("heart_tick")
-	if time >= config.finish:
+	if time >= end:
 		set_process(false)
 		finished.emit()
 		queue_free()
@@ -87,5 +93,6 @@ func _share(from: float, to: float) -> float:
 func _exit_tree() -> void:
 	vision.openness = 1.0
 	ulun.resting = false
+	ulun.stepping = false
 	if is_instance_valid(place):
 		place.collision_layer = _layers
