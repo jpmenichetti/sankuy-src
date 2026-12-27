@@ -29,6 +29,9 @@ extends "res://scripts/config/config_base.gd"
 ## How far the sword tips as the hand swings: degrees for each tile the hand
 ## has moved sideways from where it is standing.
 @export var walk_roll_per_tile: float = 12.0
+## How far the sword follows the fist drawn in each walking picture: 0 stays
+## where it is while he stands, 1 goes all the way.
+@export var walk_hand_follow: float = 0.15
 
 @export_group("Swinging")
 ## How long the sweep takes, in seconds.
@@ -58,6 +61,7 @@ func clamp_values() -> Array[String]:
 	for view in ["front", "back", "side", "front_side", "back_side"]:
 		_clamp_field(report, view + "_roll", -180.0, 180.0)
 	_clamp_field(report, "walk_roll_per_tile", -720.0, 720.0)
+	_clamp_field(report, "walk_hand_follow", 0.0, 1.0)
 	_clamp_field(report, "sweep_seconds", 0.02, 2.0)
 	_clamp_field(report, "sweep_ease", 1.0, 6.0)
 	_clamp_field(report, "sweep_arc_degrees", 10.0, 360.0)

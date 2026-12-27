@@ -22,8 +22,9 @@ extends "res://scripts/config/config_base.gd"
 @export var enemy_distance_tiles: float = 8.0
 
 @export_group("Look")
-## How tall Ulun is while he sits.
-@export var sitting_height_tiles: float = 0.95
+## The height of the sitting picture's canvas. It is drawn at the same scale as
+## the standing one, so this stays close to the player's sprite height.
+@export var sitting_height_tiles: float = 1.37
 ## How far in front of the stone's middle his feet are.
 @export var sit_forward_tiles: float = 0.62
 ## How far his front picture is lowered while there is no sitting picture.

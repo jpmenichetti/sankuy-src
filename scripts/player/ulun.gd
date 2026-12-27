@@ -463,9 +463,17 @@ func _update_held_sword() -> void:
 		return
 	held_sword.camera = get_viewport().get_camera_3d()
 	var hands: Resource = ConfigStore.sword_hands
-	var hand: Vector3 = hands.hand(facing.view, shown_picture())
+	var hand := carrying_hand()
 	var swing: float = (hand.x - hands.hand(facing.view, 0).x) / hands.picture_pixels * config.sprite_height_tiles
 	held_sword.update_pose(hand_spot(hand), facing.view, facing.flipped, swing, hand.z > 0.5)
+
+
+## Where the sword's grip is, on the picture. The drawn fist jumps a long way
+## between walking pictures, so the sword follows it only part of the way.
+func carrying_hand() -> Vector3:
+	var hands: Resource = ConfigStore.sword_hands
+	var standing: Vector3 = hands.hand(facing.view, 0)
+	return standing.lerp(hands.hand(facing.view, shown_picture()), ConfigStore.sword_look.walk_hand_follow)
 
 
 ## Which of the view's pictures is showing: 0 standing, 1 to 4 walking.

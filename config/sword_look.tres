@@ -15,6 +15,7 @@ side_roll = 48.0
 front_side_roll = -24.0
 back_side_roll = 24.0
 walk_roll_per_tile = 12.0
+walk_hand_follow = 0.15
 sweep_seconds = 0.22
 sweep_ease = 2.0
 sweep_arc_degrees = 100.0
