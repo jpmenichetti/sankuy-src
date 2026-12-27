@@ -81,6 +81,9 @@ static func about_cell(cell: Vector2i, grid: RefCounted, companion: RefCounted, 
 	for patch: Dictionary in worn:
 		if point.distance_to(patch["at"]) < patch["radius"] * 0.75:
 			density = 0.0
+	for spot in Ground.green_spots(companion) if companion != null else []:
+		if point.distance_to(spot) < ConfigStore.rest.green_radius_tiles:
+			density = 0.0 # It has its own plants.
 	var dry: float = companion.ground["dryness"] if companion != null else 0.0
 	var flowers: float = companion.ground["flowers"] if companion != null else 1.0
 	if companion != null and not companion.grey_ground.is_empty():
@@ -93,6 +96,22 @@ static func about_cell(cell: Vector2i, grid: RefCounted, companion: RefCounted, 
 		if is_area and share < 0.5:
 			return {"density": density, "dry": dry, "flowers": 0.0, "dead": true}
 	return {"density": density, "dry": dry, "flowers": flowers}
+
+
+## The plants of a patch that is still green, in a loose ring around the stone.
+static func green_details(spot: Vector2, rest: Resource, config: Resource) -> Array:
+	var rng := Wall.rng_for(Vector2i(spot.floor()), 71)
+	var out: Array = []
+	for i in rest.green_plants:
+		var kind: String = ["tuft_green", "tuft_green", "clover"][i % 3]
+		var base: float = config.flat_detail_size if kind in FLAT else config.upright_detail_size
+		out.append({
+			"kind": kind,
+			"at": spot + Vector2.from_angle(TAU * (i + rng.randf() * 0.9) / rest.green_plants) * rng.randf_range(0.75, rest.green_radius_tiles * 0.8),
+			"size": base * rng.randf_range(0.7, 1.1),
+			"turn": rng.randf() * TAU,
+		})
+	return out
 
 
 static func build(root: Node3D, grid: RefCounted, overrides: Dictionary, companion: RefCounted, level: Resource, config: Resource) -> Node3D:
@@ -112,6 +131,9 @@ static func build(root: Node3D, grid: RefCounted, overrides: Dictionary, compani
 				if not by_kind.has(detail["kind"]):
 					by_kind[detail["kind"]] = []
 				by_kind[detail["kind"]].append(detail)
+	for spot in Ground.green_spots(companion) if companion != null else []:
+		for detail in green_details(spot, ConfigStore.rest, config):
+			by_kind.get_or_add(detail["kind"], []).append(detail)
 	for kind in by_kind:
 		node._add_batch(kind, by_kind[kind], level)
 	return node

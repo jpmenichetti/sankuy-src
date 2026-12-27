@@ -734,7 +734,10 @@ func _open_chest(chest: Chest) -> void:
 	opening.landed.connect(func() -> void: story.set_flag(Chest.flag(chest.id)))
 	opening.finished.connect(func() -> void:
 		ulun.stop_looking()
-		_hold("chest", false))
+		_hold("chest", false)
+		var scene: String = companion.chest_at(Vector2i(chest.ground_position().floor())).get("opened_scene", "")
+		if scene != "" and not story.seen(scene):
+			runner.play(scene))
 	$Hud.add_child(opening)
 	$Hud.move_child(opening, _fade.get_index())
 
@@ -1213,16 +1216,30 @@ func _on_ulun_died() -> void:
 
 
 ## Ulun back on the last checkpoint (or the start) with full hearts, and every
-## deer that isn't healed for good back on its spot, poisoned. The map itself
-## stays as it is.
+## deer back on its spot, poisoned, except the ones whose fight was won. The
+## map itself stays as it is.
 func restart_room() -> void:
 	for deer in deer_root.get_children():
 		deer_root.remove_child(deer)
 		deer.queue_free()
+	for herd in companion.herds:
+		_forget_unfinished(herd)
 	_spawn_deer()
 	ulun.restart_at(Grid.world_position(_return_cell))
 	camera.snap()
 	room_restarted.emit()
+
+
+## A herd's fight starts again from the beginning unless all of it was healed.
+func _forget_unfinished(herd: Dictionary) -> void:
+	var flags: Array = _herd_deer(herd).map(func(entry: Dictionary) -> String: return healed_flag(entry["id"]))
+	if not flags.all(story.has):
+		flags.map(story.clear_flag)
+
+
+## The entries of a herd's deer, in the order of the companion file.
+func _herd_deer(herd: Dictionary) -> Array:
+	return companion.enemies.filter(func(entry: Dictionary) -> bool: return entry["herd"] == herd["id"])
 
 
 ## The flag that remembers a named deer was healed.
@@ -1246,7 +1263,7 @@ func _spawn_deer() -> void:
 ## wait at the edge until the rest are healed too; a herd that is all healed
 ## has left.
 func _spawn_herd(herd: Dictionary) -> void:
-	var entries: Array = companion.enemies.filter(func(entry: Dictionary) -> bool: return entry["herd"] == herd["id"])
+	var entries := _herd_deer(herd)
 	var healed: Array = entries.map(func(entry: Dictionary) -> bool: return story.has(healed_flag(entry["id"])))
 	if not false in healed:
 		return

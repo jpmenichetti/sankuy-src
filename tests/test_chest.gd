@@ -100,6 +100,26 @@ func test_opening_one_adds_a_heart_and_fills_them_all_for_good() -> void:
 	await _stop(game)
 
 
+func test_the_wood_chests_second_scene_plays_once_it_is_open() -> void:
+	MessageOverlay.clear_all()
+	var game: Node = load(GAME).instantiate()
+	game.level_name = "wood"
+	for flag in ["has_sword", "visited:wood", "seen:wood_first_deer", "healed:wood:stag", "seen:wood_deer_healed", "seen:wood_chest"]:
+		game.story.set_flag(flag)
+	tree.root.add_child(game)
+	await _frames(3)
+	game._open_chest(tree.get_nodes_in_group(Chest.GROUP).filter(func(n: Node) -> bool: return n is Chest and game.is_ancestor_of(n))[0])
+	_advance(game, 2.0)
+	assert_false(game.runner.is_playing(), "not while it opens")
+	_advance(game, 5.0)
+	assert_eq(game.runner.current_scene, "wood_chest_opened", "after it")
+	assert_true(game.world.is_held(), "the world waits for the scene")
+	game.runner.skip()
+	await _frames(3)
+	assert_false(game.world.is_held(), "and then goes on")
+	await _stop(game)
+
+
 func test_a_deer_about_to_charge_waits_for_the_whole_opening() -> void:
 	var game := await _game()
 	var deer: Node = tree.get_nodes_in_group("enemies")[0]

@@ -21,6 +21,10 @@ KALUNUYKI: Blind things often are.
 ULUN: Something's behind those trees. A chest.
 ULUN: It's old. Let's see if it still opens.
 
+[wood_chest_opened]
+# the heart has flown to the hearts row, and every heart is full
+ULUN: It's warm. I feel stronger.
+
 [first_rest]
 # Ulun sits; the cone closes
 KALUNUYKI: Why have you closed your eyes?

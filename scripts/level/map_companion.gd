@@ -92,7 +92,8 @@ var crowd: Array[Dictionary] = []
 ## (north). It is open while its `when` flags are set; once all `collapsed`
 ## flags are set it is shown caved in.
 var stairs_hole: Dictionary = {}
-## The heart chests: each {cell, id, seen_scene (plays once when the cone finds it, or "")}.
+## The heart chests: each {cell, id, seen_scene (plays once when the cone finds
+## it, or ""), opened_scene (plays once after it was opened, or "")}.
 var chests: Array[Dictionary] = []
 ## Where Ulun can rest: each {cell, kind ("stone", "bench" or "bed")}.
 var resting_places: Array[Dictionary] = []
@@ -363,7 +364,7 @@ func _read_chests(value: Variant, grid: RefCounted) -> void:
 		if id == "" or chests.any(func(other: Dictionary) -> bool: return other["id"] == id or other["cell"] == cell):
 			messages.append("%s: the chest at %s needs an \"id\" of its own" % [source, describe(cell)])
 			continue
-		chests.append({"cell": cell, "id": id, "seen_scene": _text(entry, "seen_scene")})
+		chests.append({"cell": cell, "id": id, "seen_scene": _text(entry, "seen_scene"), "opened_scene": _text(entry, "opened_scene")})
 
 
 func _read_resting_places(value: Variant, grid: RefCounted) -> void:

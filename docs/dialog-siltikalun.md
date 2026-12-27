@@ -54,10 +54,14 @@ Icons: 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧
 👁️ KALUNUYKI: Blind things often are.
 
 [wood_chest]
-# PROPOSED 2026-12-27, waiting for Juan Pablo's approval
 # the cone finds a stone chest behind the trees, just off the path; plays once
 🌱 ULUN: Something's behind those trees. A chest.
 🌱 ULUN: It's old. Let's see if it still opens.
+
+[wood_chest_opened]
+# PROPOSED 2026-12-27, waiting for Juan Pablo's approval
+# the heart has flown to the hearts row, and every heart is full; plays once
+🌱 ULUN: It's warm. I feel stronger.
 
 [wood_herd]
 # no dialog

@@ -40,3 +40,17 @@ func test_a_sound_the_next_map_lacks_fades_out_and_goes() -> void:
 	_settle(ambience, Vector2(1, 0.5))
 	assert_true(player.is_queued_for_deletion(), "gone")
 	ambience.free()
+
+
+func test_leaving_the_river_never_makes_it_louder() -> void:
+	var ambience := _new(["stream_loop"], [Vector2i(0, 0)])
+	_settle(ambience, Vector2(9, 0.5))
+	var player: Node = ambience.playing["stream_loop"]
+	var before: float = player.volume_db
+	assert_true(before < ConfigStore.sound.stream_loop_volume_db - 1.0, "setup: far from the water")
+	ambience.play([] as Array[String])
+	ambience.set_water([] as Array[Vector2i])
+	for i in 60:
+		ambience.listen(Vector2(9, 0.5), 1.0 / 60.0)
+		assert_true(player.volume_db <= before + 0.001, "quieter all the way")
+	ambience.free()

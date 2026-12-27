@@ -15,6 +15,8 @@ const SOIL_TEXTURE := "res://assets/textures/soil.png"
 ## Cracks, dead grass and noise for grey soil; drawn by tools/make_grey_ground.gd.
 const GREY_TEXTURE := "res://assets/textures/grey_ground.png"
 const SOIL := ["=", "%"]
+## The same number as in the shader.
+const MAX_GREEN_SPOTS := 4
 
 
 ## True when the ground point `point` (in tiles) is covered by the shape made of
@@ -55,6 +57,16 @@ static func worn_patches(grid: RefCounted, overrides: Dictionary, companion: Ref
 		out.append({"at": House.door_spot(house["min"], house["max"], house["variant"]), "radius": config.worn_door_radius})
 	for patch in companion.worn:
 		out.append({"at": Vector2(patch["center"]) + Vector2(0.5, 0.5), "radius": patch["radius"]})
+	return out
+
+
+## The middles of the patches that are still green, in tiles: one around each
+## resting stone.
+static func green_spots(companion: RefCounted) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for place in companion.resting_places:
+		if place["kind"] == "stone":
+			out.append(Vector2(place["cell"]) + Vector2(0.5, 0.5))
 	return out
 
 
@@ -178,6 +190,13 @@ static func material(grid: RefCounted, overrides: Dictionary, companion: RefCoun
 	m.set_shader_parameter("tint_strength", config.tint_strength * calm)
 	m.set_shader_parameter("tint_size", config.tint_size_tiles)
 	if companion != null:
+		var spots := PackedVector2Array()
+		for at in green_spots(companion):
+			spots.append(at)
+		m.set_shader_parameter("green_count", mini(spots.size(), MAX_GREEN_SPOTS))
+		spots.resize(MAX_GREEN_SPOTS)
+		m.set_shader_parameter("green_spots", spots)
+		m.set_shader_parameter("green_radius", ConfigStore.rest.green_radius_tiles)
 		m.set_shader_parameter("dryness", companion.ground["dryness"])
 		m.set_shader_parameter("greenness", companion.ground["greenness"])
 		var grey: Dictionary = companion.grey_ground

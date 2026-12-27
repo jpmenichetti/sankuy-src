@@ -312,7 +312,7 @@ func test_healing_the_stag_plays_its_scene_once_it_has_bolted() -> void:
 	await _stop(game)
 
 
-func test_after_two_healed_and_a_fall_one_deer_is_left_and_awake() -> void:
+func test_a_fall_starts_the_herds_fight_again_with_all_three_poisoned() -> void:
 	var game := await _game("wood", IN_THE_WOOD + ["seen:wood_first_deer", "healed:wood:stag"])
 	_stand_on(game, Vector2i(26, 13))
 	await _frames(3)
@@ -325,9 +325,14 @@ func test_after_two_healed_and_a_fall_one_deer_is_left_and_awake() -> void:
 	await _frames(3)
 	assert_eq(game.ulun.ground_position(), Vector2(24.5, 13.5), "back at the edge of the clearing")
 	assert_eq(game.ulun.health.hearts, game.ulun.health.max_hearts, "with full hearts")
-	assert_eq(tree.get_nodes_in_group("enemies").map(func(deer: Node) -> String: return deer.id), ["third"], "one is left to fight")
-	assert_true(_deer(game, "third").is_awake(), "and it is awake")
-	assert_true(_deer(game, "leader") != null and _deer(game, "second") != null, "the healed ones wait at the edge")
+	assert_eq(tree.get_nodes_in_group("enemies").map(func(deer: Node) -> String: return deer.id), ["leader", "second", "third"], "all three are back, and the stag whose fight was won is not")
+	assert_eq(["leader", "second", "third"].map(func(id: String) -> bool: return _deer(game, id).is_awake()), [true, false, false], "only the leader is awake, as at the start")
+	assert_false(game.story.has("healed:wood:leader") or game.story.has("healed:wood:second"), "their healing is forgotten")
+	for id in ["leader", "second", "third"]:
+		game.story.set_flag("healed:wood:" + id)
+	game.restart_room()
+	await _frames(3)
+	assert_eq(tree.get_nodes_in_group("enemies").size(), 0, "a herd that was all healed stays healed")
 	await _stop(game)
 
 

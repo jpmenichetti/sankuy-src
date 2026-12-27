@@ -23,8 +23,12 @@ extends "res://scripts/config/config_base.gd"
 @export var sit_forward_tiles: float = 0.62
 ## How far his front picture is lowered while there is no sitting picture.
 @export var lowered_tiles: float = 0.35
-## The patch that is still green around the stone.
-@export var green_radius_tiles: float = 1.3
+## How far the patch that is still green reaches around the stone, on average:
+## its edge is ragged.
+@export var green_radius_tiles: float = 1.7
+## How many tufts and clovers grow on it.
+@export var green_plants: int = 12
+## The moss on a bench.
 @export var green_color: Color = Color(0.58, 0.9, 0.42)
 @export var stone_color: Color = Color(0.86, 0.87, 0.8)
 @export var wood_color: Color = Color(0.5, 0.36, 0.24)
@@ -44,4 +48,5 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sit_forward_tiles", 0.0, 1.0)
 	_clamp_field(report, "lowered_tiles", 0.0, 1.5)
 	_clamp_field(report, "green_radius_tiles", 0.0, 5.0)
+	_clamp_field(report, "green_plants", 0, 60)
 	return report

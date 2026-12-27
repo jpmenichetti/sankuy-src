@@ -277,7 +277,7 @@ Decided 2026-12-24.
 
 | Chapter | Chest 1 | Chest 2 |
 |---|---|---|
-| 1. 🏛️ Siltikalun (M5) | **Grey wood:** just off the path, between the first deer and the herd, half hidden behind dry trees. The first time the cone finds it, `[wood_chest]` plays | **Watching hall:** in a niche closed by a sun carving, on the wall Ulun has already walked past. He finds it when the scrape of stone makes him turn around |
+| 1. 🏛️ Siltikalun (M5) | **Grey wood:** just off the path, between the first deer and the herd, half hidden behind dry trees. The first time the cone finds it, `[wood_chest]` plays, and once it is open `[wood_chest_opened]` | **Watching hall:** in a niche closed by a sun carving, on the wall Ulun has already walked past. He finds it when the scrape of stone makes him turn around |
 | 2. 💧 Nalliuyki (backlog) | **Marsh:** on a small island, guarded by a frog | **Inside:** in an alcove whose door shows only in the reflection of a cleaned pool |
 | 3. 🌲 Yawalumpa (backlog) | **Fox maze:** in a hollow tree in the third clearing, which is only there after Ulun looks away and back | **Backwards room:** on a side ledge, for players who stop halfway across the bridge |
 | 4. 🌙 Yampumpa (backlog) | **The pass:** on a side ledge marked by glowing moss, which the gold light drowns out | **Star room:** in a hidden corner, shown by one star out of line with the others |
@@ -288,7 +288,7 @@ Decided 2026-12-27. To rest, Ulun closes his eyes.
 - **Resting (about 3 s):** press Interact. Ulun sits, the cone slowly closes like an eye, all his hearts refill, and the cone opens again. His controls are locked meanwhile.
 - No limit on use. Healed animals stay healed.
 - It doesn't work with enemies nearby.
-- If Ulun falls, nothing changes: he returns to the start of that room or fight, with full hearts.
+- If Ulun falls, he returns to the start of that room or fight, with full hearts. An unfinished fight starts again from the beginning: every animal in it is poisoned again. Fights he already won stay won.
 - From M6, resting also saves the game.
 - **Where:** in every chapter, one after the main fight outside and one before the guardian. Ulun's bed at home works as one too.
 - The first rest plays `[first_rest]` (`dialog-siltikalun.md`), once only.

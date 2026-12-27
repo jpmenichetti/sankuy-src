@@ -129,7 +129,7 @@ The colors scene, up to "Now the stair", has no music.
 | `seal_break.wav` | 6 s | `Sound effect: a large round stone seal cracks and breaks open, then water rushes out and calms down. Underground stone room. No music, no explosion.` |
 | `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
 | `stream_loop.wav` | 30 s | `Ambient recording: a small slow stream running through a quiet wood, steady, no birds, no wind. No music, constant level, suitable for looping.` |
-| `wood_wind_loop.wav` | 45 s | `Ambient recording: a dead, windless grey forest, very faint low air, an occasional distant creak of a dry branch. No birds, no music, constant level, suitable for looping.` |
+| `wood_wind_loop.wav` (its stand-in sounded like a second river, so the wood doesn't play it; once the recording exists, add it to `ambience` in `levels/wood.json`) | 45 s | `Ambient recording: a dead, windless grey forest, very faint low air, an occasional distant creak of a dry branch. No birds, no music, constant level, suitable for looping.` |
 
 ### For M7
 | File | Length | Prompt |

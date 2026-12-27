@@ -129,3 +129,17 @@ func test_ridges_stop_inside_a_rounded_field_end() -> void:
 		assert_true(Ground.covered(inside, Vector2(2.0 + inset, 2.0 + z), config.corner_radius), "on the soil")
 	cells[Vector2i(1, 2)] = true
 	assert_eq(Crops.ridge_inset(cells, Vector2i(2, 2), -1, 0.27, level, config), 0.0, "no end, no pull")
+
+
+func test_a_resting_stone_has_a_green_patch_with_its_own_plants() -> void:
+	var grid := Grid.parse("#########\n#P......#\n#.......#\n#.......#\n#########\n")
+	var companion := Companion.parse('{"resting_places": [{"at": [3, 5], "kind": "stone"}, {"at": [2, 2], "kind": "bench"}]}', grid, "m.json")
+	assert_eq(companion.messages, [], "no messages")
+	assert_eq(Ground.green_spots(companion), [Vector2(4.5, 2.5)] as Array[Vector2], "around the stone, not the bench")
+	var material := Ground.material(grid, {}, companion, ConfigStore.level, ConfigStore.ground)
+	assert_eq(material.get_shader_parameter("green_count"), 1, "the ground draws it")
+	var plants := Details.green_details(Vector2(4.5, 2.5), ConfigStore.rest, ConfigStore.ground)
+	assert_eq(plants.size(), ConfigStore.rest.green_plants, "as many as the config says")
+	for plant in plants:
+		var away: float = plant["at"].distance_to(Vector2(4.5, 2.5))
+		assert_true(away > 0.55 and away < ConfigStore.rest.green_radius_tiles, "beside the stone, on the patch")

@@ -1,7 +1,7 @@
 {
   "title": "The grey wood",
   "time_of_day": "overcast",
-  "ambience": ["wood_wind_loop", "stream_loop"],
+  "ambience": ["stream_loop"],
   "water_grey": 1,
   "ground": {"dryness": 1.0, "greenness": 0.0, "flowers": 0},
   "grey_ground": {"cells": [[1, 1], [26, 52]], "radius": 4, "falloff": 1},
@@ -39,7 +39,7 @@
       "show": [10, 48]
     }
   ],
-  "chests": [{"at": [8, 23], "id": "wood_path", "seen_scene": "wood_chest"}],
+  "chests": [{"at": [8, 23], "id": "wood_path", "seen_scene": "wood_chest", "opened_scene": "wood_chest_opened"}],
   "resting_places": [{"at": [10, 46], "kind": "stone"}],
   "shrine_door": {"cells": [[8, 46], [8, 50]], "body": [[1, 45], [8, 52]]}
 }

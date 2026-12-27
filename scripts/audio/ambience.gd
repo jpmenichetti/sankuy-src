@@ -15,6 +15,7 @@ var water: Array[Vector2] = []
 ## AudioStreamPlayer -> how far it has faded in, 0 to 1.
 var _faded := {}
 ## How loud the stream is where Ulun stands, 0 to 1. Negative: not known yet.
+## A stream that is fading out keeps the last one.
 var _nearness := -1.0
 
 
@@ -36,19 +37,22 @@ func play(names: Array[String]) -> void:
 		_faded[player] = 0.0
 
 
-## Hears the map's water from `cells`. The next `listen` jumps to its loudness.
+## Hears the map's water from `cells`. The next `listen` jumps to its loudness,
+## unless this map has no stream.
 func set_water(cells: Array[Vector2i]) -> void:
 	water.clear()
 	for cell in cells:
 		water.append(Vector2(cell) + Vector2(0.5, 0.5))
-	_nearness = -1.0
+	if playing.has(STREAM):
+		_nearness = -1.0
 
 
 ## Sets every volume for Ulun standing at `at` (in tiles).
 func listen(at: Vector2, delta: float) -> void:
 	var config: Resource = ConfigStore.sound
-	var wanted := nearness(at, water, config)
-	_nearness = wanted if _nearness < 0.0 else move_toward(_nearness, wanted, delta)
+	if playing.has(STREAM):
+		var wanted := nearness(at, water, config)
+		_nearness = wanted if _nearness < 0.0 else move_toward(_nearness, wanted, delta)
 	var step := delta / maxf(config.ambience_fade_seconds, 0.001)
 	for player: AudioStreamPlayer in _faded.keys():
 		var sound: String = player.get_meta("sound")
