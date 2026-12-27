@@ -84,7 +84,7 @@ var _kinds := {
 }
 
 ## The presets a map can name.
-const PRESETS := ["morning", "interior_dark"]
+const PRESETS := ["morning", "interior_dark", "overcast", "dusk", "night"]
 
 
 func _init() -> void:

@@ -6,6 +6,8 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Cone")
 ## Width of the cone, in degrees.
 @export var cone_angle_degrees: float = 90.0
+## How much wider the cone gets with every scale Ulun carries, in degrees.
+@export var cone_degrees_per_scale: float = 20.0
 ## How far the cone reaches, in tiles.
 @export var cone_range_tiles: float = 8.0
 ## The area right around Ulun that is always clear, in tiles.
@@ -98,6 +100,7 @@ const MAX_CARDS := 32
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "cone_angle_degrees", 10.0, 360.0)
+	_clamp_field(report, "cone_degrees_per_scale", 0.0, 60.0)
 	_clamp_field(report, "cone_range_tiles", 1.0, 40.0)
 	_clamp_field(report, "near_radius_tiles", 0.0, 4.0)
 	_clamp_field(report, "sight_height", 0.1, 1.5)

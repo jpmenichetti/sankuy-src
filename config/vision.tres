@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_cfg")
 cone_angle_degrees = 90.0
+cone_degrees_per_scale = 20.0
 cone_range_tiles = 8.0
 near_radius_tiles = 1.0
 sight_height = 0.5

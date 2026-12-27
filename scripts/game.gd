@@ -41,6 +41,11 @@ const VILLAGER_SCENE := preload("res://scenes/villager.tscn")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
+## Each of these flags is one scale Ulun carries, and widens the cone.
+const SCALE_FLAGS := ["seen:shrine_scale"]
+## Set once the sword's eye is turned to the wall: the cone goes back to pale.
+const EYE_AWAY_FLAG := "sword_eye_away"
+
 ## Set before adding the scene to the tree to open a different map. It may
 ## carry an arrival name: "village@from_ruins". After that it is the name of
 ## the map that is open now.
@@ -650,13 +655,16 @@ func toggle_sword() -> void:
 		story.set_flag("has_sword")
 
 
+## The cone is gold with the sword, unless its eye is turned away, and wider
+## with every scale.
 func _apply_sword_state() -> void:
-	vision.set_gold(can_attack())
+	vision.set_gold(can_attack() and not story.has(EYE_AWAY_FLAG))
+	vision.scales = SCALE_FLAGS.filter(story.has).size()
 	_update_altar()
 
 
 func _on_flag_changed(flag: String, _on: bool) -> void:
-	if flag == "has_sword":
+	if flag == "has_sword" or flag == EYE_AWAY_FLAG or flag in SCALE_FLAGS:
 		_apply_sword_state()
 	_refresh_exits()
 
