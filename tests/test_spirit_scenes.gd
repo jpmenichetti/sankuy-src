@@ -177,12 +177,12 @@ func _game(cell: Vector2i, with_sword := false) -> Node:
 	var game: Node = load(GAME).instantiate()
 	game.level_name = "ruins"
 	tree.root.add_child(game)
+	# Only the scenes a test plays, not the ones on the floor here.
+	game.set_physics_process(false)
 	await tree.physics_frame
 	if with_sword:
 		game.story.set_flag("has_sword")
 	game.ulun.teleport(Grid.world_position(cell))
-	# Only the scenes a test plays, not the ones on the floor here.
-	game.set_physics_process(false)
 	game.camera.snap()
 	await tree.physics_frame
 	await tree.physics_frame
