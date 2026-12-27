@@ -57,7 +57,7 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		for house in houses:
 			for cell in _rect_cells(house["min"], house["max"]):
 				main_overrides[cell] = NOTHING
-	var ancient: bool = companion != null and companion.time_of_day == "interior_dark"
+	var ancient: bool = companion != null and companion.is_ancient()
 	var greens := _vine_greens(areas)
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
 	if not ancient:

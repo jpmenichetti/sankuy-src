@@ -13,11 +13,31 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 ## Tiles an exit may be drawn as while it is hidden or closed.
 const DRAW_AS := [".", "#", "~", "T", "R", "=", "%", "-", "O"]
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
+const Presets := preload("res://scripts/autoload/config_store.gd")
+const LOOKS := ["ancient", "house"]
 
 var source := ""
 var title := ""
-## A time-of-day preset name, or "" for the scene's own light.
-var time_of_day := ""
+## A time-of-day preset name, or "" for the scene's own light. With a list, the
+## first preset of it. Setting it by hand replaces the list.
+var time_of_day := "":
+	set(value):
+		time_of_day = value
+		times_of_day.clear()
+## The presets this map goes through, each {preset, when, unless}. Empty when
+## the map has only one. See preset_for.
+var times_of_day: Array[Dictionary] = []
+## What the map is built of: "ancient" (ruin stone), "house", or "" to go by
+## its light (a map lit by interior_dark is ancient).
+var look := ""
+## How grey the water is, 0 to 1, each {value, when, unless}. See grey_water_for.
+var water_grey: Array[Dictionary] = []
+## Grey crop rows that turn green: each {min, max, when, unless}.
+var green_rows: Array[Dictionary] = []
+## Where Ulun comes back after falling: each {min, max, back (a cell), when, unless}.
+var checkpoints: Array[Dictionary] = []
+## The deer that have a name: each {cell, id, look, herd}.
+var enemies: Array[Dictionary] = []
 ## True for maps where Ulun can attack from the start (the deer clearing).
 var grants_sword := false
 ## Scene played when the map first loads in a game.
@@ -29,7 +49,8 @@ var intro_from := ""
 var arrivals := {}
 ## Each: {cells: Array[Vector2i], to, arrive, when, unless, hidden_as, closed_as}.
 var exits: Array[Dictionary] = []
-## Each: {cell: Vector2i, id, scenes: Array[{scene, when, unless}]}.
+## Each: {cell: Vector2i, id, scenes: Array[{scene, when, unless}], when, unless}.
+## The villager is on the map only while its own `when` and `unless` pass.
 var npcs: Array[Dictionary] = []
 ## Each: {min: Vector2i, max: Vector2i, scene, when, unless}.
 var triggers: Array[Dictionary] = []
@@ -67,7 +88,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -111,6 +132,60 @@ func npc_at(cell: Vector2i) -> Dictionary:
 	return {}
 
 
+## The named deer that starts at `cell`, or an empty dictionary.
+func enemy_at(cell: Vector2i) -> Dictionary:
+	for entry in enemies:
+		if entry["cell"] == cell:
+			return entry
+	return {}
+
+
+## The light for this story: the last preset of the list whose flags pass, or
+## the first one when none does.
+func preset_for(story: RefCounted) -> String:
+	var entry := _last_passing(times_of_day, story)
+	return entry.get("preset", time_of_day)
+
+
+## How grey the water is for this story (0 to 1), by the same rule.
+func grey_water_for(story: RefCounted) -> float:
+	return _last_passing(water_grey, story).get("value", 0.0)
+
+
+## The grey crop tiles that this story has turned green.
+func green_row_cells(grid: RefCounted, story: RefCounted) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for area in green_rows:
+		if not story.passes(area["when"], area["unless"]):
+			continue
+		for y in range(area["min"].y, area["max"].y + 1):
+			for x in range(area["min"].x, area["max"].x + 1):
+				if grid.tile_at(x, y) == Grid.CROP_GREY:
+					out.append(Vector2i(x, y))
+	return out
+
+
+## The checkpoint `cell` is in for this story, or an empty dictionary.
+func checkpoint_under(cell: Vector2i, story: RefCounted) -> Dictionary:
+	for entry in checkpoints:
+		if Rect2i(entry["min"], entry["max"] - entry["min"] + Vector2i.ONE).has_point(cell) and story.passes(entry["when"], entry["unless"]):
+			return entry
+	return {}
+
+
+## True for a map built of ruin stone.
+func is_ancient() -> bool:
+	return look == "ancient" or (look == "" and time_of_day == "interior_dark")
+
+
+static func _last_passing(entries: Array[Dictionary], story: RefCounted) -> Dictionary:
+	var found: Dictionary = entries[0] if not entries.is_empty() else {}
+	for entry in entries:
+		if story.passes(entry["when"], entry["unless"]):
+			found = entry
+	return found
+
+
 func _parse(json_text: String, grid: RefCounted) -> void:
 	var data := {}
 	if json_text.strip_edges() != "":
@@ -128,7 +203,15 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 		if not key in KNOWN_FIELDS:
 			messages.append("%s: unknown field \"%s\" (ignored)" % [source, key])
 	title = _text(data, "title")
-	time_of_day = _text(data, "time_of_day")
+	_read_times_of_day(data.get("time_of_day", ""))
+	look = _text(data, "look")
+	if look != "" and not look in LOOKS:
+		messages.append("%s: \"look\" must be one of %s" % [source, ", ".join(LOOKS)])
+		look = ""
+	_read_water_grey(data.get("water_grey", 0.0))
+	_read_green_rows(data.get("green_rows", []), grid)
+	_read_checkpoints(data.get("checkpoints", []), grid)
+	_read_enemies(data.get("enemies", []), grid)
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
 	grants_sword = data.get("grants_sword", false) == true
@@ -190,6 +273,98 @@ func _flags(entry: Dictionary, key: String, what: String) -> Array[String]:
 		else:
 			messages.append("%s: %s: \"%s\" must hold only story flag names" % [source, what, key])
 	return out
+
+
+## One preset name, or a list of { "preset": name, "when": [...], "unless": [...] }.
+func _read_times_of_day(value: Variant) -> void:
+	if value is String:
+		time_of_day = value
+		return
+	var found: Array[Dictionary] = []
+	for entry in _entries(value, "time_of_day"):
+		var preset := _text(entry, "preset")
+		if not preset in Presets.PRESETS:
+			messages.append("%s: \"time_of_day\" names \"%s\", which is not one of %s (ignored)" % [source, preset, ", ".join(Presets.PRESETS)])
+			continue
+		found.append({"preset": preset, "when": _flags(entry, "when", "time_of_day"), "unless": _flags(entry, "unless", "time_of_day")})
+	if not found.is_empty():
+		time_of_day = found[0]["preset"]
+		times_of_day = found
+
+
+## One number from 0 to 1, or a list of { "value": number, "when": [...], "unless": [...] }.
+func _read_water_grey(value: Variant) -> void:
+	for entry in _entries([{"value": value}] if _is_number(value) else value, "water_grey"):
+		var grey: Variant = entry.get("value")
+		if not (_is_number(grey) and grey >= 0.0 and grey <= 1.0):
+			messages.append("%s: \"water_grey\" needs a \"value\" from 0 to 1" % source)
+			continue
+		water_grey.append({"value": float(grey), "when": _flags(entry, "when", "water_grey"), "unless": _flags(entry, "unless", "water_grey")})
+
+
+func _read_green_rows(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "green_rows"):
+		var area := _area(entry, grid, "a green row")
+		if not area.is_empty():
+			green_rows.append(area)
+
+
+func _read_checkpoints(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "checkpoints"):
+		var area := _area(entry, grid, "a checkpoint")
+		var back: Variant = _cell(entry.get("return"), grid, "a checkpoint's \"return\"")
+		if area.is_empty() or back == null:
+			continue
+		if grid.tile_at(back.x, back.y) == Grid.EXIT or not grid.is_open_floor(back):
+			messages.append("%s: a checkpoint returns to %s, where Ulun can't stand" % [source, describe(back)])
+			continue
+		area["back"] = back
+		checkpoints.append(area)
+
+
+func _read_enemies(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "enemies"):
+		var cell: Variant = _cell(entry.get("at"), grid, "an enemy's \"at\"")
+		if cell == null:
+			continue
+		if not cell in grid.enemies:
+			messages.append("%s: the enemy at %s is not on an 'E' tile" % [source, describe(cell)])
+			continue
+		var id := _text(entry, "id")
+		if id == "" or enemies.any(func(other: Dictionary) -> bool: return other["id"] == id or other["cell"] == cell):
+			messages.append("%s: the enemy at %s needs an \"id\" and a cell of its own" % [source, describe(cell)])
+			continue
+		enemies.append({"cell": cell, "id": id, "look": _text(entry, "look"), "herd": _text(entry, "herd")})
+
+
+## The { ... } objects of a list, with a message for anything else.
+func _entries(value: Variant, field: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not value is Array:
+		messages.append("%s: \"%s\" must be a list" % [source, field])
+		return out
+	for entry in value:
+		if entry is Dictionary:
+			out.append(entry)
+		else:
+			messages.append("%s: every entry of \"%s\" must be an { ... } object" % [source, field])
+	return out
+
+
+## The rectangle between an entry's two "cells" corners, with its flags:
+## {min, max, when, unless}. Empty (with a message) when it isn't one.
+func _area(entry: Dictionary, grid: RefCounted, what: String) -> Dictionary:
+	var corners: Variant = entry.get("cells")
+	if not (corners is Array and corners.size() == 2):
+		messages.append("%s: %s needs \"cells\": [[line, column], [line, column]] (two corners)" % [source, what])
+		return {}
+	var a: Variant = _cell(corners[0], grid, what + " corner")
+	var b: Variant = _cell(corners[1], grid, what + " corner")
+	if a == null or b == null:
+		return {}
+	var label := "%s at %s" % [what, describe(a)]
+	return {"min": Vector2i(mini(a.x, b.x), mini(a.y, b.y)), "max": Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)),
+		"when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label)}
 
 
 func _read_worn(value: Variant, grid: RefCounted) -> void:
@@ -302,7 +477,7 @@ func _read_npcs(value: Variant, grid: RefCounted) -> void:
 				messages.append("%s: %s: every scene entry needs a \"scene\" name" % [source, label])
 				continue
 			scenes.append({"scene": item["scene"], "when": _flags(item, "when", label), "unless": _flags(item, "unless", label)})
-		npcs.append({"cell": cell, "id": id, "scenes": scenes})
+		npcs.append({"cell": cell, "id": id, "scenes": scenes, "when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label)})
 
 
 func _read_triggers(value: Variant, grid: RefCounted) -> void:

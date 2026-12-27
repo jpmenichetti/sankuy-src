@@ -45,13 +45,18 @@ still opens.
 | Field | What it does |
 |---|---|
 | `title` | Name shown in the top-left corner |
-| `time_of_day` | Light preset: `morning` or `interior_dark` (files in `config/time_of_day/`) |
+| `time_of_day` | Light preset: the name of a file in `config/time_of_day/`, such as `morning`. Or a list, for a map whose light follows the story: `[{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_memory"]}]`. The last one whose flags fit is used, and the first one when none does |
+| `look` | `ancient` (ruin stone) or `house`. Left out, a map lit by `interior_dark` is ancient |
+| `water_grey` | How grey the water is, from 0 to 1. Or a list like the one for `time_of_day`: `[{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}]` |
+| `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
+| `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |
+| `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good, and optionally other pictures and a herd. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |
 | `intro_from` | Name of an arrival: the first time, Ulun starts there and walks to `P` before the start scene |
 | `arrivals` | Named spots where Ulun can land: `{"from_farm": [12, 3]}`. Never on a `>` |
 | `exits` | `{"at": [16, 46], "to": "village", "arrive": "from_farm"}`. `at` is any tile of the exit. Optional `when` and `unless` (story flags), `hidden_as` and `closed_as` (the tile drawn while it isn't open) |
-| `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played |
+| `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played. `when` and `unless` next to `id` decide whether the villager is on the map at all |
 | `carvings` | `{"at": [3, 12], "opens": [[5, 12], [6, 12]], "scene": "name"}`: a `*` and the `D` walls it opens when the gold cone rests on it. `scene` is optional. Every `*` needs an entry |
 | `worn` | `[{"at": [7, 8], "radius": 1.6}]`: patches of bare, trodden earth (cell and size in tiles). Wells, exits and house doors get their own without being listed. |
 | `ground` | `{"dryness": 0.3, "greenness": 0.0, "flowers": 0.5}`: how this map's grass looks. `dryness` and `greenness` go from 0 to 1; `flowers` is how many flowers next to the usual (1), up to 5. Every part is optional. |
@@ -59,6 +64,9 @@ still opens.
 | `hidden_areas` | `{"reveal": "carving:ruins:27,3", "sections": [{"cells": [[11, 5], [12, 31]], "enter": [[10, 29], [12, 31]]}]}`: stone hides these cells until the `reveal` flag is set (a carving's flag is `carving:<map>:<column>,<line>`, counted from 0). Then each section (a rectangle of the real map, two corners) appears when Ulun first steps into its `enter` rectangle (the whole section when left out) and stays. Sections must not overlap and must not hold props (`D`, `*`, `A`, `G`) |
 | `altar` | `{"at": [4, 20], "scene": "ruins_find_sword", "unless": ["has_sword"]}`: what pressing Interact at the `A` plays |
 | `triggers` | `{"cells": [[a, b], [c, d]], "scene": "name"}`: two corners of a rectangle. Plays once when Ulun steps in. Optional `when` and `unless` |
+
+The light, the water, the crop rows and who is present are read when the map
+opens, so nothing changes in front of the player.
 
 A villager's `id` is a name from `dialog/terms.json`. Its pictures are found
 from it: `Ñay` uses `assets/characters/nay_front.png` and `nay_side.png`.

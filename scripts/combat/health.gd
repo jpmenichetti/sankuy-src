@@ -9,6 +9,8 @@ signal died
 var config: Resource
 var hearts := 0
 var max_hearts := 0
+## While true nothing can hurt him (a scene is playing, a chest is opening).
+var protected := false
 var _unhurtable := 0.0
 
 
@@ -31,7 +33,7 @@ func tick(delta: float) -> void:
 
 ## Takes `amount` hearts. Returns true when the hit landed.
 func take(amount: int) -> bool:
-	if is_dead() or _unhurtable > 0.0:
+	if is_dead() or protected or _unhurtable > 0.0:
 		return false
 	hearts = maxi(hearts - amount, 0)
 	_unhurtable = config.unhurtable_seconds

@@ -159,3 +159,64 @@ func test_the_grey_ground_is_read_and_a_bad_one_is_reported() -> void:
 	var bad := Companion.parse('{"grey_ground": {"at": [2, 3], "radius": 0}}', grid, "m.json")
 	assert_true("\n".join(bad.messages).contains("line 2, column 3"), "names the cell")
 	assert_true(bad.grey_ground.is_empty(), "ignored")
+
+
+func test_the_time_of_day_can_follow_the_story() -> void:
+	var one := Companion.parse('{"time_of_day": "morning"}', _grid("P.."), "m.json")
+	assert_eq(one.preset_for(_story([])), "morning", "one word, as before")
+	var json := '{"time_of_day": [{"preset": "morning"}, {"preset": "interior_dark", "when": ["b"]}, {"preset": "morning", "when": ["b", "c"]}]}'
+	var many := Companion.parse(json, _grid("P.."), "m.json")
+	assert_eq(many.messages, [] as Array[String], "no messages")
+	assert_eq(many.preset_for(_story([])), "morning", "the first")
+	assert_eq(many.preset_for(_story(["b"])), "interior_dark", "the second passes")
+	assert_eq(many.preset_for(_story(["b", "c"])), "morning", "the last one that passes wins")
+	var none := Companion.parse('{"time_of_day": [{"preset": "interior_dark", "when": ["x"]}, {"preset": "morning", "when": ["y"]}]}', _grid("P.."), "m.json")
+	assert_eq(none.preset_for(_story([])), "interior_dark", "none passes: the first")
+
+
+func test_an_unknown_preset_in_a_list_is_named_and_left_out() -> void:
+	var companion := Companion.parse('{"time_of_day": [{"preset": "teatime"}, {"preset": "morning"}]}', _grid("P.."), "m.json")
+	assert_eq(companion.messages.size(), 1, "one message")
+	assert_true(companion.messages[0].contains("teatime") and companion.messages[0].contains("m.json"), companion.messages[0])
+	assert_eq(companion.preset_for(_story([])), "morning", "the known one is used")
+
+
+func test_a_map_is_ancient_by_its_light_or_by_its_look() -> void:
+	assert_true(Companion.parse('{"time_of_day": "interior_dark"}', _grid("P.."), "m.json").is_ancient(), "by its light")
+	assert_false(Companion.parse('{"time_of_day": "interior_dark", "look": "house"}', _grid("P.."), "m.json").is_ancient(), "a dark house is not")
+	assert_true(Companion.parse('{"time_of_day": "morning", "look": "ancient"}', _grid("P.."), "m.json").is_ancient(), "by its look")
+	assert_eq(Companion.parse('{"look": "castle"}', _grid("P.."), "m.json").messages.size(), 1, "an unknown look is reported")
+
+
+func test_water_and_crop_rows_follow_the_story() -> void:
+	var json := '{"water_grey": [{"value": 1}, {"value": 0.2, "when": ["clean"]}], "green_rows": [{"cells": [[1, 2], [1, 3]], "when": ["clean"]}]}'
+	var grid := _grid("P%%%")
+	var companion := Companion.parse(json, grid, "m.json")
+	assert_eq(companion.messages, [] as Array[String], "no messages")
+	assert_almost(companion.grey_water_for(_story([])), 1.0, 0.001, "grey")
+	assert_almost(companion.grey_water_for(_story(["clean"])), 0.2, 0.001, "clear")
+	assert_eq(companion.green_row_cells(grid, _story([])).size(), 0, "no green yet")
+	assert_eq(companion.green_row_cells(grid, _story(["clean"])), [Vector2i(1, 0), Vector2i(2, 0)] as Array[Vector2i], "the listed rows")
+	assert_almost(Companion.parse('{"water_grey": 0.5}', grid, "m.json").grey_water_for(_story([])), 0.5, 0.001, "one number")
+	assert_almost(Companion.parse("", grid, "m.json").grey_water_for(_story([])), 0.0, 0.001, "clear when not given")
+
+
+func test_a_bad_checkpoint_or_enemy_names_the_file_and_the_cell() -> void:
+	for case in [
+		['{"checkpoints": [{"cells": [[1, 1], [9, 9]], "return": [1, 1]}]}', "[9, 9]"],
+		['{"checkpoints": [{"cells": [[1, 1], [1, 2]], "return": [1, 4]}]}', "line 1, column 4"],
+		['{"enemies": [{"at": [1, 2], "id": "a"}]}', "line 1, column 2"],
+		['{"enemies": [{"at": [1, 3]}]}', "line 1, column 3"],
+	]:
+		var companion := Companion.parse(case[0], _grid("P.E#"), "m.json")
+		assert_eq(companion.messages.size(), 1, "one message for " + case[0])
+		if companion.messages.size() == 1:
+			assert_true(companion.messages[0].contains(case[1]) and companion.messages[0].contains("m.json"), companion.messages[0])
+		assert_true(companion.checkpoints.is_empty() and companion.enemies.is_empty(), "and it is left out")
+
+
+func _story(flags: Array) -> RefCounted:
+	var story: RefCounted = load("res://scripts/story/story_flags.gd").new()
+	for flag in flags:
+		story.set_flag(flag)
+	return story

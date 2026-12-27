@@ -10,6 +10,8 @@ const LightCard := preload("res://systems/vision/light_card.gd")
 
 ## Emitted when a healed deer has run off and is about to leave the room.
 signal left
+## Emitted when the last hit heals it.
+signal healed
 
 var config: Resource
 ## Where noises come from. Set before adding the deer to the tree.
@@ -20,6 +22,11 @@ var ulun: Node3D
 ## deer to the tree; without it the deer always charges straight.
 var terrain: RefCounted
 var brain: RefCounted
+## Whether the world stands still (story/world_hold.gd). Without it the deer
+## never waits.
+var world: RefCounted
+## Its name in the map's companion file, or "" for a deer with no entry.
+var id := ""
 
 @onready var visuals: Node3D = $Visuals
 @onready var _shape: CollisionShape3D = $Collision
@@ -87,12 +94,22 @@ func receive_hit(from: Vector3) -> void:
 
 
 func _on_noise(at: Vector2, loudness: float, source: Object) -> void:
-	if source == self:
+	if source == self or _is_held():
 		return
 	brain.hear(at, loudness)
 
 
+## A healed deer is no longer an enemy, so it still runs off during a scene.
+func _is_held() -> bool:
+	return world != null and world.is_held() and brain.state != Brain.State.HEALED
+
+
 func _physics_process(delta: float) -> void:
+	if _is_held():
+		velocity = Vector3.ZERO
+		_hoof_time = 0.0
+		visuals.update(brain.facing, _pose(), 0.0, delta)
+		return
 	brain.position = ground_position()
 	if terrain:
 		terrain.space = get_world_3d().direct_space_state
@@ -109,16 +126,19 @@ func _physics_process(delta: float) -> void:
 				ulun.take_charge(global_position)
 	_handle_events()
 	_update_hooves(delta)
-	var pose := ""
+	visuals.update(brain.facing, _pose(), speed(), delta)
+	_update_debug()
+
+
+func _pose() -> String:
 	match brain.state:
 		Brain.State.WARNING:
-			pose = "warning"
+			return "warning"
 		Brain.State.DAZED:
-			pose = "dazed"
+			return "dazed"
 		Brain.State.CHARGING:
-			pose = "charging"
-	visuals.update(brain.facing, pose, speed(), delta)
-	_update_debug()
+			return "charging"
+	return ""
 
 
 ## A crash is a head-on hit against something solid; a glancing touch just
@@ -149,6 +169,7 @@ func _handle_events() -> void:
 				visuals.heal()
 				set_reveal(EnemyReveal.SHOWN)
 				_play(_voice, "deer_heal")
+				healed.emit()
 			"done":
 				left.emit()
 				queue_free()

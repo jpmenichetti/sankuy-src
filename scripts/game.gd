@@ -23,6 +23,7 @@ const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const StoryFlags := preload("res://scripts/story/story_flags.gd")
+const WorldHold := preload("res://scripts/story/world_hold.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
@@ -71,6 +72,9 @@ var npc_root: Node3D
 var deer_terrain: RefCounted
 ## How far the story has gone, in memory only.
 var story: RefCounted = StoryFlags.new()
+## Stops the enemies and protects Ulun during scenes, chests, rests, map
+## changes and camera cues.
+var world: RefCounted = WorldHold.new()
 var runner: RefCounted
 ## The villager Ulun can talk to right now, or null.
 var talk_target: Node
@@ -112,6 +116,11 @@ var _default_light := {}
 var _talking: Node
 ## An exit that leads nowhere, so it isn't tried again every frame.
 var _broken_exit: Dictionary = {}
+## Where Ulun comes back after falling: the last checkpoint he entered on this
+## map, else the map's start.
+var _return_cell := Vector2i.ZERO
+## Tiles the story changed when the map opened (green crop rows).
+var _story_tiles := {}
 
 
 func _ready() -> void:
@@ -126,6 +135,7 @@ func _ready() -> void:
 	ulun.noise_bus = noise_bus
 	ulun.can_attack = can_attack
 	ulun.walk_finished.connect(_on_walk_finished)
+	world.changed.connect(func(held: bool) -> void: ulun.health.protected = held)
 	_remember_default_light()
 	carried_light = OmniLight3D.new()
 	carried_light.name = "CarriedLight"
@@ -196,6 +206,9 @@ func _physics_process(_delta: float) -> void:
 	Fadeable.update(get_tree().get_nodes_in_group(Fadeable.GROUP), ulun.global_position + Vector3(0, 0.6, 0), camera.global_transform.basis.z, _delta, ConfigStore.level)
 	_update_plants(_delta)
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
+	var checkpoint: Dictionary = companion.checkpoint_under(cell, story)
+	if not checkpoint.is_empty():
+		_return_cell = checkpoint["back"]
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
 		runner.play(trigger["scene"])
@@ -437,7 +450,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- the level's props: the altar and the sun carvings ---
 
 func _build_level() -> void:
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides, companion)
+	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _story_tiles.merged(_exit_overrides, true), companion)
 	_restore_props()
 
 
@@ -589,7 +602,7 @@ func _remember_default_light() -> void:
 ## the haze, the sun and the cone's dimming and reach. A map with no preset
 ## keeps the scene's own lighting and vision.tres.
 func _apply_time_of_day() -> void:
-	time_of_day = companion.time_of_day if companion != null else ""
+	time_of_day = companion.preset_for(story) if companion != null else ""
 	var preset: Resource = ConfigStore.time_of_day.get(time_of_day)
 	if time_of_day != "" and preset == null:
 		MessageOverlay.add_persistent("%s: there is no time of day called \"%s\"; using the default light" % [companion.source, time_of_day])
@@ -679,6 +692,10 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	map_root = Node3D.new()
 	map_root.name = "Map"
 	add_child(map_root)
+	_return_cell = grid.start_cell()
+	_story_tiles.clear()
+	for cell in companion.green_row_cells(grid, story):
+		_story_tiles[cell] = Grid.CROP
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
 	_build_level()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
@@ -800,6 +817,8 @@ func _refresh_exits() -> void:
 
 func _spawn_villagers() -> void:
 	for entry in companion.npcs:
+		if not story.passes(entry["when"], entry["unless"]):
+			continue
 		var villager: Villager = VILLAGER_SCENE.instantiate()
 		villager.id = entry["id"]
 		villager.scenes.assign(entry["scenes"])
@@ -968,10 +987,14 @@ func _update_plants(delta: float) -> void:
 		crops.update(ulun.global_position, delta)
 
 
-## Ulun's controls are off while a scene plays, a map is changing or he is
-## being sent back to the start.
+## Holds the world while a scene plays, the map changes or the camera shows
+## something. Ulun's controls are off then, and also while he is being sent back
+## or walks in by himself.
 func _refresh_controls() -> void:
-	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting or _walking_in or _cue_active)
+	world.set_held("scene", runner.is_playing())
+	world.set_held("map", _changing_map)
+	world.set_held("cue", _cue_active)
+	ulun.controls_enabled = not (world.is_held() or _restarting or _walking_in)
 
 
 # --- dying ---
@@ -992,25 +1015,39 @@ func _on_ulun_died() -> void:
 		_refresh_controls())
 
 
-## Ulun back on the start with full hearts, and every deer back on its spot,
-## poisoned. The map itself stays as it is.
+## Ulun back on the last checkpoint (or the start) with full hearts, and every
+## deer that isn't healed for good back on its spot, poisoned. The map itself
+## stays as it is.
 func restart_room() -> void:
 	for deer in deer_root.get_children():
 		deer_root.remove_child(deer)
 		deer.queue_free()
 	_spawn_deer()
-	ulun.restart_at(Grid.world_position(grid.start_cell()))
+	ulun.restart_at(Grid.world_position(_return_cell))
 	camera.snap()
 	room_restarted.emit()
 
 
-## One poisoned deer on each E of the level.
+## The flag that remembers a named deer was healed.
+func healed_flag(id: String) -> String:
+	return "healed:%s:%s" % [level_name, id]
+
+
+## One poisoned deer on each E of the level. A named deer that was healed
+## doesn't come back.
 func _spawn_deer() -> void:
 	for cell in grid.enemies:
+		var id: String = companion.enemy_at(cell).get("id", "")
+		if id != "" and story.has(healed_flag(id)):
+			continue
 		var deer: CharacterBody3D = DEER_SCENE.instantiate()
 		deer.noise_bus = noise_bus
 		deer.ulun = ulun
 		deer.terrain = deer_terrain
+		deer.world = world
+		deer.id = id
+		if id != "":
+			deer.healed.connect(func() -> void: story.set_flag(healed_flag(id)))
 		deer.position = Grid.world_position(cell)
 		deer_root.add_child(deer)
 
