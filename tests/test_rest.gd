@@ -145,3 +145,27 @@ func test_a_resting_place_needs_a_known_kind_and_a_floor_tile() -> void:
 		var companion := Companion.parse(case[0], Grid.parse("P.#", "m.txt"), "m.json")
 		assert_eq(companion.messages.size(), 1, case[0])
 		assert_true(companion.messages[0].contains(case[1]), companion.messages[0])
+
+
+func test_the_stone_stops_him_but_he_can_still_rest_from_any_side() -> void:
+	var game := await _game()
+	var stone := Vector2(3.5, 1.5)
+	assert_false(game.grid.is_open_floor(Vector2i(3, 1)), "nobody walks through its tile")
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
+		game.ulun.teleport(Vector3(stone.x + side.x * 1.2, 0, stone.y + side.y * 1.2))
+		await _frames(2)
+		var into := KinematicCollision3D.new()
+		assert_true(game.ulun.test_move(game.ulun.global_transform, Vector3(-side.x, 0, -side.y), into), "stopped from %s" % side)
+		game.ulun.move_and_collide(Vector3(-side.x, 0, -side.y))
+		game.ulun.look.hold = -side
+		await _frames(40)
+		var stood: Vector2 = game.ulun.ground_position()
+		assert_true(stood.distance_to(stone) > 0.6, "he stands beside it")
+		assert_true(game.talk_target is RestingPlace, "and can rest there")
+		_sit(game)
+		_advance(game, 10.0)
+		_advance(game, 10.0)
+		await _frames(3)
+		assert_almost(game.ulun.ground_position().distance_to(stood), 0.0, 0.05, "he gets up where he stood")
+		assert_true(game.ulun.test_move(game.ulun.global_transform, Vector3(-side.x, 0, -side.y)), "and it is solid again")
+	await _stop(game)

@@ -1,10 +1,12 @@
-extends Node3D
+extends StaticBody3D
 ## A place where Ulun can close his eyes and get his hearts back: a flat stone
-## on a patch that is still green (painted by ground.gd), a mossy stone bench, or a bed. He can walk
-## over it. This is only the thing itself; the rest is in player/rest.gd.
+## on a patch that is still green (painted by ground.gd), a mossy stone bench, or a bed. It blocks
+## walking, not sight. This is only the thing itself; the rest is in player/rest.gd.
 
 const Chest := preload("res://scripts/props/chest.gd")
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
+## How high it stops Ulun and the deer, whatever it looks like.
+const SOLID_HEIGHT := 0.6
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
 
 var prompt := "Rest"
@@ -15,9 +17,11 @@ var allowed: Callable
 var seat := 0.0
 
 
-func setup(cell: Vector2i, place_kind: String, config: Resource) -> void:
+func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) -> void:
 	name = "RestingPlace"
 	kind = place_kind
+	collision_layer = layers
+	collision_mask = 0
 	position = Vector3(cell.x + 0.5, 0.0, cell.y + 0.5)
 	var stone := _material(config.stone_color, STONE_TEXTURE)
 	var green := _material(config.green_color, "")
@@ -25,14 +29,20 @@ func setup(cell: Vector2i, place_kind: String, config: Resource) -> void:
 		"stone":
 			seat = 0.26
 			_add_disc(0.55, seat, stone, 9)
-			_add_disc(0.45, seat + 0.03, _material(config.stone_color, ""), 8)
+			# One slab: the same picture, much larger, so its joints read as cracks.
+			_add_disc(0.45, seat + 0.03, _material(config.stone_color, STONE_TEXTURE, config.slab_texture_scale), 8)
+			var round := CylinderShape3D.new()
+			round.radius = 0.5
+			_add_shape(round)
 		"bench":
 			seat = 0.35
+			_add_solid_box(Vector2(1.0, 0.55))
 			_add_box(Vector3(1.0, seat, 0.55), Vector3(0, seat / 2.0, 0), stone)
 			_add_box(Vector3(0.5, 0.04, 0.4), Vector3(-0.2, seat + 0.02, 0.05), green)
 			_add_box(Vector3(0.35, 0.03, 0.02), Vector3(0.25, seat * 0.7, 0.28), green)
 		"bed":
 			seat = 0.3
+			_add_solid_box(Vector2(0.95, 0.95))
 			var wood := _material(config.wood_color, WOOD_TEXTURE)
 			_add_box(Vector3(0.95, seat, 0.95), Vector3(0, seat / 2.0, 0), wood)
 			_add_box(Vector3(0.85, 0.08, 0.9), Vector3(0.05, seat + 0.04, 0), _material(config.blanket_color, ""))
@@ -50,6 +60,21 @@ func ground_position() -> Vector2:
 
 func head_height() -> float:
 	return seat + 0.6
+
+
+func _add_solid_box(size: Vector2) -> void:
+	var box := BoxShape3D.new()
+	box.size = Vector3(size.x, SOLID_HEIGHT, size.y)
+	_add_shape(box)
+
+
+func _add_shape(shape: Shape3D) -> void:
+	if shape is CylinderShape3D:
+		shape.height = SOLID_HEIGHT
+	var node := CollisionShape3D.new()
+	node.shape = shape
+	node.position.y = SOLID_HEIGHT / 2.0
+	add_child(node)
 
 
 func _add_disc(radius: float, height: float, material: Material, sides: int) -> void:
@@ -79,7 +104,7 @@ func _add_mesh(mesh: Mesh, at: Vector3) -> void:
 	add_child(node)
 
 
-static func _material(color: Color, texture_path: String) -> StandardMaterial3D:
+static func _material(color: Color, texture_path: String, texture_scale := 1.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 1.0
@@ -87,6 +112,7 @@ static func _material(color: Color, texture_path: String) -> StandardMaterial3D:
 		# The picture gives the grain and the color tints it, a little lighter.
 		material.albedo_texture = load(texture_path)
 		material.albedo_color = color.lightened(0.2)
+		material.uv1_scale = Vector3.ONE * texture_scale
 		material.uv1_triplanar = true
 		material.uv1_world_triplanar = true
 	return material

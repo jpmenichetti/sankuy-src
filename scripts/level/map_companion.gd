@@ -376,10 +376,11 @@ func _read_resting_places(value: Variant, grid: RefCounted) -> void:
 		if not kind in RESTING_KINDS:
 			messages.append("%s: the resting place at %s needs a \"kind\": %s" % [source, describe(cell), ", ".join(RESTING_KINDS)])
 			continue
-		if not grid.is_open_floor(cell):
+		if not (grid.is_open_floor(cell) or cell in grid.occupied):
 			messages.append("%s: the resting place at %s is on a tile Ulun can't walk on" % [source, describe(cell)])
 			continue
 		resting_places.append({"cell": cell, "kind": kind})
+		grid.occupied.append(cell)
 
 
 func _read_enemies(value: Variant, grid: RefCounted) -> void:

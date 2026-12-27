@@ -63,6 +63,8 @@ var rows: Array[String] = []
 var starts: Array[Vector2i] = []
 ## Deer starting spots, in reading order (row by row, left to right).
 var enemies: Array[Vector2i] = []
+## Cells with something from the companion file that blocks walking.
+var occupied: Array[Vector2i] = []
 ## Heart chests (C), in reading order.
 var chests: Array[Vector2i] = []
 ## Villager spots (N), in reading order.
@@ -159,7 +161,7 @@ func cells_with(tiles: Array) -> Array[Vector2i]:
 
 ## True for a cell someone could stand on. A sealed wall counts as closed.
 func is_open_floor(cell: Vector2i) -> bool:
-	return not tile_at(cell.x, cell.y) in BLOCKS_WALKING and not cell in chests
+	return not tile_at(cell.x, cell.y) in BLOCKS_WALKING and not cell in chests and not cell in occupied
 
 
 ## A small open floor with the start in the middle, used behind an error

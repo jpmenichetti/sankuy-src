@@ -31,6 +31,8 @@ extends "res://scripts/config/config_base.gd"
 ## The moss on a bench.
 @export var green_color: Color = Color(0.58, 0.9, 0.42)
 @export var stone_color: Color = Color(0.86, 0.87, 0.8)
+## How small the stone picture is on the stone's top. Less than 1 is larger.
+@export var slab_texture_scale: float = 0.45
 @export var wood_color: Color = Color(0.5, 0.36, 0.24)
 @export var blanket_color: Color = Color(0.55, 0.25, 0.22)
 
@@ -48,5 +50,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sit_forward_tiles", 0.0, 1.0)
 	_clamp_field(report, "lowered_tiles", 0.0, 1.5)
 	_clamp_field(report, "green_radius_tiles", 0.0, 5.0)
+	_clamp_field(report, "slab_texture_scale", 0.05, 5.0)
 	_clamp_field(report, "green_plants", 0, 60)
 	return report

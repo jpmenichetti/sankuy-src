@@ -84,7 +84,7 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		root.add_child(door)
 	for entry in companion.resting_places if companion != null else []:
 		var place := RestingPlace.new()
-		place.setup(entry["cell"], entry["kind"], ConfigStore.rest)
+		place.setup(entry["cell"], entry["kind"], ConfigStore.rest, 1 << (level.solid_layer - 1))
 		root.add_child(place)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
