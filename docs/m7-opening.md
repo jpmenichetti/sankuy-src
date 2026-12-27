@@ -1,6 +1,6 @@
 # Sankuy — The opening (M7) · v1
 
-*Last updated: 2026-12-25 · Status: **design and dialog approved by Juan Pablo** (2026-12-25). This file is the reference for M7: the illustrated landing screen, the comic intro and 🌱 Ulun's first scene. Built after M6.*
+*Last updated: 2026-12-27 (music added) · Status: **design and dialog approved by Juan Pablo** (2026-12-25). This file is the reference for M7: the illustrated landing screen, the comic intro and 🌱 Ulun's first scene. Built after M6.*
 
 **For Claude Code**
 - M6 comes first and builds saving and a plain title screen (Continue, New game, Quit). M7 replaces that screen's look, not its logic.
@@ -44,6 +44,8 @@
 - **New game with a save** asks first: *"Start over? Your saved game will be lost."* with **Keep my game** (selected) and **Start over** *(detail: wording)*.
 - Works with gamepad and with keyboard + mouse, like the pause menu.
 - Continue goes straight to the game. The comic plays only on New game.
+
+**Music:** `landing`, in three layers that follow the save like the picture does. 👁️ Kalunuyki's pipe joins after the sword, and the slow drum joins only after `shrine_scale`, when the hills start to breathe. See `music.md`.
 
 ---
 
@@ -102,7 +104,8 @@ Layout: frame 9 across the top; 10, 11 and 12 below.
 - Page 1: evening wind, a few insects.
 - Page 2: a slow drip marks each new frame.
 - Page 3: near silence, a dry crackle as the leaf crumbles, then nothing.
-- Morning: birds far away. Very little music, or none.
+- Morning: birds far away, no music.
+- **Music:** one short, sparse piece per page (`intro_1_dusk`, `intro_2_night`, `intro_3_grey`), with long gaps for the sounds above. On page 3 the melody loses its notes and breaks off as the leaf turns to ash. They never loop, and fade quickly if the player moves on early. See `music.md`.
 
 ---
 

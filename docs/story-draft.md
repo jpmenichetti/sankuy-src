@@ -1,6 +1,6 @@
 # Sankuy — Story draft: Siltikalun, the later shrines and the ending
 
-*Draft 10 · 2026-12-24 · **Not canon yet, except where marked approved.** The approved story is in `story-bible.md`. Parts Juan Pablo approves move there, and then to the repo.*
+*Draft 11 · 2026-12-26 · **Not canon yet, except where marked approved.** The approved story is in `story-bible.md`. Parts Juan Pablo approves move there, and then to the repo.*
 
 Agreed starting points: three more shrines after 🏛️ Siltikalun, and 👁️ Kalunuyki was going blind. Approved 2026-12-23: 🐍 Sanki is the hills around the village, and the shape and tone of the 🏛️ Siltikalun chapter (section 2). Everything else here is a proposal.
 
@@ -308,7 +308,7 @@ Each shrine has its own region, uses sight in a new way, and returns a memory. T
 | **Sight idea** | **Reflection.** Clear, still water shows what is really there; grey water shows nothing (approved 2026-12-23, details below) | **Unseen movement.** What is seen stays still; the rest drifts (approved 2026-12-24, details below) | **Darkness.** Outside the cone there is nothing at all, not even dimmed ground. Light is seen: the gold draws everything to Ulun (approved 2026-12-24, details below) |
 | **Guardian** | can't be seen directly, only in its reflection; its steps make ripples that hide it | moves only when you look away; turn too early and it is guarded, too late and it hits | carries no light and hunts the sword; cover the eye, slip behind it, uncover and strike |
 | **Memory shown** | he washes his eyes in the water, again and again | a novice leads him by the hand along a forest path | he kneels before 🐍 Sanki, one hand on the sword |
-| **What he says** | "A rite of cleansing." | "I was teaching the boy." | nothing |
+| **What he says** | "A rite of cleansing." | "I was teaching the boy." | "Nothing." (asked what he asked 🐍 Sanki for) |
 | **What it really is** | he was trying to cure his blindness | he could no longer walk alone | the moment before the theft |
 
 All three names came from the Ulmanuyla tool. Nalliuyki was approved 2026-12-23 and the other two 2026-12-24. Nothing was added to the dictionary.
@@ -447,11 +447,11 @@ That night 🌧️ Yalan reads it with help from the old papers, while the sword
 6. **The last handprint.** A quiet room before the fight. Beside the seal's door, visible only in the pale light, is a hand like those in the forest, but grown up. The novice came back as a man to help seal the last scale.
 7. **The guardian.** It ignores Ulun and hunts the sword. He covers the eye, listens for its steps, slips behind it, then uncovers the light and strikes.
 8. **It takes the sword.** Healed, it lifts the sword out of his hands and turns toward a deep chasm. Ulun crosses the dark with only his own sight and holds out an open hand, as the first guardian did to him. It gives the sword back, slowly. He asks for it because one 💠 scale is still poisoned and nothing else can heal it. It is his choice, made with open eyes, and it makes him partly responsible for what follows.
-9. **💠 Scale, vision and memory.** The vision: the valley from the hills, and one tiny gold light on the mountain. It is Ulun, seen by something looking straight at him. He understands what the hills are. The memory: 👁️ Kalunuyki kneels before 🐍 Sanki, one hand on the sword. For once, he explains nothing.
-10. **The way down.** 👁️ Kalunuyki warns Ulun about a loose stone outside the cone. He shouldn't be able to see it: the second eye is awake.
+9. **💠 Scale, vision and memory.** The vision: the valley from the hills, and one tiny gold light on the mountain. It is Ulun, seen by something looking straight at him. He understands what the hills are. The memory: 👁️ Kalunuyki kneels before 🐍 Sanki, one hand on the sword. Asked what he asked for, he says one true word: "Nothing."
+10. **The way down.** 👁️ Kalunuyki warns Ulun about a loose stone outside the cone. He shouldn't be able to see it: the second eye is awake. It stays awake only while Ulun carries the 💠 scales (approved 2026-12-26).
 11. **The empty house.** Ulun goes straight to the hills without stopping at the village. That night 🌧️ Yalan finds the page and hurries to his door. Nobody is there.
 
-Dialog is still to be written.
+**Dialog:** in `dialog-mountain.md`. All scenes were reviewed 2026-12-26, and that file is the reference.
 
 ### Rising suspicion
 - After the second shrine, he starts to hurry Ulun and dislikes stops in the village.
@@ -466,15 +466,7 @@ The scene where Ulun loses the sword is now part of the fourth shrine (room 8 ab
 
 **The place (approved 2026-12-23, now in the story bible).** 🐍 Sanki never left. The hills around 🏡 Sankan *are* the serpent, asleep under earth and grass for so long that people forgot. The first vision shows it; the player can work it out early. The name Sankan, "serpent valley", was literal all along.
 
-**The restoration.** Ulun climbs the hills at night with four 💠 scales. Meanwhile, 🌧️ Yalan reaches the page in the novice's papers that names the priest, too late to warn him (approved 2026-12-24). The serpent stirs, blind and in pain. The fight is about reaching its eyes and holding the gold cone on them.
-
-**The betrayal.** As the last of the grey burns off, Kalunuyki speaks through the sword: this is the moment he waited for. He takes hold of the sight again. The approved idea stays: **he is visible only inside Ulun's cone.**
-
-**The turn.** He can see only through Ulun's eyes. In the last phase Ulun wins by choosing *not* to look: he turns the cone away, the light leaves the priest, and he is alone in the dark he always feared.
-
-**The mercy.** Ulun looks back at him, once, not to fight. He lets the priest see the valley turning green. Then the stone eye of the sword closes.
-
-**Last image.** Ulun puts 🗡️ Nilpauyki down. The cone turns pale white again, as at the start, but it stays as wide as the scales made it. The sight is his own.
+**The rest of Act 3 is approved (2026-12-26) and lives in `dialog-ending.md`,** which replaces the earlier proposal that was here. In short: a wordless comic for the climb, the waking and the betrayal, then one continuous playable sequence: the fight, the dark, the colors, both eyes, the dawn and the way home.
 
 ---
 
@@ -482,10 +474,10 @@ The scene where Ulun loses the sword is now part of the fourth shrine (room 8 ab
 
 1. ~~The serpent is the hills around the village.~~ **Approved 2026-12-23.**
 2. **Shrine names:** ~~Nalliuyki~~ (**approved 2026-12-23**), ~~Yawalumpa~~ and ~~Yampumpa~~ (**approved 2026-12-24**).
-3. **The ending:** winning by looking away, then one act of mercy. Does this fit the tone you want?
+3. ~~The ending: winning by looking away, then one act of mercy.~~ **Approved 2026-12-26**, now in `dialog-ending.md`. The mercy changed: Ulun tells him the colors instead of looking back at him.
 4. ~~The 🏛️ Siltikalun dialog in section 2.~~ **Reviewed 2026-12-23**, now in `dialog-siltikalun.md`.
 5. ~~Key and switch puzzles in 🏛️ Siltikalun.~~ **Dropped from M5 (2026-12-23).** They wait for a later shrine.
 
-The rules agreed on 2026-12-23 are now in the story bible (v1.3) and the spec (v0.5). The third and fourth shrines' approved parts are in the story bible (v1.9).
+The rules agreed on 2026-12-23 are now in the story bible (v1.3) and the spec (v0.5). The third and fourth shrines' approved parts are in the story bible (v1.9), and Act 3 is there since v2.1.
 
 **Needs testing before it's promised:** the truthful reflections (second shrine). Claude Code should prototype one room, the hidden path, to check that the reflection is easy to read from the fixed camera. Test the camera rule in section 3 first. Bouncing the cone around corners was dropped (2026-12-23): flat water can't do it, and it is harder to build.

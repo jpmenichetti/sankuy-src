@@ -204,7 +204,7 @@ Fight rules are in `story-draft.md`, section 3.
 
 [guardian3_hint]
 # only if the player is stuck
-🌱 ULUN: Too soon. Wait for the swing.
+🌱 ULUN: Too soon. I have to let it swing first.
 
 [guardian3_falls]
 # healed, it moves even while he watches; it reaches out and gently covers the sword's eye

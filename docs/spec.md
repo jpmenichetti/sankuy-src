@@ -1,6 +1,6 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.11)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.14)
 
-*Project: Game 101 · Last updated: 2026-12-25*
+*Project: Game 101 · Last updated: 2026-12-27*
 
 A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a mythical sword and sets out to find a sacred serpent that has been corrupted. The signature mechanic is a **field of view**: the farmer sees clearly only where he looks, and enemies outside his sight are hidden.
 
@@ -37,7 +37,7 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 | Look (aim field of view) | Right stick | Mouse (cursor position on the ground) |
 | Sword swing | Right trigger / X | Left click |
 | Interact / talk | A | E |
-| Cover the sword's eye (fourth shrine, backlog) | Hold left trigger | Hold right click |
+| Cover the sword's eye (fourth shrine and ending, backlog) | Hold left trigger | Hold right click |
 | Pause: opens the menu (section 5b) | Start | Esc |
 
 - The look direction and the movement direction are separate.
@@ -257,6 +257,7 @@ Decided 2026-12-24.
 - Chests are optional: the game must be beatable with 3 hearts, and no puzzle needs a chest.
 - Like other items, chests outside the view are dimmed, not hidden.
 - Starting hearts and hearts per chest live in `config/`.
+- Between chests, Ulun recovers his hearts at resting places (below).
 
 **Chest opening (about 2.5 s).** A 4-frame sheet (`chest_open.png`: closed, lid lifted a crack, half open, fully open and empty); the code adds the movement and the light. Request: `assets/requests/chest.md`.
 
@@ -280,6 +281,19 @@ Decided 2026-12-24.
 | 2. 💧 Nalliuyki (backlog) | **Marsh:** on a small island, guarded by a frog | **Inside:** in an alcove whose door shows only in the reflection of a cleaned pool |
 | 3. 🌲 Yawalumpa (backlog) | **Fox maze:** in a hollow tree in the third clearing, which is only there after Ulun looks away and back | **Backwards room:** on a side ledge, for players who stop halfway across the bridge |
 | 4. 🌙 Yampumpa (backlog) | **The pass:** on a side ledge marked by glowing moss, which the gold light drowns out | **Star room:** in a hidden corner, shown by one star out of line with the others |
+
+### Resting places
+Decided 2026-12-27. To rest, Ulun closes his eyes.
+- **Look:** a flat stone on a small patch that is still green in the middle of the grey. Inside shrines, a stone bench with green moss. Both are built in code and easy to spot, even dimmed.
+- **Resting (about 3 s):** press Interact. Ulun sits, the cone slowly closes like an eye, all his hearts refill, and the cone opens again. His controls are locked meanwhile.
+- No limit on use. Healed animals stay healed.
+- It doesn't work with enemies nearby.
+- If Ulun falls, nothing changes: he returns to the start of that room or fight, with full hearts.
+- From M6, resting also saves the game.
+- **Where:** in every chapter, one after the main fight outside and one before the guardian. Ulun's bed at home works as one too.
+- The first rest plays `[first_rest]` (`dialog-siltikalun.md`), once only.
+- Image: one full pose, `farmer_rest.png` (sitting, eyes closed), used everywhere. Until it arrives, his front picture lowered a little stands in.
+- The time, the distance to enemies and the positions live in `config/` and the map's companion files.
 
 ---
 
@@ -360,6 +374,7 @@ A separate project doc (`story-bible.md`) is the single reference for:
 | casa del bosque (third shrine, Act 2) | **Yawalumpa** (ya-wa-LUM-pa) | Yawlun | chosen by Juan Pablo |
 | estrella (goatherd, Act 2) | Tilli | **Tilli** (TI-lli) | approved in dictionary |
 | casa de la noche (fourth shrine, Act 2) | **Yampumpa** (yam-PUM-pa) | Yampun | chosen by Juan Pablo |
+| mano de luz (the novice, named only at the end) | Tawlilampu | **Tawlun** (taw-LUN) | chosen by Juan Pablo |
 | serpiente | Sanki (SAN-ki) | San | approved in dictionary |
 | ojo del sol (the sword) | **Nilpauyki** (nil-pa-UY-ki) | Nilpuy | chosen by Juan Pablo; meaning "eye of the sun" drives the sword's art (see story bible) |
 
@@ -382,7 +397,7 @@ KALUNUYKI: I was guardian of {Nilpauyki}, the eye of the sun.
 - **How the spirit looks.** A line of Kalunuyki's may end with `@spirit voice` (he isn't seen yet; only the sword's eye glows) or `@spirit faint` (he is fainter than usual). Without a mark he shows as normal. The mark is never shown as text, and it can stand next to `@when` and `@unless`.
 - **Name icons.** Names in dialog text are written in braces, e.g. `{Nilpauyki}`. Speaker labels are plain IDs (`KALUNUYKI:`).
 - `dialog/terms.json` lists every name once: ID, display name, icon, and whether it can speak. The game uses it to draw the icon before the name, both before the speaker label and inside the text. Renaming a name or changing its icon happens in this one file.
-- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🪓 Suntun (Act 2) · 🐐 Tilli (Act 2) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 🌲 Yawalumpa (Act 2) · 🌙 Yampumpa (Act 2) · 💠 scale.
+- Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🪓 Suntun (Act 2) · 🐐 Tilli (Act 2) · ✋ Tawlun (ending) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 🌲 Yawalumpa (Act 2) · 🌙 Yampumpa (Act 2) · 💠 scale.
 - Workflow per milestone: Claude drafts the lines from the story bible → Juan Pablo approves → Claude Code wires them in.
 
 ---
@@ -401,7 +416,7 @@ game101/
   assets/requests/   # prompts for the image LLM
   assets/incoming/   # images from Juan Pablo, untouched originals
   assets/characters/ # processed images (also textures/, ui/, audio/)
-  tools/             # asset import script
+  tools/             # asset import script; music/ holds the music score
   config/            # tunable values (vision, player, enemies)
   dialog/            # dialog text files + terms.json (names and icons)
   library/           # library texts: what each entry says and when
@@ -537,7 +552,9 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
 - The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
 - **Two heart chests:** one in the grey wood, one behind a sun carving in the watching hall (section 5, Hearts and chests).
+- **Two resting places:** one outside the shrine's door, after the herd, and one just before the guardian's room. Ulun's bed works as one too (section 5, Resting places).
 - **Map and library updates:** the river, the grey wood and 🏛️ Siltikalun on the map; the hills and the three grey streams after the vision; the M5 paragraphs of `library.md`.
+- **Sound:** placeholders only, but the guardian's stone sounds must already tell the player when to strike. The music for these places is ready and joins in M6 (`music.md`).
 
 **Dialog:** `dialog-siltikalun.md` (reviewed 2026-12-23).
 **Done when:**
@@ -552,21 +569,26 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - [ ] Each of the two chests adds one heart and refills them all, once only, and stays open after dying.
 - [ ] Opening a chest plays the full animation; enemies stay frozen and Ulun can't be hurt until it ends.
 - [ ] The chapter can be finished without opening either chest.
+- [ ] Resting refills all hearts, works any number of times, and doesn't work with enemies nearby.
+- [ ] The first rest plays its short scene, once only.
 **Your part:** play it through; report anything confusing.
 **Start with:** `/ce-plan M5 — First dungeon`
 
 ### M6 — Vertical slice polish
-**Build:** saving and a plain title screen (below), music and sound effects, real art swapped in for placeholders (including pictures of Ulun holding and swinging the sword; the request is written when M6 is planned), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
-- **Saving:** one automatic save, made at each map change and after key scenes. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
+**Build:** saving and a plain title screen (below), music and sound effects (below), real art swapped in for placeholders (including pictures of Ulun holding and swinging the sword; the request is written when M6 is planned), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
+- **Saving:** one automatic save, made at each map change and after key scenes. From M6, resting also saves. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
 - **Plain title screen:** Continue, New game, Quit. With no save, Continue is dimmed. New game asks before replacing a save. The illustrated version comes in M7.
+- **Music:** `music.md` is the reference. The pieces are ready in `assets/audio/music/`. Build the player: layers that stay in step, 👁️ Kalunuyki's pipe following the gold cone, fades between places, quieter while an enemy hunts Ulun.
+- **Sound effects:** 16 sounds, generated by Juan Pablo in Stable Audio with the prompts in `music.md`, section 5. They replace the placeholders. Settings has separate volumes for music and sounds.
 
 **Done when:**
 - [ ] Continue returns to the last automatic save, and New game never erases it without asking.
 - [ ] A new player can go from title screen through farm, intro and dungeon in ~15 minutes.
 - [ ] Quitting and reloading keeps progress, including opened chests, maximum hearts, the map and the library.
-- [ ] No placeholder art remains in the slice (or a known list is accepted).
+- [ ] Every check in section 4 of `music.md` passes.
+- [ ] No placeholder art or sound remains in the slice (or a known list is accepted).
 - [ ] The .app shows the sword icon in Finder and in the Dock.
-**Your part:** generate any remaining art from the prompts in `assets/requests/`; final playtest.
+**Your part:** generate any remaining art from the prompts in `assets/requests/`, and the 16 sounds from `music.md`; final playtest.
 **Start with:** `/ce-plan M6 — Vertical slice polish`
 
 ### M7 — The opening
@@ -575,9 +597,10 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - **Landing screen:** a painted dawn view of 🏡 Sankan in layers. Ulun's cone lights the selected option. It follows the save: pale cone before the sword, gold after it, and the hills breathe after the first scale.
 - **Comic intro, "The night the grey came":** three comic pages, 12 frames that appear one by one, no words, about 60 seconds. Skippable. The last frame opens into the game.
 - **Ulun's first scene** (`farm_ulun_morning`): he starts outside his house, and the player walks to 🌸 Ñay, with two small hints for moving and looking.
+- **Music and sound:** the landing screen's piece and one short piece per comic page are ready; 4 sounds to generate (`music.md`).
 
 **Done when:** every check in section 4 of `m7-opening.md` passes.
-**Your part:** generate the 15 images; playtest.
+**Your part:** generate the 15 images and the 4 sounds; playtest.
 **Start with:** `/ce-plan M7 — The opening (docs/m7-opening.md)`
 
 ---
@@ -591,9 +614,16 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - More dungeons and enemy types. Pattern: each shrine holds one 💠 scale guarded by a corrupted stone guardian (mini-boss)
 - Second shrine, 💧 Nalliuyki (flooded marsh): truthful reflections in clean, still water, and poisoned frogs that hide under grey water and hunt by ripples. Design in `story-draft.md`, dialog in `dialog-marsh.md`. Prototype the reflections first
 - Third shrine, 🌲 Yawalumpa (old forest): what is seen stays still, and everything else drifts, in this forest and its shrine only. A four-clearing maze with grey foxes that track Ulun's scent and freeze in the light, a door that opens only when he looks away, two walking statues with floor plates, and a guardian that moves only while unseen. Design in `story-draft.md`, dialog in `dialog-forest.md`. Prototype the backwards room first: the player still sees the bridge dimmed on screen, so check that crossing it without looking feels tense, not trivial
-- Fourth shrine, 🌙 Yampumpa (dark mountain pass): nothing is visible outside the cone, and the gold light draws enemies. Covering the sword's eye hides Ulun; the pale cone starts short and grows as his eyes adjust, and he can't swing meanwhile. Grey moths come in big swarms: many on screen, each healed by a single hit, and one swing clears all it touches; each one that lands on the sword narrows the cone. The guardian hunts the sword, not Ulun. Design in `story-draft.md`. Prototype the swarm first (how many moths can be drawn smoothly; the count lives in `config/`), and the switch between gold and pale
+- Fourth shrine, 🌙 Yampumpa (dark mountain pass): nothing is visible outside the cone, and the gold light draws enemies. Covering the sword's eye hides Ulun; the pale cone starts short and grows as his eyes adjust, and he can't swing meanwhile. Grey moths come in big swarms: many on screen, each healed by a single hit, and one swing clears all it touches; each one that lands on the sword narrows the cone. The guardian hunts the sword, not Ulun. Design in `story-draft.md`, dialog and staging in `dialog-mountain.md`. Prototype the swarm first (how many moths can be drawn smoothly; the count lives in `config/`), and the switch between gold and pale
 - The scene where Ulun loses the sword for a while (cone turns pale again) is part of the fourth shrine
-- Final bosses: first the corrupted serpent (a restoration fight, not a kill), then Kalunuyki as the true final boss (idea: visible only inside the cone)
+- **The ending (Act 3).** `dialog-ending.md` is the reference: structure, comic frames and approved dialog. No shrine and no heart chests.
+  - **Comic, "The night the hills woke":** three pages, 12 frames, no words and nothing to press. It reuses the intro comic's system from M7. It covers the climb, 🐍 Sanki waking and 👁️ Kalunuyki leaving the sword. The last frame opens into the game.
+  - **One continuous playable sequence** follows, to the end of the game. No scene takes control away; the dialog plays while the player moves.
+  - **Final boss, 👁️ Kalunuyki:** solid, visible only inside the cone, and he sees only through it. Looking at him makes him stronger. The player wins by covering the sword's eye and not looking.
+  - **Last puzzle:** step back until both of 🐍 Sanki's eyes fit in the gold cone, like 🏛️ Siltikalun's door. Then the cone disappears and the whole screen is clear for the first time.
+  - **Way home:** the sword goes into the first guardian's open hand at the foot of the hills, then the village and the well.
+  - If Ulun falls, he restarts at the fight or at the dark part, never at the comic.
+  - Prototype the "don't look" part first: check that players understand they have to stop looking. He should weaken visibly when the light leaves him.
 - Ulmanüyla inscriptions as puzzles
 
 ---
@@ -601,6 +631,17 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 ## 11. Open questions
 
 - None right now. Everything needed before M5 is decided.
+
+### Decided (2026-12-27)
+- Music: Andean-inspired, with two pipes that follow the cone. Music system and sound effects in M6, the opening's in M7 (`music.md`)
+- Ulun recovers hearts at resting places, by closing his eyes (section 5)
+
+### Decided (2026-12-26)
+- The ending: a wordless comic, then one continuous playable sequence (`dialog-ending.md`)
+- Fourth shrine dialog complete (`dialog-mountain.md`)
+- Everyday actions never need new drawings of hands: show them with the object, a sound and a small movement in code. A big moment can have one special full pose
+- Hints: Ulun talks to himself, about himself, and never gives orders
+- To test: a separate, rotating arm for the stone guardian's gestures
 
 ### Decided (2026-12-25)
 - New milestone M4c, after M4b: rework of the first scenes from the M4 playtest (`m4c-first-scenes.md`)

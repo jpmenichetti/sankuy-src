@@ -1,0 +1,147 @@
+# Sankuy — Music and sound
+
+*Started 2026-12-27 · Status: the palette, the 🏡 Sankan theme and the flute sound are approved by Juan Pablo (2026-12-26 and 27). He listened to the first version on 2026-12-27: the sounds are good, but the strings' short arpeggios still felt oriental, so they are now strummed (rule 4), which he approved the same day. The Act 3 music is a proposal.*
+
+**For Claude Code**
+- This file is the reference for music and sound. M6 builds the music system, the first chapter's music and the sound effects. M7 adds the landing screen and the comic. Act 2 and Act 3 pieces wait for their milestones.
+- The music is ready in `assets/audio/music/`. Don't compose or replace pieces: ask for changes, or change the score (section 6).
+- Volumes, fade times and which piece plays where live in `config/` or a data file, never in code.
+
+---
+
+## 1. Rules
+
+1. **Silence comes first.** The player hears enemies before seeing them, so music never fills the whole space. There is no battle music against animals.
+2. **Andean-inspired, and restrained.** One or two instruments at a time, a dry and close sound, no festive strumming. No copied traditional tunes and no ceremonial music.
+3. **The music says what the story hides, and never explains it.** Nothing in the game comments on these ideas.
+4. **The strings never play arpeggios or lone notes.** A few single notes in a row sound like a *koto*. They strum whole chords in one stroke, as a *charango* does, or play two strings together.
+
+| Sound | Belongs to |
+|---|---|
+| Panpipe | 🌱 Ulun |
+| A second panpipe | 👁️ Kalunuyki |
+| Small plucked strings | 🏡 Sankan and its people |
+| Large, soft drum, in pairs of beats | The hills breathing: 🐍 Sanki |
+| Clay flute (real notes, made with Stable Audio) | The shrines, and 🐍 Sanki at the end |
+| Struck stones, drips, rattles | Shrines and guardians |
+
+## 2. The ideas behind it
+
+- **Two pipes, one melody.** In the Andes, two players often share one melody, each with half the notes. With the pale cone, 🌱 Ulun plays alone, with gaps. With the gold cone, 👁️ Kalunuyki fills them. When the sword's eye is covered or turned to the wall, the gaps come back.
+- **The missing line.** Every shrine carries the same three written lines, and the shrine melody has one phrase for each. The third starts and is broken off, like the chiselled line. It is heard whole only in 🌲 Yawalumpa.
+- **He is the missing line.** The tune 👁️ Kalunuyki plays in ☀️ Nilpaumpa is that third phrase. In the shrines he answers the first two and goes quiet before the third.
+- **The note that hangs.** His part never comes to rest. It does once, when he lets go (`let_go`).
+- **The grey takes notes away.** The grey wood keeps only three notes of 🏡 Sankan's melody.
+
+## 3. Pieces
+
+"Second" is a separate layer with the same length as the main one. Both always play together, and the game fades the second in and out.
+
+### First chapter (M6)
+| Piece | Where | Second layer |
+|---|---|---|
+| `sankan` | Farm, 🏡 Sankan, the river, the way home | 👁️ Kalunuyki's pipe: gold cone only |
+| `nilpaumpa` | ☀️ Nilpaumpa | His own tune: once he wakes |
+| `grey_wood` | The grey wood, almost bare | — |
+| `siltikalun` | 🏛️ Siltikalun, with the third phrase broken | His answers |
+| `guardian` | The guardian fight | More drums and rattles: from the second strike |
+| `house_night` | 🌱 Ulun's house at night | His pipe: fades out as the sword turns to the wall |
+
+| Short cue | When | Length |
+|---|---|---|
+| `cue_sword_wakes` | The sword's eye opens and the cone turns gold | 8 s |
+| `cue_healed` | An animal is healed | 2 s |
+| `cue_heart_chest` | A heart chest. Starts with Interact: the heart rises at 0.7 s and lands at 2.2 s | 3 s |
+| `cue_rest` | Resting: the cone closes, then opens | 4 s |
+| `cue_vision` | 🐍 Sanki's visions, with the breathing drum | 18 s |
+| `cue_memory` | 👁️ Kalunuyki's memories, blurred | 18 s |
+
+### The opening (M7)
+| Piece | Where | Notes |
+|---|---|---|
+| `landing` | Landing screen | Second layer: after `has_sword`. Third layer, `landing_hills` (the breathing drum): **only after `shrine_scale`**, together with the hills |
+| `intro_1_dusk` | Comic, page 1 | 🌱 Ulun's melody, slower |
+| `intro_2_night` | Comic, page 2 | Clay flute. Long gaps for the drip on each frame |
+| `intro_3_grey` | Comic, page 3 | 🌱 Ulun's melody loses its notes and breaks off as the leaf turns to ash. Then nothing |
+
+- The comic pieces play once and never loop. If the player moves on early, fade in about half a second.
+- The morning after the comic is silent, with only birds. `sankan` starts when the player takes control.
+
+### Act 2 (backlog)
+| Piece | Where | Notes |
+|---|---|---|
+| `nalliuyki` | The marsh and 💧 Nalliuyki | Each phrase is answered by its reflection, backwards and higher. The water still remembers a faint third phrase |
+| `yawalumpa_forest` | The forest and 🌲 Yawalumpa | The flute has a double that is never quite in the same place |
+| `yawalumpa_whole` | From the drifting wall to the end of the shrine | The three phrases complete, and steady |
+| `yampumpa` | The pass and 🌙 Yampumpa | Main layer: the dark, almost empty, with stars and a far goat bell. Second layer (gold): silent while the sword's eye is covered |
+
+The later guardians reuse `guardian` until their own milestones.
+
+### Act 3 (proposal)
+| Piece | Where | Notes |
+|---|---|---|
+| `ending_comic` | "The night the hills woke" | Timed to about 4 seconds per frame |
+| `final_fight` | The fight and the dark | Main layer: 🌱 Ulun alone. Second layer: 👁️ Kalunuyki, only while the cone is on him, louder each time |
+| `let_go` | He lets go of the sword | His tune one last time. The last note comes to rest |
+| `dawn` | From the dawn to the last image | 🏡 Sankan's theme whole again: 🐍 Sanki fills the gaps |
+
+The colors scene, up to "Now the stair", has no music.
+
+## 4. How the game plays it (M6)
+
+- Layers of one piece start together and stay in step (in Godot, `AudioStreamSynchronized`). Only their volume changes.
+- The second layer fades with the cone's color, over the same time.
+- Loops have no gap: turn looping on. Changing place fades from one piece to the next in about 2 seconds *(detail)*.
+- Pieces are already balanced with each other, on purpose: the grey wood is quieter and the guardian louder. Start with all of them at the same volume.
+- While an enemy hunts 🌱 Ulun, the music drops a little, so its steps are clear *(detail: 6 dB)*.
+- The guardian's own stone sounds tell the player when to strike. `guardian` has no stone sounds, so they can't be confused.
+- During dialog the music drops slightly. In the pause menu it keeps playing, muffled or lower *(detail)*.
+- Settings has two volumes: **Music** and **Sounds**.
+
+**Done when**
+- [ ] Each place has its music, with no gap or click when it repeats.
+- [ ] 👁️ Kalunuyki's pipe comes and goes with the gold cone, always in step.
+- [ ] Turning the sword to the wall leaves the melody with gaps, and a player notices it.
+- [ ] A deer behind the player can be located by ear with music on.
+- [ ] Music and sounds have separate volumes, and the settings are remembered.
+
+## 5. Sound effects to generate (M6 and M7)
+
+**Juan Pablo's part.** Paste each prompt into Stable Audio with the length shown, and save the best result in the `audio` folder next to the repo, with the exact name. Claude Code trims it, evens the volume and copies it to `assets/audio/`. The game already prefers a file there over its built-in sound.
+
+`text_tick` and `ulun_hurt` stay as they are, unless they bother you in the playtest.
+
+### For M6
+| File | Length | Prompt |
+|---|---|---|
+| `deer_hoof.wav` | 2 s | `Sound effect: one single deer hoof step on dry forest soil and dead leaves. Close, dry, natural recording. No music, no voices.` |
+| `deer_snort.wav` | 3 s | `Sound effect: one short, tense snort from a large deer, breathy and rough. Close, dry, natural recording. No music, no roar.` |
+| `deer_crash.wav` | 3 s | `Sound effect: heavy antlers crash once into a thick tree trunk, wood crack, a few leaves fall. Close, dry, natural recording. No music.` |
+| `deer_hit.wav` | 2 s | `Sound effect: one soft, dull impact on thick fur with a faint metallic ring. Short, not violent, no blood. No music, no voices.` |
+| `deer_heal.wav` | 4 s | `Sound effect: dry ash blows away in a soft breath of air, with a faint warm shimmer. Gentle, short. No music, no melody.` |
+| `sword_swing.wav` | 2 s | `Sound effect: one quick swing of an old bronze sword through the air, soft whoosh with a very faint ring. Dry, close. No impact, no music.` |
+| `rumble.wav` | 6 s | `Sound effect: a deep, short earth tremor heard from the surface, low rumble, small stones rattle, then it settles. No music, no explosion.` |
+| `stone_scrape.wav` | 5 s | `Sound effect: a heavy stone slab slides slowly over stone and stops with a dull thud. Underground, dry, close. No music.` |
+| `guardian_turn.wav` | 4 s | `Sound effect: a huge stone statue slowly turns its body, stone grinding on stone, small grit falling, then it stops. Close, heavy. No music, no voice.` |
+| `guardian_step.wav` | 3 s | `Sound effect: one very heavy stone footstep in shallow water, deep thud and a small splash. Large stone room. No music.` |
+| `guardian_hit.wav` | 3 s | `Sound effect: a bronze blade strikes a crack in thick stone, sharp clink and small fragments falling. Dry, close. No music.` |
+| `shield_ring.wav` | 2 s | `Sound effect: a bronze blade glances off hard solid stone, dull ring, no damage. Dry, close. No music.` |
+| `seal_break.wav` | 6 s | `Sound effect: a large round stone seal cracks and breaks open, then water rushes out and calms down. Underground stone room. No music, no explosion.` |
+| `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
+| `stream_loop.wav` | 30 s | `Ambient recording: a small slow stream running through a quiet wood, steady, no birds, no wind. No music, constant level, suitable for looping.` |
+| `wood_wind_loop.wav` | 45 s | `Ambient recording: a dead, windless grey forest, very faint low air, an occasional distant creak of a dry branch. No birds, no music, constant level, suitable for looping.` |
+
+### For M7
+| File | Length | Prompt |
+|---|---|---|
+| `dusk_loop.wav` | 30 s | `Ambient recording: evening on a small farm, soft wind over fields, a few quiet crickets. No birds, no music, no people, constant level, suitable for looping.` |
+| `drip.wav` | 3 s | `Sound effect: one single water drop falls into deep dark water, clear plop and a short echo. Inside a stone well. No music.` |
+| `leaf_ash.wav` | 4 s | `Sound effect: one dry leaf slowly crumbles into ash, very quiet, close, delicate crackle that fades to nothing. No fire, no music.` |
+| `morning_birds.wav` | 30 s | `Ambient recording: early morning in a small valley, a few birds far away, very light air. No insects, no music, no people, constant level.` |
+
+## 6. The score
+
+- `tools/music/compose.py` holds every note and builds all the files. `tools/music/README.md` explains how to run it.
+- The clay flute uses single notes cut from two Stable Audio samples made by Juan Pablo (`stableaudio-3` and `stableaudio-4`, 2026-12-27), kept in `tools/music/flute/`.
+- Stable Audio's [licensing page](https://kb.stability.ai/knowledge-base/stable-audio-commerical-and-usage-licensing), checked 2026-12-27, allows commercial use on every plan, use in video games, and distributing the audio. Check it again before publishing the game.
+- The panpipes, strings and drum are made by the script. They can be replaced by better sounds later without changing the notes.
