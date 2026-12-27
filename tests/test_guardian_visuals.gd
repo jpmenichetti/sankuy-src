@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The guardian's sword arm: a picture of its own that turns at the shoulder.
 
 const GuardianVisuals := preload("res://scripts/enemies/guardian_visuals.gd")
+const GuardianBrain := preload("res://scripts/enemies/guardian_brain.gd")
 
 
 func _guardian(pictures := true) -> Node3D:
@@ -92,3 +93,54 @@ func test_the_blade_does_not_sink_into_the_floor_at_rest() -> void:
 	var guardian := _guardian()
 	assert_true(guardian.arm_point(Vector2(512, 1020)).y >= -0.02, "tip at %s" % guardian.arm_point(Vector2(512, 1020)).y)
 	guardian.free()
+
+
+## The rules it follows while it gets up or goes down: nothing but the time.
+func _run(guardian: Node3D, seconds: float) -> void:
+	var brain: RefCounted = GuardianBrain.new(ConfigStore.guardian, Vector2.ZERO, Vector2.RIGHT)
+	var frames := ceili(seconds * 60.0)
+	for i in frames:
+		guardian.follow(brain, 0.0, 1.0 / 60.0)
+	guardian.refresh()
+
+
+func _drawn_height(guardian: Node3D) -> float:
+	return (guardian.get_node("Card/Body") as Sprite3D).scale.y
+
+
+func test_it_is_up_only_after_the_whole_rise_and_grows_on_the_way() -> void:
+	var guardian := _guardian()
+	guardian.kneeling = true
+	guardian.settle()
+	guardian.refresh()
+	var step: float = ConfigStore.guardian.rise_step_seconds
+	var low := _drawn_height(guardian)
+	assert_true(is_equal_approx(low, ConfigStore.guardian.kneeling_height), "lower on its knees: %s" % low)
+	guardian.stand_up()
+	_run(guardian, step * 1.5)
+	assert_false(guardian.is_up(), "not yet halfway through")
+	assert_true(_drawn_height(guardian) > low and _drawn_height(guardian) < 1.0, "between the two")
+	_run(guardian, step * 1.6)
+	assert_true(guardian.is_up(), "on its feet")
+	assert_eq(_drawn_height(guardian), 1.0)
+	guardian.queue_free()
+
+
+func test_it_opens_its_hand_only_once_it_is_down() -> void:
+	var guardian := _guardian()
+	guardian.healed = true
+	guardian.hand_out = true
+	guardian.go_down()
+	var body: Sprite3D = guardian.get_node("Card/Body")
+	var seen: Array[String] = []
+	var brain: RefCounted = GuardianBrain.new(ConfigStore.guardian, Vector2.ZERO, Vector2.RIGHT)
+	brain.state = GuardianBrain.State.HEALED
+	for i in ceili(ConfigStore.guardian.kneel_step_seconds * 3.2 * 60.0):
+		guardian.follow(brain, 0.0, 1.0 / 60.0)
+		guardian.refresh()
+		var shown: String = body.texture.resource_path.get_file().get_basename()
+		if shown != "" and (seen.is_empty() or seen.back() != shown):
+			seen.append(shown)
+	assert_false(guardian.is_moving())
+	assert_eq(seen.slice(-3), ["guardian_healed_rise", "guardian_healed_kneel_shut", "guardian_healed_kneel"], "the open hand comes last: %s" % [seen])
+	guardian.queue_free()

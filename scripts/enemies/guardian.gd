@@ -12,6 +12,8 @@ const LightCard := preload("res://systems/vision/light_card.gd")
 
 ## The last strike landed.
 signal healed
+## A stone step of it getting up or going down, for the camera.
+signal shook
 
 var config: Resource
 var ulun: Node3D
@@ -63,22 +65,29 @@ func _ready() -> void:
 	visuals.name = "Visuals"
 	add_child(visuals)
 	visuals.setup(config)
+	visuals.stepped.connect(func() -> void:
+		_play(_voice, "guardian_step")
+		shook.emit())
 
 
-## Up from its knees, and an enemy from now on.
+## Up from its knees, and an enemy from now on. It does not move or strike
+## until it stands.
 func wake() -> void:
-	visuals.kneeling = false
+	if visuals.kneeling:
+		visuals.stand_up()
 	turning_to = null
 	add_to_group("enemies")
 	brain.wake()
 
 
 func kneel(quietly := false) -> void:
-	visuals.kneeling = true
 	if quietly:
+		visuals.kneeling = true
 		visuals.set_reveal(EnemyReveal.SHOWN, 0.0)
 		visuals.follow(brain, 0.0, 0.0)
 		visuals.settle()
+	else:
+		visuals.go_down()
 
 
 ## Back on its knees at `at`, whole again, with nothing remembered.
@@ -144,7 +153,7 @@ func set_reveal(state: int) -> void:
 
 
 func receive_hit(from: Vector3) -> void:
-	if world != null and world.is_held():
+	if world != null and world.is_held() or not visuals.is_up():
 		return
 	brain.hit(Vector2(from.x, from.z))
 
@@ -152,7 +161,7 @@ func receive_hit(from: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if walking_to != null:
 		_walk_home(delta)
-	elif world != null and world.is_held() or not brain.is_fighting():
+	elif world != null and world.is_held() or not brain.is_fighting() or not visuals.is_up():
 		velocity = Vector3.ZERO
 		_speed = 0.0
 		if turning_to != null:

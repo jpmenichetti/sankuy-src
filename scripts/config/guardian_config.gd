@@ -39,7 +39,9 @@ extends "res://scripts/config/config_base.gd"
 ## fight without one that counted.
 ## How near Ulun comes before it gets up.
 @export var wake_tiles: float = 7.5
-@export var rise_seconds: float = 1.2
+## Getting up and going down, one picture at a time; each step lasts this long.
+@export var rise_step_seconds: float = 0.6
+@export var kneel_step_seconds: float = 0.8
 ## How long everybody stands still after the last strike.
 @export var healed_pause_seconds: float = 1.4
 @export var hint_after_glances: int = 3
@@ -51,10 +53,6 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Its look in the fight")
 ## How far it turns past a view's edge before the picture changes.
 @export var facing_hysteresis_degrees: float = 8.0
-## How wide the front and back pictures are drawn for the views between them,
-## until those have pictures of their own.
-@export var diagonal_width: float = 0.9
-@export var side_width: float = 0.66
 ## Its shape while it turns in the dark: pale, because its room is black.
 @export var shape_color: Color = Color(0.34, 0.37, 0.4)
 @export var shape_opacity: float = 0.75
@@ -62,6 +60,22 @@ extends "res://scripts/config/config_base.gd"
 @export var shield_put_down: Vector2 = Vector2(800, 850)
 ## How far it sinks on its knees while there is no kneeling picture.
 @export var kneel_tiles: float = 0.42
+## How tall the pictures of it on its knees and halfway up are drawn, as a share
+## of the standing height.
+@export var kneeling_height: float = 0.85
+@export var rising_height: float = 0.93
+## How far it trembles before it gets up.
+@export var tremble_tiles: float = 0.04
+## Each new pose lands squashed by this share and springs back in this long.
+@export var settle_squash: float = 0.08
+@export var settle_seconds: float = 0.25
+## The camera shake at each pose.
+@export var step_shake_seconds: float = 0.3
+@export var step_shake_tiles: float = 0.08
+## The dust that falls from it as it gets up.
+@export var dust_color: Color = Color(0.62, 0.56, 0.48, 0.8)
+@export var dust_tiles: float = 0.35
+@export var dust_seconds: float = 0.7
 ## Where the crack is on the back picture, and how big its glow is, in tiles.
 @export var crack_spot: Vector2 = Vector2(535, 480)
 @export var crack_glow_tiles: float = 1.15
@@ -152,6 +166,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "arm_scale", 0.05, 4.0)
 	_clamp_field(report, "shield_size", 0.0, 2.0)
 	_clamp_field(report, "lift_share", 0.05, 1.0)
-	for field in ["swing_seconds", "down_seconds", "return_seconds"]:
+	_clamp_field(report, "kneeling_height", 0.3, 1.0)
+	_clamp_field(report, "rising_height", 0.3, 1.0)
+	for field in ["rise_step_seconds", "kneel_step_seconds", "dust_seconds", "swing_seconds", "down_seconds", "return_seconds"]:
 		_clamp_field(report, field, 0.01, 10.0)
 	return report

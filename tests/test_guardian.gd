@@ -175,6 +175,7 @@ func test_the_hint_comes_once_after_three_strikes_on_the_shield_and_it_waits() -
 	_stand_on(game, Vector2i(48, 11))
 	await _frames(5)
 	var guardian := _guardian(game)
+	await _frames(ceili(ConfigStore.guardian.rise_step_seconds * 3.0 * 60.0))
 	for i in 3:
 		guardian.receive_hit(game.ulun.global_position)
 	assert_eq(await _wait_for_scene(game, 10), "shrine_guardian_hint")
@@ -210,4 +211,23 @@ func test_the_seal_is_dark_until_its_scene_and_then_opens_to_the_gold_cone() -> 
 	await _frames(3)
 	var again: Node = tree.get_nodes_in_group("carvings").filter(func(node: Node) -> bool: return game.level_root.is_ancestor_of(node) and not node.needs.is_empty())[0]
 	assert_true(again.walls[0].is_open, "and stays so")
+	await _stop(game)
+
+
+func test_it_cannot_strike_or_be_struck_until_it_stands() -> void:
+	var game := await _in_the_room(FIGHTING)
+	_stand_on(game, Vector2i(48, 11))
+	await _frames(5)
+	var guardian := _guardian(game)
+	assert_true(guardian.brain.is_fighting() and not guardian.visuals.is_up(), "getting up")
+	var before: int = guardian.brain.state
+	var at: Vector3 = guardian.global_position
+	guardian.brain.state = State.CRACK_OPEN
+	guardian.receive_hit(Vector3(at.x - guardian.brain.facing.x, at.y, at.z - guardian.brain.facing.y))
+	assert_eq(guardian.brain.strikes, 0, "a strike does nothing yet")
+	guardian.brain.state = before
+	await _frames(30)
+	assert_eq(guardian.global_position, at, "and it has not moved")
+	await _frames(ceili(ConfigStore.guardian.rise_step_seconds * 3.0 * 60.0))
+	assert_true(guardian.visuals.is_up(), "up")
 	await _stop(game)

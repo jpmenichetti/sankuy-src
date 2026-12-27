@@ -26,6 +26,7 @@ var _snapped := false
 var _shake_left := 0.0
 var _offset := Vector3.ZERO
 var _shake_total := 0.0
+var _shake_tiles := 0.0
 var _look_left := 0.0
 var _look_point := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
@@ -44,10 +45,11 @@ func snap() -> void:
 	_snapped = false
 
 
-## Shakes the picture for `shake_seconds` (from config.camera). The focus
+## Shakes the picture, by default as a tremor does (config.camera). The focus
 ## point is not moved, so sight and the cone stay steady.
-func shake() -> void:
-	_shake_total = config.shake_seconds
+func shake(seconds: float = -1.0, tiles: float = -1.0) -> void:
+	_shake_total = config.shake_seconds if seconds < 0.0 else seconds
+	_shake_tiles = config.shake_tiles if tiles < 0.0 else tiles
 	_shake_left = _shake_total
 	if _shake_total <= 0.0:
 		shake_finished.emit()
@@ -102,7 +104,7 @@ func _physics_process(delta: float) -> void:
 	_offset = Vector3.ZERO
 	if _shake_left > 0.0:
 		_shake_left -= delta
-		var strength := config.shake_tiles * clampf(_shake_left / _shake_total, 0.0, 1.0)
+		var strength := _shake_tiles * clampf(_shake_left / _shake_total, 0.0, 1.0)
 		_offset = (global_basis.x * _rng.randf_range(-1.0, 1.0) + global_basis.y * _rng.randf_range(-1.0, 1.0)) * strength
 		if _shake_left <= 0.0:
 			_shake_left = 0.0

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Draws the guardian with its sword arm in every pose, seen like in the game,
-## next to its reference picture. Run it with tools/dev.sh arm-sheet <path.png>.
+## next to its reference picture, and after those its five views and the pictures
+## it shows getting up and going down, all at the same scale. Run it with tools/dev.sh arm-sheet <path.png>.
 
 const CELL := Vector2i(560, 560)
 const COLUMNS := 4
@@ -19,6 +20,12 @@ func _draw() -> void:
 		["Shield up", cfg.rest_degrees, 0.0, 1.0], ["Shield halfway", cfg.rest_degrees, 0.0, 0.5], ["Blade raised (the warning)", cfg.raised_degrees, -cfg.lean_back_degrees, 0.0],
 		["Mid-swing", (cfg.raised_degrees + cfg.down_degrees) / 2.0, 0.0, 0.0], ["Blade down", cfg.down_degrees, cfg.lean_in_degrees, 0.0],
 		["Mirrored", cfg.raised_degrees, -cfg.lean_back_degrees, 1.0]]
+	# name, view, pose and whether it is healed.
+	var looks := [["View: front", "front", "stand", false], ["View: front side", "front_side", "stand", false], ["View: side", "side", "stand", false],
+		["View: back side", "back_side", "stand", false], ["View: back", "back", "stand", false], ["Halfway up", "front", "rise", false],
+		["On its knees", "front", "kneel", false], ["Healed, halfway", "front", "rise", true], ["Healed, hands shut", "front", "kneel_shut", true], ["Healed, hand open", "front", "kneel", true]]
+	for look: Array in looks:
+		poses.append([look[0], cfg.rest_degrees, 0.0, 0.0, look])
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.size = Vector2i(CELL.x * COLUMNS, CELL.y * ceili(poses.size() / float(COLUMNS)))
@@ -59,6 +66,10 @@ func _draw() -> void:
 			guardian.lean_degrees = pose[2]
 			guardian.shield_raise = pose[3]
 			guardian.flipped = pose[0] == "Mirrored"
+			if pose.size() > 4:
+				guardian.view = pose[4][1]
+				guardian._pose = pose[4][2]
+				guardian.healed = pose[4][3]
 		var label := Label.new()
 		label.text = pose[0]
 		label.position = corner + Vector2(16, 10)

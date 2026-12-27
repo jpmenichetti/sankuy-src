@@ -13,6 +13,8 @@ var _entry := {}
 ## Counts up while the healed guardian walks home; negative otherwise.
 var _homeward := -1.0
 var _home_done := Callable()
+## Called once it has finished getting up or going down.
+var _moved_done := Callable()
 
 
 func _ready() -> void:
@@ -27,6 +29,7 @@ func healed_flag() -> String:
 func restore(level_root: Node3D) -> void:
 	guardian = null
 	_homeward = -1.0
+	_moved_done = Callable()
 	_entry = game.companion.guardian
 	if _entry.is_empty():
 		return
@@ -39,6 +42,8 @@ func restore(level_root: Node3D) -> void:
 	var space: float = ConfigStore.guardian.body_radius
 	guardian.setup(Grid.world_position(_entry["cell"]), _out_of_the_wall(), Rect2(low, high - low).grow(-space))
 	guardian.healed.connect(_on_healed)
+	guardian.shook.connect(func() -> void:
+		game.camera.shake(ConfigStore.guardian.step_shake_seconds, ConfigStore.guardian.step_shake_tiles))
 	level_root.add_child(guardian)
 	if game.story.has(healed_flag()):
 		guardian.rest_healed(Grid.world_position(_entry["home"]), _out_of_the_wall())
@@ -89,12 +94,9 @@ func act(what: String, done: Callable) -> void:
 		done.call()
 		return
 	if what == "rise":
-		guardian.visuals.kneeling = false
+		guardian.visuals.stand_up()
 		guardian.turning_to = game.ulun
-		if game.runner.skipping:
-			done.call()
-		else:
-			get_tree().create_timer(ConfigStore.guardian.rise_seconds).timeout.connect(done)
+		_moved_done = done
 		return
 	_home_done = done
 	_homeward = 0.0
@@ -104,6 +106,7 @@ func act(what: String, done: Callable) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_finish_moving()
 	if _homeward < 0.0 or guardian == null:
 		return
 	_homeward += delta
@@ -125,7 +128,20 @@ func _arrive() -> void:
 	game.ulun.finish_walk()
 	guardian.rest_healed(Grid.world_position(_entry["home"]), _out_of_the_wall(), false)
 	game.ulun.look_toward(guardian.global_position)
-	_home_done.call()
+	_moved_done = _home_done
+
+
+## Lets the scene go on once it stands, or kneels.
+func _finish_moving() -> void:
+	if guardian == null or not _moved_done.is_valid():
+		return
+	if game.runner.skipping:
+		guardian.visuals.settle()
+	if guardian.visuals.is_moving():
+		return
+	var done := _moved_done
+	_moved_done = Callable()
+	done.call()
 
 
 ## The last strike: everybody stands still while the grey burns off.
