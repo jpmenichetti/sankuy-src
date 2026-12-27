@@ -1274,6 +1274,8 @@ func _look_for(args: Array, done: Callable) -> void:
 
 ## The herd is gone, and the camera shows what it leaves behind.
 func _on_herd_left(entry: Dictionary) -> void:
+	if _changing_map:
+		return # He is already walking out; the camera would look at the next map.
 	_cue_active = true
 	_refresh_controls()
 	camera.look_finished.connect(func() -> void:

@@ -265,6 +265,7 @@ func test_after_two_healed_and_a_fall_one_deer_is_left_and_awake() -> void:
 func test_the_healed_herd_leaves_and_the_camera_shows_the_door() -> void:
 	var game := await _game("wood", IN_THE_WOOD + ["seen:wood_first_deer", "healed:wood:stag"])
 	_stand_on(game, Vector2i(36, 13))
+	var logic: WeakRef = weakref(game.herds.herds[0]["logic"])
 	for id in ["third", "leader", "second"]:
 		_heal(_deer(game, id))
 	Engine.time_scale = 4.0
@@ -278,6 +279,18 @@ func test_the_healed_herd_leaves_and_the_camera_shows_the_door() -> void:
 	await _frames(ceili(ConfigStore.herd.door_look_seconds * 60.0) + 5)
 	assert_true(game.ulun.controls_enabled, "then he goes on")
 	assert_eq(game.deer_root.get_child_count(), 0, "the herd is gone")
+	assert_true(logic.get_ref() == null, "and nothing of it stays in memory")
 	game.load_map("wood", "from_river")
 	assert_eq(game.deer_root.get_child_count(), 0, "for good")
+	await _stop(game)
+
+
+func test_a_herd_that_leaves_while_ulun_walks_out_does_not_turn_the_camera() -> void:
+	var game := await _game("wood", IN_THE_WOOD + ["seen:wood_first_deer", "healed:wood:stag"])
+	game._changing_map = true
+	game._on_herd_left(game.companion.herds[0])
+	assert_false(game.camera.is_looking(), "the camera stays with him")
+	game._changing_map = false
+	game._refresh_controls()
+	assert_true(game.ulun.controls_enabled, "and nothing holds him on the next map")
 	await _stop(game)

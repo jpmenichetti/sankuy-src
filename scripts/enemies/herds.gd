@@ -37,7 +37,8 @@ func start(entry: Dictionary, deer: Array, healed: Array) -> void:
 			deer[i].show_healed()
 		deer[i].crashed.connect(logic.crashed)
 	var herd := {"logic": logic, "deer": deer, "entry": entry}
-	logic.left.connect(_on_left.bind(herd))
+	# Bound to the entry, not the herd: a herd holding itself is never freed.
+	logic.left.connect(_on_left.bind(entry))
 	herds.append(herd)
 
 
@@ -56,11 +57,13 @@ func _physics_process(delta: float) -> void:
 			brain.cone_range = vision.visibility.range_tiles
 			brain.cone_half_angle = deg_to_rad(vision.cone_angle() / 2.0)
 			var overdue: Variant = brain.overdue_spot()
-			if overdue != null and deer.visuals.reveal_state != EnemyReveal.SHOWN or overdue != null and _off_screen(deer):
+			if overdue == null:
+				continue
+			if deer.visuals.reveal_state != EnemyReveal.SHOWN or _off_screen(deer):
 				deer.global_position = Vector3(overdue.x, 0.0, overdue.y)
 				deer.reset_physics_interpolation()
 				brain.placed()
-			elif overdue != null:
+			else:
 				brain.go_to(overdue, ConfigStore.herd.leave_speed)
 		# The fight waits with the rest of the world; healed deer don't.
 		if world == null or not world.is_held() or logic.phase != Herd.Phase.FIGHT:
@@ -72,9 +75,12 @@ func _off_screen(deer: Node3D) -> bool:
 	return camera == null or not get_viewport().get_visible_rect().has_point(camera.unproject_position(deer.global_position))
 
 
-func _on_left(herd: Dictionary) -> void:
-	for deer in herd["deer"]:
-		deer.set_reveal(EnemyReveal.HIDDEN)
-		get_tree().create_timer(1.0).timeout.connect(deer.queue_free)
-	herds.erase(herd)
-	herd_left.emit(herd["entry"])
+func _on_left(entry: Dictionary) -> void:
+	for i in range(herds.size() - 1, -1, -1):
+		if herds[i]["entry"]["id"] != entry["id"]:
+			continue
+		for deer in herds[i]["deer"]:
+			deer.set_reveal(EnemyReveal.HIDDEN)
+			get_tree().create_timer(1.0).timeout.connect(deer.queue_free)
+		herds.remove_at(i)
+	herd_left.emit(entry)

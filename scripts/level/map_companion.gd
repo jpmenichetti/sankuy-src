@@ -776,11 +776,10 @@ func _read_grey_ground(value: Variant, grid: RefCounted) -> void:
 			return
 		low = at
 		high = at
-	var cell := low
 	var radius: Variant = value.get("radius", 5.0)
 	var falloff: Variant = value.get("falloff", 4.0)
 	if not (_is_number(radius) and _is_number(falloff) and radius > 0 and falloff >= 0):
-		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(cell)])
+		messages.append("%s: the grey ground at %s needs a \"radius\" above 0 and a \"falloff\" of 0 or more" % [source, describe(low)])
 		return
 	grey_ground = {"center": low, "half": Vector2(high - low) / 2.0, "radius": float(radius), "falloff": float(falloff)}
 

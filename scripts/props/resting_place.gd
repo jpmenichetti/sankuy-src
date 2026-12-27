@@ -4,7 +4,7 @@ extends Node3D
 ## over it. This is only the thing itself; the rest is in player/rest.gd.
 
 const Chest := preload("res://scripts/props/chest.gd")
-const Rock := preload("res://scripts/props/ancient_wall.gd")
+const Wall := preload("res://scripts/props/ancient_wall.gd")
 const VillageProps := preload("res://scripts/props/village_props.gd")
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
@@ -58,7 +58,7 @@ func head_height() -> float:
 
 ## Tufts of green grass around the stone, the same every time for one cell.
 func _add_tufts(cell: Vector2i, config: Resource, level: Resource) -> void:
-	var rng := Rock.rng_for(cell, 71)
+	var rng := Wall.rng_for(cell, 71)
 	for i in 7:
 		var tuft := VillageProps.tall_grass(cell + Vector2i(i, 0), level)
 		var around: Vector2 = Vector2.from_angle(TAU * (i + rng.randf() * 0.6) / 7.0) * config.green_radius_tiles * rng.randf_range(0.65, 0.9)
