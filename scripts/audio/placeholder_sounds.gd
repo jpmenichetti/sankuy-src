@@ -6,7 +6,7 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick", "stream_loop", "wood_wind_loop"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "stream_loop", "wood_wind_loop"]
 ## The ones that play over and over as a place's background.
 const LOOPS := ["stream_loop", "wood_wind_loop"]
 
@@ -84,6 +84,9 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 		"stone_scrape":
 			samples = _noise(rng, 1.2, 0.08, 1.2)
 			_shape(samples, func(t: float) -> float: return sin(PI * clampf(t / 1.2, 0.0, 1.0)))
+		"statue_scrape":
+			samples = _noise(rng, 0.5, 0.05, 3.0)
+			_shape(samples, func(t: float) -> float: return sin(PI * clampf(t / 0.5, 0.0, 1.0)))
 		"chest_open":
 			# Two rattles, then the scrape of the lid and its thud.
 			samples = _mix(_noise(rng, 0.9, 0.3, 0.6), _tone(0.9, 95.0, 60.0, 0.5))

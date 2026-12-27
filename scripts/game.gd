@@ -28,6 +28,10 @@ const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Ambience := preload("res://scripts/audio/ambience.gd")
 const Water := preload("res://scripts/props/water.gd")
+const ShrineRooms := preload("res://scripts/story/shrine_rooms.gd")
+const ReadSpot := preload("res://scripts/props/read_spot.gd")
+const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
+const DoorPuzzle := preload("res://scripts/story/door_puzzle.gd")
 const ChapterParts := preload("res://scripts/story/chapter_parts.gd")
 const Herds := preload("res://scripts/enemies/herds.gd")
 const LookForEvent := preload("res://scripts/story/look_for_event.gd")
@@ -144,7 +148,11 @@ var _water_grey := 0.0
 var _ambience: Node
 ## The herds of the open map.
 var herds: Node
-## The part of the chapter F8 opened last.
+## The two-eyed door and the push blocks of the open map.
+var door_puzzle: Node
+## The hidden writing and the watching statues of the open map.
+var shrine_rooms: Node
+## The part of the chapter F8 or F9 opened last.
 var _part := -1
 
 
@@ -185,10 +193,17 @@ func _ready() -> void:
 	herds.vision = vision
 	herds.herd_left.connect(_on_herd_left)
 	add_child(herds)
+	door_puzzle = DoorPuzzle.new()
+	door_puzzle.game = self
+	add_child(door_puzzle)
+	shrine_rooms = ShrineRooms.new()
+	shrine_rooms.game = self
+	add_child(shrine_rooms)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
 	DevKeys.next_part_requested.connect(open_next_part)
+	DevKeys.shrine_requested.connect(open_shrine)
 	ulun.health.changed.connect(hearts_hud.show_hearts)
 	hearts_hud.show_hearts(ulun.health.hearts, ulun.health.max_hearts)
 	ulun.died.connect(_on_ulun_died)
@@ -241,6 +256,12 @@ func _physics_process(_delta: float) -> void:
 	if not world.is_held() and _notice_chest():
 		return
 	_update_carvings(_delta)
+	if not world.is_held():
+		door_puzzle.tick(_delta)
+		if not runner.is_playing():
+			shrine_rooms.tick(_delta)
+		if runner.is_playing() or world.is_held():
+			return
 	_update_hidden_areas()
 	_lower_ulun_on_steps()
 	Fadeable.update(get_tree().get_nodes_in_group(Fadeable.GROUP), ulun.global_position + Vector3(0, 0.6, 0), camera.global_transform.basis.z, _delta, ConfigStore.level)
@@ -504,7 +525,7 @@ func carving_flag(carving: Node) -> String:
 ## the altar's sword is gone once it has been drawn.
 func _restore_props() -> void:
 	for carving in get_tree().get_nodes_in_group("carvings"):
-		if level_root.is_ancestor_of(carving) and story.has(carving_flag(carving)):
+		if carving.link == "" and level_root.is_ancestor_of(carving) and story.has(carving_flag(carving)):
 			_open_carving(carving, true)
 	for area in get_tree().get_nodes_in_group("hidden_areas"):
 		if level_root.is_ancestor_of(area) and story.has(area.reveal_flag):
@@ -518,6 +539,8 @@ func _restore_props() -> void:
 	for place in get_tree().get_nodes_in_group(Chest.GROUP):
 		if place is RestingPlace and level_root.is_ancestor_of(place):
 			place.allowed = _no_enemy_near
+	door_puzzle.restore(level_root)
+	shrine_rooms.restore(level_root)
 	_update_altar()
 
 
@@ -559,7 +582,7 @@ func _update_altar() -> void:
 ## when it has rested long enough.
 func _update_carvings(delta: float) -> void:
 	for carving in get_tree().get_nodes_in_group("carvings"):
-		if carving.timer.is_open or not level_root.is_ancestor_of(carving):
+		if carving.link != "" or carving.timer.is_open or not level_root.is_ancestor_of(carving):
 			continue
 		var seen: bool = vision.visibility.is_point_visible(carving.sight_point())
 		var opened: bool = carving.timer.step(vision.is_gold(), seen, delta)
@@ -786,7 +809,7 @@ func _stop_using() -> void:
 		_using.free()
 	_using = null
 	ulun.stop_looking()
-	for reason in ["chest", "rest", "healed"]:
+	for reason in ["chest", "rest", "healed", "hall"]:
 		world.set_held(reason, false)
 	_refresh_controls()
 
@@ -814,6 +837,16 @@ func open_next_dev_map() -> void:
 ## F8: opens the next part of the chapter with exactly the story it needs,
 ## whatever was played before. After the last one comes the first.
 func open_next_part() -> void:
+	_open_part(func(parts: Array) -> int: return (_part + 1) % parts.size())
+
+
+## F9: opens the part of the chapter that starts inside the shrine. F8 goes on from there.
+func open_shrine() -> void:
+	_open_part(func(parts: Array) -> int: return parts.find_custom(func(part: Dictionary) -> bool: return part["name"] == ConfigStore.debug.shrine_part))
+
+
+## Opens the part whose number `choose` gives for the list of parts (-1: none).
+func _open_part(choose: Callable) -> void:
 	if _changing_map or _restarting or _cue_active or menu.is_open():
 		return
 	var chapter := ChapterParts.load_file()
@@ -821,7 +854,11 @@ func open_next_part() -> void:
 		MessageOverlay.add_persistent(line)
 	if chapter.parts.is_empty():
 		return
-	_part = (_part + 1) % chapter.parts.size()
+	var number: int = choose.call(chapter.parts)
+	if number < 0:
+		MessageOverlay.add_transient("No part of the chapter is called \"%s\" (config/debug.tres)" % ConfigStore.debug.shrine_part)
+		return
+	_part = number
 	var part: Dictionary = chapter.parts[_part]
 	runner.stop()
 	ulun.aim_enabled = false
@@ -1050,6 +1087,9 @@ func _use(target: Node) -> void:
 		_open_chest(target)
 	elif target is RestingPlace:
 		_rest_at(target)
+	elif target is ExamineSpot or target is ReadSpot:
+		if runner.play(target.scene):
+			ulun.look_toward(target.global_position)
 	else:
 		_talk_to(target)
 
@@ -1092,6 +1132,8 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 			get_tree().create_timer(ConfigStore.level.ceiling_crack_seconds + ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
 		"look_for":
 			_look_for(_args, done)
+		"fill_line":
+			shrine_rooms.fill_line(int(_args[0]) if not _args.is_empty() else 0, done)
 		"draw_sword":
 			story.set_flag("has_sword")
 			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
@@ -1337,17 +1379,25 @@ func _look_for(args: Array, done: Callable) -> void:
 func _on_herd_left(entry: Dictionary) -> void:
 	if _changing_map:
 		return # He is already walking out; the camera would look at the next map.
+	show_cue(Grid.world_position(entry["show"]), ConfigStore.herd.door_look_seconds)
+
+
+## The camera looks at a spot for a while and comes back, then `done` runs. The
+## world waits meanwhile.
+func show_cue(at: Vector3, seconds: float, done := Callable()) -> void:
 	_cue_active = true
 	_refresh_controls()
 	camera.look_finished.connect(func() -> void:
 		_cue_active = false
-		_refresh_controls(), CONNECT_ONE_SHOT)
-	camera.look_at_point(Grid.world_position(entry["show"]), ConfigStore.herd.door_look_seconds)
+		_refresh_controls()
+		if done.is_valid():
+			done.call(), CONNECT_ONE_SHOT)
+	camera.look_at_point(at, seconds)
 
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
 	var text := "Sankuy M5: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
-		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, G gold cone]"
+		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, F9 shrine, G gold cone]"
 	return text

@@ -47,7 +47,7 @@ static func flag(chest_id: String) -> String:
 
 
 func can_use() -> bool:
-	return not opened
+	return not opened and is_visible_in_tree()
 
 
 ## Open and empty, with no animation.

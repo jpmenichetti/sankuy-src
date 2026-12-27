@@ -15,14 +15,16 @@
     "from_shrine": [10, 48]
   },
   "exits": [
-    {"at": [14, 1], "to": "river", "arrive": "from_wood"}
+    {"at": [14, 1], "to": "river", "arrive": "from_wood"},
+    {"at": [8, 47], "to": "siltikalun", "arrive": "from_wood", "when": ["door:wood:eyes"], "hidden_as": "#"}
   ],
   "checkpoints": [
     {"cells": [[7, 7], [20, 10]], "return": [14, 5]},
     {"cells": [[13, 25], [15, 28]], "return": [14, 25]}
   ],
   "triggers": [
-    {"cells": [[2, 8], [25, 8]], "scene": "wood_first_deer"}
+    {"cells": [[2, 8], [25, 8]], "scene": "wood_first_deer"},
+    {"cells": [[9, 44], [16, 52]], "scene": "shrine_arrival", "when": ["healed:wood:leader", "healed:wood:second", "healed:wood:third"]}
   ],
   "enemies": [
     {"at": [9, 11], "id": "stag", "look": "stag", "wakes_after": "wood_first_deer", "healed_scene": "wood_deer_healed"},
@@ -41,5 +43,13 @@
   ],
   "chests": [{"at": [8, 23], "id": "wood_path", "seen_scene": "wood_chest", "opened_scene": "wood_chest_opened"}],
   "resting_places": [{"at": [10, 46], "kind": "stone"}],
-  "shrine_door": {"cells": [[8, 46], [8, 50]], "body": [[1, 45], [8, 52]]}
+  "shrine_door": {
+    "cells": [[8, 46], [8, 50]], "body": [[1, 45], [8, 52]], "link": "eyes",
+    "one_eye_scene": "shrine_door_one_eye", "hint_scene": "shrine_door_hint", "opens_scene": "shrine_door_opens"
+  },
+  "carvings": [
+    {"at": [8, 45], "link": "eyes"},
+    {"at": [8, 51], "link": "eyes"}
+  ],
+  "push_blocks": [{"id": "fallen", "track": [[9, 51], [9, 52]]}]
 }

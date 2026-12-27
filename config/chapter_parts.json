@@ -37,6 +37,24 @@
       "map": "wood",
       "arrive": "from_shrine",
       "adds": ["healed:wood:leader", "healed:wood:second", "healed:wood:third"]
+    },
+    {
+      "name": "Inside the shrine",
+      "map": "siltikalun",
+      "arrive": "from_wood",
+      "adds": ["seen:shrine_arrival", "door:wood:eyes", "seen:shrine_door_one_eye", "seen:shrine_door_opens"]
+    },
+    {
+      "name": "The offering room",
+      "map": "siltikalun",
+      "arrive": "offerings",
+      "adds": ["visited:siltikalun", "seen:shrine_inscription"]
+    },
+    {
+      "name": "The watching hall",
+      "map": "siltikalun",
+      "arrive": "watching_hall",
+      "adds": ["seen:shrine_offerings_toys", "seen:shrine_offerings_struggle", "seen:shrine_offerings_drawings"]
     }
   ]
 }

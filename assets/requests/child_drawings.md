@@ -1,5 +1,5 @@
 # Asset request: child_drawings
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: illustration              # character / texture / ui / illustration
 Used in: M5, round 2 (scratched low on the wall of the offering room)
 Files to save in assets/incoming/:

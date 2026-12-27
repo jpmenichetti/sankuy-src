@@ -29,10 +29,18 @@ func _points(router: RefCounted, flags: Array, map_name: String) -> Array[Vector
 	return router.marker_points(router.current_step(story), story, map_name, _companion_of)
 
 
-func test_the_real_file_is_clean_and_has_the_seven_steps() -> void:
+func test_the_real_file_is_clean_and_has_the_eight_steps() -> void:
 	var router := _real()
 	assert_eq(router.errors, [] as Array[String], "no problems")
-	assert_eq(router.steps.size(), 7, "seven steps")
+	assert_eq(router.steps.size(), 8, "eight steps")
+
+
+func test_inside_the_shrine_the_goal_has_no_marker() -> void:
+	var router := _real()
+	var flags := ["seen:farm_nay_intro", "seen:village_kalnal_after", "seen:river_kalnal", "visited:siltikalun"]
+	assert_eq(router.current_step(_story(flags))["id"], "find_the_scale", "the goal")
+	for map_name in ["siltikalun", "wood"]:
+		assert_eq(_points(router, flags, map_name).size(), 0, "he finds his own way in " + map_name)
 
 
 func test_the_game_starts_with_talking_to_nay_and_she_is_the_marker() -> void:

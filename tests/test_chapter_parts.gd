@@ -67,6 +67,23 @@ func test_every_part_opens_on_open_floor_with_no_messages_whatever_came_before()
 	await _stop(game)
 
 
+func test_f9_starts_inside_the_shrine_and_f8_goes_on_from_there() -> void:
+	var parts: Array = Parts.load_file().parts
+	var game := await _game()
+	assert_true(DevKeys.start_in_shrine(), "F9")
+	assert_eq(game.level_name, "siltikalun")
+	assert_eq(MessageOverlay.lines().size(), 1, "one message, its name")
+	var at: int = game._part
+	assert_eq(parts[at]["name"], "Inside the shrine")
+	assert_eq(game.story.all_flags(), _flags_of(parts[at]), "with the story up to there")
+	await _frames(4)
+	DevKeys.next_part()
+	assert_eq(game._part, at + 1, "F8 goes on")
+	ConfigStore.debug.dev_tools_enabled = false
+	assert_false(DevKeys.start_in_shrine(), "nothing with the test tools off")
+	await _stop(game)
+
+
 func test_with_the_test_tools_off_the_key_does_nothing() -> void:
 	var game := await _game()
 	ConfigStore.debug.dev_tools_enabled = false

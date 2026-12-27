@@ -1,5 +1,5 @@
 # Asset request: watching_statue
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5, round 2 (the two rows of statues in the watching hall)
 Files to save in assets/incoming/:
@@ -11,7 +11,7 @@ Why: the statues change pose only while Ulun isn't looking. The three pictures m
 
 Notes for Claude Code:
 
-- The game shows one picture or another and never a movement between them.
+- `tools/make_statue_moves.gd` draws the five pictures between the poses (`statue_move_1.png` to `statue_move_5.png`) out of these three. Run it again if one of the three changes.
 - The second and third face right, and the code mirrors them so every statue faces the sword.
 - The hall is dry and these statues are not poisoned: no pale light in their cracks.
 - Until these arrive, statues made of stone blocks stand in.

@@ -215,6 +215,21 @@ func test_a_bad_checkpoint_or_enemy_names_the_file_and_the_cell() -> void:
 		assert_true(companion.checkpoints.is_empty() and companion.enemies.is_empty(), "and it is left out")
 
 
+func test_a_bad_block_statue_or_thing_to_look_at_is_named_and_left_out() -> void:
+	for case in [
+		['{"push_blocks": [{"id": "b", "track": [[1, 1], [1, 3]]}]}', "touching cells"],
+		['{"push_blocks": [{"id": "b", "track": [[1, 1]]}]}', "touching cells"],
+		['{"push_blocks": [{"id": "b", "track": [[1, 3], [1, 4]]}]}', "line 1, column 4"],
+		['{"push_blocks": [{"id": "b", "track": [[1, 1], [1, 2]], "start": 2}]}', "start"],
+		['{"examine": [{"at": [1, 2], "kind": "hat", "scene": "x"}]}', "line 1, column 2"],
+		['{"examine": [{"at": [1, 4], "kind": "toys", "scene": "x"}]}', "line 1, column 4"],
+		['{"watching_hall": {"statues": [[1, 2]], "raise": [[1, 1], [1, 2]], "lift": [[1, 1], [1, 2]], "ahead": [1, 1]}}', "back"],
+	]:
+		var companion := Companion.parse(case[0], _grid("P..#"), "m.json")
+		assert_true(companion.messages.any(func(message: String) -> bool: return message.contains(case[1]) and message.contains("m.json")), "%s: %s" % [case[0], companion.messages])
+		assert_true(companion.push_blocks.is_empty() and companion.examine.is_empty() and companion.watching_hall.is_empty(), "left out: " + case[0])
+
+
 func _story(flags: Array) -> RefCounted:
 	var story: RefCounted = load("res://scripts/story/story_flags.gd").new()
 	for flag in flags:

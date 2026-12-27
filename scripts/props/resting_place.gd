@@ -7,6 +7,8 @@ const Chest := preload("res://scripts/props/chest.gd")
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 ## How high it stops Ulun and the deer, whatever it looks like.
 const SOLID_HEIGHT := 0.6
+const GRASS_TEXTURE := "res://assets/textures/grass.png"
+const MOSSY_SHADER := preload("res://scripts/props/mossy_stone.gdshader")
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
 
 var prompt := "Rest"
@@ -24,7 +26,6 @@ func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) ->
 	collision_mask = 0
 	position = Vector3(cell.x + 0.5, 0.0, cell.y + 0.5)
 	var stone := _material(config.stone_color, STONE_TEXTURE)
-	var green := _material(config.green_color, "")
 	match kind:
 		"stone":
 			seat = 0.26
@@ -37,9 +38,12 @@ func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) ->
 		"bench":
 			seat = 0.35
 			_add_solid_box(Vector2(1.0, 0.55))
-			_add_box(Vector3(1.0, seat, 0.55), Vector3(0, seat / 2.0, 0), stone)
-			_add_box(Vector3(0.5, 0.04, 0.4), Vector3(-0.2, seat + 0.02, 0.05), green)
-			_add_box(Vector3(0.35, 0.03, 0.02), Vector3(0.25, seat * 0.7, 0.28), green)
+			# A thick slab with a worn edge on two blocks.
+			var mossy := _mossy(config, seat)
+			_add_box(Vector3(1.06, 0.13, 0.6), Vector3(0, seat - 0.065, 0), mossy)
+			_add_box(Vector3(1.0, 0.04, 0.54), Vector3(0, seat - 0.15, 0), mossy)
+			for side: float in [-1.0, 1.0]:
+				_add_box(Vector3(0.24, seat - 0.17, 0.46), Vector3(side * 0.33, (seat - 0.17) / 2.0, 0), mossy)
 		"bed":
 			seat = 0.3
 			_add_solid_box(Vector2(0.95, 0.95))
@@ -102,6 +106,21 @@ func _add_mesh(mesh: Mesh, at: Vector3) -> void:
 	node.mesh = mesh
 	node.position = at
 	add_child(node)
+
+
+## Stone with moss that grows down from the top at `top` tiles.
+static func _mossy(config: Resource, top: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = MOSSY_SHADER
+	for picture in [["stone", STONE_TEXTURE], ["grass", GRASS_TEXTURE]]:
+		if ResourceLoader.exists(picture[1]):
+			material.set_shader_parameter(picture[0], load(picture[1]))
+	material.set_shader_parameter("stone_color", config.stone_color)
+	material.set_shader_parameter("moss_color", config.green_color)
+	material.set_shader_parameter("stone_tiling", config.slab_texture_scale)
+	material.set_shader_parameter("moss", config.moss_share)
+	material.set_shader_parameter("top", top)
+	return material
 
 
 static func _material(color: Color, texture_path: String, texture_scale := 1.0) -> StandardMaterial3D:

@@ -23,13 +23,14 @@ func setup(flag: String, cover_node: Node3D) -> void:
 	add_to_group("hidden_areas")
 
 
-func add_section(node: Node3D, enter_min: Vector2i, enter_max: Vector2i) -> void:
+func add_section(node: Node3D, enter_min: Vector2i, enter_max: Vector2i, at_once := false) -> void:
 	node.visible = false
 	add_child(node)
-	sections.append({"node": node, "enter_min": enter_min, "enter_max": enter_max, "shown": false})
+	sections.append({"node": node, "enter_min": enter_min, "enter_max": enter_max, "shown": false, "at_once": at_once})
 
 
-## Takes the cover away. The sections stay off until Ulun comes to them.
+## Takes the cover away. The sections stay off until Ulun comes to them, except
+## the ones that show at once.
 func reveal() -> void:
 	if revealed:
 		return
@@ -38,6 +39,9 @@ func reveal() -> void:
 		cover.visible = false
 		cover.queue_free()
 		cover = null
+	for i in sections.size():
+		if sections[i]["at_once"]:
+			show_section(i)
 	revealed_now.emit()
 
 

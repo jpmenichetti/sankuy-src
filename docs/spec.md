@@ -548,7 +548,7 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 **Build:**
 - The river crossing and the **grey wood**: one deer alone, then a herd of three in a clearing (one charges, then two, then three). Dying restarts at the edge of the clearing.
 - 🏛️ Siltikalun, a small dungeon (5–8 rooms): the two-eyed door with a push block, the hidden inscription, the offering room, the watching hall, the guardian's room, the sealed chamber. No keys, locked doors or floor switches here; they wait for a later shrine.
-- **Watching hall:** statues change pose only while outside the cone, and never attack.
+- **Watching hall:** statues move only while outside the cone, stop halfway when it touches them, and never attack.
 - **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
 - The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
 - **Two heart chests:** one in the grey wood, one behind a sun carving in the watching hall (section 5, Hearts and chests).

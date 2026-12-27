@@ -1,0 +1,83 @@
+[shrine_arrival]
+# grey grass; the door is a stone serpent's face with both eyes closed
+ULUN: Even the moss is grey here.
+KALUNUYKI: The poison is close.
+ULUN: That door has a face. Its eyes are shut.
+KALUNUYKI: The old priests closed them. You know what opens them.
+
+[shrine_door_one_eye]
+# one eye opens in the gold light, then shuts when the cone moves away
+ULUN: It closed again.
+KALUNUYKI: It will not wake by halves, farmer.
+
+[shrine_door_hint]
+# only if the player is stuck for a while
+KALUNUYKI: You stand too close. Step back.
+
+[shrine_door_opens]
+# both eyes open together; the serpent's mouth opens into the dark
+ULUN: I had to step back to see all of it.
+KALUNUYKI: It is so with many things.
+
+[shrine_inscription]
+# a smooth, worn wall; where the gold cone falls, carved letters fill with light
+ULUN: There's writing. It wasn't there a moment ago.
+KALUNUYKI: It was. It waits for the right light.
+# [fill_line 1] first line lights up
+KALUNUYKI: "Here rests a scale of the serpent."
+# [fill_line 2] second line lights up
+KALUNUYKI: "Let no hand wake it."
+# the third line stays dark: deep chisel marks
+
+[shrine_inscription_scratched]
+# optional: if the cone rests on the third line, one mark glows faintly under the scratches
+ULUN: Someone took a chisel to this one. But there's a mark left. An eye.
+KALUNUYKI: ...The serpent's, no doubt.
+ULUN: You don't sound sure.
+KALUNUYKI: It is one mark, farmer. Come.
+
+[shrine_inscription_again_1]
+# he reads the first line again, in the words of the first time
+KALUNUYKI: "Here rests a scale of the serpent."
+
+[shrine_inscription_again_2]
+# the second line
+KALUNUYKI: "Let no hand wake it."
+
+[shrine_inscription_again_3]
+# the scratched line
+ULUN: Someone took a chisel to this one. But there's a mark left. An eye.
+
+[shrine_offerings_toys]
+# one side is untouched: clay bowls in neat rows, a small clay lamb
+ULUN: Toys. Someone left toys here.
+KALUNUYKI: Children brought them. For {Sanki} to watch over.
+
+[shrine_offerings_struggle]
+# the other side is wrecked: smashed bowls, blade cuts in the wall, long scrapes across the floor to the door
+ULUN: Someone fought here.
+KALUNUYKI: The tremor, farmer.
+ULUN: The dust is thick on the pieces. This is old. And something was dragged out.
+# half-buried in the dust: a torn piece of bronze armor
+KALUNUYKI: ...Leave it where it lies.
+
+[shrine_offerings_drawings]
+# scratched low on the wall, at a child's height: a smiling serpent; then empty houses and lambs lying on their sides; then the serpent, its eyes scribbled out, and a tall figure beside it
+ULUN: They drew it smiling. Then they stopped.
+ULUN: You remember them? The children?
+KALUNUYKI: I remember the noise they made. And then the quiet.
+
+[shrine_watching_hall_1]
+# two rows of stone statues, heads bowed, on a dry raised floor; water runs somewhere below
+# Ulun walks between them; he looks away and back: every head is raised, facing the sword
+ULUN: They moved.
+KALUNUYKI: I saw nothing move.
+ULUN: You only see what I see.
+KALUNUYKI: Then neither of us saw it. Walk on.
+
+[shrine_watching_hall_2]
+# near the far door, a scrape of stone behind him; he turns: every blade is lifted, pointing at the sword
+ULUN: Like the ones under my field. Blades pointing in.
+KALUNUYKI: They honor {Nilpauyki}.
+ULUN: That isn't what it looks like.
+KALUNUYKI: Do not turn your back on them, farmer.

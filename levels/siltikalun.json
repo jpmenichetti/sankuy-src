@@ -1,0 +1,41 @@
+{
+  "title": "Siltikalun",
+  "time_of_day": "interior_dark",
+  "ambience": ["stream_loop"],
+  "water_grey": 1,
+  "arrivals": {
+    "from_wood": [37, 9],
+    "offerings": [34, 16],
+    "watching_hall": [27, 26]
+  },
+  "exits": [
+    {"at": [39, 9], "to": "wood", "arrive": "from_shrine"}
+  ],
+  "writing": {
+    "cells": [[30, 5], [30, 14]],
+    "scene": "shrine_inscription", "scratched_scene": "shrine_inscription_scratched", 
+    "again_scenes": ["shrine_inscription_again_1", "shrine_inscription_again_2", "shrine_inscription_again_3"]
+  },
+  "examine": [
+    {"at": [30, 19], "kind": "toys", "scene": "shrine_offerings_toys"},
+    {"at": [36, 25], "kind": "struggle", "scene": "shrine_offerings_struggle"},
+    {"at": [30, 24], "kind": "drawings", "scene": "shrine_offerings_drawings"}
+  ],
+  "watching_hall": {
+    "statues": [[21, 29], [21, 32], [21, 35], [21, 38], [21, 41], [24, 29], [24, 32], [24, 35], [24, 38], [24, 41]],
+    "raise": [[19, 31], [25, 45]],
+    "lift": [[19, 43], [25, 45]],
+    "ahead": [23, 48],
+    "back": [27, 36],
+    "raised_scene": "shrine_watching_hall_1",
+    "lifted_scene": "shrine_watching_hall_2"
+  },
+  "carvings": [
+    {"at": [19, 37], "opens": [[18, 40]]}
+  ],
+  "hidden_areas": [
+    {"reveal": "carving:siltikalun:36,18", "sections": [{"cells": [[17, 40], [17, 40]], "at_once": true}]}
+  ],
+  "chests": [{"at": [17, 40], "id": "shrine_niche"}],
+  "resting_places": [{"at": [20, 51], "kind": "bench"}]
+}

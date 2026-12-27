@@ -22,6 +22,9 @@ var walls: Array = []
 var scene := ""
 var timer: RefCounted = CarvingTimer.new(0.5)
 var is_lit := false
+## The door this carving is an eye of (see linked_carvings.gd), or "" for one
+## that opens its walls by itself.
+var link := ""
 ## How much of the medallion's rays are gold (0 to 1), and how open its eye is.
 var fill := 0.0
 var eye_open := 0.0
@@ -87,6 +90,26 @@ func light_up(color: Color, strength: float, quietly := false) -> void:
 		var tween := create_tween()
 		tween.tween_method(_set_eye, 0.0, 1.0, eye_open_seconds)
 	lit.emit()
+
+
+## Closes the eye again and takes the gold away.
+func shut() -> void:
+	if not is_lit:
+		return
+	is_lit = false
+	fill = 0.0
+	_material.set_shader_parameter("fill", 0.0)
+	if eye_open_seconds <= 0.0 or not is_inside_tree():
+		_set_eye(0.0)
+	else:
+		create_tween().tween_method(_set_eye, 1.0, 0.0, eye_open_seconds)
+
+
+## Hangs the medallion `height` tiles up, `size` tiles wide and `out` tiles in
+## front of the wall's middle.
+func mount(height: float, size: float, out: float) -> void:
+	_picture.position = Vector3(face.x * out, height, face.y * out)
+	(_picture.mesh as QuadMesh).size = Vector2.ONE * size
 
 
 func _set_eye(value: float) -> void:

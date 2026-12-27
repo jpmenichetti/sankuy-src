@@ -1,70 +1,12 @@
-extends "res://tests/test_case.gd"
+extends "res://tests/chapter_case.gd"
 ## The Siltikalun chapter in the real game scene: out of the village, over the
 ## river and through the grey wood.
 
-const GAME := "res://scenes/game.tscn"
-const Loader := preload("res://scripts/level/map_loader.gd")
-const StoryFlags := preload("res://scripts/story/story_flags.gd")
 const Water := preload("res://scripts/props/water.gd")
-
-## The story when Ulun comes out of the well and has heard Kalnal.
-const AFTER_INTRO := ["has_sword", "ruins_collapsed", "seen:village_kalnal_after", "visited:farm", "visited:village"]
-
-var _saved_fade := 0.0
-
-
-func _game(map_name: String, flags: Array) -> Node:
-	MessageOverlay.clear_all()
-	_saved_fade = ConfigStore.level.map_fade_seconds
-	ConfigStore.level.map_fade_seconds = 0.05
-	var game: Node = load(GAME).instantiate()
-	game.level_name = map_name
-	for flag in flags:
-		game.story.set_flag(flag)
-	tree.root.add_child(game)
-	await _frames(2)
-	return game
-
-
-func _stop(game: Node) -> void:
-	ConfigStore.level.map_fade_seconds = _saved_fade
-	game.queue_free()
-	MessageOverlay.clear_all()
-	await tree.process_frame
-
-
-func _frames(count: int) -> void:
-	for i in count:
-		await tree.physics_frame
-
-
-func _stand_on(game: Node, cell: Vector2i) -> void:
-	game.ulun.teleport(Vector3(cell.x + 0.5, 0.0, cell.y + 0.5))
-
-
-func _story(flags: Array) -> RefCounted:
-	var story := StoryFlags.new()
-	for flag in flags:
-		story.set_flag(flag)
-	return story
-
-
-## Every cell that can be walked to from `start` without stepping on `closed`.
-func _reachable(grid: RefCounted, start: Vector2i, closed: Callable = func(_cell: Vector2i) -> bool: return false) -> Dictionary:
-	var seen := {start: true}
-	var queue: Array[Vector2i] = [start]
-	while not queue.is_empty():
-		var cell: Vector2i = queue.pop_back()
-		for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var next: Vector2i = cell + step
-			if not seen.has(next) and grid.is_open_floor(next) and not closed.call(next):
-				seen[next] = true
-				queue.append(next)
-	return seen
 
 
 func test_the_chapters_maps_have_no_messages() -> void:
-	for map_name in ["river", "wood"]:
+	for map_name in ["river", "wood", "siltikalun"]:
 		assert_eq(Loader.load_map(map_name)["messages"], [] as Array[String], map_name)
 
 
@@ -121,7 +63,7 @@ func test_kalnal_leaves_the_well_on_foot_by_the_east_road() -> void:
 	await _frames(20)
 	var kalnal := _kalnal(game)
 	assert_true(kalnal != null and kalnal.ground_position().x > 21.0, "he sets off")
-	assert_eq(kalnal.shown_picture(), "front_side", "looking where he goes")
+	assert_eq(kalnal.shown_picture(), "walk_front_side", "looking where he goes")
 	for i in 600:
 		await tree.physics_frame
 		if _kalnal(game) == null:
@@ -179,15 +121,6 @@ func test_the_water_is_as_grey_as_the_map_says_and_keeps_it() -> void:
 	await _stop(game)
 
 
-## Reads the running scene to its end with the Interact button.
-func _read(game: Node) -> void:
-	for i in 400:
-		if not game.runner.is_playing():
-			return
-		game.runner.interact()
-		await tree.physics_frame
-
-
 func _deer(game: Node, id: String) -> Node:
 	for deer in game.deer_root.get_children():
 		if deer.id == id:
@@ -198,9 +131,6 @@ func _deer(game: Node, id: String) -> Node:
 func _heal(deer: Node) -> void:
 	for i in ConfigStore.deer.hits_to_heal:
 		deer.receive_hit(deer.global_position + Vector3(0, 0, 1))
-
-
-const IN_THE_WOOD := AFTER_INTRO + ["visited:river", "seen:river_kalnal"]
 
 
 func test_the_wood_can_be_walked_from_the_river_to_the_door_past_the_chest() -> void:
@@ -237,7 +167,7 @@ func test_the_shrine_fills_the_wood_from_its_door_to_the_edge() -> void:
 	assert_eq(body["max"], Vector2i(grid.width - 1, companion.shrine_door["min"].y), "and the right edge, level with the door")
 	for y in range(body["min"].y, body["max"].y + 1):
 		for x in range(body["min"].x, body["max"].x + 1):
-			assert_eq(grid.tile_at(x, y), "#", "no tree stands in the shrine at %d,%d" % [x, y])
+			assert_true(grid.tile_at(x, y) in ["#", "*", ">"], "no tree stands in the shrine at %d,%d" % [x, y])
 
 
 func test_the_cone_finding_the_chest_plays_its_scene_once() -> void:

@@ -5,6 +5,7 @@ extends Node
 ##   F6 (debug_next_map)          jumps to the next map in dev_maps
 ##   F7 (debug_toggle_sword)      gives or takes away the sword
 ##   F8 (debug_next_part)         jumps to the next part of the chapter
+##   F9 (debug_shrine)            starts inside the shrine
 ##   G or Back (debug_toggle_gold) previews the gold cone
 
 ## Emitted when the gold preview is switched on or off.
@@ -15,6 +16,8 @@ signal next_map_requested
 signal sword_toggled
 ## F8 was pressed: the game opens the next part of the chapter.
 signal next_part_requested
+## F9 was pressed: the game opens the shrine.
+signal shrine_requested
 
 var gold_preview := false
 ## Where configs come from and where messages go. Tests swap these.
@@ -41,6 +44,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_sword()
 	elif event.is_action_pressed("debug_next_part"):
 		next_part()
+	elif event.is_action_pressed("debug_shrine"):
+		start_in_shrine()
 
 
 ## Reloads the configs and the dialog files and shows the report. Does
@@ -83,6 +88,14 @@ func next_part() -> bool:
 	if not store.debug.dev_tools_enabled:
 		return false
 	next_part_requested.emit()
+	return true
+
+
+## Asks the game to start inside the shrine. Does nothing with dev tools off.
+func start_in_shrine() -> bool:
+	if not store.debug.dev_tools_enabled:
+		return false
+	shrine_requested.emit()
 	return true
 
 

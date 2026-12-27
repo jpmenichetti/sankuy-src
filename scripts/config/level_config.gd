@@ -140,7 +140,13 @@ extends "res://scripts/config/config_base.gd"
 @export var water_grey_color: Color = Color(0.47, 0.47, 0.45)
 ## The shrine's door in the grey wood.
 @export var shrine_door_height: float = 2.4
-@export var shrine_door_color: Color = Color(0.42, 0.44, 0.46)
+## The stone serpent's face that is the shrine's door.
+@export var serpent_color: Color = Color(0.5, 0.58, 0.5)
+## How worn its stone is (0: just carved, 1: as worn as it gets), and how much
+## moss grows on it.
+@export var serpent_age: float = 0.8
+@export var serpent_moss: float = 0.5
+@export var serpent_moss_color: Color = Color(0.3, 0.36, 0.2)
 ## The shrine behind its door: how high its lowest step is, how many steps lie
 ## on top of it, and how much higher and further back each one is, in tiles.
 @export var shrine_body_height: float = 2.9
@@ -338,6 +344,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "thick_tree_scale", 1.0, 2.4)
 	_clamp_field(report, "thick_tree_height_scale", 0.5, 3.0)
 	_clamp_field(report, "shrine_door_height", 0.5, 5.0)
+	_clamp_field(report, "serpent_age", 0.0, 1.0)
+	_clamp_field(report, "serpent_moss", 0.0, 1.0)
 	_clamp_field(report, "shrine_body_height", 1.2, 8.0)
 	_clamp_field(report, "shrine_steps", 0, 6)
 	_clamp_field(report, "shrine_step_height", 0.1, 3.0)
