@@ -29,6 +29,7 @@ const ChestConfig := preload("res://scripts/config/chest_config.gd")
 const RestConfig := preload("res://scripts/config/rest_config.gd")
 const HerdConfig := preload("res://scripts/config/herd_config.gd")
 const PuzzleConfig := preload("res://scripts/config/puzzle_config.gd")
+const GuardianConfig := preload("res://scripts/config/guardian_config.gd")
 const TimeOfDayConfig := preload("res://scripts/config/time_of_day_config.gd")
 
 const PACKED_DIR := "res://config"
@@ -61,6 +62,7 @@ var chest := ChestConfig.new()
 var rest := RestConfig.new()
 var herd := HerdConfig.new()
 var puzzle := PuzzleConfig.new()
+var guardian := GuardianConfig.new()
 ## The time-of-day presets by name ("morning", "interior_dark"): each one is
 ## config/time_of_day/<name>.tres.
 var time_of_day := {}
@@ -93,6 +95,7 @@ var _kinds := {
 	"rest": RestConfig,
 	"herd": HerdConfig,
 	"puzzle": PuzzleConfig,
+	"guardian": GuardianConfig,
 }
 
 ## The presets a map can name.

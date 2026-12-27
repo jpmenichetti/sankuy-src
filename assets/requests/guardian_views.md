@@ -17,6 +17,7 @@ Why: the guardian turns toward the light, shields itself and shows the crack in 
 
 Notes for Claude Code:
 
+- The first three images arrived and were imported on 2026-12-27.
 - The first three images are the arm test (plan U11). If Juan Pablo rejects the moving arm, replace images 4 to 7 with bodies that keep their arm and add two attack poses.
 - `guardian_front.png` is the reference and is not replaced. Suggested height in the game: 150% of Ulun.
 - Each picture is scaled to fill its canvas, so the real sizes of the arm and the shield, and the shoulder point of each view, live in `config/guardian.tres`.

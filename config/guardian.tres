@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="GuardianConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/guardian_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+height_tiles = 2.1
+picture_pixels = 1024.0
+front_shoulder = Vector3(248, 372, 0)
+front_side_shoulder = Vector3(248, 372, 0)
+side_shoulder = Vector3(512, 372, 0)
+back_side_shoulder = Vector3(776, 372, 0)
+back_shoulder = Vector3(776, 372, 0)
+arm_pivot = Vector2(512, 112)
+arm_scale = 0.78
+shoulder_stone = Vector2(90, 98)
+rest_degrees = 27.0
+raised_degrees = 165.0
+down_degrees = -24.0
+held_out_degrees = 84.0
+lift_share = 0.55
+tremble_degrees = 1.6
+swing_seconds = 0.2
+down_seconds = 0.4
+return_seconds = 0.6
+lean_back_degrees = 4.0
+lean_in_degrees = 7.0
+shield_size = 0.46
+shield_low = Vector2(775, 640)
+shield_high = Vector2(590, 520)

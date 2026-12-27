@@ -9,6 +9,7 @@
 #   export-windows      build build/windows/Sankuy.exe (64-bit Windows, one file)
 #   screenshot <path> [--app]  run the game (or the exported app) windowed, save a PNG, quit
 #   widths <path>       draw every character before and after the narrowing, save a PNG
+#   arm-sheet <path>    draw the guardian's sword arm in every pose, save a PNG
 #   install-templates   download and install the Godot export templates
 
 set -uo pipefail
@@ -135,6 +136,18 @@ cmd_widths() {
 	echo "Width sheet: $target"
 }
 
+# Saves the guardian with its sword arm in every pose. Needs a window.
+cmd_arm_sheet() {
+	local target="${1:-}"
+	[ -n "$target" ] || die "usage: tools/dev.sh arm-sheet <path.png>"
+	case "$target" in /*) ;; *) target="$PWD/$target" ;; esac
+	mkdir -p "$(dirname "$target")"
+	import_project
+	run_godot_checked arm-sheet --path "$ROOT" --script res://tools/arm_sheet.gd -- "$target" \
+		|| die "arm sheet failed"
+	echo "Arm sheet: $target"
+}
+
 cmd_run() {
 	require_godot
 	"$GODOT" --path "$ROOT" "$@"
@@ -202,8 +215,9 @@ main() {
 		export-windows) cmd_export_windows "$@" ;;
 		screenshot) cmd_screenshot "$@" ;;
 		widths) cmd_widths "$@" ;;
+		arm-sheet) cmd_arm_sheet "$@" ;;
 		install-templates) cmd_install_templates "$@" ;;
-		*) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
+		*) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
 	esac
 }
 
