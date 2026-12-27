@@ -31,6 +31,10 @@ uniform vec3 grey_color : source_color = vec3(0.6, 0.58, 0.53);
 uniform float grey_strength = 0.0;
 // How clearly dead grass and dust show on the grey; 0 is one flat color.
 uniform float grey_texture = 0.0;
+// Cracks, dead grass and noise (see tools/make_grey_ground.gd).
+uniform sampler2D grey_picture : hint_default_white, filter_linear_mipmap, repeat_enable;
+// How light the grass, path and soil pictures are on average.
+uniform vec3 picture_averages = vec3(1.0);
 
 varying vec3 world_position;
 
@@ -50,65 +54,18 @@ float noise(vec2 p) {
 }
 
 // How light a picture is here compared with its own average (1 = average).
-float relief(sampler2D picture, vec2 uv) {
-	const vec3 weights = vec3(0.299, 0.587, 0.114);
-	return dot(texture(picture, uv).rgb, weights) / max(dot(textureLod(picture, uv, 12.0).rgb, weights), 0.01);
+float relief(sampler2D picture, vec2 uv, float average) {
+	return dot(texture(picture, uv).rgb, vec3(0.299, 0.587, 0.114)) / max(average, 0.01);
+}
+
+// Soft noise like `noise`, read from the picture.
+float spots(vec2 p) {
+	return texture(grey_picture, p / 32.0).b;
 }
 
 // Cracks of dried earth: 1 on a crack, 0 on the plates between them.
 float cracks(vec2 p, float width) {
-	vec2 cell = floor(p);
-	vec2 f = p - cell;
-	vec2 to_nearest = vec2(0.0);
-	float best = 8.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 step_to = vec2(float(x), float(y));
-			vec2 to = step_to + vec2(hash(cell + step_to), hash(cell + step_to + 57.0)) * 0.8 + 0.1 - f;
-			if (dot(to, to) < best) {
-				best = dot(to, to);
-				to_nearest = to;
-			}
-		}
-	}
-	float border = 8.0;
-	for (int y = -2; y <= 2; y++) {
-		for (int x = -2; x <= 2; x++) {
-			vec2 step_to = vec2(float(x), float(y));
-			vec2 to = step_to + vec2(hash(cell + step_to), hash(cell + step_to + 57.0)) * 0.8 + 0.1 - f;
-			vec2 between = to - to_nearest;
-			if (dot(between, between) > 0.0001) {
-				border = min(border, dot(0.5 * (to + to_nearest), normalize(between)));
-			}
-		}
-	}
-	return 1.0 - smoothstep(width * 0.4, width, border);
-}
-
-// Small fans of dead grass, drawn as strokes that point up on the screen.
-float straw(vec2 p) {
-	vec2 cell = floor(p);
-	float ink = 0.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 here = cell + vec2(float(x), float(y));
-			if (hash(here + 91.0) < 0.25) {
-				continue;
-			}
-			vec2 foot = here + 0.2 + 0.6 * vec2(hash(here + 5.0), hash(here + 13.0));
-			float tall = mix(0.28, 0.5, hash(here + 29.0));
-			for (int k = -1; k <= 1; k++) {
-				float turn = -2.356 + float(k) * 0.55 + (hash(here + 41.0) - 0.5) * 0.4;
-				vec2 along = vec2(cos(turn), sin(turn));
-				vec2 from_foot = p - foot;
-				float up = clamp(dot(from_foot, along) / tall, 0.0, 1.0);
-				float off = length(from_foot - along * up * tall);
-				float wide = mix(0.05, 0.015, up);
-				ink = max(ink, 1.0 - smoothstep(wide * 0.6, wide, off));
-			}
-		}
-	}
-	return ink;
+	return 1.0 - smoothstep(width * 0.4, width, texture(grey_picture, p / 12.0).r * 0.5);
 }
 
 float edge(float value) {
@@ -143,24 +100,24 @@ void fragment() {
 	// One grey, but never one surface: cracked earth in big and small plates,
 	// rippled silt and dead grass, each fading into the next.
 	if (grey > 0.0) {
-		float ragged = (noise(at * 2.7 + 3.0) - 0.5) * 0.3;
-		float dust = smoothstep(0.40, 0.54, noise(at * 0.45 + 23.0) + ragged);
-		float silt = smoothstep(0.38, 0.54, noise(at * 0.38 + 71.0) - ragged) * (1.0 - dust);
-		float small = smoothstep(0.45, 0.6, noise(at * 0.3 + 131.0) + ragged);
-		float mottle = (noise(at * 1.6 + 9.0) - 0.5) * 0.10 + (noise(at * 6.0 + 2.0) - 0.5) * 0.07;
+		float ragged = (spots(at * 2.7 + 3.0) - 0.5) * 0.3;
+		float dust = smoothstep(0.40, 0.54, spots(at * 0.45 + 23.0) + ragged);
+		float silt = smoothstep(0.38, 0.54, spots(at * 0.38 + 71.0) - ragged) * (1.0 - dust);
+		float small = smoothstep(0.45, 0.6, spots(at * 0.3 + 131.0) + ragged);
+		float mottle = (spots(at * 1.6 + 9.0) - 0.5) * 0.10 + (spots(at * 6.0 + 2.0) - 0.5) * 0.07;
 		// Soft painted blotches, dark and pale, with a clear side to them.
-		mottle -= smoothstep(0.55, 0.62, noise(at * vec2(1.1, 1.5) + wave * 0.6 + 47.0)) * 0.10;
-		mottle += smoothstep(0.6, 0.66, noise(at * vec2(1.5, 1.0) + wave * 0.6 + 83.0)) * 0.08;
-		float thin = 0.02 + 0.055 * noise(at * 1.9 + 11.0);
+		mottle -= smoothstep(0.55, 0.62, spots(at * vec2(1.1, 1.5) + wave * 0.6 + 47.0)) * 0.10;
+		mottle += smoothstep(0.6, 0.66, spots(at * vec2(1.5, 1.0) + wave * 0.6 + 83.0)) * 0.08;
+		float thin = 0.02 + 0.055 * spots(at * 1.9 + 11.0);
 		float lines = mix(cracks(at * 1.1 + wave * 0.35, thin), cracks(at * 2.3 + wave * 0.5, thin * 1.6), small) * smoothstep(0.25, 0.8, dust);
-		float earthy = (relief(path_picture, uv) - 1.0) * 1.6 + 0.07 - lines * 0.24;
-		float rippled = (relief(soil_picture, vec2(uv.y, -uv.x) * 0.8 + wave * 0.02) - 1.0) * 0.95;
-		float grassy = (relief(grass_picture, uv * 1.5) - 1.0) * 2.4;
+		float earthy = (relief(path_picture, uv, picture_averages.y) - 1.0) * 0.8 + 0.07 - lines * 0.24;
+		float rippled = (relief(soil_picture, vec2(uv.y, -uv.x) * 0.8 + wave * 0.02, picture_averages.z) - 1.0) * 0.4;
+		float grassy = (relief(grass_picture, uv * 1.5, picture_averages.x) - 1.0) * 0.9;
 		// Pale and dark strokes, so the grass shows on any grey around it.
-		float strokes = straw(at * 2.1) * (noise(at * 1.3 + 61.0) > 0.5 ? 0.26 : -0.3) * (1.0 - dust) * (1.0 - silt * 0.75);
+		float strokes = texture(grey_picture, at * 2.1 / 16.0).g * (spots(at * 1.3 + 61.0) > 0.5 ? 0.26 : -0.3) * (1.0 - dust) * (1.0 - silt * 0.75);
 		float surface = mix(mix(grassy, rippled, silt), earthy, dust) + strokes + mottle;
 		vec3 dead = grey_color * max(1.0 + (surface + light * 0.2) * grey_texture, 0.2);
-		vec3 warmth = mix(vec3(0.97, 1.0, 1.0), vec3(1.07, 1.0, 0.88), clamp(dust * 0.7 + strokes * 2.0 + noise(at * 0.21 + 3.0) * 0.5, 0.0, 1.0));
+		vec3 warmth = mix(vec3(0.97, 1.0, 1.0), vec3(1.07, 1.0, 0.88), clamp(dust * 0.7 + strokes * 2.0 + spots(at * 0.21 + 3.0) * 0.5, 0.0, 1.0));
 		dead *= mix(vec3(1.0), warmth, min(grey_texture, 1.0));
 		color = mix(color, dead, grey);
 	}

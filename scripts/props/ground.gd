@@ -12,6 +12,8 @@ const House := preload("res://scripts/props/house.gd")
 const GRASS_TEXTURE := "res://assets/textures/grass.png"
 const PATH_TEXTURE := "res://assets/textures/path.png"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
+## Cracks, dead grass and noise for grey soil; drawn by tools/make_grey_ground.gd.
+const GREY_TEXTURE := "res://assets/textures/grey_ground.png"
 const SOIL := ["=", "%"]
 
 
@@ -186,6 +188,26 @@ static func material(grid: RefCounted, overrides: Dictionary, companion: RefCoun
 			m.set_shader_parameter("grey_falloff", grey["falloff"])
 			m.set_shader_parameter("grey_color", level.grey_ground_color)
 			m.set_shader_parameter("grey_strength", level.grey_ground_strength)
-			m.set_shader_parameter("grey_texture", level.grey_ground_texture)
+			if ResourceLoader.exists(GREY_TEXTURE):
+				m.set_shader_parameter("grey_picture", load(GREY_TEXTURE))
+				m.set_shader_parameter("grey_texture", level.grey_ground_texture)
+				m.set_shader_parameter("picture_averages", Vector3(_average(GRASS_TEXTURE), _average(PATH_TEXTURE), _average(SOIL_TEXTURE)))
 			m.set_shader_parameter("grey_dry_reach", config.grey_dry_reach_tiles)
 	return m
+
+
+static var _averages := {}
+
+
+## How light a picture is on average, 0 to 1 (1 when it is missing, like the
+## white the shader then uses).
+static func _average(path: String) -> float:
+	if not _averages.has(path):
+		_averages[path] = 1.0
+		if ResourceLoader.exists(path):
+			var image: Image = load(path).get_image()
+			if image.is_compressed():
+				image.decompress()
+			image.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+			_averages[path] = image.get_pixel(0, 0).srgb_to_linear().get_luminance()
+	return _averages[path]
