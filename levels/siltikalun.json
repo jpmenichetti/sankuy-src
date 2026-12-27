@@ -13,7 +13,8 @@
   ],
   "writing": {
     "cells": [[30, 5], [30, 14]],
-    "scene": "shrine_inscription", "scratched_scene": "shrine_inscription_scratched", "again_scene": "shrine_inscription_again", "scratched_again_scene": "shrine_inscription_scratched_again"
+    "scene": "shrine_inscription", "scratched_scene": "shrine_inscription_scratched", 
+    "again_scenes": ["shrine_inscription_again_1", "shrine_inscription_again_2", "shrine_inscription_again_3"]
   },
   "examine": [
     {"at": [30, 19], "kind": "toys", "scene": "shrine_offerings_toys"},

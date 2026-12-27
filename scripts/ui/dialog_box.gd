@@ -13,6 +13,7 @@ const Terms := preload("res://scripts/dialog/terms.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const ICON_DIR := "res://assets/ui/"
 const SETTLE_FRAMES := 3
+const PLACE_FRAMES := 2
 
 ## The typed line is complete (typed out, or finished early).
 signal line_finished
@@ -44,6 +45,9 @@ var _clear_area := Rect2()
 ## jump while the camera moves a little.
 var _below := false
 var _settling := 0
+## Frames left before a bubble that just opened is drawn: until then it has
+## neither its size nor its place over the speaker.
+var _unplaced := 0
 
 var _typed := 0.0
 var _total := 0
@@ -65,6 +69,8 @@ func _process(delta: float) -> void:
 	if visible:
 		advance(delta)
 		_place()
+		_unplaced = maxi(_unplaced - 1, 0)
+		modulate.a = 0.0 if _unplaced > 0 else 1.0
 
 
 ## Shows one line: `speaker` is a term from terms.json (or {} for none) and
@@ -127,6 +133,9 @@ func set_hint(gamepad: bool) -> void:
 
 
 func show_box() -> void:
+	if not visible:
+		_unplaced = PLACE_FRAMES
+		modulate.a = 0.0
 	visible = true
 	_settling = SETTLE_FRAMES
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP

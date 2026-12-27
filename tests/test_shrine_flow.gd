@@ -179,34 +179,47 @@ func test_the_writing_can_be_read_again_from_close_by() -> void:
 	game.set_physics_process(true)
 	game.story.set_flag("seen:shrine_inscription")
 	await _frames(90)
-	assert_true(game.talk_target != null, "now he can")
-	if game.talk_target != null:
+	for line in 2:
+		stand.call(line)
+		await _frames(30)
+		assert_true(game.talk_target != null, "now he can")
 		assert_eq(game.talk_target.prompt, "Read")
 		game._use(game.talk_target)
-	assert_eq(game.runner.current_scene, "shrine_inscription_again")
-	Engine.time_scale = 4.0
-	await _read(game)
-	Engine.time_scale = 1.0
-	assert_eq(wall.fill, PackedFloat32Array([1, 1, 0]), "both lines fill again")
-	stand.call(2)
+		assert_eq(game.runner.current_scene, "shrine_inscription_again_%d" % (line + 1), "the line he stands at")
+		game.runner.interact()
+		game.runner.interact()
+		assert_false(game.runner.is_playing(), "and only that one")
 	game.set_physics_process(false)
+	stand.call(2)
 	game._update_talk_target()
 	assert_true(game.talk_target == null, "the scratched line is still his to find")
 	game.story.set_flag("seen:shrine_inscription_scratched")
 	game._update_talk_target()
-	assert_true(game.talk_target != null and game.talk_target.scene == "shrine_inscription_scratched_again", "and then to read again")
+	assert_true(game.talk_target != null and game.talk_target.scene == "shrine_inscription_again_3", "and then to read again")
 	await _stop(game)
 
 
 func test_reading_again_only_repeats_words_from_the_first_time() -> void:
 	var lines := func(id: String) -> Array:
 		return Dialog.scene(id)["items"].filter(func(item: Dictionary) -> bool: return item["type"] == "line").map(func(item: Dictionary) -> Array: return [item["speaker"], item["text"]])
-	for id in ["shrine_inscription", "shrine_inscription_scratched"]:
-		var first: Array = lines.call(id)
-		var again: Array = lines.call(id + "_again")
-		assert_false(again.is_empty())
-		for line in again:
-			assert_true(first.has(line), "%s: %s" % [id, line])
+	var first: Array = lines.call("shrine_inscription") + lines.call("shrine_inscription_scratched")
+	for number in [1, 2, 3]:
+		var again: Array = lines.call("shrine_inscription_again_%d" % number)
+		assert_eq(again.size(), 1, "one line")
+		assert_true(first.has(again[0]), str(again))
+
+
+func test_a_bubble_is_not_drawn_before_it_is_over_the_speaker() -> void:
+	var game := await _game("siltikalun@from_wood", IN_THE_HALL)
+	var box: Control = game.dialog_box
+	game.runner.play("shrine_inscription_again_1")
+	assert_true(box.visible)
+	assert_eq(box.modulate.a, 0.0, "not at once")
+	for i in 5:
+		await tree.process_frame
+		assert_true(box.modulate.a == 0.0 or box._anchor != Vector2.INF, "only once it knows where")
+	assert_eq(box.modulate.a, 1.0, "a moment later")
+	await _stop(game)
 
 
 func test_the_pale_cone_shows_no_writing() -> void:

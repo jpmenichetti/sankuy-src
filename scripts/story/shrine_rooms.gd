@@ -81,8 +81,6 @@ func fill_line(number: int, done: Callable) -> void:
 	var seconds: float = 0.0 if game.runner.skipping else ConfigStore.puzzle.writing_fill_seconds
 	var spot: Vector2 = writing.line_point(clampi(number - 1, 0, HiddenWriting.LINES - 1))
 	game.ulun.look_toward(Vector3(spot.x, 0, spot.y))
-	# Read again, it goes dark and fills once more.
-	writing.empty_line(number - 1)
 	writing.fill_line(number - 1, seconds)
 	if seconds <= 0.0:
 		done.call()
@@ -90,17 +88,15 @@ func fill_line(number: int, done: Callable) -> void:
 		get_tree().create_timer(seconds).timeout.connect(done)
 
 
-## In front of each line, so he can read it again after the first time.
+## In front of each line, so he can read that one again after the first time.
 func _add_read_spots() -> void:
-	for line in HiddenWriting.LINES:
+	var again: Array = _entry["again_scenes"]
+	for line in again.size():
 		var scratched := line == HiddenWriting.LINES - 1
-		var again: String = _entry["scratched_again_scene" if scratched else "again_scene"]
-		if again == "":
-			continue
 		var first: String = _entry["scratched_scene" if scratched else "scene"]
 		var at: Vector2 = writing.line_point(line)
 		var spot := ReadSpot.new()
-		spot.setup(at - Vector2(writing.position.x, writing.position.z), ConfigStore.puzzle.writing_height_tiles, again, func() -> bool: return game.story.seen(first) and game.vision.is_gold())
+		spot.setup(at - Vector2(writing.position.x, writing.position.z), ConfigStore.puzzle.writing_height_tiles, again[line], func() -> bool: return game.story.seen(first) and game.vision.is_gold())
 		writing.add_child(spot)
 
 
