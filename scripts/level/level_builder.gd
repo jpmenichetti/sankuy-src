@@ -28,6 +28,7 @@ const House := preload("res://scripts/props/house.gd")
 const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
+const Chest := preload("res://scripts/props/chest.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
 const SunCarving := preload("res://scripts/props/sun_carving.gd")
@@ -67,6 +68,10 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var built := House.new()
 		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers)
 		root.add_child(built)
+	for cell in grid.chests:
+		var chest := Chest.new()
+		chest.setup(cell, companion.chest_at(cell).get("id", "") if companion != null else "", 1 << (level.solid_layer - 1))
+		root.add_child(chest)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
 	if companion != null and not companion.stairs_hole.is_empty():

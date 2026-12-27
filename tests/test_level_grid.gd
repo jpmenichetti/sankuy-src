@@ -50,7 +50,7 @@ func test_ragged_row_is_padded_with_a_warning() -> void:
 
 
 func test_later_milestone_characters_are_floor_with_a_note() -> void:
-	var grid := Grid.parse("P.C", "e.txt")
+	var grid := Grid.parse("P.K", "e.txt")
 	assert_true(grid.is_valid(), "not an error")
 	assert_eq(grid.warnings.size(), 0, "not a warning")
 	assert_eq(grid.tile_at(2, 0), ".", "floor")

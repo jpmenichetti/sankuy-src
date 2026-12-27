@@ -15,6 +15,7 @@ one tile is one step of walking (one world unit).
 | `R` | Rock (blocks walking and sight) |
 | `P` | Where Ulun starts. Exactly one per level. |
 | `E` | Where a poisoned deer starts. As many as you like. |
+| `C` | Heart chest (blocks walking, you can see over it). Its name goes in `chests` in the companion file. |
 | `=` | Crop row, green (walkable) |
 | `%` | Crop row, grey and dry (walkable) |
 | `-` | Fence (blocks walking, you can see through it) |
@@ -31,7 +32,7 @@ one tile is one step of walking (one world unit).
 | `s` | Tree stump (blocks walking, you can see over it) |
 | `w` | Stack of firewood (blocks walking, you can see over it) |
 
-`C K D B S * A G` are for later milestones. For now they are drawn as floor.
+`K B S` are for later milestones. For now they are drawn as floor.
 
 ## The companion file
 
@@ -50,6 +51,7 @@ still opens.
 | `water_grey` | How grey the water is, from 0 to 1. Or a list like the one for `time_of_day`: `[{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}]` |
 | `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
 | `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |
+| `chests` | `[{"at": [13, 28], "id": "wood_path"}]`: every `C` needs an entry with a name no other chest in the game has. An opened chest stays open for good |
 | `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good, and optionally other pictures and a herd. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |

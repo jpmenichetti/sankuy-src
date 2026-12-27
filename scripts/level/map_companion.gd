@@ -81,6 +81,8 @@ var crowd: Array[Dictionary] = []
 ## (north). It is open while its `when` flags are set; once all `collapsed`
 ## flags are set it is shown caved in.
 var stairs_hole: Dictionary = {}
+## The heart chests: each {cell, id}.
+var chests: Array[Dictionary] = []
 var messages: Array[String] = []
 ## How the grass of this map looks: dryness and greenness (0 to 1), and how
 ## many flowers it has (1 is the usual).
@@ -88,7 +90,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -135,6 +137,13 @@ func npc_at(cell: Vector2i) -> Dictionary:
 ## The named deer that starts at `cell`, or an empty dictionary.
 func enemy_at(cell: Vector2i) -> Dictionary:
 	for entry in enemies:
+		if entry["cell"] == cell:
+			return entry
+	return {}
+
+
+func chest_at(cell: Vector2i) -> Dictionary:
+	for entry in chests:
 		if entry["cell"] == cell:
 			return entry
 	return {}
@@ -211,6 +220,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_water_grey(data.get("water_grey", 0.0))
 	_read_green_rows(data.get("green_rows", []), grid)
 	_read_checkpoints(data.get("checkpoints", []), grid)
+	_read_chests(data.get("chests", []), grid)
 	_read_enemies(data.get("enemies", []), grid)
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
@@ -320,6 +330,21 @@ func _read_checkpoints(value: Variant, grid: RefCounted) -> void:
 			continue
 		area["back"] = back
 		checkpoints.append(area)
+
+
+func _read_chests(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "chests"):
+		var cell: Variant = _cell(entry.get("at"), grid, "a chest's \"at\"")
+		if cell == null:
+			continue
+		if not cell in grid.chests:
+			messages.append("%s: the chest at %s is not on a 'C' tile" % [source, describe(cell)])
+			continue
+		var id := _text(entry, "id")
+		if id == "" or chests.any(func(other: Dictionary) -> bool: return other["id"] == id or other["cell"] == cell):
+			messages.append("%s: the chest at %s needs an \"id\" of its own" % [source, describe(cell)])
+			continue
+		chests.append({"cell": cell, "id": id})
 
 
 func _read_enemies(value: Variant, grid: RefCounted) -> void:
@@ -812,7 +837,7 @@ func carving_at(cell: Vector2i) -> Dictionary:
 	return {}
 
 
-## Every '>', 'N', '*' and 'A' in the grid needs its entry.
+## Every '>', 'N', 'C', '*' and 'A' in the grid needs its entry.
 func _check_missing(grid: RefCounted) -> void:
 	for group in grid.exit_groups():
 		var covered := false
@@ -824,6 +849,9 @@ func _check_missing(grid: RefCounted) -> void:
 	for cell in grid.npcs:
 		if npc_at(cell).is_empty() and not _mentioned([cell]):
 			messages.append("%s: the villager 'N' at %s has no entry in \"npcs\"" % [source, describe(cell)])
+	for cell in grid.chests:
+		if chest_at(cell).is_empty() and not _mentioned([cell]):
+			messages.append("%s: the chest 'C' at %s has no entry in \"chests\"" % [source, describe(cell)])
 	for cell in grid.carvings:
 		if carving_at(cell).is_empty() and not _mentioned([cell]):
 			messages.append("%s: the sun carving '*' at %s has no entry in \"carvings\"" % [source, describe(cell)])

@@ -29,7 +29,7 @@ func _init(level_grid: RefCounted, body_radius: float, solid_layer: int) -> void
 	_astar.update()
 	for r in level_grid.height:
 		for c in level_grid.width:
-			if level_grid.tile_at(c, r) in BLOCKING:
+			if level_grid.tile_at(c, r) in BLOCKING or Vector2i(c, r) in level_grid.chests:
 				_astar.set_point_solid(Vector2i(c, r))
 	var shape := SphereShape3D.new()
 	shape.radius = body_radius * 0.9

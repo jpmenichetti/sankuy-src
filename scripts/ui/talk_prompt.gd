@@ -1,5 +1,6 @@
 extends PanelContainer
-## The "Talk" prompt that floats over the villager Ulun can talk to: a rounded
+## The prompt that floats over the villager Ulun can talk to, or the thing he can
+## use, with a word for what Interact does ("Talk", "Open"): a rounded
 ## gold-edged bubble with the button as a round badge ("E" for keyboard and
 ## mouse, "A" for the gamepad), a little pointer and a gentle bob.
 
@@ -69,8 +70,9 @@ func _process(delta: float) -> void:
 
 
 ## Shows the prompt with its pointer at `screen_point`. `gamepad` picks the
-## button letter.
-func show_at(screen_point: Vector2, gamepad: bool, font_size: int) -> void:
+## button letter and `word` says what the button does.
+func show_at(screen_point: Vector2, gamepad: bool, font_size: int, word := "Talk") -> void:
+	_word.text = word
 	_anchor = screen_point
 	_badge.text = "A" if gamepad else "E"
 	if font_size != _size_px:
@@ -83,6 +85,10 @@ func hide_prompt() -> void:
 	visible = false
 	if _pointer:
 		_pointer.visible = false
+
+
+func shown_word() -> String:
+	return _word.text
 
 
 func button_letter() -> String:

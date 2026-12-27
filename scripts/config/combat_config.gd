@@ -4,8 +4,10 @@ extends "res://scripts/config/config_base.gd"
 ## Edit config/combat.tres. Distances are in tiles, times in seconds.
 
 @export_group("Hearts")
-## How many hearts Ulun has.
+## How many hearts Ulun has before he opens any chest.
 @export var max_hearts: int = 3
+## How many more each heart chest gives him.
+@export var hearts_per_chest: int = 1
 ## Hearts a deer's charge takes.
 @export var charge_damage: int = 1
 ## Seconds after a hit during which Ulun can't be hurt again.
@@ -46,6 +48,7 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "max_hearts", 1, 20)
+	_clamp_field(report, "hearts_per_chest", 0, 5)
 	_clamp_field(report, "charge_damage", 0, 20)
 	_clamp_field(report, "unhurtable_seconds", 0.0, 5.0)
 	_clamp_field(report, "blink_hz", 1.0, 30.0)

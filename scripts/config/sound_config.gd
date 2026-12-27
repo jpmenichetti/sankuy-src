@@ -16,6 +16,10 @@ extends "res://scripts/config/config_base.gd"
 ## The ruins: the ground shaking and a sealed wall sliding down.
 @export var rumble_volume_db: float = -4.0
 @export var stone_scrape_volume_db: float = -6.0
+## A heart chest: opening, the heart coming out, each heart filling.
+@export var chest_open_volume_db: float = -5.0
+@export var heart_chime_volume_db: float = -8.0
+@export var heart_tick_volume_db: float = -8.0
 
 @export_group("Distance")
 ## How a deer's sounds fade with distance beyond their full-volume range:
@@ -37,7 +41,8 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	for field in ["master_volume_db", "deer_hoof_volume_db", "deer_snort_volume_db", "deer_crash_volume_db",
-			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db", "rumble_volume_db", "stone_scrape_volume_db"]:
+			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db", "rumble_volume_db", "stone_scrape_volume_db",
+			"chest_open_volume_db", "heart_chime_volume_db", "heart_tick_volume_db"]:
 		_clamp_field(report, field, -60.0, 12.0)
 	_clamp_field(report, "fade_model", 0, 2)
 	for field in ["deer_hoof_full_volume_tiles", "deer_snort_full_volume_tiles", "deer_crash_full_volume_tiles",

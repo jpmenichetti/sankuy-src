@@ -26,6 +26,8 @@ const StoryFlags := preload("res://scripts/story/story_flags.gd")
 const WorldHold := preload("res://scripts/story/world_hold.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const Chest := preload("res://scripts/props/chest.gd")
+const ChestOpening := preload("res://scripts/props/chest_opening.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
@@ -81,7 +83,7 @@ var story: RefCounted = StoryFlags.new()
 ## changes and camera cues.
 var world: RefCounted = WorldHold.new()
 var runner: RefCounted
-## The villager Ulun can talk to right now, or null.
+## The villager Ulun can talk to right now, or the thing he can use, or null.
 var talk_target: Node
 ## Kalunuyki's see-through figure.
 var spirit: Node3D
@@ -124,6 +126,8 @@ var _broken_exit: Dictionary = {}
 ## Where Ulun comes back after falling: the last checkpoint he entered on this
 ## map, else the map's start.
 var _return_cell := Vector2i.ZERO
+## The chest opening that is running, if any.
+var _using: Node
 ## Tiles the story changed when the map opened (green crop rows).
 var _story_tiles := {}
 
@@ -204,7 +208,10 @@ func _physics_process(_delta: float) -> void:
 	if runner.is_playing():
 		_clear_talk_target()
 		return
-	_update_talk_target()
+	if world.is_held():
+		_clear_talk_target()
+	else:
+		_update_talk_target()
 	_update_carvings(_delta)
 	_update_hidden_areas()
 	_lower_ulun_on_steps()
@@ -235,7 +242,7 @@ func _process(_delta: float) -> void:
 		_point_bubble()
 	elif talk_target != null:
 		var head: Vector3 = talk_target.global_position + Vector3.UP * (talk_target.head_height() + 0.1)
-		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size)
+		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size, talk_target.prompt if "prompt" in talk_target else "Talk")
 	else:
 		talk_prompt.hide_prompt()
 
@@ -422,7 +429,7 @@ func _quit() -> void:
 ## respawn or walk-in. (Timers keep running while the game is paused, so
 ## these gates are what keep those from finishing behind the menu.)
 func _can_open_menu() -> bool:
-	return not (runner.is_playing() or _changing_map or _restarting or _walking_in or menu.is_open())
+	return not (runner.is_playing() or world.is_held() or _changing_map or _restarting or _walking_in or menu.is_open())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -443,7 +450,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			runner.interact()
 			get_viewport().set_input_as_handled()
 		elif talk_target != null and not _changing_map and not _restarting:
-			_talk_to(talk_target)
+			_use(talk_target)
 			get_viewport().set_input_as_handled()
 	elif runner.state == DialogRunner.State.CHOOSING:
 		if event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
@@ -476,6 +483,9 @@ func _restore_props() -> void:
 			for i in area.sections.size():
 				if story.has(_section_flag(area, i)):
 					area.show_section(i)
+	for chest in get_tree().get_nodes_in_group(Chest.GROUP):
+		if chest is Chest and level_root.is_ancestor_of(chest) and story.has(Chest.flag(chest.id)):
+			chest.show_open()
 	_update_altar()
 
 
@@ -664,9 +674,54 @@ func _apply_sword_state() -> void:
 
 
 func _on_flag_changed(flag: String, _on: bool) -> void:
+	if flag.begins_with(Chest.flag("")):
+		_apply_hearts()
 	if flag == "has_sword" or flag == EYE_AWAY_FLAG or flag in SCALE_FLAGS:
 		_apply_sword_state()
 	_refresh_exits()
+
+
+# --- hearts and chests ---
+
+## Ulun's hearts follow the chests the story remembers.
+func _apply_hearts() -> void:
+	var opened: int = story.all_flags().filter(func(flag: String) -> bool: return flag.begins_with(Chest.flag(""))).size()
+	ulun.health.set_extra(opened * ConfigStore.combat.hearts_per_chest)
+
+
+## Opens a chest while the world stands still. The story remembers it when the
+## heart lands.
+func _open_chest(chest: Chest) -> void:
+	_hold("chest", true)
+	ulun.look_toward(chest.global_position)
+	var opening := ChestOpening.new()
+	_using = opening
+	opening.setup(chest, hearts_hud, ulun.health, ConfigStore.chest)
+	opening.sound.connect(play_sound)
+	opening.lid_opened.connect(func() -> void: Effects.dust(map_root, chest.global_position + Vector3.UP * 0.4, 0.0, ConfigStore.level))
+	opening.landed.connect(func() -> void: story.set_flag(Chest.flag(chest.id)))
+	opening.finished.connect(func() -> void:
+		ulun.stop_looking()
+		_hold("chest", false))
+	$Hud.add_child(opening)
+	$Hud.move_child(opening, _fade.get_index())
+
+
+## Drops a chest opening or rest that the map change cut short.
+func _stop_using() -> void:
+	if is_instance_valid(_using):
+		_using.free()
+	_using = null
+	ulun.stop_looking()
+	for reason in ["chest", "rest"]:
+		world.set_held(reason, false)
+	_refresh_controls()
+
+
+func _hold(reason: String, on: bool) -> void:
+	world.set_held(reason, on)
+	_clear_talk_target()
+	_refresh_controls()
 
 
 # --- maps ---
@@ -693,6 +748,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	companion = loaded["companion"]
 	level_name = map_name
 	_companions.clear()
+	_stop_using()
 	spirit.vanish()
 	if map_root:
 		remove_child(map_root)
@@ -857,15 +913,20 @@ func _spawn_crowd() -> void:
 
 
 func _update_talk_target() -> void:
-	var villagers := get_tree().get_nodes_in_group("npcs")
-	var picked: Node = Villager.pick(villagers, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
-	if picked != null and picked.current_scene(story) == "":
-		picked = null
-	talk_target = picked
+	var near := get_tree().get_nodes_in_group("npcs").filter(func(villager: Node) -> bool: return villager.current_scene(story) != "")
+	near.append_array(get_tree().get_nodes_in_group(Chest.GROUP).filter(func(thing: Node) -> bool: return thing.can_use()))
+	talk_target = Villager.pick(near, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
 
 
 func _clear_talk_target() -> void:
 	talk_target = null
+
+
+func _use(target: Node) -> void:
+	if target is Chest:
+		_open_chest(target)
+	else:
+		_talk_to(target)
 
 
 func _talk_to(villager: Node) -> void:
