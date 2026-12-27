@@ -4,6 +4,7 @@ extends Node
 ##   F5 (debug_reload)            reloads the config and dialog files while the game runs
 ##   F6 (debug_next_map)          jumps to the next map in dev_maps
 ##   F7 (debug_toggle_sword)      gives or takes away the sword
+##   F8 (debug_next_part)         jumps to the next part of the chapter
 ##   G or Back (debug_toggle_gold) previews the gold cone
 
 ## Emitted when the gold preview is switched on or off.
@@ -12,6 +13,8 @@ signal gold_preview_changed(on: bool)
 signal next_map_requested
 ## F7 was pressed: the game gives or takes the sword.
 signal sword_toggled
+## F8 was pressed: the game opens the next part of the chapter.
+signal next_part_requested
 
 var gold_preview := false
 ## Where configs come from and where messages go. Tests swap these.
@@ -36,6 +39,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		next_map()
 	elif event.is_action_pressed("debug_toggle_sword"):
 		toggle_sword()
+	elif event.is_action_pressed("debug_next_part"):
+		next_part()
 
 
 ## Reloads the configs and the dialog files and shows the report. Does
@@ -70,6 +75,14 @@ func next_map() -> bool:
 	if not store.debug.dev_tools_enabled:
 		return false
 	next_map_requested.emit()
+	return true
+
+
+## Asks the game for the next part of the chapter. Does nothing with dev tools off.
+func next_part() -> bool:
+	if not store.debug.dev_tools_enabled:
+		return false
+	next_part_requested.emit()
 	return true
 
 

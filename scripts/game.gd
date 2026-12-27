@@ -28,6 +28,7 @@ const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Ambience := preload("res://scripts/audio/ambience.gd")
 const Water := preload("res://scripts/props/water.gd")
+const ChapterParts := preload("res://scripts/story/chapter_parts.gd")
 const Herds := preload("res://scripts/enemies/herds.gd")
 const LookForEvent := preload("res://scripts/story/look_for_event.gd")
 const Chest := preload("res://scripts/props/chest.gd")
@@ -143,6 +144,8 @@ var _water_grey := 0.0
 var _ambience: Node
 ## The herds of the open map.
 var herds: Node
+## The part of the chapter F8 opened last.
+var _part := -1
 
 
 func _ready() -> void:
@@ -185,6 +188,7 @@ func _ready() -> void:
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
+	DevKeys.next_part_requested.connect(open_next_part)
 	ulun.health.changed.connect(hearts_hud.show_hearts)
 	hearts_hud.show_hearts(ulun.health.hearts, ulun.health.max_hearts)
 	ulun.died.connect(_on_ulun_died)
@@ -786,6 +790,29 @@ func open_next_dev_map() -> void:
 	_play_pending_start_scene()
 
 
+## F8: opens the next part of the chapter with exactly the story it needs,
+## whatever was played before. After the last one comes the first.
+func open_next_part() -> void:
+	if _changing_map or _restarting or _cue_active or menu.is_open():
+		return
+	var chapter := ChapterParts.load_file()
+	for line in chapter.errors:
+		MessageOverlay.add_persistent(line)
+	if chapter.parts.is_empty():
+		return
+	_part = (_part + 1) % chapter.parts.size()
+	var part: Dictionary = chapter.parts[_part]
+	runner.stop()
+	ulun.aim_enabled = false
+	story.start_from(part["flags"])
+	load_map(part["map"], part["arrive"])
+	_apply_hearts()
+	ulun.health.reset()
+	_play_pending_start_scene()
+	_refresh_controls()
+	MessageOverlay.add_transient("Part %d of %d: %s" % [_part + 1, chapter.parts.size(), part["name"]])
+
+
 ## Builds the named map and puts Ulun on the named arrival spot (or the map's
 ## start). The old map's nodes are freed.
 func load_map(map_name: String, arrival: String = "") -> void:
@@ -1223,10 +1250,10 @@ func _play_healed_scene(scene: String) -> void:
 	if story.seen(scene):
 		return
 	_hold("healed", true)
-	var here := level_name
+	var here := map_root
 	get_tree().create_timer(ConfigStore.herd.heal_scene_seconds, false).timeout.connect(func() -> void:
-		_hold("healed", false)
-		if level_name == here and not _restarting:
+		if map_root == here:
+			_hold("healed", false)
 			runner.play(scene))
 
 
@@ -1257,7 +1284,7 @@ func _on_herd_left(entry: Dictionary) -> void:
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M4: %s" % title
+	var text := "Sankuy M5: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
-		text += "   [F5 reload, F6 next map, F7 sword, G gold cone]"
+		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, G gold cone]"
 	return text

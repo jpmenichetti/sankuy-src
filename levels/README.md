@@ -96,3 +96,5 @@ message in the top-left corner names the line and column.
 The map that opens is set by `start_level` in `config/level.tres` (add
 `@arrival_name` to land on a named arrival). In the game, F6 jumps to the next
 map in `dev_maps` (`config/debug.tres`) and F7 gives or takes the sword.
+F8 jumps to the next part of the chapter, with the right story and sword; the
+parts are in `config/chapter_parts.json`.

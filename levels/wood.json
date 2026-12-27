@@ -11,6 +11,7 @@
   ],
   "arrivals": {
     "from_river": [14, 4],
+    "before_clearing": [14, 24],
     "from_shrine": [10, 48]
   },
   "exits": [

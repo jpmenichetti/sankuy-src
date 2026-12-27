@@ -93,6 +93,17 @@ func skip() -> void:
 			_step()
 
 
+## Drops the scene where it is: nothing more of it runs and it isn't recorded
+## as seen.
+func stop() -> void:
+	state = State.IDLE
+	current_scene = ""
+	current_speaker = ""
+	skipping = false
+	_items = []
+	box.hide_box()
+
+
 ## Up or down (step -1 or 1) while a choice is showing.
 func move_choice(step: int) -> void:
 	if state == State.CHOOSING:

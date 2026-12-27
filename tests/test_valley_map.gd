@@ -21,7 +21,7 @@ func test_the_real_file_is_clean_and_has_the_planned_areas() -> void:
 	var map := _real()
 	assert_eq(map.errors, [], "no problems")
 	assert_eq(map.picture, "valley_map", "the picture")
-	for id in ["farm", "village", "ruins", "hills", "streams", "river", "siltikalun"]:
+	for id in ["farm", "village", "ruins", "hills", "streams", "river", "grey_wood", "siltikalun"]:
 		assert_false(map.area(id).is_empty(), "area %s exists" % id)
 
 
@@ -43,6 +43,20 @@ func test_the_first_scale_lifts_the_hills_and_the_streams_together() -> void:
 	var lifted = map.lifted_ids(_story(["seen:shrine_scale"]))
 	assert_eq(lifted, ["hills", "streams"], "the hills and the three streams")
 	assert_eq(map.area("streams")["lines"].size(), 3, "three streams")
+
+
+func test_the_river_the_wood_and_the_shrine_each_lift_on_their_own_visit() -> void:
+	var map := _real()
+	var visited: Array = []
+	var expected: Array = []
+	for place in [["river", "river"], ["wood", "grey_wood"], ["siltikalun", "siltikalun"]]:
+		assert_eq(map.lifted_ids(_story(visited)), expected, "before %s" % place[0])
+		visited.append("visited:" + place[0])
+		expected.append(place[1])
+		assert_eq(map.lifted_ids(_story(visited)), expected, "after %s" % place[0])
+		var area: Dictionary = map.area_for_map(place[0])
+		assert_eq(area["id"], place[1], "%s is in its area" % place[0])
+		assert_true(Geometry2D.is_point_in_polygon(area["marker"], PackedVector2Array(area["outline"])), "the marker is inside it")
 
 
 func test_the_ruins_have_no_fog_patch_of_their_own() -> void:
