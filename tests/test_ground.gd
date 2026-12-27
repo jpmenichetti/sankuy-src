@@ -165,6 +165,5 @@ func test_repainting_a_changed_map_matches_painting_it_whole() -> void:
 
 func _flags(flags: Array) -> RefCounted:
 	var story := preload("res://scripts/story/story_flags.gd").new()
-	for flag in flags:
-		story.set_flag(flag)
+	story.start_from(flags)
 	return story

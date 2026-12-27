@@ -35,7 +35,7 @@ one tile is one step of walking (one world unit).
 | `s` | Tree stump (blocks walking, you can see over it) |
 | `w` | Stack of firewood (blocks walking, you can see over it) |
 
-`K B S` are for later milestones. For now they are drawn as floor.
+`K B` are for later milestones. For now they are drawn as floor.
 
 ## The companion file
 

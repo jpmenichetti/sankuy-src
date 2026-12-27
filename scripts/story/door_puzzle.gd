@@ -103,7 +103,7 @@ func _open() -> void:
 	var scene: String = _entry["opens_scene"]
 	var shake: float = ConfigStore.camera.look_shake_seconds
 	game.play_sound("rumble")
-	game.show_cue(door.global_position * Vector3(1, 0, 1), seconds + shake + 0.6, func() -> void:
+	game.show_cue(door.global_position * Vector3(1, 0, 1), seconds + shake + ConfigStore.puzzle.cue_settle_seconds, func() -> void:
 		# The way in is part of the map from now on.
 		game.story.set_flag(remembered)
 		if scene != "" and not game.story.seen(scene):
@@ -149,7 +149,7 @@ func _press() -> void:
 	var shake: float = ConfigStore.camera.look_shake_seconds
 	var seconds: float = config.pillar_sink_seconds
 	game.play_sound("stone_scrape")
-	game.show_cue(pillar.global_position * Vector3(1, 0, 1), seconds + shake + 0.6)
+	game.show_cue(pillar.global_position * Vector3(1, 0, 1), seconds + shake + ConfigStore.puzzle.cue_settle_seconds)
 	var sinking := pillar
 	get_tree().create_timer(shake).timeout.connect(func() -> void:
 		if is_instance_valid(sinking):

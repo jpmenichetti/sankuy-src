@@ -14,6 +14,7 @@ hint_near_tiles = 9.0
 pillar_height_tiles = 1.9
 pillar_width_tiles = 0.92
 pillar_sink_seconds = 1.6
+cue_settle_seconds = 0.6
 button_press_seconds = 0.15
 button_radius_tiles = 0.42
 button_color = Color(1.9, 1.8, 1.55, 1)
