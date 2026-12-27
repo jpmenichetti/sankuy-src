@@ -343,3 +343,42 @@ func test_leaving_a_map_frees_the_level_built_ahead() -> void:
 	await _frames(2)
 	assert_false(is_instance_valid(ready), "freed")
 	await _stop(game)
+
+
+func test_the_carving_he_speaks_of_is_lit_as_he_arrives() -> void:
+	var game := await _game("ruins@from_farm", [])
+	await _frames(30)
+	assert_eq(game.runner.current_scene, "ruins_entrance", "he speaks on arriving")
+	assert_true(game.level_root.has_node("WallCarving"), "a large serpent on the wall")
+	var carving: Node3D = game.level_root.get_node("WallCarving")
+	var face := Vector2(carving.position.x, carving.position.z + 0.3)
+	assert_true(game.vision.visibility.is_point_visible(face), "inside the cone")
+	assert_true(face.distance_to(game.ulun.ground_position()) < ConfigStore.vision.cone_range_tiles, "and in range")
+	await _stop(game)
+
+
+func test_he_speaks_of_the_sun_once_and_only_before_the_sword() -> void:
+	var game := await _game("ruins@from_farm", ["seen:ruins_entrance", "seen:ruins_statues"])
+	_stand_on(game, Vector2i(27, 6))
+	game.ulun.look.hold = Vector2.UP
+	await _frames(10)
+	assert_eq(game.runner.current_scene, "ruins_sun_seen", "the cone found it")
+	await _read(game)
+	await _frames(10)
+	assert_false(game.runner.is_playing(), "only once")
+	await _stop(game)
+	game = await _game("ruins@from_farm", ["has_sword", "seen:ruins_entrance", "seen:ruins_statues"])
+	_stand_on(game, Vector2i(27, 6))
+	game.ulun.look.hold = Vector2.UP
+	await _frames(10)
+	assert_true(game.runner.current_scene != "ruins_sun_seen", "with the sword it opens the way instead")
+	await _stop(game)
+
+
+func test_the_statues_are_spoken_of_halfway_along_the_hidden_corridor() -> void:
+	var companion: RefCounted = Loader.load_map("ruins")["companion"]
+	var story := _story(["has_sword", "carving:ruins:27,3", "seen:ruins_entrance"])
+	for x in range(27, 31):
+		assert_true(Loader.trigger_under(companion, Vector2i(x, 10), story).is_empty(), "silent by the secret door, column %d" % x)
+	for row in [10, 11]:
+		assert_eq(Loader.trigger_under(companion, Vector2i(16, row), story).get("scene", ""), "ruins_statues_after", "row %d" % row)

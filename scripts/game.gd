@@ -279,7 +279,7 @@ func _physics_process(_delta: float) -> void:
 		_clear_talk_target()
 	else:
 		_update_talk_target()
-	if not world.is_held() and _notice_chest():
+	if not world.is_held() and (_notice_chest() or _notice_carving()):
 		return
 	_update_carvings(_delta)
 	if not world.is_held():
@@ -302,7 +302,8 @@ func _physics_process(_delta: float) -> void:
 		_return_cell = checkpoint["back"]
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
-		runner.play(trigger["scene"])
+		if runner.play(trigger["scene"]) and trigger["look_at"] != null:
+			ulun.look_toward(Grid.world_position(trigger["look_at"]))
 		return
 	var entry := MapLoader.exit_under(companion, cell, story)
 	if not entry.is_empty():
@@ -849,6 +850,21 @@ func _notice_chest() -> bool:
 			continue
 		if runner.play(scene):
 			ulun.look_toward(chest.global_position)
+			return true
+	return false
+
+
+## The same for a sun carving: its scene plays the first time the cone finds it.
+func _notice_carving() -> bool:
+	for carving in get_tree().get_nodes_in_group("carvings"):
+		if not level_root.is_ancestor_of(carving):
+			continue
+		var entry: Dictionary = carving.get_meta("entry", {})
+		var scene: String = entry.get("seen_scene", "")
+		if scene == "" or story.seen(scene) or not story.passes([], entry["seen_unless"]) or not vision.visibility.is_point_visible(carving.sight_point()):
+			continue
+		if runner.play(scene):
+			ulun.look_toward(carving.global_position)
 			return true
 	return false
 

@@ -118,6 +118,8 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var block := PushBlock.new()
 		block.setup(entry["id"], entry["track"], entry["start"], grid, ConfigStore.puzzle, wall_layers)
 		root.add_child(block)
+	if companion != null and not companion.wall_carving.is_empty():
+		_add_wall_carving(root, companion.wall_carving, level)
 	for entry in companion.resting_places if companion != null else []:
 		var place := RestingPlace.new()
 		place.setup(entry["cell"], entry["kind"], ConfigStore.rest, 1 << (level.solid_layer - 1))
@@ -389,7 +391,35 @@ static func _bare_walls(companion: RefCounted) -> Dictionary:
 		if entry["kind"] == "drawings":
 			for x: int in Offerings.DRAWING_WALLS:
 				out[entry["cell"] + Vector2i(x, -1)] = true
+	var carved: Dictionary = companion.wall_carving if companion != null else {}
+	if not carved.is_empty():
+		var half: int = ceili(carved["width"] / 2.0 - 0.5)
+		for x in range(-half, half + 1):
+			out[carved["cell"] + Vector2i(x, 0)] = true
 	return out
+
+
+## A large serpent cut into the south face of a wall, the face the camera sees.
+## The picture is square with the carved slab across its middle, so the quad is
+## as tall as it is wide.
+static func _add_wall_carving(root: Node3D, entry: Dictionary, level: Resource) -> void:
+	var panel := MeshInstance3D.new()
+	panel.name = "WallCarving"
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * entry["width"]
+	panel.mesh = mesh
+	var has_art := ResourceLoader.exists(AncientWall.SERPENT_PICTURE)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = level.wall_carving_tint if has_art else level.ruin_wall_color.darkened(0.35)
+	if has_art:
+		material.albedo_texture = load(AncientWall.SERPENT_PICTURE)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	else:
+		mesh.size.y = 0.7
+	panel.material_override = material
+	var cell: Vector2i = entry["cell"]
+	panel.position = Vector3(cell.x + 0.5, level.wall_height * 0.5, cell.y + 1.02)
+	root.add_child(panel)
 
 
 ## The tile drawn at a cell: the override when there is one.

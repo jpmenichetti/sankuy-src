@@ -167,6 +167,8 @@ extends "res://scripts/config/config_base.gd"
 ## Floor and wall colors of dark interiors, used until ruin_floor.png arrives (walls use the stone image).
 @export var ruin_floor_color: Color = Color(0.46, 0.45, 0.42)
 @export var ruin_wall_color: Color = Color(0.5, 0.48, 0.45)
+## The tint of a large serpent carved into a wall.
+@export var wall_carving_tint: Color = Color(1.7, 1.62, 1.45)
 ## A worn wall block is at least this share of the full wall height (1 = no wear).
 @export var ruin_block_min_share: float = 0.65
 ## Chance a wall tile has a broken corner, a pile of rubble at its foot, a serpent panel, hanging roots, vines.

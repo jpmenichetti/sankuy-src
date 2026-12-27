@@ -80,13 +80,14 @@ still opens.
 | `arrivals` | Named spots where Ulun can land: `{"from_farm": [12, 3]}`. Never on a `>` |
 | `exits` | `{"at": [16, 46], "to": "village", "arrive": "from_farm"}`. `at` is any tile of the exit. Optional `when` and `unless` (story flags), `hidden_as` and `closed_as` (the tile drawn while it isn't open) |
 | `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played. `when` and `unless` next to `id` decide whether the villager is on the map at all |
-| `carvings` | `{"at": [3, 12], "opens": [[5, 12], [6, 12]], "scene": "name"}`: a `*` and the `D` walls it opens when the gold cone rests on it. `scene` is optional. Every `*` needs an entry. With `"link": "eyes"` instead of `opens`, it is one eye of the `shrine_door` with that link |
+| `carvings` | `{"at": [3, 12], "opens": [[5, 12], [6, 12]], "scene": "name"}`: a `*` and the `D` walls it opens when the gold cone rests on it. `scene` is optional. Every `*` needs an entry. With `"link": "eyes"` instead of `opens`, it is one eye of the `shrine_door` with that link Optional `"seen_scene"` plays once, the first time the cone finds the carving, while none of its `"seen_unless"` flags are set. |
+| `wall_carving` | `{"at": [4, 11], "width": 3}`: a large serpent cut into the wall (`#`) whose south face the camera sees. `at` is the middle tile. The wall there is kept bare. |
 | `worn` | `[{"at": [7, 8], "radius": 1.6}]`: patches of bare, trodden earth (cell and size in tiles). Wells, exits and house doors get their own without being listed. |
 | `ground` | `{"dryness": 0.3, "greenness": 0.0, "flowers": 0.5}`: how this map's grass looks. `dryness` and `greenness` go from 0 to 1; `flowers` is how many flowers next to the usual (1), up to 5. Every part is optional. |
 | `buildings` | `[{"cells": [[4, 7], [7, 13]], "variant": 1}]`: a block of `#` tiles (two corners) drawn as a house instead of a plain wall. `variant` is 1, 2 or 3 (three roof shapes). Every cell of the block must be `#`; it still blocks walking and sight. |
 | `hidden_areas` | `{"reveal": "carving:ruins:27,3", "sections": [{"cells": [[11, 5], [12, 31]], "enter": [[10, 29], [12, 31]]}]}`: stone hides these cells until the `reveal` flag is set (a carving's flag is `carving:<map>:<column>,<line>`, counted from 0). Then each section (a rectangle of the real map, two corners) appears when Ulun first steps into its `enter` rectangle (the whole section when left out) and stays. With `"at_once": true` a section shows as soon as the stone goes. Sections must not overlap and must not hold props (`D`, `*`, `A`, `G`); a chest is fine |
 | `altar` | `{"at": [4, 20], "scene": "ruins_find_sword", "unless": ["has_sword"]}`: what pressing Interact at the `A` plays |
-| `triggers` | `{"cells": [[a, b], [c, d]], "scene": "name"}`: two corners of a rectangle. Plays once when Ulun steps in. Optional `when` and `unless` |
+| `triggers` | `{"cells": [[a, b], [c, d]], "scene": "name"}`: two corners of a rectangle. Plays once when Ulun steps in. Optional `when` and `unless` Optional `"look_at": [4, 11]` turns Ulun toward that cell while the scene plays. |
 
 The light, the water, the crop rows and who is present are read when the map
 opens, so nothing changes in front of the player.
