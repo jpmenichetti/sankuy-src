@@ -1,5 +1,5 @@
 # Asset request: stag
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5, round 1 (the first deer and the leader of the herd in the grey wood)
 Files to save in assets/incoming/:
@@ -16,7 +16,7 @@ Files to save in assets/incoming/:
 
 Why: the first animal Ulun fights is an antlered stag, and the crash of its antlers wakes the herd. Do the five poisoned images first. The healed ones are seen for a few seconds.
 
-Received 2026-12-27: the five poisoned images and the healed side, front, front side and back side, imported and in the game. Still missing: `stag_healed_back.png`.
+Received 2026-12-27: all ten images, imported and in the game.
 
 Notes for Claude Code:
 
