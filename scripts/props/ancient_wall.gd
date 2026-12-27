@@ -39,8 +39,9 @@ static func block_heights(cell: Vector2i, height: float, config: Resource) -> Ar
 
 
 ## The picture of the tile's blocks and rubble. `toward` is the direction of
-## an open floor neighbour (or Vector2i.ZERO), where the rubble lies.
-static func make_visual(cell: Vector2i, height: float, config: Resource, materials: Array[StandardMaterial3D], toward: Vector2i) -> Node3D:
+## an open floor neighbour (or Vector2i.ZERO), where the rubble lies. No block is
+## lower than `lowest` tiles.
+static func make_visual(cell: Vector2i, height: float, config: Resource, materials: Array[StandardMaterial3D], toward: Vector2i, lowest := 0.0) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Worn"
 	var heights := block_heights(cell, height, config)
@@ -48,7 +49,7 @@ static func make_visual(cell: Vector2i, height: float, config: Resource, materia
 	for i in 4:
 		var ix := i % 2
 		var iy := i / 2
-		var h: float = heights[i]
+		var h: float = maxf(heights[i], lowest)
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(0.5, h, 0.5)
 		var block := MeshInstance3D.new()

@@ -1,14 +1,21 @@
 extends RefCounted
 ## What people left in the shrine: neat rows of clay bowls and a clay lamb, the
-## wreck of a fight, and what children drew on the wall. Built from simple
-## shapes; the drawings use their picture once it exists.
+## wreck of a fight, and what children drew on the wall in chalk.
 
-const DRAWINGS := "res://assets/textures/child_drawings.png"
+const DRAWINGS := "res://assets/illustrations/child_drawings.png"
+const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
+const CHALK_SHADER := preload("res://scripts/props/chalk.gdshader")
+const SCRAPES_SHADER := preload("res://scripts/props/scrapes.gdshader")
 const Wall := preload("res://scripts/props/ancient_wall.gd")
 const CLAY := Color(0.72, 0.43, 0.3)
-const CHALK := Color(0.92, 0.9, 0.82)
 const BRONZE := Color(0.72, 0.5, 0.22)
-const DRAWING_SIZE := Vector2(3.0, 0.9)
+## The chalk on the wall, and the part of its picture that has any.
+const DRAWING_SIZE := Vector2(4.0, 0.88)
+const DRAWING_SHOWN := Vector2(0.16, 0.82)
+## How high the wall behind it is at least, so no face is lost.
+const DRAWING_TOP := 0.92
+## The wall tiles it covers, counted from the one behind the spot.
+const DRAWING_WALLS := [-2, -1, 0, 1]
 
 
 ## Builds `kind` under `root`, which stands on its cell. Returns the size of
@@ -53,85 +60,63 @@ static func _struggle(root: Node3D) -> void:
 	var plate := _ball(root, Vector3(0.34, 0.12, 0.24), Vector3(0.15, 0.04, 0.1), BRONZE)
 	plate.rotation = Vector3(0.25, 0.6, 0.2)
 	_box(root, Vector3(0.34, 0.05, 0.07), Vector3(0.2, 0.13, 0.12), BRONZE.darkened(0.35)).rotation = Vector3(0.2, 0.6, 0.1)
-	# Long scrapes toward the way in, with a gap where the water crosses.
-	for z: float in [-0.12, 0.1, 0.24]:
-		_groove(root, Vector2(-0.4, z), Vector2(-2.4, -1.5 + z))
-		_groove(root, Vector2(-3.7, -2.0 + z), Vector2(-7.6, -2.0 + z))
+	# Something heavy was dragged toward the way in; the water has washed the
+	# marks away where it crosses.
+	_scrape(root, Vector2(-0.3, 0.1), Vector2(-2.7, -1.6), 0.95, 1.0)
+	_scrape(root, Vector2(-0.9, 0.35), Vector2(-2.5, -1.15), 0.6, 4.0)
+	_scrape(root, Vector2(-3.5, -1.85), Vector2(-8.0, -2.05), 1.0, 2.0)
+	_scrape(root, Vector2(-4.1, -1.45), Vector2(-6.4, -1.95), 0.55, 6.0)
 	# Cuts of a blade in the wall beside the way out.
-	for i in 3:
-		var cut := _box(root, Vector3(0.75, 0.05, 0.05), Vector3(2.75, 0.45 + i * 0.17, -6.35), Color(0.1, 0.1, 0.1))
-		cut.rotation.z = 0.5 + i * 0.12
+	for cut in [[2.98, 0.48, 0.85, 0.62], [3.08, 0.36, 0.7, 0.5], [2.9, 0.42, 0.55, -0.5]]:
+		var slash := _strip(root, Vector2(cut[2], 0.3), cut[0], true)
+		slash.position = Vector3(cut[0], cut[1], -6.485)
+		slash.rotation.z = cut[3]
 
 
+## The chalk on the wall behind the spot (its face is half a tile away).
 static func _drawings(root: Node3D, level: Resource) -> void:
+	if not ResourceLoader.exists(DRAWINGS):
+		return
+	var material := ShaderMaterial.new()
+	material.shader = CHALK_SHADER
+	material.set_shader_parameter("drawing", load(DRAWINGS))
+	if ResourceLoader.exists(STONE_TEXTURE):
+		material.set_shader_parameter("stone", load(STONE_TEXTURE))
+	material.set_shader_parameter("stone_tiling", level.texture_tiling)
+	material.set_shader_parameter("size", DRAWING_SIZE)
+	material.set_shader_parameter("shown", DRAWING_SHOWN)
 	var quad := QuadMesh.new()
 	quad.size = DRAWING_SIZE
-	var material := StandardMaterial3D.new()
-	material.roughness = 1.0
-	material.albedo_color = level.wall_color.lightened(0.35)
 	quad.material = material
-	var board := Node3D.new()
-	board.name = "Drawings"
-	board.position = Vector3(0, 0.5, -0.5 + 0.14)
-	root.add_child(board)
-	var back := MeshInstance3D.new()
-	back.mesh = quad
-	board.add_child(back)
-	if ResourceLoader.exists(DRAWINGS):
-		material.albedo_texture = load(DRAWINGS)
-		material.albedo_color = Color.WHITE
-		return
-	# Stand-ins, in thick wobbly lines: the serpent smiling, the empty houses, and
-	# the serpent with its eyes scribbled out beside a tall figure.
-	_serpent(board, -1.0, CHALK, true)
-	for x: float in [-0.25, 0.05, 0.32]:
-		_lines(board, [[x - 0.09, -0.12], [x - 0.09, 0.06], [x, 0.17], [x + 0.09, 0.06], [x + 0.09, -0.12]], CHALK)
-	for x: float in [-0.2, 0.08, 0.3]:
-		_lines(board, [[x - 0.07, -0.3], [x + 0.07, -0.3], [x + 0.07, -0.24], [x - 0.07, -0.24], [x - 0.07, -0.3]], CHALK)
-		_lines(board, [[x - 0.05, -0.24], [x - 0.05, -0.17]], CHALK)
-		_lines(board, [[x + 0.05, -0.24], [x + 0.05, -0.17]], CHALK)
-	_serpent(board, 0.85, CHALK, false)
-	var dark := Color(0.16, 0.12, 0.12)
-	_lines(board, [[1.36, -0.36], [1.36, 0.22]], dark, 0.05)
-	_lines(board, [[1.24, 0.0], [1.36, 0.12], [1.47, -0.02]], dark, 0.035)
-	_lines(board, _circle(1.36, 0.3, 0.07), dark, 0.035)
+	var chalk := MeshInstance3D.new()
+	chalk.name = "Drawings"
+	chalk.mesh = quad
+	chalk.position = Vector3(-0.5, DRAWING_SIZE.y / 2.0 + 0.03, -0.5 + 0.012)
+	root.add_child(chalk)
 
 
-static func _serpent(board: Node3D, x: float, color: Color, smiling: bool) -> void:
-	var body := []
-	for i in 22:
-		var t := i / 21.0
-		body.append([x - 0.38 + t * 0.62, -0.22 + sin(t * 9.0) * 0.09])
-	_lines(board, body, color, 0.05)
-	_lines(board, [[x + 0.24, -0.18], [x + 0.2, 0.05]], color, 0.05)
-	_lines(board, _circle(x + 0.12, 0.17, 0.17), color)
-	for eye: float in [0.05, 0.19]:
-		if smiling:
-			_lines(board, _circle(x + eye, 0.21, 0.03), color, 0.022)
-		else:
-			var scribble := []
-			for i in 9:
-				scribble.append([x + eye - 0.055 + 0.11 * (i % 2), 0.16 + i * 0.012])
-			_lines(board, scribble, Color(0.16, 0.12, 0.12), 0.026)
-	var bend := -1.0 if smiling else 0.6
-	_lines(board, [[x + 0.04, 0.1], [x + 0.08, 0.1 + 0.03 * bend], [x + 0.16, 0.1 + 0.03 * bend], [x + 0.2, 0.1]], color, 0.024)
+## A trail of scratches on the floor from one spot to another.
+static func _scrape(root: Node3D, from: Vector2, to: Vector2, wide: float, salt: float) -> void:
+	var strip := _strip(root, Vector2(from.distance_to(to), wide), salt, false)
+	var middle := (from + to) / 2.0
+	strip.position = Vector3(middle.x, 0.018 + salt * 0.0005, middle.y)
+	strip.rotation = Vector3(-PI / 2.0, -(to - from).angle(), 0.0)
 
 
-static func _circle(x: float, y: float, radius: float) -> Array:
-	return range(13).map(func(i: int) -> Array: return [x + cos(TAU * i / 12.0) * radius, y + sin(TAU * i / 12.0) * radius])
-
-
-static func _lines(board: Node3D, points: Array, color: Color, wide := 0.03) -> void:
-	for i in range(1, points.size()):
-		var a := Vector2(points[i - 1][0], points[i - 1][1])
-		var b := Vector2(points[i][0], points[i][1])
-		var line := _box(board, Vector3(a.distance_to(b) + wide * 0.8, wide, 0.012), Vector3((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, 0.01), color)
-		line.rotation.z = (b - a).angle()
-
-
-static func _groove(root: Node3D, from: Vector2, to: Vector2) -> void:
-	var line := _box(root, Vector3(from.distance_to(to), 0.012, 0.06), Vector3((from.x + to.x) / 2.0, 0.012, (from.y + to.y) / 2.0), Color(0.17, 0.16, 0.16))
-	line.rotation.y = -(to - from).angle()
+static func _strip(root: Node3D, size: Vector2, salt: float, blade: bool) -> MeshInstance3D:
+	var material := ShaderMaterial.new()
+	material.shader = SCRAPES_SHADER
+	material.set_shader_parameter("long", size.x)
+	material.set_shader_parameter("wide", size.y)
+	material.set_shader_parameter("blade", 1.0 if blade else 0.0)
+	material.set_shader_parameter("seed", salt)
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.material = material
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	root.add_child(node)
+	return node
 
 
 static func _bowl(root: Node3D, at: Vector3, radius: float, color: Color) -> Node3D:

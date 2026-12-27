@@ -17,6 +17,8 @@ var _hall_entry := {}
 var _on_scratches := 0.0
 ## Counts up from the scrape in the hall; negative while nothing happens.
 var _turning := -1.0
+## How long he has waited for the last blades before he turns.
+var _waited := 0.0
 
 
 func restore(level_root: Node3D) -> void:
@@ -108,6 +110,7 @@ func _watch_hall() -> void:
 		return
 	if _inside(at, _hall_entry["lift"]):
 		_turning = 0.0
+		_waited = 0.0
 		game._hold("hall", true)
 		# He walks on toward the door, so nothing behind him is seen.
 		game.ulun.look_toward(Grid.world_position(_hall_entry["ahead"]))
@@ -130,6 +133,11 @@ func _turn_round(delta: float) -> void:
 		game.play_sound("stone_scrape")
 	var turn: float = scrape + config.statue_unseen_seconds + config.hall_turn_seconds
 	if before < turn and _turning >= turn:
+		# Not before every blade is up, or his light would stop them halfway.
+		_waited += delta
+		if not hall.is_settled() and _waited < hall.statues[0].longest_move_seconds():
+			_turning = before
+			return
 		game.ulun.look_toward(Grid.world_position(_hall_entry["back"]))
 	if _turning >= turn + config.hall_look_seconds:
 		_turning = -1.0

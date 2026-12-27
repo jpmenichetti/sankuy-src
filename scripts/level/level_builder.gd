@@ -37,6 +37,7 @@ const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
 const SunCarving := preload("res://scripts/props/sun_carving.gd")
 const HiddenWriting := preload("res://scripts/props/hidden_writing.gd")
 const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
+const Offerings := preload("res://scripts/props/offerings.gd")
 const WatchingStatue := preload("res://scripts/props/watching_statue.gd")
 const PushBlock := preload("res://scripts/props/push_block.gd")
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
@@ -221,6 +222,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	var stone := _material(level.ruin_wall_color if ancient else level.wall_color, STONE_TEXTURE, level.texture_tiling)
 	var worn: Array[StandardMaterial3D] = []
 	var detailed := {}
+	var bare := _bare_walls(companion)
 	if ancient:
 		worn = AncientWall.tinted(stone, level.ruin_tint_range)
 		detailed = _worn_cells(grid, overrides, every_wall)
@@ -263,7 +265,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		for c in grid.width:
 			if ancient and _tile(grid, overrides, c, r) == ".":
 				var wall_side := _side_where(grid, overrides, c, r, ["#"])
-				if wall_side != Vector2i.ZERO:
+				if wall_side != Vector2i.ZERO and not bare.has(Vector2i(c, r) + wall_side):
 					var column := RuinDressing.fallen_column(Vector2i(c, r), wall_side, level, worn[1])
 					if column != null:
 						root.add_child(column)
@@ -290,7 +292,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					_add_guardian(root, grid, c, r, solid_bit)
 				"#":
 					if detailed.has(Vector2i(c, r)):
-						_add_worn_wall(root, grid, overrides, Vector2i(c, r), maxf(level.wall_height, min_height), both, worn, level, greens.get(Vector2i(c, r), 0.0))
+						_add_worn_wall(root, grid, overrides, Vector2i(c, r), maxf(level.wall_height, min_height), both, worn, level, greens.get(Vector2i(c, r), 0.0), not bare.has(Vector2i(c, r)))
 				"D":
 					var sealed := SealedWall.new()
 					sealed.setup(Vector2i(c, r), maxf(level.wall_height, min_height), both, stone)
@@ -339,6 +341,16 @@ static func _broken_stones(grid: RefCounted, overrides: Dictionary, companion: R
 	return out
 
 
+## The wall tiles children drew on: nothing hangs there or lies in front of them.
+static func _bare_walls(companion: RefCounted) -> Dictionary:
+	var out := {}
+	for entry in companion.examine if companion != null else []:
+		if entry["kind"] == "drawings":
+			for x: int in Offerings.DRAWING_WALLS:
+				out[entry["cell"] + Vector2i(x, -1)] = true
+	return out
+
+
 ## The tile drawn at a cell: the override when there is one.
 static func _tile(grid: RefCounted, overrides: Dictionary, c: int, r: int) -> String:
 	return overrides.get(Vector2i(c, r), grid.tile_at(c, r))
@@ -369,11 +381,13 @@ static func _side_where(grid: RefCounted, overrides: Dictionary, c: int, r: int,
 
 ## A wall tile in the worn look: the same full box for walking and sight, with
 ## uneven blocks, rubble, panels, roots and vines on the sides that face the floor.
-static func _add_worn_wall(root: Node3D, grid: RefCounted, overrides: Dictionary, cell: Vector2i, height: float, layers: int, worn: Array[StandardMaterial3D], level: Resource, green: float) -> void:
+## One that isn't `dressed` is whole and has nothing on it or in front of it.
+static func _add_worn_wall(root: Node3D, grid: RefCounted, overrides: Dictionary, cell: Vector2i, height: float, layers: int, worn: Array[StandardMaterial3D], level: Resource, green: float, dressed := true) -> void:
 	var body := _add_body(root, "Walls", _box_shape(Vector3(1.0, height, 1.0)), Vector3(cell.x + 0.5, height / 2.0, cell.y + 0.5), layers)
-	body.add_child(AncientWall.make_visual(cell, height, level, worn, _side_where(grid, overrides, cell.x, cell.y, OPEN)))
+	var rubble := _side_where(grid, overrides, cell.x, cell.y, OPEN) if dressed else Vector2i.ZERO
+	body.add_child(AncientWall.make_visual(cell, height, level, worn, rubble, 0.0 if dressed else Offerings.DRAWING_TOP))
 	for step in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
-		if _tile(grid, overrides, cell.x + step.x, cell.y + step.y) in OPEN:
+		if dressed and _tile(grid, overrides, cell.x + step.x, cell.y + step.y) in OPEN:
 			RuinDressing.dress_face(body, cell, step, height, level, green)
 
 

@@ -10,11 +10,16 @@ class Stub:
 	var pose := 0
 	var flipped := false
 	var changes := 0
+	var frozen := 0
 
-	func take_pose(new_pose: int, left: bool) -> void:
+	func move_toward_pose(new_pose: int, left: bool, _delta: float) -> bool:
+		changes += int(pose != new_pose or flipped != left)
 		pose = new_pose
 		flipped = left
-		changes += 1
+		return true
+
+	func freeze() -> void:
+		frozen += 1
 
 
 func _hall() -> RefCounted:
@@ -47,6 +52,57 @@ func test_bowed_statues_stay_as_they_are() -> void:
 	for i in 60:
 		assert_eq(hall.tick([false, false], [true, true], 0.1), 0)
 	assert_eq(hall.statues[0].changes, 0)
+
+
+func _real_statue() -> Statue:
+	var statue := Statue.new()
+	statue.setup(Vector2i(1, 1), ConfigStore.puzzle, 1)
+	return statue
+
+
+func test_it_goes_through_the_pictures_between_two_poses() -> void:
+	var statue := _real_statue()
+	var steps := [statue.step]
+	for i in 100:
+		var there := statue.move_toward_pose(Pose.LIFTED, true, ConfigStore.puzzle.statue_step_seconds / 2.0)
+		if steps[-1] != statue.step:
+			steps.append(statue.step)
+		if there:
+			break
+	assert_eq(steps, [0, 1, 2, 3, 4, 5, 6, 7], "one after the other")
+	assert_eq(statue.pose, Pose.LIFTED)
+	assert_true(statue.flipped)
+	statue.free()
+
+
+func test_caught_halfway_it_stops_and_later_goes_on() -> void:
+	var statue := _real_statue()
+	var hall := WatchingHall.new([statue], 0.0)
+	hall.wanted = Pose.RAISED
+	assert_eq(hall.tick([false], [false], ConfigStore.puzzle.statue_step_seconds * 1.2), 1, "it begins")
+	assert_eq(statue.step, 1)
+	for i in 60:
+		assert_eq(hall.tick([true], [true], 0.1), 0)
+	assert_eq(statue.step, 1, "still halfway, in the light")
+	assert_eq(statue.pose, Pose.BOWED, "the last pose it reached")
+	for i in 60:
+		hall.tick([false], [false], 0.1)
+	assert_eq(statue.pose, Pose.RAISED)
+	statue.free()
+
+
+func test_to_face_the_other_way_it_first_looks_straight_ahead() -> void:
+	var statue := _real_statue()
+	statue.take_pose(Pose.RAISED, false)
+	var lowest := statue.step
+	var seconds := 0.0
+	while not statue.move_toward_pose(Pose.RAISED, true, 0.02) and seconds < 10.0:
+		seconds += 0.02
+		lowest = mini(lowest, statue.step)
+	assert_eq(lowest, 0)
+	assert_true(statue.flipped)
+	assert_true(seconds <= statue.longest_move_seconds(), "no longer than it says")
+	statue.free()
 
 
 func test_a_missing_picture_is_built_from_blocks_with_the_same_poses() -> void:

@@ -63,7 +63,7 @@ func test_kalnal_leaves_the_well_on_foot_by_the_east_road() -> void:
 	await _frames(20)
 	var kalnal := _kalnal(game)
 	assert_true(kalnal != null and kalnal.ground_position().x > 21.0, "he sets off")
-	assert_eq(kalnal.shown_picture(), "front_side", "looking where he goes")
+	assert_eq(kalnal.shown_picture(), "walk_front_side", "looking where he goes")
 	for i in 600:
 		await tree.physics_frame
 		if _kalnal(game) == null:

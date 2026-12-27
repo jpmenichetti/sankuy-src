@@ -27,6 +27,8 @@ extends "res://scripts/config/config_base.gd"
 
 @export_group("The hidden writing")
 @export var writing_height_tiles: float = 1.5
+## How much lighter than the other walls its stone is (0 to 1).
+@export var writing_wall_lighter: float = 0.12
 ## How long letters take to appear in the cone and to go.
 @export var writing_fade_seconds: float = 0.35
 ## How long a line takes to fill with light when it is read.
@@ -44,6 +46,10 @@ extends "res://scripts/config/config_base.gd"
 @export var statue_blade_shift: float = 0.178
 ## A statue changes only after it has been out of the cone this long.
 @export var statue_unseen_seconds: float = 0.25
+## How long a statue shows each of the pictures between two poses, and how far
+## it shakes meanwhile.
+@export var statue_step_seconds: float = 0.11
+@export var statue_shake_tiles: float = 0.012
 ## Half the width of a statue, for telling whether the cone touches it.
 @export var statue_half_width_tiles: float = 0.45
 ## How bright a statue is far from the light Ulun carries (0 to 1), how bright
@@ -71,6 +77,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "push_hold_seconds", 0.0, 3.0)
 	_clamp_field(report, "push_slide_seconds", 0.05, 5.0)
 	_clamp_field(report, "writing_height_tiles", 0.5, 4.0)
+	_clamp_field(report, "writing_wall_lighter", 0.0, 1.0)
 	_clamp_field(report, "writing_fade_seconds", 0.01, 5.0)
 	_clamp_field(report, "writing_fill_seconds", 0.01, 10.0)
 	_clamp_field(report, "writing_notice_share", 0.01, 1.0)
@@ -79,6 +86,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "statue_height_tiles", 0.5, 4.0)
 	_clamp_field(report, "statue_blade_shift", -0.5, 0.5)
 	_clamp_field(report, "statue_unseen_seconds", 0.0, 5.0)
+	_clamp_field(report, "statue_step_seconds", 0.01, 2.0)
+	_clamp_field(report, "statue_shake_tiles", 0.0, 0.2)
 	_clamp_field(report, "statue_half_width_tiles", 0.0, 2.0)
 	_clamp_field(report, "statue_dark", 0.0, 1.0)
 	_clamp_field(report, "statue_seen", 0.0, 1.0)

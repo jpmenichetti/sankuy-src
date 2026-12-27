@@ -1,5 +1,5 @@
 # Asset request: kalnal_walk
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character                # character / texture / ui / illustration
 Used in: M5 (Kalnal walks from the well to the river)
 Files to save in assets/incoming/:

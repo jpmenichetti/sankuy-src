@@ -1,8 +1,12 @@
 extends StaticBody3D
-## The shrine's door: the face of a stone serpent in front of the wall tiles it
-## covers, facing down on the map (toward the camera). Its eyes are two sun
-## carvings to the left and right, and its closed jaws are the door: `open`
-## parts them. Behind it, `add_body` puts the stepped stone building.
+## The shrine's door: the head of a stone serpent that lies on the building with
+## its mouth on the ground, facing down on the map (toward the camera). Its eyes
+## are two sun carvings to the left and right, and its closed mouth is the door:
+## `open` lifts the snout. Its body lies coiled on the stepped stone building
+## that `add_body` puts behind it.
+
+const SweptMesh := preload("res://scripts/props/swept_mesh.gd")
+const SCALES := preload("res://scripts/props/serpent_scales.gdshader")
 
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 ## How far in front of their wall tile's middle the eyes hang, clear of the face.
@@ -35,132 +39,133 @@ func setup(low: Vector2i, high: Vector2i, level: Resource, layers: int) -> void:
 	_build_face(level)
 
 
-## Parts the jaws over `seconds`; only then can he walk in.
+## Lifts the snout and sinks the lower jaw over `seconds`; only then can he walk in.
 func open(seconds: float) -> void:
 	if is_open:
 		return
 	is_open = true
-	var up := MOUTH_TALL * 0.42
-	var down := MOUTH_TALL * 0.6
+	var up := deg_to_rad(-SNOUT_OPENS_DEGREES)
+	var down := _lower.position.y - MOUTH_TALL
 	if seconds <= 0.0 or not is_inside_tree():
-		_upper.position.y += up
-		_lower.position.y -= down
+		_upper.rotation.x = up
+		_lower.position.y = down
 		collision_layer = 0
 		return
 	var tween := create_tween().set_parallel()
-	tween.tween_property(_upper, "position:y", _upper.position.y + up, seconds).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(_lower, "position:y", _lower.position.y - down, seconds).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_upper, "rotation:x", up, seconds).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_lower, "position:y", down, seconds).set_trans(Tween.TRANS_SINE)
 	tween.chain().tween_callback(func() -> void: collision_layer = 0)
 
 
-## The head: half an egg set into the wall, covered in scales. `HEAD` is its
-## half width, half height and half depth, `HEAD_Y` the height of its middle.
-const HEAD := Vector3(4.1, 2.75, 1.0)
-const HEAD_Y := 0.95
-
-
-## How far the head juts out at a spot of the face, or a negative number outside it.
-static func _bulge(x: float, y: float) -> float:
-	var left := 1.0 - pow(x / HEAD.x, 2.0) - pow((y - HEAD_Y) / HEAD.y, 2.0)
-	return sqrt(left) * HEAD.z if left > 0.0 else -1.0
+## The skull from the neck to behind the mouth, as [z, half width, top]. It is
+## widest behind the eyes, like a viper's, and lies on the building's edge.
+const SKULL := [[-3.3, 0.95, 4.75], [-2.4, 1.7, 4.95], [-1.4, 2.8, 4.85], [-0.4, 3.45, 4.45], [0.3, 3.4, 3.85], [0.65, 2.8, 3.45], [0.85, 2.3, 3.2]]
+## The snout over the mouth, measured from its hinge, as [z, half width, top, bottom].
+const SNOUT := [[-0.3, 2.1, 0.7, -0.75], [0.1, 1.95, 0.55, -0.85], [0.6, 1.62, 0.28, -0.85], [1.0, 1.25, 0.02, -0.82], [1.25, 0.85, -0.2, -0.74], [1.36, 0.45, -0.34, -0.62]]
+const HINGE := Vector3(0.0, 2.45, 0.85)
+const SNOUT_OPENS_DEGREES := 24.0
+## The body behind the head, over the building's steps to the tip of the tail.
+const COILS := [Vector3(0.0, 4.0, -2.6), Vector3(0.9, 4.3, -3.6), Vector3(2.7, 4.9, -3.7), Vector3(3.3, 5.3, -5.0), Vector3(1.9, 5.3, -5.7), Vector3(0.2, 5.0, -5.0), Vector3(-1.6, 4.2, -4.2), Vector3(-2.8, 3.6, -2.9), Vector3(-2.95, 3.4, -4.6), Vector3(-2.3, 4.0, -6.2), Vector3(-0.6, 5.0, -6.8), Vector3(1.2, 5.1, -7.0)]
 
 
 func _build_face(level: Resource) -> void:
-	var skin: Color = level.serpent_color
-	var pale: Color = skin.lightened(0.22)
-	var dark: Color = skin.darkened(0.55)
-	_add_egg(HEAD, Vector3(0, HEAD_Y, 0), skin.darkened(0.3), level)
-	_add_scales(skin, level)
+	var puzzle: Resource = ConfigStore.puzzle
+	var skin := _scales(level.serpent_color, level, 0.52, 0.0)
+	var pale: Color = level.serpent_color.lightened(0.2)
+	var skull: Array[PackedVector3Array] = []
+	for at in SKULL:
+		skull.append(SweptMesh.ring_z(Vector3(0, at[2] / 2.0 - 0.1, at[0]), Vector2(at[1], at[2] / 2.0 + 0.1), 2.7, 40))
+	_add_mesh(SweptMesh.build(skull, skin), self)
+	_add_mesh(SweptMesh.build(SweptMesh.along(COILS, _body_size, 130), _scales(level.serpent_color, level, 0.36, 0.5)), self)
+	# The eyes sit in round bulges at the sides of the head, with a thin rim.
 	for side: float in [-1.0, 1.0]:
-		_add_ring(Vector3(side * 3.0, ConfigStore.puzzle.eye_height_tiles, EYES_OUT - 0.1), ConfigStore.puzzle.eye_size_tiles * 0.5, pale, dark, level)
-		var brow := _add_egg(Vector3(1.15, 0.24, 0.42), Vector3(side * 2.75, ConfigStore.puzzle.eye_height_tiles + 0.82, 0.7), pale, level)
-		brow.rotation.z = side * 0.3
-		# Cheeks: the corners of the mouth.
-		_add_egg(Vector3(0.3, MOUTH_TALL * 0.62, 0.34), Vector3(side * (MOUTH_WIDE / 2.0 + 0.12), MOUTH_TALL * 0.5, FACE), pale, level)
-	# The snout juts out over the mouth, with two nostrils.
-	_add_egg(Vector3(MOUTH_WIDE * 0.62, 0.42, 0.95), Vector3(0, MOUTH_TALL + 0.24, FACE - 0.05), pale, level)
-	_add_egg(Vector3(0.75, 0.3, 0.8), Vector3(0, MOUTH_TALL + 0.56, FACE - 0.1), pale.lightened(0.08), level)
+		var at := Vector3(side * 3.0, puzzle.eye_height_tiles, EYES_OUT)
+		var radius: float = puzzle.eye_size_tiles * 0.5
+		var bulge: Array[PackedVector3Array] = []
+		for i in 11:
+			var turn := lerpf(-0.45, 0.42, i / 10.0) * PI
+			bulge.append(SweptMesh.ring_z(at + Vector3(-side * 0.12, 0.12, -1.2 + sin(turn) * 1.18), Vector2(1.2, 1.4) * cos(turn), 2.0, 28))
+		_add_mesh(SweptMesh.build(bulge, skin), self)
+		var rim := TorusMesh.new()
+		rim.inner_radius = radius * 0.95
+		rim.outer_radius = radius * 1.2
+		rim.material = _stone(level.serpent_color.darkened(0.12), level, false)
+		_add_mesh(rim, self, at - Vector3(0, 0, 0.06)).rotation.x = PI / 2.0
+	_upper = Node3D.new()
+	_upper.position = HINGE
+	add_child(_upper)
+	var snout: Array[PackedVector3Array] = []
+	for at in SNOUT:
+		snout.append(SweptMesh.ring_z(Vector3(0, (at[2] + at[3]) / 2.0, at[0]), Vector2(at[1], (at[2] - at[3]) / 2.0), 2.5, 32))
+	_add_mesh(SweptMesh.build(snout, skin), _upper)
+	var bone := _stone(Color(0.86, 0.83, 0.74), level, false)
 	for side: float in [-1.0, 1.0]:
-		var nostril := _add_egg(Vector3(0.17, 0.1, 0.1), Vector3(side * 0.55, MOUTH_TALL + 0.42, FACE + 0.72), dark.darkened(0.6), level)
-		nostril.rotation.z = side * -0.35
-	# The dark inside, which the jaws cover.
-	_add_block(Vector3(MOUTH_WIDE, MOUTH_TALL, 0.02), Vector3(0, MOUTH_TALL / 2.0, FACE + 0.02), Color(0.012, 0.012, 0.02), level, false)
-	_upper = _add_jaw(MOUTH_TALL * 0.74, MOUTH_TALL * 0.52, -1.0, level)
-	_lower = _add_jaw(MOUTH_TALL * 0.24, MOUTH_TALL * 0.48, 1.0, level)
+		var nostril := _add_egg(Vector3(0.1, 0.06, 0.09), Vector3(side * 0.5, -0.2, 1.2), Color(0.05, 0.05, 0.05), level, _upper)
+		nostril.rotation = Vector3(0.6, side * 0.5, side * -0.4)
+		# One long curved fang on each side, and no other teeth.
+		var fang := SweptMesh.along([Vector3(side * 1.2, -0.55, 0.86), Vector3(side * 1.24, -1.05, 1.0), Vector3(side * 1.18, -1.6, 0.86)], func(share: float) -> float: return 0.17 * (1.0 - share * 0.93), 10, 10)
+		_add_mesh(SweptMesh.build(fang, bone), _upper)
+	# The line of the mouth: a dark gap under the lip.
+	var gap: Array[PackedVector3Array] = []
+	for at in [[-0.3, 1.98], [0.1, 1.84], [0.6, 1.5], [1.0, 1.12], [1.22, 0.7]]:
+		gap.append(SweptMesh.ring_z(Vector3(0, -0.84, at[0]), Vector2(at[1], 0.16), 4.0, 28))
+	_add_mesh(SweptMesh.build(gap, _stone(Color(0.05, 0.04, 0.04), level, false)), _upper)
+	# The dark inside, which the lower jaw covers while the mouth is closed.
+	_add_block(Vector3(MOUTH_WIDE, MOUTH_TALL, 0.02), Vector3(0, MOUTH_TALL / 2.0, 0.9), Color(0.012, 0.012, 0.02), level, false)
+	_lower = Node3D.new()
+	add_child(_lower)
+	var jaw: Array[PackedVector3Array] = []
+	for at in [[0.3, 1.7, 1.46], [0.95, 1.62, 1.42], [1.4, 1.3, 1.3], [1.7, 0.95, 1.14], [1.82, 0.55, 0.95]]:
+		jaw.append(SweptMesh.ring_z(Vector3(0, at[2] / 2.0, at[0]), Vector2(at[1], at[2] / 2.0), 3.2, 28))
+	_add_mesh(SweptMesh.build(jaw, _scales(pale, level, 0.5, 0.0)), _lower)
+	_add_tongue(level)
 
 
-## Overlapping scales over the forehead and between the eyes, in two tones.
-func _add_scales(skin: Color, level: Resource) -> void:
-	var gap := 0.46
-	var row := 0
-	var y := HEAD_Y + HEAD.y - 0.2
-	while y > MOUTH_TALL + 0.3:
-		for i in range(-10, 11):
-			var x := (i + 0.5 * (row % 2)) * gap
-			var out := _bulge(x, y)
-			var by_eye := Vector2(absf(x) - 3.0, y - ConfigStore.puzzle.eye_height_tiles).length() < ConfigStore.puzzle.eye_size_tiles * 0.62
-			if out <= 0.12 or by_eye:
-				continue
-			var tone: Color = [skin, skin.lightened(0.1), skin.darkened(0.1)][posmod(i * 2 + row, 3)]
-			var plate := _add_egg(Vector3(gap * 0.52, gap * 0.6, 0.09), Vector3(x, y, out + 0.01), tone, level)
-			plate.rotation = Vector3(-(y - HEAD_Y) / HEAD.y * 0.7, x / HEAD.x * 0.8, 0.0)
-		y -= gap * 0.62
-		row += 1
+## How thick the body is, from the neck (0) to the tip of the tail (1).
+static func _body_size(share: float) -> float:
+	return lerpf(0.86, 0.72, share * 2.0) if share < 0.5 else lerpf(0.72, 0.04, pow((share - 0.5) * 2.0, 1.5))
 
 
-## Half of the closed mouth: a slab with a row of teeth along the seam. Teeth
-## point along `way` (1 up, -1 down).
-func _add_jaw(middle: float, tall: float, way: float, level: Resource) -> Node3D:
-	var jaw := Node3D.new()
-	jaw.position = Vector3(0, middle, FACE)
-	add_child(jaw)
-	_add_block(Vector3(MOUTH_WIDE, tall, 0.12), Vector3(0, 0, 0.09 + 0.02 * way), level.serpent_color.darkened(0.12 if way < 0.0 else 0.22), level, false, jaw)
-	var teeth := 6 if way < 0.0 else 5
-	for i in teeth:
-		var fang := i == 0 or i == teeth - 1
-		var tooth := PrismMesh.new()
-		tooth.size = Vector3(0.36, 0.55 if fang and way < 0.0 else 0.3, 0.12)
-		tooth.material = _stone(Color(0.86, 0.84, 0.76), level, false)
-		var node := MeshInstance3D.new()
-		node.mesh = tooth
-		node.position = Vector3((i - (teeth - 1) / 2.0) * 0.5, (tall / 2.0 + tooth.size.y * 0.2) * way, 0.2)
-		node.rotation.z = 0.0 if way > 0.0 else PI
-		jaw.add_child(node)
-	return jaw
+## The forked tongue, a flat red stone on the ground in front of the mouth.
+func _add_tongue(level: Resource) -> void:
+	var red := _stone(level.serpent_tongue_color, level, true)
+	var fork := Vector3(0.12, 0.03, 2.5)
+	for line in [[Vector3(0, 0.03, 0.9), Vector3(-0.1, 0.03, 1.7), fork], [fork, Vector3(0.0, 0.03, 2.95), Vector3(-0.42, 0.03, 3.3)], [fork, Vector3(0.36, 0.03, 2.9), Vector3(0.8, 0.03, 3.1)]]:
+		var thin: bool = line[0] == fork
+		var strip := SweptMesh.along(line, func(share: float) -> float: return 0.17 * (1.0 - share * 0.85) if thin else 0.24 - share * 0.05, 12, 10)
+		_add_mesh(SweptMesh.build(strip, red), self).scale.y = 0.45
 
 
-## A thick lid around an eye, over a dark hollow.
-func _add_ring(at: Vector3, radius: float, color: Color, hollow: Color, level: Resource) -> void:
-	var ring := TorusMesh.new()
-	ring.inner_radius = radius * 0.96
-	ring.outer_radius = radius * 1.3
-	ring.material = _stone(color, level, false)
-	var disc := CylinderMesh.new()
-	disc.top_radius = radius * 1.1
-	disc.bottom_radius = radius * 1.1
-	disc.height = 0.3
-	disc.material = _stone(hollow, level, false)
-	for part in [[ring, Vector3.ZERO], [disc, Vector3(0, 0, -0.12)]]:
-		var node := MeshInstance3D.new()
-		node.mesh = part[0]
-		node.position = at + part[1]
-		node.rotation.x = PI / 2.0
-		add_child(node)
-
-
-func _add_egg(half: Vector3, at: Vector3, color: Color, level: Resource) -> MeshInstance3D:
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	mesh.radial_segments = 32 if half.x > 0.5 else 8
-	mesh.rings = 16 if half.x > 0.5 else 4
-	mesh.material = _stone(color, level, false)
+func _add_mesh(mesh: Mesh, parent: Node3D, at := Vector3.ZERO) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = at
-	node.scale = half * 2.0
-	add_child(node)
+	parent.add_child(node)
 	return node
+
+
+func _add_egg(half: Vector3, at: Vector3, color: Color, level: Resource, parent: Node3D = self) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 24
+	mesh.rings = 12
+	mesh.material = _stone(color, level, half.x > 0.3)
+	var node := _add_mesh(mesh, parent, at)
+	node.scale = half * 2.0
+	return node
+
+
+static func _scales(color: Color, level: Resource, size: float, pattern: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = SCALES
+	material.set_shader_parameter("color", color)
+	material.set_shader_parameter("scale_size", size)
+	material.set_shader_parameter("pattern", pattern)
+	material.set_shader_parameter("stone_tiling", level.texture_tiling)
+	if ResourceLoader.exists(STONE_TEXTURE):
+		material.set_shader_parameter("stone", load(STONE_TEXTURE))
+	return material
 
 
 ## The building over the wall tiles `low` to `high`: a high base, and steps that
