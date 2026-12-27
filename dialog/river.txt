@@ -14,3 +14,11 @@ ULUN: ...The sword.
 KALNAL: And does it say you'll come back?
 ULUN: ...No.
 KALNAL: Then I'm saying it. Come back.
+
+[river_kalnal_return]
+# the healed deer drink at the river; Kalnal sits on the bank with his bucket
+KALNAL: You came back.
+ULUN: You waited.
+KALNAL: I was checking the water.
+# [bucket] he fills the bucket and tastes it
+KALNAL: Tastes like water. ...Mostly. There's still grey coming down from the marsh.

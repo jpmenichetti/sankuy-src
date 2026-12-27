@@ -49,6 +49,11 @@ func is_point_visible(point: Vector2) -> bool:
 	return d <= _distance_at(a)
 
 
+## Where the middle of the cone lands: on the first wall, or at the end of its reach.
+func middle_spot() -> Vector2:
+	return origin + Vector2.from_angle(facing) * (_distance_at(0.0) if not distances.is_empty() else range_tiles)
+
+
 ## The ray distance at an angle off the centre line (-half..half), blended
 ## between the two nearest rays.
 func _distance_at(a: float) -> float:

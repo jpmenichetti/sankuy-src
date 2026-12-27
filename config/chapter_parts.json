@@ -55,6 +55,36 @@
       "map": "siltikalun",
       "arrive": "watching_hall",
       "adds": ["seen:shrine_offerings_toys", "seen:shrine_offerings_struggle", "seen:shrine_offerings_drawings"]
+    },
+    {
+      "name": "The guardian",
+      "map": "siltikalun",
+      "arrive": "guardian",
+      "adds": ["seen:shrine_watching_hall_1", "seen:shrine_watching_hall_2"]
+    },
+    {
+      "name": "The scale",
+      "map": "siltikalun",
+      "arrive": "scale",
+      "adds": ["seen:shrine_guardian_wakes", "healed:siltikalun:guardian", "seen:shrine_guardian_falls", "seen:shrine_seal_opens", "carving:siltikalun:41,10"]
+    },
+    {
+      "name": "The way home",
+      "map": "wood",
+      "arrive": "from_shrine",
+      "adds": ["seen:shrine_scale", "seen:shrine_first_memory"]
+    },
+    {
+      "name": "Dusk on the farm",
+      "map": "farm",
+      "arrive": "from_village",
+      "adds": ["seen:river_kalnal_return", "seen:village_yalan_first_scale"]
+    },
+    {
+      "name": "The last night",
+      "map": "farm",
+      "arrive": "from_house",
+      "adds": ["seen:village_nay_first_scale"]
     }
   ]
 }

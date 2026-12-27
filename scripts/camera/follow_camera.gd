@@ -8,6 +8,12 @@ const CameraConfig := preload("res://scripts/config/camera_config.gd")
 @export var config: CameraConfig
 ## What to follow. If it has a look_direction() method, the camera leans
 ## toward that direction.
+## How much closer than usual it is on this map: 2 shows half as much.
+var closer := 1.0:
+	set(value):
+		closer = value
+		if is_node_ready():
+			_apply_config()
 var target: Node3D
 
 ## Emitted when a shake ends.
@@ -106,5 +112,5 @@ func _physics_process(delta: float) -> void:
 
 
 func _apply_config() -> void:
-	size = config.orthographic_size
+	size = config.orthographic_size / closer
 	rotation_degrees = Vector3(config.pitch_degrees, config.yaw_degrees, 0.0)

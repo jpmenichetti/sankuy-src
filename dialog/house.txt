@@ -1,0 +1,7 @@
+[house_sword_to_wall]
+# [night lean] Ulun's house; he leans the sword by the door, its eye facing the room
+KALUNUYKI: The marsh is next. We should not rest, farmer. @spirit voice
+ULUN: I'm going to sleep.
+# [night lie_down] he lies down; the gold light falls across the bed
+# [night turn] a pause; he gets up and turns the sword until its eye faces the wall
+# the cone fades from gold to pale white; the room goes dark

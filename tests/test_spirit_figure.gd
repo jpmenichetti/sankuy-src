@@ -35,6 +35,21 @@ func test_he_appears_on_his_first_unmarked_line_and_stays_until_the_end() -> voi
 	_cleanup()
 
 
+func test_he_flickers_while_he_is_afraid() -> void:
+	var figure := await _figure()
+	figure.on_line("Kalunuyki", "afraid")
+	figure._process(5.0)
+	var least := 1.0
+	for i in 120:
+		figure._process(1.0 / 60.0)
+		least = minf(least, figure.flicker())
+		assert_true(figure.flicker() >= figure.config.flicker_low - 0.001, "never quite gone")
+	assert_true(least < 0.8, "his light shakes")
+	figure.on_line("Kalunuyki", "")
+	assert_almost(figure.flicker(), 1.0, 0.001, "and steadies on the next line")
+	_cleanup()
+
+
 func test_a_faint_line_dims_him_and_the_next_line_brings_him_back() -> void:
 	var figure := await _figure()
 	figure.on_line("Kalunuyki", "")

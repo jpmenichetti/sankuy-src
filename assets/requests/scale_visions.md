@@ -1,5 +1,5 @@
 # Asset request: scale_visions
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: illustration              # character / texture / ui / illustration
 Used in: M5, round 3 (the vision and the memory inside the first scale)
 Files to save in assets/incoming/:

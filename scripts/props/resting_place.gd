@@ -11,12 +11,21 @@ const GRASS_TEXTURE := "res://assets/textures/grass.png"
 const MOSSY_SHADER := preload("res://scripts/props/mossy_stone.gdshader")
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
 
+## The bed is longer than its tile: it reaches onto the one to the right.
+const BED_TILES := 1.7
+const BED_SHIFT := 0.36
+const LINEN := Color(0.84, 0.8, 0.7)
+## His sitting picture, with his eyes closed: its upper part is the sleeper's head.
+const SLEEPER := "res://assets/characters/farmer_rest.png"
+const SLEEPER_SHARE := 0.55
+
 var prompt := "Rest"
 var kind := ""
 ## Asked before the prompt shows: false while an enemy is near.
 var allowed: Callable
 ## How high the seat is, in tiles.
 var seat := 0.0
+var _sleeper: Node3D
 
 
 func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) -> void:
@@ -46,12 +55,57 @@ func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) ->
 				_add_box(Vector3(0.24, seat - 0.17, 0.46), Vector3(side * 0.33, (seat - 0.17) / 2.0, 0), mossy)
 		"bed":
 			seat = 0.3
-			_add_solid_box(Vector2(0.95, 0.95))
+			_add_solid_box(Vector2(BED_TILES, 0.95), BED_SHIFT)
 			var wood := _material(config.wood_color, WOOD_TEXTURE)
-			_add_box(Vector3(0.95, seat, 0.95), Vector3(0, seat / 2.0, 0), wood)
-			_add_box(Vector3(0.85, 0.08, 0.9), Vector3(0.05, seat + 0.04, 0), _material(config.blanket_color, ""))
-			_add_box(Vector3(0.3, 0.12, 0.7), Vector3(-0.3, seat + 0.1, 0), _material(Color(0.9, 0.87, 0.8), ""))
+			_add_box(Vector3(BED_TILES, 0.16, 0.95), Vector3(BED_SHIFT, seat - 0.08, 0), wood)
+			for x: float in [-0.5, 0.5]:
+				for z: float in [-0.42, 0.42]:
+					_add_box(Vector3(0.1, seat, 0.1), Vector3(BED_SHIFT + x * (BED_TILES - 0.1), seat / 2.0, z), wood)
+			_add_box(Vector3(0.08, 0.75, 0.95), Vector3(BED_SHIFT - BED_TILES / 2.0, 0.375, 0), wood)
+			_add_box(Vector3(BED_TILES - 0.1, 0.1, 0.85), Vector3(BED_SHIFT, seat + 0.05, 0), _material(LINEN, ""))
+			_add_box(Vector3(BED_TILES * 0.66, 0.06, 0.92), Vector3(BED_SHIFT + BED_TILES * 0.16, seat + 0.1, 0), _material(config.blanket_color, ""))
+			_add_box(Vector3(0.34, 0.12, 0.62), Vector3(BED_SHIFT - BED_TILES * 0.36, seat + 0.14, 0), _material(LINEN.lightened(0.3), ""))
+			_build_sleeper(config)
 	add_to_group(Chest.GROUP)
+
+
+## Shows or hides him lying in the bed.
+func set_sleeper(on: bool) -> void:
+	if _sleeper != null:
+		_sleeper.visible = on
+
+
+## His head on the pillow, and the blanket raised over the rest of him.
+func _build_sleeper(config: Resource) -> void:
+	_sleeper = Node3D.new()
+	_sleeper.name = "Sleeper"
+	_sleeper.visible = false
+	add_child(_sleeper)
+	var hump := CapsuleMesh.new()
+	hump.radius = 0.2
+	hump.height = BED_TILES * 0.62
+	var over := MeshInstance3D.new()
+	over.mesh = hump
+	over.material_override = _material(config.blanket_color, "")
+	over.rotation.z = PI / 2.0
+	over.scale = Vector3(0.75, 1.0, 1.35)
+	over.position = Vector3(BED_SHIFT + BED_TILES * 0.17, seat + 0.13, 0)
+	_sleeper.add_child(over)
+	if not ResourceLoader.exists(SLEEPER):
+		return
+	var picture: Texture2D = load(SLEEPER)
+	var head := Sprite3D.new()
+	head.name = "Head"
+	head.texture = picture
+	head.region_enabled = true
+	head.region_rect = Rect2(0, 0, picture.get_width(), picture.get_height() * SLEEPER_SHARE)
+	head.pixel_size = config.sitting_height_tiles / float(picture.get_height())
+	head.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	head.shaded = false
+	# Lying on his back: up in the picture is toward the pillow.
+	head.basis = Basis(Vector3.FORWARD, Vector3.LEFT, Vector3.UP)
+	head.position = Vector3(BED_SHIFT - BED_TILES * 0.33, seat + 0.24, 0)
+	_sleeper.add_child(head)
 
 
 func can_use() -> bool:
@@ -66,18 +120,18 @@ func head_height() -> float:
 	return seat + 0.6
 
 
-func _add_solid_box(size: Vector2) -> void:
+func _add_solid_box(size: Vector2, shift := 0.0) -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(size.x, SOLID_HEIGHT, size.y)
-	_add_shape(box)
+	_add_shape(box, shift)
 
 
-func _add_shape(shape: Shape3D) -> void:
+func _add_shape(shape: Shape3D, shift := 0.0) -> void:
 	if shape is CylinderShape3D:
 		shape.height = SOLID_HEIGHT
 	var node := CollisionShape3D.new()
 	node.shape = shape
-	node.position.y = SOLID_HEIGHT / 2.0
+	node.position = Vector3(shift, SOLID_HEIGHT / 2.0, 0)
 	add_child(node)
 
 

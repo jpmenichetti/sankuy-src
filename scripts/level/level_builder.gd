@@ -30,6 +30,9 @@ const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const ShrineDoor := preload("res://scripts/props/shrine_door.gd")
+const HouseInterior := preload("res://scripts/props/house_interior.gd")
+const ScaleBasin := preload("res://scripts/props/scale_basin.gd")
+const GreatSeal := preload("res://scripts/props/great_seal.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Altar := preload("res://scripts/props/altar.gd")
@@ -69,7 +72,12 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 	var ancient: bool = companion != null and companion.is_ancient()
 	var greens := _vine_greens(areas)
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
-	if not ancient:
+	var indoors: bool = companion != null and companion.is_house()
+	if indoors:
+		var room := HouseInterior.new()
+		room.setup(grid, companion.furniture, ConfigStore.home, 1 << (level.solid_layer - 1))
+		root.add_child(room)
+	elif not ancient:
 		GroundDetails.build(root, grid, main_overrides, companion, level, ConfigStore.ground)
 	var wall_layers: int = (1 << (level.solid_layer - 1)) | (1 << (level.blocks_sight_layer - 1))
 	for house in houses:
@@ -92,6 +100,12 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var writing := HiddenWriting.new()
 		writing.setup(companion.writing["min"], companion.writing["max"], ConfigStore.puzzle, level)
 		root.add_child(writing)
+	if companion != null and not companion.seal.is_empty():
+		_add_seal(root, companion.seal, level, vision, wall_layers)
+	if companion != null and not companion.scale_basin.is_empty():
+		var basin := ScaleBasin.new()
+		basin.setup(companion.scale_basin["cell"], ConfigStore.pictures, level, 1 << (level.solid_layer - 1))
+		root.add_child(basin)
 	for entry in companion.examine if companion != null else []:
 		var spot := ExamineSpot.new()
 		spot.setup(entry["cell"], entry["kind"], entry["scene"], level, 1 << (level.solid_layer - 1))
@@ -121,6 +135,26 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			caved.setup(hole["min"], hole["max"], level)
 			root.add_child(caved)
 	return root
+
+
+static func _under_seal(companion: RefCounted, cell: Vector2i) -> bool:
+	return companion != null and not companion.seal.is_empty() and Rect2i(companion.seal["min"], companion.seal["max"] - companion.seal["min"] + Vector2i.ONE).has_point(cell)
+
+
+## The great round seal, with the sun carving in its middle that opens it.
+static func _add_seal(root: Node3D, entry: Dictionary, level: Resource, vision: Resource, layers: int) -> void:
+	var height := maxf(level.wall_height, vision.sight_height + 0.1)
+	var seal := GreatSeal.new()
+	seal.setup(entry["min"], entry["max"], level, layers, height)
+	root.add_child(seal)
+	var carving := SunCarving.new()
+	carving.setup((entry["min"] + entry["max"]) / 2, Vector2.RIGHT, height, 0, null, vision.carving_rest_seconds)
+	carving.hang_on(seal.middle_height(), level.seal_carving_tiles, GreatSeal.RINGS[2].y + 0.04)
+	carving.needs = entry["needs"]
+	carving.walls.append(seal)
+	carving.add_to_group("carvings")
+	seal.carving = carving
+	root.add_child(carving)
 
 
 static func _new_chest(cell: Vector2i, companion: RefCounted, level: Resource) -> Node3D:
@@ -243,6 +277,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	var ground: Material
 	if ancient:
 		ground = _material(level.ruin_floor_color, RUIN_FLOOR_TEXTURE, level.texture_tiling)
+	elif companion != null and companion.is_house():
+		ground = HouseInterior.floor_material(ConfigStore.home)
 	else:
 		ground = Ground.material(grid, overrides, companion, level, ConfigStore.ground)
 	var broken := _broken_stones(grid, overrides, companion)
@@ -256,7 +292,10 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				_add_flat(root, "Path", run, r, 0.01, path)
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
-			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
+			if companion != null and companion.is_house():
+				_add_body(root, "Walls", _box_shape(Vector3(run.y, h, 1.0)), _center(run, r, h), both)
+			else:
+				_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
 		for run in _runs(grid, r, overrides, Water.WET):
 			_add_flat(root, "Water", run, r, -level.water_depth, water)
 		for run in _runs(grid, r, overrides, ["~"]):
@@ -293,6 +332,8 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 				"#":
 					if detailed.has(Vector2i(c, r)):
 						_add_worn_wall(root, grid, overrides, Vector2i(c, r), maxf(level.wall_height, min_height), both, worn, level, greens.get(Vector2i(c, r), 0.0), not bare.has(Vector2i(c, r)))
+				"D" when _under_seal(companion, Vector2i(c, r)):
+					pass # The great seal fills it.
 				"D":
 					var sealed := SealedWall.new()
 					sealed.setup(Vector2i(c, r), maxf(level.wall_height, min_height), both, stone)

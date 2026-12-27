@@ -2,11 +2,13 @@
   "title": "Siltikalun",
   "time_of_day": "interior_dark",
   "ambience": ["stream_loop"],
-  "water_grey": 1,
+  "water_grey": [{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}],
   "arrivals": {
     "from_wood": [37, 9],
     "offerings": [34, 16],
-    "watching_hall": [27, 26]
+    "watching_hall": [27, 26],
+    "guardian": [20, 53],
+    "scale": [10, 44]
   },
   "exits": [
     {"at": [39, 9], "to": "wood", "arrive": "from_shrine"}
@@ -35,6 +37,19 @@
   ],
   "hidden_areas": [
     {"reveal": "carving:siltikalun:36,18", "sections": [{"cells": [[17, 40], [17, 40]], "at_once": true}]}
+  ],
+  "guardian": {
+    "at": [11, 43], "cells": [[6, 43], [16, 56]], "home": [14, 45], "watch": [11, 48],
+    "wakes_scene": "shrine_guardian_wakes", "hint_scene": "shrine_guardian_hint", "falls_scene": "shrine_guardian_falls"
+  },
+  "seal": {"cells": [[10, 42], [12, 42]], "needs": ["seen:shrine_seal_opens"]},
+  "scale_basin": {"at": [11, 36], "scene": "shrine_scale", "memory_scene": "shrine_first_memory", "to": "wood", "arrive": "from_shrine"},
+  "checkpoints": [
+    {"cells": [[6, 43], [16, 56]], "return": [16, 53], "unless": ["healed:siltikalun:guardian"]}
+  ],
+  "triggers": [
+    {"cells": [[6, 43], [16, 47]], "scene": "shrine_seal_opens", "when": ["seen:shrine_guardian_falls"], "unless": ["seen:shrine_seal_opens"]},
+    {"cells": [[8, 34], [14, 40]], "scene": "shrine_scale"}
   ],
   "chests": [{"at": [17, 40], "id": "shrine_niche"}],
   "resting_places": [{"at": [20, 51], "kind": "bench"}]

@@ -50,6 +50,21 @@ KALNAL: Go if you must. But watch it as closely as it watches you.
 # plays right after the second of the two village talks (Yalan and Kalnal, either order)
 ULUN: The old stones. I'd better go and look.
 
+[village_nay_first_scale]
+ÑAY: Shoots. Green ones. Two whole rows.
+ULUN: Then it's working.
+ÑAY: It's two rows, {Ulun}. I have forty.
+ÑAY: ...Thank you. Now go and get the rest.
+
+[village_yalan_first_scale]
+ULUN: I saw the valley from above. The hills were breathing.
+YALAN: My grandmother never let us dig up there. "Let it lie," she said.
+ULUN: Let what lie?
+YALAN: I asked her that too. She gave me bread and changed the subject.
+ULUN: And I saw {Kalunuyki}. He was a priest. He read to children.
+YALAN: A priest. ...Was he.
+# she looks at the sword and says nothing more
+
 [villager_adult_1]
 VILLAGER: My beans are fine. I check them every hour, but they're fine.
 

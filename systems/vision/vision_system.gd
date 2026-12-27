@@ -28,6 +28,8 @@ var _dimming_override := -1.0
 var _range_override := -1.0
 ## How many scales widen the cone (each by the config's step).
 var scales := 0
+## The same, but growing slowly after a new scale.
+var _shown_scales := 0.0
 ## 1 = the whole cone, 0 = closed like an eye: only the circle around the target.
 var openness := 1.0
 ## 0 = pale, 1 = gold.
@@ -74,6 +76,16 @@ func cone_angle() -> float:
 	return vision.cone_angle_degrees + scales * vision.cone_degrees_per_scale
 
 
+## Drops the slow growth: the cone is as wide as it should be at once.
+func settle_width() -> void:
+	_shown_scales = scales
+
+
+## How wide the cone is at this moment, in degrees.
+func shown_angle() -> float:
+	return vision.cone_angle_degrees + _shown_scales * vision.cone_degrees_per_scale
+
+
 ## The dimming outside the cone right now.
 func current_dimming() -> float:
 	return vision.dimming if _dimming_override < 0.0 else _dimming_override
@@ -96,7 +108,7 @@ func refresh(caster: Object = null) -> void:
 		caster = _physics_caster()
 	var look: Vector3 = target.look_direction()
 	var origin := Vector2(target.global_position.x, target.global_position.z)
-	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, cone_angle(), openness)
+	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, shown_angle(), openness)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
 
@@ -180,6 +192,7 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	advance_color(delta)
+	_shown_scales = move_toward(_shown_scales, scales, delta / vision.cone_widen_seconds)
 	refresh()
 	_update_fan_drawing()
 

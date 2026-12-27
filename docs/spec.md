@@ -551,6 +551,7 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - **Watching hall:** statues move only while outside the cone, stop halfway when it touches them, and never attack.
 - **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
 - The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
+- **After the last image** (the sword's eye turned to the wall) the picture goes black and the game starts again from the beginning. Nothing is saved before M6.
 - **Two heart chests:** one in the grey wood, one behind a sun carving in the watching hall (section 5, Hearts and chests).
 - **Two resting places:** one outside the shrine's door, after the herd, and one just before the guardian's room. Ulun's bed works as one too (section 5, Resting places).
 - **Map and library updates:** the river, the grey wood and 🏛️ Siltikalun on the map; the hills and the three grey streams after the vision; the M5 paragraphs of `library.md`.

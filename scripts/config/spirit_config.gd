@@ -15,6 +15,10 @@ const CHOICES := ["figure", "glow", "off"]
 @export_range(0.05, 0.85) var opacity: float = 0.5
 ## How solid he is on a line marked `@spirit faint`.
 @export_range(0.02, 0.85) var faint_opacity: float = 0.24
+## On a line marked `@spirit afraid`: how little of him is left at the lowest,
+## and how long one flicker takes.
+@export_range(0.0, 1.0) var flicker_low: float = 0.15
+@export var flicker_seconds: float = 0.5
 ## His height next to Ulun's.
 @export var height_share: float = 1.15
 ## The share of his picture, from the bottom, that dissolves into mist.
@@ -60,6 +64,8 @@ func clamp_values() -> Array[String]:
 		show = "figure"
 	_clamp_field(report, "opacity", 0.05, 0.85)
 	_clamp_field(report, "faint_opacity", 0.02, 0.85)
+	_clamp_field(report, "flicker_low", 0.0, 1.0)
+	_clamp_field(report, "flicker_seconds", 0.05, 10.0)
 	_clamp_field(report, "height_share", 0.5, 2.0)
 	_clamp_field(report, "mist_share", 0.0, 1.0)
 	_clamp_field(report, "mist_speed", 0.0, 5.0)

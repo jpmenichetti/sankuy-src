@@ -42,6 +42,7 @@ var _pictures := {}
 ## True from his first line that shows him until the scenes end.
 var _present := false
 var _faint := false
+var _afraid := false
 var _opacity := 0.0
 ## 0 at the sword, 1 at his spot.
 var _risen := 0.0
@@ -79,6 +80,7 @@ func _ready() -> void:
 ## A dialog line appeared: who says it, and its `@spirit` mark.
 func on_line(speaker: String, mark: String) -> void:
 	_faint = speaker == SPEAKER and mark == "faint"
+	_afraid = speaker == SPEAKER and mark == "afraid"
 	if speaker != SPEAKER or mark == "voice" or _present:
 		return
 	_present = true
@@ -92,6 +94,7 @@ func on_line(speaker: String, mark: String) -> void:
 func on_scenes_finished(_scene_id: String = "") -> void:
 	_present = false
 	_faint = false
+	_afraid = false
 
 
 ## Gone at once (the map is changing).
@@ -111,9 +114,24 @@ func is_faint() -> bool:
 	return _faint
 
 
+## True on a line marked `@spirit afraid`.
+func is_afraid() -> bool:
+	return _afraid
+
+
+## How much of him and of the eye's light is left at this moment: 1, or less
+## while he is afraid.
+func flicker() -> float:
+	if not _afraid:
+		return 1.0
+	var beat: float = _time * TAU / config.flicker_seconds
+	var wave := 0.5 + 0.5 * sin(beat) * sin(beat * 0.37 + 1.0) + 0.25 * sin(beat * 2.7)
+	return lerpf(config.flicker_low, 1.0, clampf(wave, 0.0, 1.0))
+
+
 ## How solid he is right now.
 func shown_opacity() -> float:
-	return _opacity
+	return _opacity * flicker()
 
 
 func height() -> float:
@@ -169,7 +187,7 @@ func _draw() -> void:
 	scale = Vector3(tall * picture.get_width() / float(picture.get_height()) * across, tall, 1.0)
 	_material.set_shader_parameter("picture", picture)
 	_material.set_shader_parameter("flipped", ulun.facing.flipped)
-	_material.set_shader_parameter("opacity", _opacity)
+	_material.set_shader_parameter("opacity", shown_opacity())
 	_material.set_shader_parameter("mist_share", config.mist_share)
 	_material.set_shader_parameter("mist_speed", config.mist_speed)
 

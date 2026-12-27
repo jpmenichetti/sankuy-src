@@ -6,9 +6,9 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "stream_loop", "wood_wind_loop"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "bucket", "stream_loop", "wood_wind_loop"]
 ## The ones that play over and over as a place's background.
-const LOOPS := ["stream_loop", "wood_wind_loop"]
+const LOOPS := ["stream_loop", "wood_wind_loop", "guardian_turn"]
 
 static var _cache := {}
 
@@ -87,6 +87,30 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 		"statue_scrape":
 			samples = _noise(rng, 0.5, 0.05, 3.0)
 			_shape(samples, func(t: float) -> float: return sin(PI * clampf(t / 0.5, 0.0, 1.0)))
+		"guardian_turn":
+			# Stone on stone, rough and slow, for as long as it turns.
+			samples = _mix(_endless(_noise(rng, 1.7, 0.09, 0.0), 0.2), _endless(_noise(rng, 1.7, 0.02, 0.0), 0.2))
+			_shape(samples, func(t: float) -> float: return 0.55 + 0.35 * absf(sin(TAU * t * 4.0)))
+		"guardian_step":
+			samples = _mix(_tone(0.3, 62.0, 38.0, 14.0), _noise(rng, 0.2, 0.1, 25.0))
+		"guardian_raise":
+			# A scrape that climbs: the warning.
+			samples = _mix(_noise(rng, 0.7, 0.12, 1.0), _tone(0.7, 90.0, 210.0, 1.0))
+			_shape(samples, func(t: float) -> float: return minf(t / 0.25, 1.0) * (1.0 - t / 0.7))
+		"guardian_blow":
+			samples = _mix(_tone(0.5, 85.0, 30.0, 8.0), _noise(rng, 0.35, 0.35, 14.0))
+		"guardian_hit":
+			samples = _mix(_noise(rng, 0.35, 0.5, 12.0), _mix(_tone(0.5, 330.0, 140.0, 8.0), _tone(0.5, 660.0, 640.0, 7.0)))
+		"shield_ring":
+			samples = _mix(_tone(0.8, 1240.0, 1230.0, 5.0), _tone(0.8, 1873.0, 1860.0, 7.0))
+		"seal_break":
+			samples = _mix(_tone(1.4, 55.0, 28.0, 2.0), _noise(rng, 1.4, 0.3, 3.0))
+		"water_clears":
+			samples = _mix(_tone(1.8, 523.0, 523.0, 1.6), _mix(_tone(1.8, 784.0, 784.0, 1.8), _tone(1.8, 1047.0, 1047.0, 2.2)))
+			_shape(samples, func(t: float) -> float: return minf(t / 0.4, 1.0))
+		"bucket":
+			samples = _noise(rng, 0.9, 0.25, 2.0)
+			_shape(samples, func(t: float) -> float: return minf(t / 0.1, 1.0) * (0.6 + 0.4 * sin(TAU * t * 9.0)))
 		"chest_open":
 			# Two rattles, then the scrape of the lid and its thud.
 			samples = _mix(_noise(rng, 0.9, 0.3, 0.6), _tone(0.9, 95.0, 60.0, 0.5))

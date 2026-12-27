@@ -272,6 +272,18 @@ extends "res://scripts/config/config_base.gd"
 @export var ring_rock_height: float = 1.1
 @export var moss_color: Color = Color(0.3, 0.5, 0.22)
 
+@export_group("The great seal")
+@export var seal_height: float = 2.3
+@export var seal_color: Color = Color(0.62, 0.62, 0.58)
+## How big the sun carving on it is, in tiles.
+@export var seal_carving_tiles: float = 1.0
+## The pale light in its crack.
+@export var seal_glow_color: Color = Color(0.7, 0.85, 0.8)
+@export var seal_glow_strength: float = 0.5
+## The light it throws into the room.
+@export var seal_light_energy: float = 2.5
+@export var seal_light_tiles: float = 9.0
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []

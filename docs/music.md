@@ -126,7 +126,11 @@ The colors scene, up to "Now the stair", has no music.
 | `guardian_step.wav` | 3 s | `Sound effect: one very heavy stone footstep in shallow water, deep thud and a small splash. Large stone room. No music.` |
 | `guardian_hit.wav` | 3 s | `Sound effect: a bronze blade strikes a crack in thick stone, sharp clink and small fragments falling. Dry, close. No music.` |
 | `shield_ring.wav` | 2 s | `Sound effect: a bronze blade glances off hard solid stone, dull ring, no damage. Dry, close. No music.` |
+| `guardian_raise.wav` | 2 s | `Sound effect: a huge stone arm lifts slowly, stone grinding upward in pitch, tense, then stops. Close, heavy. No music, no voice.` |
+| `guardian_blow.wav` | 2 s | `Sound effect: a huge stone blade slams into a stone floor once, deep crack, small chips falling. Large stone room. No music.` |
 | `seal_break.wav` | 6 s | `Sound effect: a large round stone seal cracks and breaks open, then water rushes out and calms down. Underground stone room. No music, no explosion.` |
+| `water_clears.wav` | 4 s | `Sound effect: thick slow water turns light and starts to run clear, a soft rising shimmer of small ripples. Quiet stone room. No music, no chime.` |
+| `bucket.wav` | 3 s | `Sound effect: a wooden bucket dips into a small river, fills, and is lifted out dripping. Outdoors, close. No music.` |
 | `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
 | `stream_loop.wav` | 30 s | `Ambient recording: a small slow stream running through a quiet wood, steady, no birds, no wind. No music, constant level, suitable for looping.` |
 | `wood_wind_loop.wav` (its stand-in sounded like a second river, so the wood doesn't play it; once the recording exists, add it to `ambience` in `levels/wood.json`) | 45 s | `Ambient recording: a dead, windless grey forest, very faint low air, an occasional distant creak of a dry branch. No birds, no music, constant level, suitable for looping.` |

@@ -1,8 +1,8 @@
 {
   "title": "The grey wood",
-  "time_of_day": "overcast",
+  "time_of_day": [{"preset": "overcast"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}],
   "ambience": ["stream_loop"],
-  "water_grey": 1,
+  "water_grey": [{"value": 1}, {"value": 0.3, "when": ["seen:shrine_first_memory"]}],
   "ground": {"dryness": 1.0, "greenness": 0.0, "flowers": 0},
   "grey_ground": {"cells": [[1, 1], [26, 52]], "radius": 4, "falloff": 1},
   "worn": [
