@@ -6,6 +6,7 @@
 #   run                 open the game window
 #   import [name]       process images in assets/incoming/ for one request (or all requests)
 #   export              build build/Sankuy.app
+#   export-windows      build build/windows/Sankuy.exe (64-bit Windows, one file)
 #   screenshot <path> [--app]  run the game (or the exported app) windowed, save a PNG, quit
 #   widths <path>       draw every character before and after the narrowing, save a PNG
 #   install-templates   download and install the Godot export templates
@@ -16,6 +17,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 LOG_DIR="$ROOT/.godot/dev-logs"
 APP_PATH="$ROOT/build/Sankuy.app"
+EXE_PATH="$ROOT/build/windows/Sankuy.exe"
 
 # The only Godot version this project's export preset and templates target.
 TEMPLATES_VERSION="4.8.stable"
@@ -176,6 +178,18 @@ cmd_export() {
 	echo "Exported $APP_PATH"
 }
 
+# The .exe holds the whole game. It is not signed, so Windows warns on first launch.
+cmd_export_windows() {
+	[ -f "$TEMPLATES_DIR/windows_release_x86_64.exe" ] || die "Windows export template missing in $TEMPLATES_DIR"
+	import_project
+	mkdir -p "$(dirname "$EXE_PATH")"
+	rm -f "$EXE_PATH"
+	run_godot_checked export-windows --headless --path "$ROOT" --export-release "Windows" "$EXE_PATH" \
+		|| die "Windows export failed"
+	[ -f "$EXE_PATH" ] || die "export finished but $EXE_PATH is missing"
+	echo "Exported $EXE_PATH"
+}
+
 main() {
 	local cmd="${1:-}"
 	[ $# -gt 0 ] && shift
@@ -185,10 +199,11 @@ main() {
 		run) cmd_run "$@" ;;
 		import) cmd_import "$@" ;;
 		export) cmd_export "$@" ;;
+		export-windows) cmd_export_windows "$@" ;;
 		screenshot) cmd_screenshot "$@" ;;
 		widths) cmd_widths "$@" ;;
 		install-templates) cmd_install_templates "$@" ;;
-		*) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
+		*) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
 	esac
 }
 

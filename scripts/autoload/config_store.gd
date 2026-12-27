@@ -98,9 +98,10 @@ func _ready() -> void:
 
 
 ## The repo's config folder next to the exported app (build/Sankuy.app ->
-## config/), or "" when running from the project or when it isn't there.
+## config/), or "" when running from the project or when it isn't there. Only the
+## Mac app sits inside the repo; other builds always use their packed files.
 static func exported_app_config_dir() -> String:
-	if OS.has_feature("editor"):
+	if OS.has_feature("editor") or not OS.has_feature("macos"):
 		return ""
 	# .../build/Sankuy.app/Contents/MacOS/Sankuy -> .../build
 	var build_dir := OS.get_executable_path().get_base_dir().get_base_dir().get_base_dir().get_base_dir()
