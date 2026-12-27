@@ -23,6 +23,8 @@ extends "res://scripts/config/config_base.gd"
 @export var pillar_width_tiles: float = 0.92
 ## How long the pillar takes to go into the ground, and the button to sink.
 @export var pillar_sink_seconds: float = 1.6
+## How long the view stays after the door or the pillar has finished moving.
+@export var cue_settle_seconds: float = 0.6
 @export var button_press_seconds: float = 0.15
 ## The button's stone, the bare soil around it, and how near its middle Ulun
 ## must stand.
@@ -84,6 +86,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "pillar_height_tiles", 0.7, 5.0)
 	_clamp_field(report, "pillar_width_tiles", 0.8, 0.98)
 	_clamp_field(report, "pillar_sink_seconds", 0.05, 10.0)
+	_clamp_field(report, "cue_settle_seconds", 0.0, 5.0)
 	_clamp_field(report, "button_press_seconds", 0.0, 3.0)
 	_clamp_field(report, "button_radius_tiles", 0.2, 0.6)
 	_clamp_field(report, "writing_height_tiles", 0.5, 4.0)

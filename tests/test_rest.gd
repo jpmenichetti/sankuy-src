@@ -6,7 +6,7 @@ const Grid := preload("res://scripts/level/level_grid.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const FIXTURE := "user://rest_fixture"
-const PLACES := '{"resting_places": [{"at": [2, 4], "kind": "stone"}, {"at": [2, 20], "kind": "bench"}]%s}'
+const PLACES := '{"resting_places": [{"at": [2, 4], "kind": "stone"}, {"at": [2, 20], "kind": "bench"}, {"at": [2, 14], "kind": "bed"}]%s}'
 const EMPTY := "######################\n#P...................#\n#....................#\n######################\n"
 const DEER := "######################\n#P.......E...........#\n#....................#\n######################\n"
 
@@ -183,6 +183,12 @@ func test_the_prompt_shows_beside_it_even_with_his_back_turned() -> void:
 				game.ulun.look.hold = look
 				await _frames(30)
 				assert_true(game.talk_target is RestingPlace, "at %s facing %s" % [from, look])
+	# The bed reaches onto the tile to its right: past that end, and below it.
+	for row in [[Vector2(15.4, 1.5), Vector2.RIGHT], [Vector2(14.6, 2.4), Vector2.DOWN]]:
+		game.ulun.teleport(Vector3(row[0].x, 0, row[0].y))
+		game.ulun.look.hold = row[1]
+		await _frames(30)
+		assert_true(game.talk_target is RestingPlace and game.talk_target.kind == "bed", "the bed from %s" % row[0])
 	game.ulun.teleport(Vector3(10.5, 0, 1.5))
 	await _frames(3)
 	assert_true(game.talk_target == null, "not from across the room")
