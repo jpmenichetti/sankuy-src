@@ -125,6 +125,9 @@ var _companions := {}
 var _restarting := false
 var _changing_map := false
 var _exit_overrides := {}
+## Levels built ahead of time for the changes this map may go through, kept
+## outside the tree until then: str(overrides) -> level node.
+var _prepared := {}
 var _pending_start_scene := ""
 ## Spots Ulun walks through to reach the start before the opening scene.
 var _intro_walk: Array[Vector3] = []
@@ -304,6 +307,10 @@ func _physics_process(_delta: float) -> void:
 	var entry := MapLoader.exit_under(companion, cell, story)
 	if not entry.is_empty():
 		_use_exit(entry)
+
+
+func _exit_tree() -> void:
+	_drop_prepared_levels()
 
 
 func _process(_delta: float) -> void:
@@ -547,7 +554,32 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- the level's props: the altar and the sun carvings ---
 
 func _build_level() -> void:
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _story_tiles.merged(_exit_overrides, true), companion)
+	level_root = _built(map_root, _exit_overrides)
+	_dress_level()
+
+
+func _built(parent: Node, overrides: Dictionary) -> Node3D:
+	return Builder.build(grid, parent, ConfigStore.level, ConfigStore.vision, _story_tiles.merged(overrides, true), companion)
+
+
+## Building a whole map takes long enough to be seen as a freeze, so the levels
+## this map may change to are built now, while the screen is still black.
+func _prepare_coming_levels() -> void:
+	for overrides in MapLoader.coming_overrides(companion, story):
+		var holder := Node3D.new()
+		var level := _built(holder, overrides)
+		holder.remove_child(level)
+		holder.free()
+		_prepared[str(overrides)] = level
+
+
+func _drop_prepared_levels() -> void:
+	for level: Node in _prepared.values():
+		level.free()
+	_prepared.clear()
+
+
+func _dress_level() -> void:
 	Water.set_grey(level_root, _water_grey)
 	_restore_props()
 
@@ -939,7 +971,9 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_ambience.play(companion.ambience)
 	_ambience.set_water(grid.cells_with(Water.WET))
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
+	_drop_prepared_levels()
 	_build_level()
+	_prepare_coming_levels()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
 	npc_root = Node3D.new()
 	npc_root.name = "Villagers"
@@ -1059,7 +1093,14 @@ func _refresh_exits() -> void:
 	_exit_overrides = overrides
 	map_root.remove_child(level_root)
 	level_root.queue_free()
-	_build_level()
+	var key := str(overrides)
+	if _prepared.has(key):
+		level_root = _prepared[key]
+		_prepared.erase(key)
+		map_root.add_child(level_root)
+		_dress_level()
+	else:
+		_build_level()
 	map_root.move_child(level_root, 0)
 
 

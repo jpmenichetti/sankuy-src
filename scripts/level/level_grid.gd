@@ -78,6 +78,9 @@ var guardians: Array[Vector2i] = []
 var sealed_cells: Array[Vector2i] = []
 var carvings: Array[Vector2i] = []
 var errors: Array[String] = []
+## The ground's last painting, so a map that changes during play repaints
+## only around what changed (see Ground.painted).
+var ground_paint := {}
 var warnings: Array[String] = []
 var notes: Array[String] = []
 

@@ -298,3 +298,48 @@ func test_a_herd_that_leaves_while_ulun_walks_out_does_not_turn_the_camera() -> 
 	game._refresh_controls()
 	assert_true(game.ulun.controls_enabled, "and nothing holds him on the next map")
 	await _stop(game)
+
+
+## Everything a level is made of, as sorted text, to compare two builds of it.
+func _made_of(node: Node, out: Array[String] = []) -> Array[String]:
+	for child in node.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		var script: Script = child.get_script()
+		var at: Vector3 = child.position if child is Node3D else Vector3.ZERO
+		out.append("%s %s %s" % [child.get_class(), script.resource_path if script else "", at.snapped(Vector3.ONE * 0.01)])
+		_made_of(child, out)
+	out.sort()
+	return out
+
+
+## A map that changes while Ulun is on it is swapped for one built in advance.
+## It must be the same as a map loaded with the change already made.
+func test_a_change_under_ulun_gives_the_same_level_as_loading_it_changed() -> void:
+	for row in [["farm", [], "stairs_open"], ["wood", AT_THE_DOOR.slice(0, -1), "door:wood:eyes"],
+			["village", ["has_sword", "ruins_collapsed"], "seen:village_kalnal_after"], ["ruins", ["has_sword"], "ruins_collapsed"]]:
+		var map_name: String = row[0]
+		var flags: Array = row[1] + ["visited:" + map_name]
+		var game := await _game(map_name, flags)
+		var ready: Array = game._prepared.values()
+		assert_eq(ready.size(), 1, map_name + " has its change built ahead")
+		var before: Node = game.level_root
+		game.story.set_flag("seen:nothing_to_do_with_exits")
+		assert_eq(game.level_root, before, "another flag changes nothing")
+		game.story.set_flag(row[2])
+		await _frames(2)
+		assert_eq(game.level_root, ready[0], map_name + " swaps in the one built ahead")
+		var swapped := _made_of(game.level_root)
+		await _stop(game)
+		game = await _game(map_name, flags + [row[2]])
+		assert_eq(swapped, _made_of(game.level_root), map_name + " is the same either way")
+		await _stop(game)
+
+
+func test_leaving_a_map_frees_the_level_built_ahead() -> void:
+	var game := await _game("farm", ["visited:farm"])
+	var ready: Node = game._prepared.values()[0]
+	game.load_map("village")
+	await _frames(2)
+	assert_false(is_instance_valid(ready), "freed")
+	await _stop(game)

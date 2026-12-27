@@ -78,6 +78,33 @@ static func exit_overrides(companion: RefCounted, story: RefCounted) -> Dictiona
 	return out
 
 
+## The overrides this map may change to while it is being played: for each
+## story flag its exits or stairs hole wait on and that isn't set yet, what they
+## would be with it. The game builds those levels ahead of time.
+static func coming_overrides(companion: RefCounted, story: RefCounted) -> Array[Dictionary]:
+	var flags := {}
+	for entry in companion.exits:
+		for flag in entry["when"] + entry["unless"]:
+			flags[flag] = true
+	var hole: Dictionary = companion.stairs_hole
+	for list: String in ["when", "unless", "collapsed"]:
+		for flag in hole.get(list, []):
+			flags[flag] = true
+	var now := exit_overrides(companion, story)
+	var out: Array[Dictionary] = []
+	for flag: String in flags:
+		if story.has(flag):
+			continue
+		var then: RefCounted = story.get_script().new()
+		for known in story.all_flags():
+			then.set_flag(known)
+		then.set_flag(flag)
+		var overrides := exit_overrides(companion, then)
+		if overrides != now and not overrides in out:
+			out.append(overrides)
+	return out
+
+
 ## The active exit under a cell, or an empty dictionary.
 static func exit_under(companion: RefCounted, cell: Vector2i, story: RefCounted) -> Dictionary:
 	var entry: Dictionary = companion.exit_at(cell)
