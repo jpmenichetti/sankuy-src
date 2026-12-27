@@ -1,6 +1,6 @@
 # Sankuy — Siltikalun dialog (M5) · v1
 
-*Last updated: 2026-12-23 · Status: **reviewed scene by scene with Juan Pablo** (2026-12-23). This file is the reference for the chapter's dialog.*
+*Last updated: 2026-12-27 · Status: **reviewed scene by scene with Juan Pablo** (2026-12-23; first rest added 2026-12-27). This file is the reference for the chapter's dialog.*
 
 **How to read this file**
 - Same format as `dialog-intro.md`: the icon comes before every name. In the real `dialog/` files, speaker labels are plain IDs (`ULUN:`) and names in the text are tags (`{Nilpauyki}`). Icons here are emoji stand-ins.
@@ -61,6 +61,17 @@ Icons: 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧
 # when the last one is healed, the three gather, look back once, and run off together
 # silence; then the serpent's face of the door appears between the trees
 ```
+
+## 2b. The first rest
+The first resting place, outside the shrine's door. Plays only the first time Ulun rests anywhere. Rules in the spec, section 5.
+```
+[first_rest]
+# Ulun sits; the cone closes
+👁️ KALUNUYKI: Why have you closed your eyes?
+🌱 ULUN: I'm tired.
+👁️ KALUNUYKI: ...Do not be long.
+```
+*First hint that he hates the dark, before he admits it after the first scale.*
 
 ## 3. The door: both eyes at once
 ```
