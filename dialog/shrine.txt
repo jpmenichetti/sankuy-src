@@ -36,6 +36,18 @@ KALUNUYKI: ...The serpent's, no doubt.
 ULUN: You don't sound sure.
 KALUNUYKI: It is one mark, farmer. Come.
 
+[shrine_inscription_again]
+# he reads the wall again: the same two lines as the first time
+# [fill_line 1]
+KALUNUYKI: "Here rests a scale of the serpent."
+# [fill_line 2]
+KALUNUYKI: "Let no hand wake it."
+
+[shrine_inscription_scratched_again]
+# he looks at the scratched line again: the same words as the first time
+# [fill_line 3]
+ULUN: Someone took a chisel to this one. But there's a mark left. An eye.
+
 [shrine_offerings_toys]
 # one side is untouched: clay bowls in neat rows, a small clay lamb
 ULUN: Toys. Someone left toys here.

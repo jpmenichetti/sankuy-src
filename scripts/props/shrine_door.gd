@@ -20,6 +20,8 @@ var is_open := false
 
 var _upper: Node3D
 var _lower: Node3D
+## The dark behind the mouth, shown once it opens.
+var _inside: Node3D
 
 
 func setup(low: Vector2i, high: Vector2i, level: Resource, layers: int) -> void:
@@ -44,6 +46,7 @@ func open(seconds: float) -> void:
 	if is_open:
 		return
 	is_open = true
+	_inside.visible = true
 	var up := deg_to_rad(-SNOUT_OPENS_DEGREES)
 	var down := _lower.position.y - MOUTH_TALL
 	if seconds <= 0.0 or not is_inside_tree():
@@ -110,30 +113,20 @@ func _build_face(level: Resource) -> void:
 	for at in [[-0.3, 1.98], [0.1, 1.84], [0.6, 1.5], [1.0, 1.12], [1.22, 0.7]]:
 		gap.append(SweptMesh.ring_z(Vector3(0, -0.84, at[0]), Vector2(at[1], 0.16), 4.0, 28))
 	_add_mesh(SweptMesh.build(gap, _stone(Color(0.05, 0.04, 0.04), level, false)), _upper)
-	# The dark inside, which the lower jaw covers while the mouth is closed.
-	_add_block(Vector3(MOUTH_WIDE, MOUTH_TALL, 0.02), Vector3(0, MOUTH_TALL / 2.0, 0.9), Color(0.012, 0.012, 0.02), level, false)
+	# The dark inside the open mouth.
+	_inside = _add_block(Vector3(MOUTH_WIDE, MOUTH_TALL, 0.02), Vector3(0, MOUTH_TALL / 2.0, 0.9), Color(0.012, 0.012, 0.02), level, false)
+	_inside.visible = false
 	_lower = Node3D.new()
 	add_child(_lower)
 	var jaw: Array[PackedVector3Array] = []
 	for at in [[0.3, 1.7, 1.46], [0.95, 1.62, 1.42], [1.4, 1.3, 1.3], [1.7, 0.95, 1.14], [1.82, 0.55, 0.95]]:
 		jaw.append(SweptMesh.ring_z(Vector3(0, at[2] / 2.0, at[0]), Vector2(at[1], at[2] / 2.0), 3.2, 28))
 	_add_mesh(SweptMesh.build(jaw, _scales(pale, level, 0.5, 0.0)), _lower)
-	_add_tongue(level)
 
 
 ## How thick the body is, from the neck (0) to the tip of the tail (1).
 static func _body_size(share: float) -> float:
 	return lerpf(0.86, 0.72, share * 2.0) if share < 0.5 else lerpf(0.72, 0.04, pow((share - 0.5) * 2.0, 1.5))
-
-
-## The forked tongue, a flat red stone on the ground in front of the mouth.
-func _add_tongue(level: Resource) -> void:
-	var red := _stone(level.serpent_tongue_color, level, true)
-	var fork := Vector3(0.12, 0.03, 2.5)
-	for line in [[Vector3(0, 0.03, 0.9), Vector3(-0.1, 0.03, 1.7), fork], [fork, Vector3(0.0, 0.03, 2.95), Vector3(-0.42, 0.03, 3.3)], [fork, Vector3(0.36, 0.03, 2.9), Vector3(0.8, 0.03, 3.1)]]:
-		var thin: bool = line[0] == fork
-		var strip := SweptMesh.along(line, func(share: float) -> float: return 0.17 * (1.0 - share * 0.85) if thin else 0.24 - share * 0.05, 12, 10)
-		_add_mesh(SweptMesh.build(strip, red), self).scale.y = 0.45
 
 
 func _add_mesh(mesh: Mesh, parent: Node3D, at := Vector3.ZERO) -> MeshInstance3D:
@@ -163,6 +156,9 @@ static func _scales(color: Color, level: Resource, size: float, pattern: float) 
 	material.set_shader_parameter("scale_size", size)
 	material.set_shader_parameter("pattern", pattern)
 	material.set_shader_parameter("stone_tiling", level.texture_tiling)
+	material.set_shader_parameter("age", level.serpent_age)
+	material.set_shader_parameter("moss", level.serpent_moss)
+	material.set_shader_parameter("moss_color", level.serpent_moss_color)
 	if ResourceLoader.exists(STONE_TEXTURE):
 		material.set_shader_parameter("stone", load(STONE_TEXTURE))
 	return material

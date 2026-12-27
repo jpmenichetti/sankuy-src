@@ -48,7 +48,7 @@ var herds: Array[Dictionary] = []
 ## building behind it, the carvings (by their link) that are its eyes, and what
 ## is said when an eye shuts again, when the player is stuck and when it opens.
 var shrine_door: Dictionary = {}
-## {min, max, scene, scratched_scene}, or empty: the wall tiles with writing only
+## {min, max, scene, scratched_scene, again_scene, scratched_again_scene}, or empty: the wall tiles with writing only
 ## the gold cone shows.
 var writing: Dictionary = {}
 ## Things to look at: each {cell, kind, scene}.
@@ -476,7 +476,7 @@ func _read_writing(value: Variant, grid: RefCounted) -> void:
 	elif not value.is_empty():
 		writing = _area(value, grid, "the writing")
 		if not writing.is_empty():
-			for field in ["scene", "scratched_scene"]:
+			for field in ["scene", "scratched_scene", "again_scene", "scratched_again_scene"]:
 				writing[field] = _text(value, field)
 
 

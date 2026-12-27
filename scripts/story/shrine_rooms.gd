@@ -4,6 +4,7 @@ extends Node
 ## wall and the statues go on during scenes; new scenes start from `tick`.
 
 const HiddenWriting := preload("res://scripts/props/hidden_writing.gd")
+const ReadSpot := preload("res://scripts/props/read_spot.gd")
 const WatchingHall := preload("res://scripts/props/watching_hall.gd")
 const Statue := preload("res://scripts/props/watching_statue.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
@@ -37,6 +38,7 @@ func restore(level_root: Node3D) -> void:
 				writing.fill_line(1, 0.0)
 			if game.story.seen(_entry["scratched_scene"]):
 				writing.fill_line(2, 0.0)
+			_add_read_spots()
 		elif node is Statue:
 			statues.append(node)
 	if _hall_entry.is_empty():
@@ -79,11 +81,27 @@ func fill_line(number: int, done: Callable) -> void:
 	var seconds: float = 0.0 if game.runner.skipping else ConfigStore.puzzle.writing_fill_seconds
 	var spot: Vector2 = writing.line_point(clampi(number - 1, 0, HiddenWriting.LINES - 1))
 	game.ulun.look_toward(Vector3(spot.x, 0, spot.y))
+	# Read again, it goes dark and fills once more.
+	writing.empty_line(number - 1)
 	writing.fill_line(number - 1, seconds)
 	if seconds <= 0.0:
 		done.call()
 	else:
 		get_tree().create_timer(seconds).timeout.connect(done)
+
+
+## In front of each line, so he can read it again after the first time.
+func _add_read_spots() -> void:
+	for line in HiddenWriting.LINES:
+		var scratched := line == HiddenWriting.LINES - 1
+		var again: String = _entry["scratched_again_scene" if scratched else "again_scene"]
+		if again == "":
+			continue
+		var first: String = _entry["scratched_scene" if scratched else "scene"]
+		var at: Vector2 = writing.line_point(line)
+		var spot := ReadSpot.new()
+		spot.setup(at - Vector2(writing.position.x, writing.position.z), ConfigStore.puzzle.writing_height_tiles, again, func() -> bool: return game.story.seen(first) and game.vision.is_gold())
+		writing.add_child(spot)
 
 
 func _read_wall(delta: float) -> void:

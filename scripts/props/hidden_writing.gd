@@ -109,6 +109,12 @@ func fill_line(line: int, seconds: float) -> void:
 	create_tween().tween_method(_set_fill.bind(line), fill[line], 1.0, seconds)
 
 
+## Takes the light out of a line at once.
+func empty_line(line: int) -> void:
+	if line >= 0 and line < LINES:
+		_set_fill(0.0, line)
+
+
 func _set_fill(value: float, line: int) -> void:
 	fill[line] = value
 	_material.set_shader_parameter("fill", Vector3(fill[0], fill[1], fill[2]))

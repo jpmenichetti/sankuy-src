@@ -165,6 +165,50 @@ func test_the_writing_shows_only_in_gold_light_and_its_lines_fill() -> void:
 	await _stop(game)
 
 
+func test_the_writing_can_be_read_again_from_close_by() -> void:
+	var game := await _game("siltikalun@from_wood", IN_THE_SHRINE)
+	var wall: Node = game.shrine_rooms.writing
+	var stand := func(line: int) -> void:
+		var spot: Vector2 = wall.line_point(line)
+		game.ulun.teleport(Vector3(spot.x, 0.0, spot.y + 0.7))
+		_look(game, Vector2.UP)
+	game.set_physics_process(false)
+	stand.call(0)
+	game._update_talk_target()
+	assert_true(game.talk_target == null, "not before he has read it once")
+	game.set_physics_process(true)
+	game.story.set_flag("seen:shrine_inscription")
+	await _frames(90)
+	assert_true(game.talk_target != null, "now he can")
+	if game.talk_target != null:
+		assert_eq(game.talk_target.prompt, "Read")
+		game._use(game.talk_target)
+	assert_eq(game.runner.current_scene, "shrine_inscription_again")
+	Engine.time_scale = 4.0
+	await _read(game)
+	Engine.time_scale = 1.0
+	assert_eq(wall.fill, PackedFloat32Array([1, 1, 0]), "both lines fill again")
+	stand.call(2)
+	game.set_physics_process(false)
+	game._update_talk_target()
+	assert_true(game.talk_target == null, "the scratched line is still his to find")
+	game.story.set_flag("seen:shrine_inscription_scratched")
+	game._update_talk_target()
+	assert_true(game.talk_target != null and game.talk_target.scene == "shrine_inscription_scratched_again", "and then to read again")
+	await _stop(game)
+
+
+func test_reading_again_only_repeats_words_from_the_first_time() -> void:
+	var lines := func(id: String) -> Array:
+		return Dialog.scene(id)["items"].filter(func(item: Dictionary) -> bool: return item["type"] == "line").map(func(item: Dictionary) -> Array: return [item["speaker"], item["text"]])
+	for id in ["shrine_inscription", "shrine_inscription_scratched"]:
+		var first: Array = lines.call(id)
+		var again: Array = lines.call(id + "_again")
+		assert_false(again.is_empty())
+		for line in again:
+			assert_true(first.has(line), "%s: %s" % [id, line])
+
+
 func test_the_pale_cone_shows_no_writing() -> void:
 	var game := await _game("siltikalun@from_wood", ["visited:siltikalun"])
 	_stand_on(game, Vector2i(9, 33))

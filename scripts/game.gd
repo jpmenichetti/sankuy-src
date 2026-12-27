@@ -29,6 +29,7 @@ const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Ambience := preload("res://scripts/audio/ambience.gd")
 const Water := preload("res://scripts/props/water.gd")
 const ShrineRooms := preload("res://scripts/story/shrine_rooms.gd")
+const ReadSpot := preload("res://scripts/props/read_spot.gd")
 const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
 const DoorPuzzle := preload("res://scripts/story/door_puzzle.gd")
 const ChapterParts := preload("res://scripts/story/chapter_parts.gd")
@@ -151,7 +152,7 @@ var herds: Node
 var door_puzzle: Node
 ## The hidden writing and the watching statues of the open map.
 var shrine_rooms: Node
-## The part of the chapter F8 opened last.
+## The part of the chapter F8 or F9 opened last.
 var _part := -1
 
 
@@ -202,6 +203,7 @@ func _ready() -> void:
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
 	DevKeys.next_part_requested.connect(open_next_part)
+	DevKeys.shrine_requested.connect(open_shrine)
 	ulun.health.changed.connect(hearts_hud.show_hearts)
 	hearts_hud.show_hearts(ulun.health.hearts, ulun.health.max_hearts)
 	ulun.died.connect(_on_ulun_died)
@@ -835,6 +837,16 @@ func open_next_dev_map() -> void:
 ## F8: opens the next part of the chapter with exactly the story it needs,
 ## whatever was played before. After the last one comes the first.
 func open_next_part() -> void:
+	_open_part(func(parts: Array) -> int: return (_part + 1) % parts.size())
+
+
+## F9: opens the part of the chapter that starts inside the shrine. F8 goes on from there.
+func open_shrine() -> void:
+	_open_part(func(parts: Array) -> int: return parts.find_custom(func(part: Dictionary) -> bool: return part["name"] == ConfigStore.debug.shrine_part))
+
+
+## Opens the part whose number `choose` gives for the list of parts (-1: none).
+func _open_part(choose: Callable) -> void:
 	if _changing_map or _restarting or _cue_active or menu.is_open():
 		return
 	var chapter := ChapterParts.load_file()
@@ -842,7 +854,11 @@ func open_next_part() -> void:
 		MessageOverlay.add_persistent(line)
 	if chapter.parts.is_empty():
 		return
-	_part = (_part + 1) % chapter.parts.size()
+	var number: int = choose.call(chapter.parts)
+	if number < 0:
+		MessageOverlay.add_transient("No part of the chapter is called \"%s\" (config/debug.tres)" % ConfigStore.debug.shrine_part)
+		return
+	_part = number
 	var part: Dictionary = chapter.parts[_part]
 	runner.stop()
 	ulun.aim_enabled = false
@@ -1071,7 +1087,7 @@ func _use(target: Node) -> void:
 		_open_chest(target)
 	elif target is RestingPlace:
 		_rest_at(target)
-	elif target is ExamineSpot:
+	elif target is ExamineSpot or target is ReadSpot:
 		if runner.play(target.scene):
 			ulun.look_toward(target.global_position)
 	else:
@@ -1383,5 +1399,5 @@ func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
 	var text := "Sankuy M5: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
-		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, G gold cone]"
+		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, F9 shrine, G gold cone]"
 	return text
