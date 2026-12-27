@@ -17,8 +17,12 @@ const Terms := preload("res://scripts/dialog/terms.gd")
 const Facing := preload("res://scripts/player/facing.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
 const CrowdRecolor := preload("res://scripts/npc/crowd_recolor.gd")
+const ErrandWalker := preload("res://scripts/npc/errand_walker.gd")
 const CHARACTER_DIR := "res://assets/characters/"
 const VIEWS := ["front", "side", "front_side", "back_side", "back"]
+
+## An errand (see `walk_to`) has ended.
+signal arrived
 
 ## Who this is: a name ID from dialog/terms.json.
 var id := ""
@@ -36,7 +40,7 @@ var palette: Array[Color] = []
 ## How tall this villager is next to the usual one (children are smaller).
 var height_scale := 1.0
 ## Who this villager walks like, or null when it stays where it is: a
-## CrowdWalker, and the node it keeps its distance from.
+## CrowdWalker or an ErrandWalker, and the node it keeps its distance from.
 var walker: RefCounted
 var keep_away_from: Node3D
 ## The view looking toward Ulun while talking ("front", "side", "front_side",
@@ -70,6 +74,12 @@ func _physics_process(delta: float) -> void:
 	var from := Vector2(keep_away_from.global_position.x, keep_away_from.global_position.z) if keep_away_from else Vector2(-100, -100)
 	walker.step(delta, from, config)
 	position = Vector3(walker.position.x, position.y, walker.position.y)
+	if walker is ErrandWalker and walker.is_done:
+		walker = null
+		if _sprite:
+			_play_standing()
+		arrived.emit()
+		return
 	if _sprite == null:
 		return
 	var turned := Facing.view_toward(walker.direction, _camera_yaw())
@@ -91,7 +101,22 @@ func _physics_process(delta: float) -> void:
 			_sprite.play(walk_view)
 		_sprite.flip_h = turned["flipped"]
 	else:
-		_play_standing()
+		# No walking pictures: the still one that looks that way, and a hop.
+		var view: String = turned["view"]
+		_sprite.play(view if _sprite.sprite_frames.has_animation(view) else _stand_in_view(view))
+		_sprite.flip_h = turned["flipped"]
+
+
+## Sends this villager along `cells`, once. `arrived` comes at the end.
+func walk_to(cells: Array[Vector2i], ulun: Node3D) -> void:
+	keep_away_from = ulun
+	walker = ErrandWalker.new(ground_position(), cells)
+
+
+## True while it moves with a hop because its walk hasn't been drawn.
+func _is_hopping() -> bool:
+	return walker != null and not walker.standing and not talking \
+		and not (_sprite != null and _sprite.animation.begins_with("walk_"))
 
 
 func _sync_recolor_picture() -> void:
@@ -117,8 +142,9 @@ func _camera_yaw() -> float:
 func _process(delta: float) -> void:
 	_time += delta
 	var lift := absf(sin(_time * PI * config.bob_hz))
+	var hop: float = absf(sin(_time * PI * config.walk_hop_hz)) * config.walk_hop_tiles if _is_hopping() else 0.0
 	var node: Node3D = _sprite if _sprite else _stand_in
-	node.position.y = lift * config.bob_height_tiles + _rest_height()
+	node.position.y = lift * config.bob_height_tiles + hop + _rest_height()
 	node.scale = _base_scale * Vector3(1.0 + lift * config.bob_squash, 1.0 - lift * config.bob_squash, 1.0)
 	if _sprite:
 		_sprite.scale.x *= ConfigStore.character_widths.scale_for(_slug, _sprite.animation)

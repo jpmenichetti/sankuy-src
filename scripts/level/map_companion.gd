@@ -57,7 +57,9 @@ var intro_from := ""
 var arrivals := {}
 ## Each: {cells: Array[Vector2i], to, arrive, when, unless, hidden_as, closed_as}.
 var exits: Array[Dictionary] = []
-## Each: {cell: Vector2i, id, scenes: Array[{scene, when, unless}], when, unless}.
+## Each: {cell: Vector2i, id, scenes: Array[{scene, when, unless}], when, unless,
+## walk_in (the cell it comes walking from until its scene has been seen, or
+## null), walk_off ({after (a scene), to (a cell)}, or empty: it then leaves)}.
 ## The villager is on the map only while its own `when` and `unless` pass.
 var npcs: Array[Dictionary] = []
 ## Each: {min: Vector2i, max: Vector2i, scene, when, unless}.
@@ -90,7 +92,7 @@ var crowd: Array[Dictionary] = []
 ## (north). It is open while its `when` flags are set; once all `collapsed`
 ## flags are set it is shown caved in.
 var stairs_hole: Dictionary = {}
-## The heart chests: each {cell, id}.
+## The heart chests: each {cell, id, seen_scene (plays once when the cone finds it, or "")}.
 var chests: Array[Dictionary] = []
 ## Where Ulun can rest: each {cell, kind ("stone", "bench" or "bed")}.
 var resting_places: Array[Dictionary] = []
@@ -361,7 +363,7 @@ func _read_chests(value: Variant, grid: RefCounted) -> void:
 		if id == "" or chests.any(func(other: Dictionary) -> bool: return other["id"] == id or other["cell"] == cell):
 			messages.append("%s: the chest at %s needs an \"id\" of its own" % [source, describe(cell)])
 			continue
-		chests.append({"cell": cell, "id": id})
+		chests.append({"cell": cell, "id": id, "seen_scene": _text(entry, "seen_scene")})
 
 
 func _read_resting_places(value: Variant, grid: RefCounted) -> void:
@@ -573,7 +575,19 @@ func _read_npcs(value: Variant, grid: RefCounted) -> void:
 				messages.append("%s: %s: every scene entry needs a \"scene\" name" % [source, label])
 				continue
 			scenes.append({"scene": item["scene"], "when": _flags(item, "when", label), "unless": _flags(item, "unless", label)})
-		npcs.append({"cell": cell, "id": id, "scenes": scenes, "when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label)})
+		npcs.append({"cell": cell, "id": id, "scenes": scenes, "when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label),
+			"walk_in": _cell(entry["walk_in"], grid, label + "'s \"walk_in\"") if entry.has("walk_in") else null,
+			"walk_off": _walk_off(entry.get("walk_off", {}), grid, label)})
+
+
+func _walk_off(value: Variant, grid: RefCounted, label: String) -> Dictionary:
+	if value is Dictionary and value.is_empty():
+		return {}
+	if not (value is Dictionary and value.get("after") is String):
+		messages.append("%s: %s's \"walk_off\" needs \"after\" (a scene) and \"to\" (a cell)" % [source, label])
+		return {}
+	var to: Variant = _cell(value.get("to"), grid, label + "'s \"walk_off\"")
+	return {"after": value["after"], "to": to} if to != null else {}
 
 
 func _read_triggers(value: Variant, grid: RefCounted) -> void:

@@ -58,7 +58,7 @@ static func _pick(rng: RandomNumberGenerator, about: Dictionary, config: Resourc
 	# The order matters: the seeded pick walks it.
 	var weights := {
 		"pebbles_a": config.pebble_weight + dry, "pebbles_b": config.pebble_weight + dry,
-		"clover": config.clover_weight * (1.0 - dry * 0.8), "leaves": config.loose_leaves_weight,
+		"clover": 0.0 if about.get("dead", false) else config.clover_weight * (1.0 - dry * 0.8), "leaves": 0.0 if about.get("dead", false) else config.loose_leaves_weight,
 		"tuft_green": config.green_tuft_weight * (1.0 - dry), "tuft_dry": config.dry_tuft_weight + config.dry_tuft_dry_gain * dry,
 		"flower_white": config.flower_weight * flowers * (1.0 - dry * 0.8), "flower_violet": config.flower_weight * flowers * (1.0 - dry * 0.8),
 	}
@@ -87,8 +87,11 @@ static func about_cell(cell: Vector2i, grid: RefCounted, companion: RefCounted, 
 		var grey: Dictionary = companion.grey_ground
 		var distance: float = Ground.grey_distance(point, grey)
 		var share := smoothstep(grey["radius"], grey["radius"] + grey["falloff"] + config.grey_dry_reach_tiles, distance)
-		density *= share
+		var is_area: bool = grey["half"] != Vector2.ZERO
+		density *= maxf(share, config.grey_detail_share) if is_area else share
 		dry = minf(dry + (1.0 - share), 1.0)
+		if is_area and share < 0.5:
+			return {"density": density, "dry": dry, "flowers": 0.0, "dead": true}
 	return {"density": density, "dry": dry, "flowers": flowers}
 
 

@@ -105,6 +105,45 @@ func test_kalnal_is_in_the_village_or_at_the_river_and_never_both() -> void:
 		assert_eq(places.size(), 1, "one place with %s: %s" % [flags, places])
 
 
+func _kalnal(game: Node) -> Node:
+	for villager in game.npc_root.get_children():
+		if villager.id == "Kalnal" and not villager.is_queued_for_deletion():
+			return villager
+	return null
+
+
+func test_kalnal_leaves_the_well_on_foot_by_the_east_road() -> void:
+	var game := await _game("village@from_well", ["has_sword", "ruins_collapsed", "visited:farm", "visited:village"])
+	_stand_on(game, Vector2i(18, 14))
+	game.runner.play("village_kalnal_after")
+	await _frames(2)
+	game.runner.skip()
+	await _frames(20)
+	var kalnal := _kalnal(game)
+	assert_true(kalnal != null and kalnal.ground_position().x > 21.0, "he sets off")
+	assert_eq(kalnal.shown_picture(), "front_side", "looking where he goes")
+	for i in 600:
+		await tree.physics_frame
+		if _kalnal(game) == null:
+			break
+	assert_true(_kalnal(game) == null, "and is gone at the end of the road")
+	await _stop(game)
+
+
+func test_kalnal_comes_walking_to_the_crossing_only_the_first_time() -> void:
+	var game := await _game("river@from_village", AFTER_INTRO)
+	assert_true(_kalnal(game).ground_position().x < 9.0, "a few steps ahead of Ulun")
+	for i in 400:
+		await tree.physics_frame
+		if _kalnal(game).walker == null:
+			break
+	assert_eq(_kalnal(game).ground_position(), Vector2(16.5, 9.5), "to his place")
+	await _stop(game)
+	game = await _game("river@from_village", AFTER_INTRO + ["seen:river_kalnal"])
+	assert_eq(_kalnal(game).ground_position(), Vector2(16.5, 9.5), "later he is simply there")
+	await _stop(game)
+
+
 func test_kalnal_speaks_before_the_crossing_and_the_way_leads_on() -> void:
 	var game := await _game("river@from_village", AFTER_INTRO)
 	assert_eq(game.companion.time_of_day, "morning", "morning light")
@@ -199,6 +238,22 @@ func test_the_shrine_fills_the_wood_from_its_door_to_the_edge() -> void:
 	for y in range(body["min"].y, body["max"].y + 1):
 		for x in range(body["min"].x, body["max"].x + 1):
 			assert_eq(grid.tile_at(x, y), "#", "no tree stands in the shrine at %d,%d" % [x, y])
+
+
+func test_the_cone_finding_the_chest_plays_its_scene_once() -> void:
+	var game := await _game("wood", IN_THE_WOOD + ["seen:wood_first_deer", "healed:wood:stag", "seen:wood_deer_healed"])
+	_stand_on(game, Vector2i(22, 12))
+	game.ulun.look.hold = Vector2.DOWN
+	await _frames(40)
+	assert_false(game.runner.is_playing(), "nothing while he looks away")
+	game.ulun.look.hold = Vector2.UP
+	await _frames(60)
+	assert_eq(game.runner.current_scene, "wood_chest", "he notices it")
+	game.runner.skip()
+	await _frames(60)
+	assert_false(game.runner.is_playing(), "only once")
+	assert_false(game.story.has("chest:wood_path"), "opening it is still up to the player")
+	await _stop(game)
 
 
 func test_the_stag_waits_to_be_found_and_then_charges() -> void:

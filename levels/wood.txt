@@ -5,10 +5,10 @@ XXXXXQXXsXXXXQQXXQQ~~sXQsXsXQXXXXXXssXXXXsQQ########
 XXXXXXsXQXsXssXXsXX~~QXXsXQXsRQRQQQQQQRQRQQQ########
 sXXXXQsXQRQRQQQQXQ~~sQXQQXsXQR...........QQR########
 QXsXXsQRQ......RQs~~QQQQQQQRQ......X.......Q########
-XXXXsXQ.........QX~~R.....QQ...........E...Q########
-XXQXXQQ...E...X.QX~~....X.QQ....Q..........RQ..:..RX
+XXXXsXQ.........QX~~R.C.X.QQ...........E...Q########
+XXQXXQQ...E...X.QX~~...QX.QQ....Q..........RQ..:..RX
 XXXQXXQ.........QX~~......QQ..........Q....QR..:..sX
-sXQXXsQ.s...Q...RX~~..C...QQ...............QR..:..RX
+sXQXXsQ.s...Q...RX~~....X.QQ...............QR..:..RX
 QQQQQQQ.........QQ~~......QQ.....E.............:..RX
 >.................~~................Q..........:..sX
 >:P:::::::::::::::oo::::::::::::.........:::::::..RX

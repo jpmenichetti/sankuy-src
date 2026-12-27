@@ -238,6 +238,8 @@ func _physics_process(_delta: float) -> void:
 		_clear_talk_target()
 	else:
 		_update_talk_target()
+	if not world.is_held() and _notice_chest():
+		return
 	_update_carvings(_delta)
 	_update_hidden_areas()
 	_lower_ulun_on_steps()
@@ -737,6 +739,21 @@ func _open_chest(chest: Chest) -> void:
 	$Hud.move_child(opening, _fade.get_index())
 
 
+## Plays a chest's scene the first time the cone finds it closed, unless an
+## enemy is near. True when a scene started.
+func _notice_chest() -> bool:
+	for chest in get_tree().get_nodes_in_group(Chest.GROUP):
+		if not chest is Chest or chest.opened:
+			continue
+		var scene: String = companion.chest_at(Vector2i(chest.ground_position().floor())).get("seen_scene", "")
+		if scene == "" or story.seen(scene) or not vision.visibility.is_point_visible(chest.ground_position()) or not _no_enemy_near():
+			continue
+		if runner.play(scene):
+			ulun.look_toward(chest.global_position)
+			return true
+	return false
+
+
 ## Ulun sits down and closes his eyes. The first time he does it with the sword
 ## in his hand, its voice asks why, and he only opens them after that.
 func _rest_at(place: RestingPlace) -> void:
@@ -967,6 +984,30 @@ func _spawn_villagers() -> void:
 		villager.scenes.assign(entry["scenes"])
 		villager.position = Grid.world_position(entry["cell"])
 		npc_root.add_child(villager)
+		if entry["walk_in"] != null and not story.seen(villager.current_scene(story)):
+			villager.position = Grid.world_position(entry["walk_in"])
+			villager.walk_to(GridPath.find(grid, entry["walk_in"], entry["cell"]), ulun)
+
+
+## A villager whose errand starts after `scene` walks off and is gone.
+func _send_villagers_off(scene: String) -> void:
+	for entry in companion.npcs:
+		var off: Dictionary = entry["walk_off"]
+		if off.is_empty() or off["after"] != scene:
+			continue
+		for villager in npc_root.get_children():
+			if villager.id != entry["id"] or villager.is_queued_for_deletion():
+				continue
+			var at: Vector2 = villager.ground_position()
+			villager.walk_to(GridPath.find(grid, Vector2i(at.floor()), off["to"]), ulun)
+			if not villager.arrived.is_connected(_on_villager_gone):
+				villager.arrived.connect(_on_villager_gone.bind(villager), CONNECT_ONE_SHOT)
+
+
+func _on_villager_gone(villager: Node) -> void:
+	if talk_target == villager:
+		_clear_talk_target()
+	villager.queue_free()
 
 
 ## The unnamed crowd: each villager gets the one-line scene "villager_<design>_<n>",
@@ -1030,6 +1071,7 @@ func _on_scene_finished(scene_id: String) -> void:
 	if _talking != null and is_instance_valid(_talking):
 		_talking.stop_facing()
 	_talking = null
+	_send_villagers_off(scene_id)
 	_refresh_controls()
 
 

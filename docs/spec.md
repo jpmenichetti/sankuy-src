@@ -277,7 +277,7 @@ Decided 2026-12-24.
 
 | Chapter | Chest 1 | Chest 2 |
 |---|---|---|
-| 1. 🏛️ Siltikalun (M5) | **Grey wood:** just off the path, between the first deer and the herd. Easy to spot | **Watching hall:** in a niche closed by a sun carving, on the wall Ulun has already walked past. He finds it when the scrape of stone makes him turn around |
+| 1. 🏛️ Siltikalun (M5) | **Grey wood:** just off the path, between the first deer and the herd, half hidden behind dry trees. The first time the cone finds it, `[wood_chest]` plays | **Watching hall:** in a niche closed by a sun carving, on the wall Ulun has already walked past. He finds it when the scrape of stone makes him turn around |
 | 2. 💧 Nalliuyki (backlog) | **Marsh:** on a small island, guarded by a frog | **Inside:** in an alcove whose door shows only in the reflection of a cleaned pool |
 | 3. 🌲 Yawalumpa (backlog) | **Fox maze:** in a hollow tree in the third clearing, which is only there after Ulun looks away and back | **Backwards room:** on a side ledge, for players who stop halfway across the bridge |
 | 4. 🌙 Yampumpa (backlog) | **The pass:** on a side ledge marked by glowing moss, which the gold light drowns out | **Star room:** in a hidden corner, shown by one star out of line with the others |

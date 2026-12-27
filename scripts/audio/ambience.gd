@@ -59,8 +59,8 @@ func listen(at: Vector2, delta: float) -> void:
 			player.queue_free()
 			continue
 		var full := Sounds.volume_db(sound, config)
-		var share: float = _faded[player] * (_nearness if sound == STREAM else 1.0)
-		player.volume_db = lerpf(SILENT_DB, full, sqrt(share))
+		var share: float = sqrt(_faded[player]) * (_nearness if sound == STREAM else 1.0)
+		player.volume_db = lerpf(SILENT_DB, full, share)
 
 
 ## How loud water is from `at`: 1 beside it, falling to 0 far away. A map with

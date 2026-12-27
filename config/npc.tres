@@ -21,3 +21,7 @@ pause_seconds_min = 1.0
 pause_seconds_max = 3.5
 walk_fps = 6.0
 recolor_tolerance = 0.14
+errand_speed_tiles = 3.6
+errand_gap_tiles = 0.95
+walk_hop_hz = 3.2
+walk_hop_tiles = 0.09

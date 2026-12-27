@@ -16,6 +16,11 @@ KALUNUYKI: And tomorrow the grey returns. The poison flows from the {scale}. End
 ULUN: It was scared.
 KALUNUYKI: Blind things often are.
 
+[wood_chest]
+# the cone finds a stone chest behind the trees, just off the path
+ULUN: Something's behind those trees. A chest.
+ULUN: It's old. Let's see if it still opens.
+
 [first_rest]
 # Ulun sits; the cone closes
 KALUNUYKI: Why have you closed your eyes?

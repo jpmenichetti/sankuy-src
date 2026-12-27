@@ -44,7 +44,7 @@ extends "res://scripts/config/config_base.gd"
 ## The river plays at full volume within this many tiles of the water, gets
 ## quieter beyond it, and is silent at the second distance.
 @export var stream_full_volume_tiles: float = 2.0
-@export var stream_silent_tiles: float = 18.0
+@export var stream_silent_tiles: float = 14.0
 
 
 func clamp_values() -> Array[String]:

@@ -75,6 +75,7 @@
       "unless": [
         "seen:village_kalnal_after"
       ],
+      "walk_off": {"after": "village_kalnal_after", "to": [13, 38]},
       "scenes": [
         {
           "scene": "village_kalnal_after",

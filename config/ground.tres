@@ -31,3 +31,4 @@ green_tuft_weight = 1.5
 dry_tuft_weight = 0.3
 dry_tuft_dry_gain = 3.0
 flower_weight = 0.6
+grey_detail_share = 1.0

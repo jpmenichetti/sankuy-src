@@ -39,7 +39,7 @@
       "show": [10, 48]
     }
   ],
-  "chests": [{"at": [11, 23], "id": "wood_path"}],
+  "chests": [{"at": [8, 23], "id": "wood_path", "seen_scene": "wood_chest"}],
   "resting_places": [{"at": [10, 46], "kind": "stone"}],
   "shrine_door": {"cells": [[8, 46], [8, 50]], "body": [[1, 45], [8, 52]]}
 }
