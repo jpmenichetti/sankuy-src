@@ -41,6 +41,8 @@ const GUARDIAN := "G"
 const SEALED := "D"
 ## A sun carving on a wall. Blocks walking and sight.
 const CARVING := "*"
+## Everything that can't be walked on.
+const BLOCKS_WALKING := [WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, FENCE, WELL, BUSH, STUMP, FIREWOOD, ALTAR, GUARDIAN, SEALED, CARVING]
 ## Legend characters that later milestones build. Until then they are floor.
 const LATER := {
 	"C": "chest", "K": "key", "B": "push block", "S": "floor switch",
@@ -135,6 +137,11 @@ func tile_at(column: int, row: int) -> String:
 
 static func world_position(cell: Vector2i) -> Vector3:
 	return Vector3(cell.x + 0.5, 0.0, cell.y + 0.5)
+
+
+## True for a cell someone could stand on. A sealed wall counts as closed.
+func is_open_floor(cell: Vector2i) -> bool:
+	return not tile_at(cell.x, cell.y) in BLOCKS_WALKING
 
 
 ## A small open floor with the start in the middle, used behind an error

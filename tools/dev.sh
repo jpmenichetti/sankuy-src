@@ -7,6 +7,7 @@
 #   import [name]       process images in assets/incoming/ for one request (or all requests)
 #   export              build build/Sankuy.app
 #   screenshot <path> [--app]  run the game (or the exported app) windowed, save a PNG, quit
+#   widths <path>       draw every character before and after the narrowing, save a PNG
 #   install-templates   download and install the Godot export templates
 
 set -uo pipefail
@@ -119,6 +120,19 @@ cmd_screenshot() {
 	echo "Screenshot: $target"
 }
 
+# Saves the width sheet: every front picture before and after the narrowing in
+# config/character_widths.tres, next to its diagonal. Needs a window.
+cmd_widths() {
+	local target="${1:-}"
+	[ -n "$target" ] || die "usage: tools/dev.sh widths <path.png>"
+	case "$target" in /*) ;; *) target="$PWD/$target" ;; esac
+	mkdir -p "$(dirname "$target")"
+	import_project
+	run_godot_checked widths --path "$ROOT" --script res://tools/width_sheet.gd -- "$target" \
+		|| die "width sheet failed"
+	echo "Width sheet: $target"
+}
+
 cmd_run() {
 	require_godot
 	"$GODOT" --path "$ROOT" "$@"
@@ -172,8 +186,9 @@ main() {
 		import) cmd_import "$@" ;;
 		export) cmd_export "$@" ;;
 		screenshot) cmd_screenshot "$@" ;;
+		widths) cmd_widths "$@" ;;
 		install-templates) cmd_install_templates "$@" ;;
-		*) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
+		*) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
 	esac
 }
 

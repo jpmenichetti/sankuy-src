@@ -288,3 +288,24 @@ func test_a_goto_with_a_condition_is_taken_only_when_its_flags_pass() -> void:
 	runner.play("a")
 	assert_eq(world["box"].shown.back(), "Ulun: In b.", "flag set: goes to b")
 	_cleanup(world)
+
+
+func test_each_shown_line_is_announced_once_with_its_speaker_and_mark() -> void:
+	var world := _setup("[a]\nULUN: One.\nÑAY: Two. @spirit voice\n# [goto b]\n[b]\nÑAY: Three. @spirit faint\n")
+	var seen: Array = []
+	world["runner"].line_shown.connect(func(speaker: String, mark: String) -> void: seen.append([speaker, mark]))
+	world["runner"].play("a")
+	for i in 6:
+		world["runner"].interact()
+	assert_eq(seen, [["Ulun", ""], ["Ñay", "voice"], ["Ñay", "faint"]], "announced")
+	_cleanup(world)
+
+
+func test_skipped_lines_are_not_announced() -> void:
+	var world := _setup("[a]\nULUN: One.\nÑAY: Two.\nÑAY: Three. @spirit faint\n")
+	var seen: Array = []
+	world["runner"].line_shown.connect(func(speaker: String, _mark: String) -> void: seen.append(speaker))
+	world["runner"].play("a")
+	world["runner"].skip()
+	assert_eq(seen, ["Ulun"], "only the line that was on screen")
+	_cleanup(world)

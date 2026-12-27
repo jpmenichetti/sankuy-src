@@ -114,3 +114,56 @@ func test_the_hint_names_the_keys_for_the_device() -> void:
 	box.set_hint(true)
 	assert_true(box.get_node("Panel").find_child("Hint", true, false).text.contains("Start"), "gamepad hint")
 	box.queue_free()
+
+
+func test_the_bubble_keeps_clear_of_an_area_above_it_or_below_it() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("Hello."))
+	box.point_at(Vector2(600, 500))
+	var panel: Control = box.get_node("Panel")
+	var pointer: Polygon2D = box.get_node("Pointer")
+	var screen: Vector2 = box.get_viewport_rect().size
+	var high := Rect2(560, screen.y - 160.0, 80, 100)
+	box.keep_clear(high)
+	box._process(0.0)
+	assert_true(panel.position.y + panel.size.y < high.position.y, "above when it fits")
+	assert_true(pointer.polygon[2].y > pointer.polygon[0].y, "pointer down")
+	var low := Rect2(560, 60, 80, 100)
+	box.keep_clear(low)
+	box._process(0.0)
+	assert_true(panel.position.y > low.end.y, "below when it does not fit above")
+	assert_true(pointer.polygon[2].y < pointer.polygon[0].y, "pointer up")
+	assert_true(pointer.polygon[2].y >= low.end.y, "and off the area")
+	box.queue_free()
+
+
+func test_without_an_area_the_bubble_sits_right_over_the_anchor_as_before() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("Hello."))
+	box.point_at(Vector2(700, 600))
+	box.keep_clear(Rect2())
+	box._process(0.0)
+	var panel: Control = box.get_node("Panel")
+	assert_almost(panel.position.y + panel.size.y, 600.0 - box.config.bubble_gap - box.config.pointer_height, 0.01, "bottom edge")
+	assert_eq(box.get_node("Pointer").polygon[2], Vector2(700, 600.0 - box.config.bubble_gap), "pointer tip")
+	box.queue_free()
+
+
+func test_the_bubble_keeps_its_side_for_a_line_while_the_camera_moves_a_little() -> void:
+	var box := _box()
+	var panel: Control = box.get_node("Panel")
+	box.point_at(Vector2(600, 400))
+	box.show_line(_speaker("ULUN"), _pieces("Hello."))
+	box._process(0.0)
+	var limit: float = panel.size.y + box.config.box_margin + box.config.bubble_gap + box.config.pointer_height
+	for start in [[limit + 5.0, true], [limit - 5.0, false]]:
+		box.show_line(_speaker("ULUN"), _pieces("Hello."))
+		for i in 5:
+			box.keep_clear(Rect2(560, start[0], 80, 60))
+			box._process(0.0)
+		for shift in [-5.0, 5.0, -8.0, 0.0]:
+			box.keep_clear(Rect2(560, limit + shift, 80, 60))
+			box._process(0.0)
+			assert_eq(panel.position.y < limit, start[1], "from %s, moved to %s" % [start[0] - limit, shift])
+			assert_false(Rect2(panel.position, panel.size).intersects(box._clear_area), "still clear")
+	box.queue_free()

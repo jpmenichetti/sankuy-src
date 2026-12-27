@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CharacterWidthsConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/character_widths_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+ulun = 6.0
+nay = 5.0
+yalan = 7.0
+kalnal = 3.5
+villager_adult = 3.5
+villager_child = 4.0
+kalunuyki_spirit = 0.0

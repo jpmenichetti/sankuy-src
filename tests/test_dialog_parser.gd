@@ -105,3 +105,20 @@ func test_a_line_without_conditions_has_no_condition_keys() -> void:
 func test_a_condition_without_a_flag_is_an_error_naming_the_line() -> void:
 	var parsed := Parser.parse("[a]\nULUN: Hello. @when\n", "x.txt")
 	assert_true(parsed.errors.size() == 1 and parsed.errors[0].begins_with("x.txt:2:"), "one error naming line 2")
+
+
+func test_a_spirit_mark_is_kept_on_the_line_and_not_in_its_text() -> void:
+	var parsed := Parser.parse("[a]\nULUN: One. @spirit voice\nULUN: Two. @spirit faint @when x\nULUN: Three. @when x @spirit faint\nULUN: Four.\n", "x.txt")
+	assert_eq(parsed.errors, [] as Array[String], "no errors")
+	var items: Array = parsed.scenes["a"]["items"]
+	assert_eq(items.map(func(item: Dictionary) -> String: return item["text"]), ["One.", "Two.", "Three.", "Four."], "texts")
+	assert_eq(items.map(func(item: Dictionary) -> String: return item.get("spirit", "")), ["voice", "faint", "faint", ""], "marks")
+	assert_eq(items[1]["when"], ["x"], "with a condition after it")
+	assert_eq(items[2]["when"], ["x"], "with a condition before it")
+
+
+func test_a_spirit_mark_that_is_unknown_or_not_on_a_line_is_an_error() -> void:
+	var parsed := Parser.parse("[a]\nULUN: One. @spirit loud\nULUN: Two. @spirit\n# [shake] note @spirit faint\n", "x.txt")
+	assert_eq(parsed.errors.size(), 3, "three errors")
+	for i in 3:
+		assert_true(parsed.errors[i].begins_with("x.txt:%d:" % (i + 2)), parsed.errors[i])

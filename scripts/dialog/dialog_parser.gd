@@ -8,6 +8,8 @@ extends RefCounted
 ##   # prose                   a note for the reader, never shown or played
 ## A line, choice or event may end with `@when flag,flag` and/or `@unless flag`:
 ## it then plays only when every `when` flag is set and no `unless` flag is.
+## A line may also end with `@spirit voice` (only the sword's eye glows, the
+## spirit isn't seen) or `@spirit faint` (he is fainter than usual).
 ## Every problem becomes a line in `errors` naming the file and line.
 
 ## What parse() records for each item of a scene:
@@ -15,6 +17,8 @@ extends RefCounted
 ##   {"type": "choice", "options": [{"label": "Take it", "scene": "b"}], "line": 12}
 ##   {"type": "event", "name": "shake", "args": [], "note": "prose", "line": 12}
 ##   {"type": "note", "text": "prose", "line": 12}
+
+const SPIRIT_MARKS := ["voice", "faint"]
 
 ## scene id -> {"id", "file", "line", "items": Array[Dictionary]}
 var scenes := {}
@@ -72,21 +76,26 @@ func _parse(text: String) -> void:
 				errors.append("%s:%d: expected SPEAKER: text, a > choice, or a # direction, got \"%s\"" % [source, number, line])
 				continue
 			current["items"].append({"type": "line", "speaker": speech.get_string(1), "text": speech.get_string(2), "line": number})
-		_attach(current, conditions)
+		_attach(current, conditions, number)
 
 
-## Cuts trailing `@when ...` / `@unless ...` off a line. Returns the line
-## without them and the flag lists found.
+## Cuts trailing `@when ...` / `@unless ...` / `@spirit ...` off a line. Returns
+## the line without them, the flag lists and the spirit mark found.
 func _take_conditions(line: String, number: int) -> Dictionary:
-	var out := {"line": line, "when": [], "unless": []}
-	var tail := RegEx.create_from_string("\\s@(when|unless)(?:\\s+(\\S+))?\\s*$")
+	var out := {"line": line, "when": [], "unless": [], "spirit": ""}
+	var tail := RegEx.create_from_string("\\s@(when|unless|spirit)(?:\\s+(\\S+))?\\s*$")
 	var flag := RegEx.create_from_string("^[A-Za-z0-9_:.\\-]+(,[A-Za-z0-9_:.\\-]+)*$")
 	while true:
 		var found := tail.search(out["line"])
 		if found == null:
 			break
 		var value := found.get_string(2)
-		if value == "" or not flag.search(value):
+		if found.get_string(1) == "spirit":
+			if value in SPIRIT_MARKS:
+				out["spirit"] = value
+			else:
+				errors.append("%s:%d: @spirit must be \"@spirit voice\" or \"@spirit faint\" (got \"%s\")" % [source, number, value])
+		elif value == "" or not flag.search(value):
 			errors.append("%s:%d: @%s needs flags like \"@%s has_sword,seen:x\" (got \"%s\")" % [source, number, found.get_string(1), found.get_string(1), value])
 		else:
 			out[found.get_string(1)].append_array(value.split(","))
@@ -94,10 +103,15 @@ func _take_conditions(line: String, number: int) -> Dictionary:
 	return out
 
 
-func _attach(scene: Dictionary, conditions: Dictionary) -> void:
-	if scene["items"].is_empty() or (conditions["when"].is_empty() and conditions["unless"].is_empty()):
+func _attach(scene: Dictionary, conditions: Dictionary, number: int) -> void:
+	if scene["items"].is_empty():
 		return
 	var item: Dictionary = scene["items"].back()
+	if conditions["spirit"] != "":
+		if item["type"] == "line":
+			item["spirit"] = conditions["spirit"]
+		else:
+			errors.append("%s:%d: @spirit only goes on a spoken line" % [source, number])
 	if not conditions["when"].is_empty():
 		item["when"] = conditions["when"]
 	if not conditions["unless"].is_empty():

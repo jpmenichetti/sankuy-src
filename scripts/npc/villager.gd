@@ -45,6 +45,8 @@ var wanted_view := "front"
 
 var _sprite: AnimatedSprite3D
 var _stand_in: MeshInstance3D
+## What this villager's pictures are named from.
+var _slug := ""
 var _time := 0.0
 var _base_scale := Vector3.ONE
 
@@ -118,6 +120,8 @@ func _process(delta: float) -> void:
 	var node: Node3D = _sprite if _sprite else _stand_in
 	node.position.y = lift * config.bob_height_tiles + _rest_height()
 	node.scale = _base_scale * Vector3(1.0 + lift * config.bob_squash, 1.0 - lift * config.bob_squash, 1.0)
+	if _sprite:
+		_sprite.scale.x *= ConfigStore.character_widths.scale_for(_slug, _sprite.animation)
 
 
 ## The picture as the dimming sees it, or {} for the stand-in.
@@ -225,15 +229,15 @@ func _build_shape() -> void:
 
 
 func _build_look() -> void:
-	var slug := picture_slug if picture_slug != "" else Terms.slug(id)
-	var front := _picture("%s_front.png" % slug)
+	_slug = picture_slug if picture_slug != "" else Terms.slug(id)
+	var front := _picture("%s_front.png" % _slug)
 	if front == null:
 		_build_stand_in()
 		return
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for view in VIEWS:
-		var picture: Texture2D = front if view == "front" else _picture("%s_%s.png" % [slug, view])
+		var picture: Texture2D = front if view == "front" else _picture("%s_%s.png" % [_slug, view])
 		if picture == null:
 			continue
 		frames.add_animation(view)
@@ -242,7 +246,7 @@ func _build_look() -> void:
 	for walk_view in ["walk_front_side", "walk_back_side"]:
 		var walk_frames: Array[Texture2D] = []
 		for i in 4:
-			var frame := _picture("%s_%s_%d.png" % [slug, walk_view, i])
+			var frame := _picture("%s_%s_%d.png" % [_slug, walk_view, i])
 			if frame != null:
 				walk_frames.append(frame)
 		if walk_frames.size() == 4:

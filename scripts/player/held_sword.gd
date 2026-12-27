@@ -8,6 +8,9 @@ extends Node3D
 ## (see Ulun._swing), so the sweep is only the picture.
 
 const SwordLookConfig := preload("res://scripts/config/sword_look_config.gd")
+const GLOW_SHADER := preload("res://scripts/spirit/eye_glow.gdshader")
+## Like the spirit, the glow is drawn after the dimming (priority 0).
+const GLOW_RENDER_PRIORITY := 11
 const PICTURE := "res://assets/characters/nilpauyki_awake.png"
 
 var config: Resource
@@ -20,6 +23,11 @@ var swing_time := -1.0
 ## Where the sweep points on screen (x right, y down).
 var sweep_look := Vector2.RIGHT
 
+## How strongly the eye should glow; it fades there. 0 = no glow.
+var eye_glow_goal := 0.0
+
+var _eye_glow := 0.0
+var _eye: MeshInstance3D
 var _picture: Node3D
 var uses_picture := false
 ## The pose last applied, for tests and screenshots.
@@ -71,6 +79,7 @@ func _ready() -> void:
 		config = ConfigStore.sword_look
 	name = "HeldSword"
 	top_level = true
+	_build_eye()
 	_build_picture()
 	config.changed.connect(_build_picture)
 
@@ -89,6 +98,19 @@ func advance(delta: float) -> void:
 			swing_time = -1.0
 
 
+func _process(delta: float) -> void:
+	var spirit: Resource = ConfigStore.spirit
+	var step: float = spirit.glow_strength * delta / spirit.glow_fade_seconds if spirit.glow_fade_seconds > 0.0 else INF
+	_eye_glow = move_toward(_eye_glow, eye_glow_goal, step)
+	_eye.visible = _eye_glow > 0.0
+	if not _eye.visible:
+		return
+	(_eye.mesh as QuadMesh).size = Vector2.ONE * spirit.glow_radius_tiles * 2.0
+	var material: ShaderMaterial = _eye.material_override
+	material.set_shader_parameter("glow_color", spirit.glow_color)
+	material.set_shader_parameter("strength", _eye_glow)
+
+
 ## Places and turns the sword for this frame, its grip on `hand` (a spot in the
 ## world, in the plane of Ulun's picture).
 func update_pose(hand: Vector3, view: String, flipped: bool, hand_swing: float, behind: bool) -> void:
@@ -104,7 +126,22 @@ func update_pose(hand: Vector3, view: String, flipped: bool, hand_swing: float, 
 	global_basis = camera.global_basis.rotated(camera.global_basis.z, -deg_to_rad(last_pose["roll"]))
 
 
+func _build_eye() -> void:
+	_eye = MeshInstance3D.new()
+	_eye.name = "EyeGlow"
+	_eye.mesh = QuadMesh.new()
+	_eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = GLOW_SHADER
+	material.render_priority = GLOW_RENDER_PRIORITY
+	_eye.material_override = material
+	_eye.visible = false
+	add_child(_eye)
+
+
 func _build_picture() -> void:
+	# A little in front of the blade, on the eye stone.
+	_eye.position = Vector3(0.0, (config.grip_fraction - config.eye_fraction) * config.picture_height_tiles, 0.02)
 	if _picture != null:
 		_picture.queue_free()
 	if ResourceLoader.exists(picture_path):
