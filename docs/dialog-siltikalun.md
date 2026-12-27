@@ -53,6 +53,15 @@ Icons: 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧
 🌱 ULUN: It was scared.
 👁️ KALUNUYKI: Blind things often are.
 
+[wood_chest]
+# the cone finds a stone chest behind the trees, just off the path; plays once
+🌱 ULUN: Something's behind those trees. A chest.
+🌱 ULUN: It's old. Let's see if it still opens.
+
+[wood_chest_opened]
+# the heart has flown to the hearts row, and every heart is full; plays once
+🌱 ULUN: It's warm. I feel stronger.
+
 [wood_herd]
 # no dialog
 # a clearing with a few thick trees; three deer stand apart, grey and still, heads low

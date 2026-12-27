@@ -8,13 +8,16 @@ one tile is one step of walking (one world unit).
 | `#` | Wall (blocks walking and sight) |
 | `.` | Floor (grass) |
 | `~` | Water (blocks walking, you can see across it) |
+| `o` | Flat stone in the water (walkable). Put them side by side, not only corner to corner, or Ulun can't get across. |
 | `T` | Tree (blocks walking and sight). Each tree stands a little off its tile's middle, with its own height and shade |
 | `Y` | Tall, narrow tree |
 | `y` | Young, small tree |
 | `X` | Dry tree: grey, bare, a few branches and no crown |
+| `Q` | Old dry tree with a thick trunk: a charging deer crashes into it |
 | `R` | Rock (blocks walking and sight) |
 | `P` | Where Ulun starts. Exactly one per level. |
 | `E` | Where a poisoned deer starts. As many as you like. |
+| `C` | Heart chest (blocks walking, you can see over it). Its name goes in `chests` in the companion file. |
 | `=` | Crop row, green (walkable) |
 | `%` | Crop row, grey and dry (walkable) |
 | `-` | Fence (blocks walking, you can see through it) |
@@ -31,7 +34,7 @@ one tile is one step of walking (one world unit).
 | `s` | Tree stump (blocks walking, you can see over it) |
 | `w` | Stack of firewood (blocks walking, you can see over it) |
 
-`C K D B S * A G` are for later milestones. For now they are drawn as floor.
+`K B S` are for later milestones. For now they are drawn as floor.
 
 ## The companion file
 
@@ -45,13 +48,26 @@ still opens.
 | Field | What it does |
 |---|---|
 | `title` | Name shown in the top-left corner |
-| `time_of_day` | Light preset: `morning` or `interior_dark` (files in `config/time_of_day/`) |
+| `time_of_day` | Light preset: the name of a file in `config/time_of_day/`, such as `morning`. Or a list, for a map whose light follows the story: `[{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_memory"]}]`. The last one whose flags fit is used, and the first one when none does |
+| `look` | `ancient` (ruin stone) or `house`. Left out, a map lit by `interior_dark` is ancient |
+| `water_grey` | How grey the water is, from 0 to 1. Or a list like the one for `time_of_day`: `[{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}]` |
+| `ambience` | `["stream_loop"]`: background sounds that repeat while Ulun is here (`stream_loop`, `wood_wind_loop`) |
+| `grey_ground` | `{"at": [19, 34], "radius": 4, "falloff": 3}`: dead grey ground around a cell, whose rocks inside `radius` are drawn as old standing stones. Or around a rectangle, with `"cells": [[a, b], [c, d]]` instead of `at`: only the ground turns grey |
+| `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
+| `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |
+| `chests` | `[{"at": [13, 28], "id": "wood_path"}]`: every `C` needs an entry with a name no other chest in the game has. An opened chest stays open for good |
+| `resting_places` | `[{"at": [8, 40], "kind": "stone"}]`: where Ulun can close his eyes and get his hearts back. `kind` is `stone` (on a patch that is still green), `bench` or `bed`. It needs a floor tile and blocks walking, not sight |
+| `enemies` | `[{"at": [9, 20], "id": "leader", "look": "stag", "herd": "clearing"}]`: gives the deer on an `E` a name, so it stays healed for good (a deer in a herd only once the whole herd is healed), and optionally other pictures and a herd. `wakes_after` names a scene it stands still until, and `healed_scene` one that plays once it is healed. An `E` with no entry is an ordinary deer that comes back when Ulun falls |
+| `herds` | `[{"id": "clearing", "wait": [[7, 32]], "gather": [[12, 42]], "leave": [24, 35], "show": [10, 48]}]`: deer that fight in steps, in the order `enemies` lists them. Healed ones go to a `wait` cell. When all are healed they meet at the `gather` cells, look back, run to `leave`, and the camera shows `show` |
+| `npcs` … `walk_in`, `walk_off` | On a villager. `"walk_in": [11, 7]`: until its scene has been seen, it comes walking from that cell. `"walk_off": {"after": "village_kalnal_after", "to": [13, 38]}`: after that scene it walks there and is gone |
+| `chests` … `seen_scene` | On a chest: a scene that plays once, the first time the cone finds it closed. `opened_scene` plays once after it was opened |
+| `shrine_door` | `{"cells": [[8, 46], [8, 50]]}`: `#` tiles on one line, drawn as the shrine's door. With `"body": [[a, b], [c, d]]`, the `#` tiles behind it are drawn as the shrine's building; its top and right sides should lie on the map's edge |
 | `grants_sword` | `true` lets Ulun attack from the start (the deer clearing) |
 | `start_scene` | Dialog scene played the first time the map opens in a game |
 | `intro_from` | Name of an arrival: the first time, Ulun starts there and walks to `P` before the start scene |
 | `arrivals` | Named spots where Ulun can land: `{"from_farm": [12, 3]}`. Never on a `>` |
 | `exits` | `{"at": [16, 46], "to": "village", "arrive": "from_farm"}`. `at` is any tile of the exit. Optional `when` and `unless` (story flags), `hidden_as` and `closed_as` (the tile drawn while it isn't open) |
-| `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played |
+| `npcs` | `{"at": [10, 28], "id": "Ñay", "scenes": [{"scene": "after", "when": ["has_sword"]}, {"scene": "before"}]}`. The first scene whose flags fit is played. `when` and `unless` next to `id` decide whether the villager is on the map at all |
 | `carvings` | `{"at": [3, 12], "opens": [[5, 12], [6, 12]], "scene": "name"}`: a `*` and the `D` walls it opens when the gold cone rests on it. `scene` is optional. Every `*` needs an entry |
 | `worn` | `[{"at": [7, 8], "radius": 1.6}]`: patches of bare, trodden earth (cell and size in tiles). Wells, exits and house doors get their own without being listed. |
 | `ground` | `{"dryness": 0.3, "greenness": 0.0, "flowers": 0.5}`: how this map's grass looks. `dryness` and `greenness` go from 0 to 1; `flowers` is how many flowers next to the usual (1), up to 5. Every part is optional. |
@@ -59,6 +75,9 @@ still opens.
 | `hidden_areas` | `{"reveal": "carving:ruins:27,3", "sections": [{"cells": [[11, 5], [12, 31]], "enter": [[10, 29], [12, 31]]}]}`: stone hides these cells until the `reveal` flag is set (a carving's flag is `carving:<map>:<column>,<line>`, counted from 0). Then each section (a rectangle of the real map, two corners) appears when Ulun first steps into its `enter` rectangle (the whole section when left out) and stays. Sections must not overlap and must not hold props (`D`, `*`, `A`, `G`) |
 | `altar` | `{"at": [4, 20], "scene": "ruins_find_sword", "unless": ["has_sword"]}`: what pressing Interact at the `A` plays |
 | `triggers` | `{"cells": [[a, b], [c, d]], "scene": "name"}`: two corners of a rectangle. Plays once when Ulun steps in. Optional `when` and `unless` |
+
+The light, the water, the crop rows and who is present are read when the map
+opens, so nothing changes in front of the player.
 
 A villager's `id` is a name from `dialog/terms.json`. Its pictures are found
 from it: `Ñay` uses `assets/characters/nay_front.png` and `nay_side.png`.
@@ -79,3 +98,5 @@ message in the top-left corner names the line and column.
 The map that opens is set by `start_level` in `config/level.tres` (add
 `@arrival_name` to land on a named arrival). In the game, F6 jumps to the next
 map in `dev_maps` (`config/debug.tres`) and F7 gives or takes the sword.
+F8 jumps to the next part of the chapter, with the right story and sword; the
+parts are in `config/chapter_parts.json`.

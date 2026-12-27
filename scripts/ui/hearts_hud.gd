@@ -10,6 +10,9 @@ const EMPTY_COLOR := Color(0.3, 0.26, 0.24)
 
 var _full: Texture2D
 var _empty: Texture2D
+var _shown := -1
+## Icons that just filled and still pop: index -> seconds left.
+var _pops := {}
 
 
 func _ready() -> void:
@@ -21,6 +24,10 @@ func _ready() -> void:
 
 ## Shows `hearts` full icons followed by empty ones up to `max_hearts`.
 func show_hearts(hearts: int, max_hearts: int) -> void:
+	if _shown >= 0:
+		for i in range(_shown, hearts):
+			_pops[i] = ConfigStore.chest.pop_seconds
+	_shown = hearts
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -41,6 +48,24 @@ func show_hearts(hearts: int, max_hearts: int) -> void:
 		icon.custom_minimum_size = ICON_SIZE
 		icon.set_meta("full", full)
 		add_child(icon)
+
+
+func _process(delta: float) -> void:
+	for i in _pops.keys():
+		_pops[i] -= delta
+		var left: float = maxf(_pops[i], 0.0)
+		if i < get_child_count():
+			var icon: Control = get_child(i)
+			icon.pivot_offset = icon.size / 2.0
+			icon.scale = Vector2.ONE * (1.0 + ConfigStore.chest.pop_size * left / maxf(ConfigStore.chest.pop_seconds, 0.001))
+		if left <= 0.0:
+			_pops.erase(i)
+
+
+## The middle of the place where one more heart would go, on screen.
+func next_spot() -> Vector2:
+	var step := ICON_SIZE.x + get_theme_constant("separation")
+	return global_position + Vector2(step * get_child_count() + ICON_SIZE.x / 2.0, ICON_SIZE.y / 2.0)
 
 
 func full_count() -> int:

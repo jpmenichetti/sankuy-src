@@ -105,3 +105,31 @@ func test_presets_are_clamped_and_reloaded_like_other_configs() -> void:
 	preset.dimming = 4.0
 	assert_eq(preset.clamp_values().size(), 1, "a dimming of 4 is clamped")
 	assert_eq(preset.dimming, 1.0, "to 1")
+
+
+func test_the_chapters_presets_have_the_specs_dimming_and_reach() -> void:
+	for row in [["overcast", 0.65, 8.0], ["dusk", 0.65, 8.0], ["night", 0.85, 6.0]]:
+		var preset: Resource = ConfigStore.time_of_day[row[0]]
+		assert_almost(preset.dimming, row[1], 0.001, row[0] + " dimming")
+		assert_almost(preset.cone_range_tiles, row[2], 0.001, row[0] + " reach")
+		assert_true(ConfigStore.reload_all()["files"]["time_of_day/" + row[0]]["ok"], row[0] + " loads")
+
+
+func test_the_story_widens_the_cone_and_turns_it_pale() -> void:
+	var game := await _game("farm")
+	game.story.set_flag("has_sword")
+	game.vision.advance_color(10.0)
+	assert_true(game.vision.is_gold(), "gold with the sword")
+	assert_almost(game.vision.cone_angle(), 90.0, 0.001, "the starting width")
+	game.story.set_flag("seen:shrine_scale")
+	assert_almost(game.vision.cone_angle(), 110.0, 0.001, "wider with the first scale")
+	game.companion.time_of_day = "night"
+	game._apply_time_of_day()
+	game.vision.refresh()
+	assert_almost(game.vision.visibility.range_tiles, 6.0, 0.001, "shorter at night")
+	assert_almost(rad_to_deg(game.vision.visibility.half_angle), 55.0, 0.001, "but not narrower")
+	game.story.set_flag("sword_eye_away")
+	assert_false(game.vision.is_gold(), "not gold with its eye turned away")
+	game.vision.advance_color(10.0)
+	assert_eq(game.vision.cone_color, ConfigStore.vision.pale_color, "it fades to pale")
+	await _stop(game)

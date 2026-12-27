@@ -40,6 +40,8 @@ var sword: RefCounted
 var controls_enabled := true
 ## How far his picture is lowered (negative), for walking down steps.
 var visual_drop := 0.0
+## True while he sits with his eyes closed.
+var resting := false
 ## Emitted when a walk started with walk_along() reaches its last spot.
 signal walk_finished
 ## Asked before every swing; when it says no, the attack button does nothing.
@@ -72,6 +74,10 @@ var _swing_left := 0.0
 var _blink_time := 0.0
 var _arc: MeshInstance3D
 var _voice: AudioStreamPlayer
+
+
+## True while he may look around with the stick although his controls are off.
+var aim_enabled := false
 
 
 func _ready() -> void:
@@ -150,7 +156,7 @@ func _physics_process(delta: float) -> void:
 
 	if controls_enabled and ((Input.is_action_just_pressed("attack") and _may_attack() and sword.press()) or remembered_swing):
 		_swing()
-	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled else Vector2.ZERO
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0) if controls_enabled or aim_enabled else Vector2.ZERO
 	var previous_device := look.device
 	look.update(stick, yaw, _cursor_on_ground(camera), Vector2(global_position.x, global_position.z), delta)
 	if look.device != previous_device:
@@ -375,6 +381,9 @@ func _show_cursor(visible_cursor: bool) -> void:
 
 func _update_sprite(delta: float) -> void:
 	_sprite.flip_h = facing.flipped
+	if resting:
+		_show_resting()
+		return
 	var wanted: String = facing.view
 	var walk_cycle := "walk_" + facing.view
 	var has_cycle := _moving and _sprite.sprite_frames.has_animation(walk_cycle)
@@ -414,6 +423,22 @@ func _update_sprite(delta: float) -> void:
 		_blink_time = 0.0
 		_sprite.visible = true
 	_update_held_sword()
+
+
+## Sitting with his eyes closed, or his front picture lowered while the sitting
+## one is missing.
+func _show_resting() -> void:
+	var rest: Resource = ConfigStore.rest
+	var drawn := _sprite.sprite_frames.has_animation("rest")
+	_sprite.play("rest" if drawn else "front")
+	_sprite.flip_h = false
+	_sprite.visible = true
+	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_sprite.basis = Basis.from_scale(Vector3.ONE * (rest.sitting_height_tiles / config.sprite_height_tiles if drawn else 1.0))
+	_sprite.position.y = 0.0 if drawn else -rest.lowered_tiles
+	_arc.visible = false
+	_swing_left = 0.0
+	held_sword.visible = false
 
 
 func _update_held_sword() -> void:
@@ -504,6 +529,11 @@ func _build_sprite() -> void:
 			frames.set_animation_loop("walk_" + view, true)
 			for frame in cycle:
 				frames.add_frame("walk_" + view, frame)
+	var sitting := _texture("farmer_rest.png")
+	if sitting != null:
+		frames.add_animation("rest")
+		frames.set_animation_loop("rest", false)
+		frames.add_frame("rest", sitting)
 	_sprite.sprite_frames = frames
 	_sprite.centered = true
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y

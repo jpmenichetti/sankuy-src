@@ -1,0 +1,42 @@
+{
+  "parts": [
+    {
+      "name": "The village, out of the well",
+      "map": "village",
+      "arrive": "from_well",
+      "adds": [
+        "visited:farm", "seen:farm_nay_intro", "visited:village", "seen:village_yalan_legend",
+        "seen:village_kalnal_before", "seen:village_both_done", "seen:field_tremor", "stairs_open",
+        "visited:ruins", "seen:ruins_entrance", "seen:ruins_statues", "seen:ruins_find_sword",
+        "has_sword", "seen:ruins_sword_wakes", "seen:ruins_collapse", "ruins_collapsed",
+        "seen:ruins_guide", "carving:ruins:27,3", "hidden:ruins:carving:ruins:27,3:1",
+        "seen:ruins_sun_carving", "seen:ruins_statues_after", "seen:ruins_call_to_shrine",
+        "seen:ruins_passage_end"
+      ]
+    },
+    {
+      "name": "The river",
+      "map": "river",
+      "arrive": "from_village",
+      "adds": ["seen:village_kalnal_after"]
+    },
+    {
+      "name": "The grey wood",
+      "map": "wood",
+      "arrive": "from_river",
+      "adds": ["visited:river", "seen:river_kalnal"]
+    },
+    {
+      "name": "The herd",
+      "map": "wood",
+      "arrive": "before_clearing",
+      "adds": ["visited:wood", "seen:wood_first_deer", "healed:wood:stag", "seen:wood_deer_healed"]
+    },
+    {
+      "name": "The shrine's door",
+      "map": "wood",
+      "arrive": "from_shrine",
+      "adds": ["healed:wood:leader", "healed:wood:second", "healed:wood:third"]
+    }
+  ]
+}

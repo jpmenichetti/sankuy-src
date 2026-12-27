@@ -10,7 +10,7 @@ const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const PATH_TEXTURE := Ground.PATH_TEXTURE
 const WOOD_TEXTURE := "res://assets/textures/wood.png"
 ## Tiles drawn as plain floor.
-const FLOOR_LIKE := [".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
+const FLOOR_LIKE := [".", "T", "Y", "y", "X", "Q", "R", "N", "-", "O", "A", "G", "D", "*", "b", "g", "s", "w"]
 const HiddenArea := preload("res://scripts/props/hidden_area.gd")
 const AncientWall := preload("res://scripts/props/ancient_wall.gd")
 const RuinDressing := preload("res://scripts/props/ruin_dressing.gd")
@@ -18,6 +18,7 @@ const Ground := preload("res://scripts/props/ground.gd")
 const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const StandingStone := preload("res://scripts/props/standing_stone.gd")
 const RUIN_FLOOR_TEXTURE := "res://assets/textures/ruin_floor.png"
+const Water := preload("res://scripts/props/water.gd")
 const Rock := preload("res://scripts/props/rock.gd")
 const StairsHole := preload("res://scripts/props/stairs_hole.gd")
 const CollapsedHole := preload("res://scripts/props/collapsed_hole.gd")
@@ -28,6 +29,9 @@ const House := preload("res://scripts/props/house.gd")
 const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
+const ShrineDoor := preload("res://scripts/props/shrine_door.gd")
+const Chest := preload("res://scripts/props/chest.gd")
+const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
 const SunCarving := preload("res://scripts/props/sun_carving.gd")
@@ -57,7 +61,7 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		for house in houses:
 			for cell in _rect_cells(house["min"], house["max"]):
 				main_overrides[cell] = NOTHING
-	var ancient: bool = companion != null and companion.time_of_day == "interior_dark"
+	var ancient: bool = companion != null and companion.is_ancient()
 	var greens := _vine_greens(areas)
 	_fill(root, grid, level, vision, main_overrides, companion, ancient, greens)
 	if not ancient:
@@ -67,6 +71,21 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var built := House.new()
 		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers)
 		root.add_child(built)
+	for cell in grid.chests:
+		var chest := Chest.new()
+		chest.setup(cell, companion.chest_at(cell).get("id", "") if companion != null else "", 1 << (level.solid_layer - 1))
+		root.add_child(chest)
+	if companion != null and not companion.shrine_door.is_empty():
+		var door := ShrineDoor.new()
+		door.setup(companion.shrine_door["min"], companion.shrine_door["max"], level, wall_layers)
+		var behind: Dictionary = companion.shrine_door["body"]
+		if not behind.is_empty():
+			door.add_body(behind["min"], behind["max"], level)
+		root.add_child(door)
+	for entry in companion.resting_places if companion != null else []:
+		var place := RestingPlace.new()
+		place.setup(entry["cell"], entry["kind"], ConfigStore.rest, 1 << (level.solid_layer - 1))
+		root.add_child(place)
 	for area in areas:
 		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
 	if companion != null and not companion.stairs_hole.is_empty():
@@ -165,7 +184,12 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 	if ancient:
 		worn = AncientWall.tinted(stone, level.ruin_tint_range)
 		detailed = _worn_cells(grid, overrides, every_wall)
-	var water := _material(level.water_color, "", 0.0)
+	var size := Vector2i(grid.width, grid.height)
+	var tile_of := func(cell: Vector2i) -> String: return _tile(grid, overrides, cell.x, cell.y)
+	var water := Water.material(size, tile_of, level)
+	var banks := Water.bank_sides(size, tile_of, level)
+	if banks != null:
+		root.add_child(banks)
 	var crop_kinds := {}
 	if companion != null:
 		for area in companion.crop_areas:
@@ -191,8 +215,9 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 		for run in _runs(grid, r, overrides, ["#"], detailed):
 			var h := maxf(level.wall_height, min_height)
 			_add_box(root, "Walls", Vector3(run.y, h, 1.0), _center(run, r, h), both, stone)
-		for run in _runs(grid, r, overrides, ["~"]):
+		for run in _runs(grid, r, overrides, Water.WET):
 			_add_flat(root, "Water", run, r, -level.water_depth, water)
+		for run in _runs(grid, r, overrides, ["~"]):
 			_add_body(root, "WaterBlock", _box_shape(Vector3(run.y, level.water_collider_height, 1.0)),
 				_center(run, r, level.water_collider_height), solid_bit)
 		for c in grid.width:
@@ -205,6 +230,10 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 			match _tile(grid, overrides, c, r):
 				"=", "%":
 					crop_cells[Vector2i(c, r)] = {"grey": _tile(grid, overrides, c, r) == "%", "kind": crop_kinds.get(Vector2i(c, r), "beans")}
+				"o":
+					var stone_look := Water.stepping_stone(Vector2i(c, r), level)
+					stone_look.position += Vector3(c + 0.5, 0.0, r + 0.5)
+					root.add_child(stone_look)
 				"-":
 					_add_fence(root, grid, overrides, c, r, level)
 				"O":
@@ -231,7 +260,7 @@ static func _fill(root: Node3D, grid: RefCounted, level: Resource, vision: Resou
 					root.add_child(sealed)
 				"*":
 					_add_carving(root, grid, overrides, c, r, maxf(level.wall_height, min_height), both, stone, companion)
-				"T", "Y", "y", "X":
+				"T", "Y", "y", "X", "Q":
 					TreeProp.build(root, Vector2i(c, r), _tile(grid, overrides, c, r), min_height, both, level)
 				"R":
 					var ring: bool = companion != null and companion.in_ring(Vector2i(c, r))
@@ -287,7 +316,7 @@ static func _worn_cells(grid: RefCounted, overrides: Dictionary, every_wall: boo
 
 
 ## Tiles that count as open floor beside a wall.
-const OPEN := ["P", ".", "T", "Y", "y", "X", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w"]
+const OPEN := ["P", ".", "T", "Y", "y", "X", "Q", "R", "N", "-", "O", "A", "G", "D", "*", ">", " ", "=", "%", ":", "b", "g", "s", "w", "o"]
 
 
 ## The first of the four directions whose neighbour's tile is in `chars`, or zero.

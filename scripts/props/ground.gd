@@ -12,7 +12,11 @@ const House := preload("res://scripts/props/house.gd")
 const GRASS_TEXTURE := "res://assets/textures/grass.png"
 const PATH_TEXTURE := "res://assets/textures/path.png"
 const SOIL_TEXTURE := "res://assets/textures/soil.png"
+## Cracks, dead grass and noise for grey soil; drawn by tools/make_grey_ground.gd.
+const GREY_TEXTURE := "res://assets/textures/grey_ground.png"
 const SOIL := ["=", "%"]
+## The same number as in the shader.
+const MAX_GREEN_SPOTS := 4
 
 
 ## True when the ground point `point` (in tiles) is covered by the shape made of
@@ -56,9 +60,24 @@ static func worn_patches(grid: RefCounted, overrides: Dictionary, companion: Ref
 	return out
 
 
-## The middle of the grey circle, in tiles.
+## The middles of the patches that are still green, in tiles: one around each
+## resting stone.
+static func green_spots(companion: RefCounted) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for place in companion.resting_places:
+		if place["kind"] == "stone":
+			out.append(Vector2(place["cell"]) + Vector2(0.5, 0.5))
+	return out
+
+
+## The middle of the grey ground, in tiles.
 static func grey_middle(grey: Dictionary) -> Vector2:
-	return Vector2(grey["center"]) + Vector2(0.5, 0.5)
+	return Vector2(grey["center"]) + grey["half"] + Vector2(0.5, 0.5)
+
+
+## How far `point` (in tiles) is from the grey ground's middle or rectangle.
+static func grey_distance(point: Vector2, grey: Dictionary) -> float:
+	return ((point - grey_middle(grey)).abs() - grey["half"]).max(Vector2.ZERO).length()
 
 
 ## The share of the usual ground details and grass marks a map gets: less where
@@ -171,14 +190,43 @@ static func material(grid: RefCounted, overrides: Dictionary, companion: RefCoun
 	m.set_shader_parameter("tint_strength", config.tint_strength * calm)
 	m.set_shader_parameter("tint_size", config.tint_size_tiles)
 	if companion != null:
+		var spots := PackedVector2Array()
+		for at in green_spots(companion):
+			spots.append(at)
+		m.set_shader_parameter("green_count", mini(spots.size(), MAX_GREEN_SPOTS))
+		spots.resize(MAX_GREEN_SPOTS)
+		m.set_shader_parameter("green_spots", spots)
+		m.set_shader_parameter("green_radius", ConfigStore.rest.green_radius_tiles)
 		m.set_shader_parameter("dryness", companion.ground["dryness"])
 		m.set_shader_parameter("greenness", companion.ground["greenness"])
 		var grey: Dictionary = companion.grey_ground
 		if not grey.is_empty():
 			m.set_shader_parameter("grey_centre", grey_middle(grey))
+			m.set_shader_parameter("grey_half", grey["half"])
 			m.set_shader_parameter("grey_radius", grey["radius"])
 			m.set_shader_parameter("grey_falloff", grey["falloff"])
 			m.set_shader_parameter("grey_color", level.grey_ground_color)
 			m.set_shader_parameter("grey_strength", level.grey_ground_strength)
+			if ResourceLoader.exists(GREY_TEXTURE):
+				m.set_shader_parameter("grey_picture", load(GREY_TEXTURE))
+				m.set_shader_parameter("grey_texture", level.grey_ground_texture)
+				m.set_shader_parameter("picture_averages", Vector3(_average(GRASS_TEXTURE), _average(PATH_TEXTURE), _average(SOIL_TEXTURE)))
 			m.set_shader_parameter("grey_dry_reach", config.grey_dry_reach_tiles)
 	return m
+
+
+static var _averages := {}
+
+
+## How light a picture is on average, 0 to 1 (1 when it is missing, like the
+## white the shader then uses).
+static func _average(path: String) -> float:
+	if not _averages.has(path):
+		_averages[path] = 1.0
+		if ResourceLoader.exists(path):
+			var image: Image = load(path).get_image()
+			if image.is_compressed():
+				image.decompress()
+			image.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+			_averages[path] = image.get_pixel(0, 0).srgb_to_linear().get_luminance()
+	return _averages[path]

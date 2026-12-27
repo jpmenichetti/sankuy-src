@@ -20,6 +20,14 @@ func clear_flag(flag: String) -> void:
 		flag_changed.emit(flag, false)
 
 
+## Forgets everything and starts from exactly these flags, without telling
+## anyone: whoever calls this sets the game up again.
+func start_from(flags: Array) -> void:
+	_flags.clear()
+	for flag in flags:
+		_flags[flag] = true
+
+
 func has(flag: String) -> bool:
 	return _flags.has(flag)
 

@@ -9,6 +9,10 @@
     "from_well": [
       15,
       19
+    ],
+    "from_river": [
+      12,
+      36
     ]
   },
   "ground": {
@@ -29,6 +33,18 @@
       ],
       "to": "farm",
       "arrive": "from_village"
+    },
+    {
+      "at": [
+        12,
+        38
+      ],
+      "to": "river",
+      "arrive": "from_village",
+      "when": [
+        "seen:village_kalnal_after"
+      ],
+      "hidden_as": "-"
     }
   ],
   "npcs": [
@@ -56,6 +72,10 @@
         21
       ],
       "id": "Kalnal",
+      "unless": [
+        "seen:village_kalnal_after"
+      ],
+      "walk_off": {"after": "village_kalnal_after", "to": [13, 38]},
       "scenes": [
         {
           "scene": "village_kalnal_after",

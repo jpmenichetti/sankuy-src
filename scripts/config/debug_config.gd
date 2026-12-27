@@ -12,11 +12,11 @@ extends "res://scripts/config/config_base.gd"
 ## Frames timed before a screenshot, to print the average frame time (0 to skip).
 @export var frame_time_frames: int = 120
 ## Test-only keys (F5 reloads configs and dialog, F6 jumps to the next map, F7
-## gives or takes the sword, G or the Back button previews the gold cone)
+## gives or takes the sword, F8 jumps to the next part of the chapter, G or the Back button previews the gold cone)
 ## work only while this is on.
 @export var dev_tools_enabled: bool = true
 ## The maps F6 jumps between, in order, each at its first arrival spot.
-@export var dev_maps: PackedStringArray = PackedStringArray(["farm", "village", "ruins", "test_clearing"])
+@export var dev_maps: PackedStringArray = PackedStringArray(["farm", "village", "ruins", "river", "wood", "test_clearing"])
 ## Draws the sight rays as lines, to see where they stop.
 @export var show_vision_fan: bool = false
 ## Draws each deer's hearing range as a circle and its state above it.

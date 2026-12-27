@@ -6,11 +6,16 @@ extends RefCounted
 const FLOOR := "."
 const WALL := "#"
 const WATER := "~"
+## A flat stone in the water. Walkable.
+const STEPPING_STONE := "o"
 const TREE := "T"
 const ROCK := "R"
 const START := "P"
 ## A poisoned deer's starting spot. Drawn as floor; the game spawns the deer.
 const ENEMY := "E"
+## A heart chest (which: the map's companion file). Blocks walking, not sight.
+## Drawn as floor with the chest on it.
+const CHEST := "C"
 ## Crop rows: green, and grey and dry. Walkable.
 const CROP := "="
 const CROP_GREY := "%"
@@ -28,6 +33,7 @@ const EXIT := ">"
 const TREE_TALL := "Y"
 const TREE_YOUNG := "y"
 const TREE_DRY := "X"
+const TREE_THICK := "Q"
 const TRAIL := ":"
 const BUSH := "b"
 const TALL_GRASS := "g"
@@ -42,21 +48,25 @@ const SEALED := "D"
 ## A sun carving on a wall. Blocks walking and sight.
 const CARVING := "*"
 ## Everything that can't be walked on.
-const BLOCKS_WALKING := [WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, FENCE, WELL, BUSH, STUMP, FIREWOOD, ALTAR, GUARDIAN, SEALED, CARVING]
+const BLOCKS_WALKING := [WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, TREE_THICK, ROCK, FENCE, WELL, BUSH, STUMP, FIREWOOD, ALTAR, GUARDIAN, SEALED, CARVING]
 ## Legend characters that later milestones build. Until then they are floor.
 const LATER := {
-	"C": "chest", "K": "key", "B": "push block", "S": "floor switch",
+	"K": "key", "B": "push block", "S": "floor switch",
 }
 
 var source := ""
 var width := 0
 var height := 0
 ## One string per row, padded to the width, with only the tile characters
-## (. # ~ T R = % - O N > A G D *).
+## (. # ~ o T R = % - O N > A G D *).
 var rows: Array[String] = []
 var starts: Array[Vector2i] = []
 ## Deer starting spots, in reading order (row by row, left to right).
 var enemies: Array[Vector2i] = []
+## Cells with something from the companion file that blocks walking.
+var occupied: Array[Vector2i] = []
+## Heart chests (C), in reading order.
+var chests: Array[Vector2i] = []
 ## Villager spots (N), in reading order.
 var npcs: Array[Vector2i] = []
 ## Every exit tile (>), in reading order.
@@ -139,9 +149,19 @@ static func world_position(cell: Vector2i) -> Vector3:
 	return Vector3(cell.x + 0.5, 0.0, cell.y + 0.5)
 
 
+## Every cell drawn with one of `tiles`, in reading order.
+func cells_with(tiles: Array) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in height:
+		for x in width:
+			if tile_at(x, y) in tiles:
+				out.append(Vector2i(x, y))
+	return out
+
+
 ## True for a cell someone could stand on. A sealed wall counts as closed.
 func is_open_floor(cell: Vector2i) -> bool:
-	return not tile_at(cell.x, cell.y) in BLOCKS_WALKING
+	return not tile_at(cell.x, cell.y) in BLOCKS_WALKING and not cell in chests and not cell in occupied
 
 
 ## A small open floor with the start in the middle, used behind an error
@@ -175,7 +195,7 @@ func _parse(text: String) -> void:
 		for c in line.length():
 			var ch := line[c]
 			match ch:
-				FLOOR, WALL, WATER, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
+				FLOOR, WALL, WATER, STEPPING_STONE, TREE, TREE_TALL, TREE_YOUNG, TREE_DRY, TREE_THICK, ROCK, CROP, CROP_GREY, FENCE, WELL, TRAIL, BUSH, TALL_GRASS, STUMP, FIREWOOD:
 					out += ch
 				NPC:
 					npcs.append(Vector2i(c, r))
@@ -197,6 +217,9 @@ func _parse(text: String) -> void:
 					out += ch
 				START:
 					starts.append(Vector2i(c, r))
+					out += FLOOR
+				CHEST:
+					chests.append(Vector2i(c, r))
 					out += FLOOR
 				ENEMY:
 					enemies.append(Vector2i(c, r))

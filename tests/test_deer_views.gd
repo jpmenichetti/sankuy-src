@@ -81,7 +81,21 @@ func test_a_newly_seen_deer_fades_in_within_the_fade_time() -> void:
 
 # --- helpers ---
 
-func _visuals(pictures: Dictionary) -> Node3D:
+func test_a_stag_uses_its_own_pictures_and_the_deers_for_the_ones_it_lacks() -> void:
+	var visuals := await _visuals({"poisoned_side": Color.RED, "poisoned_back": Color.CYAN, "healed_side": Color.ORANGE}, {"poisoned_side": Color.BLUE})
+	var config := DeerConfig.new()
+	_face(visuals, 0.0)
+	assert_almost(visuals.shown_figure_height(), config.stag_side_height_tiles, 0.01, "its own side, at the stag's height")
+	_face(visuals, -90.0)
+	assert_eq(visuals.shown_key(), "poisoned_back", "the deer's back view")
+	assert_almost(visuals.shown_figure_height(), config.sprite_height_tiles, 0.01, "at the deer's height")
+	visuals.heal()
+	_face(visuals, 0.0)
+	assert_eq(visuals.shown_key(), "healed_side", "and the deer's healed colors")
+	_cleanup()
+
+
+func _visuals(pictures: Dictionary, stag: Dictionary = {}) -> Node3D:
 	_world = Node3D.new()
 	tree.root.add_child(_world)
 	var camera := Camera3D.new()
@@ -92,11 +106,14 @@ func _visuals(pictures: Dictionary) -> Node3D:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	for f in DirAccess.get_files_at(DIR):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR + f))
-	for key in pictures:
-		var image := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
-		image.fill_rect(Rect2i(8, 16, 48, 48), pictures[key])
-		image.save_png(ProjectSettings.globalize_path(DIR + "deer_%s.png" % key))
+	for look in [["deer", pictures], ["stag", stag]]:
+		for key in look[1]:
+			var image := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+			image.fill_rect(Rect2i(8, 16, 48, 48), look[1][key])
+			image.save_png(ProjectSettings.globalize_path(DIR + "%s_%s.png" % [look[0], key]))
 	var visuals: Node3D = Visuals.new()
+	if not stag.is_empty():
+		visuals.look = "stag"
 	visuals.character_dir = DIR
 	_world.add_child(visuals)
 	visuals.setup(DeerConfig.new())

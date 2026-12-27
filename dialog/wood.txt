@@ -1,0 +1,32 @@
+[wood_first_deer]
+# grey trees, no wind; a grey stream runs through the wood; hooves scrape somewhere outside the cone
+ULUN: Something's out there.
+KALUNUYKI: I see only what you see. Listen. Then look.
+# [look_for stag] he finds it: a stag, its fur grey and cracked, its eyes clouded
+ULUN: It's only a deer. They always run.
+# it lowers its antlers toward his voice
+KALUNUYKI: Not this one. Move!
+
+[wood_deer_healed]
+# the last strike flashes gold; the grey burns off; its eyes clear
+# it looks at Ulun; then it sees the sword, and bolts
+ULUN: It's alive. The light healed it.
+ULUN: Then I could heal the fields. The whole valley.
+KALUNUYKI: And tomorrow the grey returns. The poison flows from the {scale}. End it there.
+ULUN: It was scared.
+KALUNUYKI: Blind things often are.
+
+[wood_chest]
+# the cone finds a stone chest behind the trees, just off the path
+ULUN: Something's behind those trees. A chest.
+ULUN: It's old. Let's see if it still opens.
+
+[wood_chest_opened]
+# the heart has flown to the hearts row, and every heart is full
+ULUN: It's warm. I feel stronger.
+
+[first_rest]
+# Ulun sits; the cone closes
+KALUNUYKI: Why have you closed your eyes?
+ULUN: I'm tired.
+KALUNUYKI: ...Do not be long.

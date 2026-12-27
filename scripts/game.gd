@@ -23,8 +23,18 @@ const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
 const NoiseBus := preload("res://scripts/combat/noise_bus.gd")
 const StoryFlags := preload("res://scripts/story/story_flags.gd")
+const WorldHold := preload("res://scripts/story/world_hold.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const Ambience := preload("res://scripts/audio/ambience.gd")
+const Water := preload("res://scripts/props/water.gd")
+const ChapterParts := preload("res://scripts/story/chapter_parts.gd")
+const Herds := preload("res://scripts/enemies/herds.gd")
+const LookForEvent := preload("res://scripts/story/look_for_event.gd")
+const Chest := preload("res://scripts/props/chest.gd")
+const ChestOpening := preload("res://scripts/props/chest_opening.gd")
+const RestingPlace := preload("res://scripts/props/resting_place.gd")
+const Rest := preload("res://scripts/player/rest.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
@@ -39,6 +49,11 @@ const DEER_SCENE := preload("res://scenes/deer.tscn")
 const VILLAGER_SCENE := preload("res://scenes/villager.tscn")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
+
+## Each of these flags is one scale Ulun carries, and widens the cone.
+const SCALE_FLAGS := ["seen:shrine_scale"]
+## Set once the sword's eye is turned to the wall: the cone goes back to pale.
+const EYE_AWAY_FLAG := "sword_eye_away"
 
 ## Set before adding the scene to the tree to open a different map. It may
 ## carry an arrival name: "village@from_ruins". After that it is the name of
@@ -71,8 +86,11 @@ var npc_root: Node3D
 var deer_terrain: RefCounted
 ## How far the story has gone, in memory only.
 var story: RefCounted = StoryFlags.new()
+## Stops the enemies and protects Ulun during scenes, chests, rests, map
+## changes and camera cues.
+var world: RefCounted = WorldHold.new()
 var runner: RefCounted
-## The villager Ulun can talk to right now, or null.
+## The villager Ulun can talk to right now, or the thing he can use, or null.
 var talk_target: Node
 ## Kalunuyki's see-through figure.
 var spirit: Node3D
@@ -112,6 +130,22 @@ var _default_light := {}
 var _talking: Node
 ## An exit that leads nowhere, so it isn't tried again every frame.
 var _broken_exit: Dictionary = {}
+## Where Ulun comes back after falling: the last checkpoint he entered on this
+## map, else the map's start.
+var _return_cell := Vector2i.ZERO
+## Set once Ulun has rested with the sword in his hand.
+const FIRST_REST_SCENE := "first_rest"
+## The chest opening or rest that is running, if any.
+var _using: Node
+## Tiles the story changed when the map opened (green crop rows).
+var _story_tiles := {}
+## How grey the water is, read when the map opened.
+var _water_grey := 0.0
+var _ambience: Node
+## The herds of the open map.
+var herds: Node
+## The part of the chapter F8 opened last.
+var _part := -1
 
 
 func _ready() -> void:
@@ -120,12 +154,15 @@ func _ready() -> void:
 	for line in dialog_store.errors:
 		MessageOverlay.add_persistent(line)
 	_keep_sound_awake()
+	_ambience = Ambience.new()
+	add_child(_ambience)
 	noise_bus = NoiseBus.new()
 	noise_bus.name = "Noises"
 	add_child(noise_bus)
 	ulun.noise_bus = noise_bus
 	ulun.can_attack = can_attack
 	ulun.walk_finished.connect(_on_walk_finished)
+	world.changed.connect(func(held: bool) -> void: ulun.health.protected = held)
 	_remember_default_light()
 	carried_light = OmniLight3D.new()
 	carried_light.name = "CarriedLight"
@@ -142,9 +179,16 @@ func _ready() -> void:
 	reveal.name = "EnemyReveal"
 	reveal.vision_system = vision
 	add_child(reveal)
+	herds = Herds.new()
+	herds.world = world
+	herds.ulun = ulun
+	herds.vision = vision
+	herds.herd_left.connect(_on_herd_left)
+	add_child(herds)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
+	DevKeys.next_part_requested.connect(open_next_part)
 	ulun.health.changed.connect(hearts_hud.show_hearts)
 	hearts_hud.show_hearts(ulun.health.hearts, ulun.health.max_hearts)
 	ulun.died.connect(_on_ulun_died)
@@ -184,18 +228,27 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_ambience.listen(ulun.ground_position(), _delta)
 	if _changing_map or _restarting:
 		return
 	if runner.is_playing():
 		_clear_talk_target()
 		return
-	_update_talk_target()
+	if world.is_held():
+		_clear_talk_target()
+	else:
+		_update_talk_target()
+	if not world.is_held() and _notice_chest():
+		return
 	_update_carvings(_delta)
 	_update_hidden_areas()
 	_lower_ulun_on_steps()
 	Fadeable.update(get_tree().get_nodes_in_group(Fadeable.GROUP), ulun.global_position + Vector3(0, 0.6, 0), camera.global_transform.basis.z, _delta, ConfigStore.level)
 	_update_plants(_delta)
 	var cell := Vector2i(floori(ulun.global_position.x), floori(ulun.global_position.z))
+	var checkpoint: Dictionary = companion.checkpoint_under(cell, story)
+	if not checkpoint.is_empty():
+		_return_cell = checkpoint["back"]
 	var trigger := MapLoader.trigger_under(companion, cell, story)
 	if not trigger.is_empty():
 		runner.play(trigger["scene"])
@@ -217,7 +270,7 @@ func _process(_delta: float) -> void:
 		_point_bubble()
 	elif talk_target != null:
 		var head: Vector3 = talk_target.global_position + Vector3.UP * (talk_target.head_height() + 0.1)
-		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size)
+		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size, talk_target.prompt if "prompt" in talk_target else "Talk")
 	else:
 		talk_prompt.hide_prompt()
 
@@ -404,7 +457,7 @@ func _quit() -> void:
 ## respawn or walk-in. (Timers keep running while the game is paused, so
 ## these gates are what keep those from finishing behind the menu.)
 func _can_open_menu() -> bool:
-	return not (runner.is_playing() or _changing_map or _restarting or _walking_in or menu.is_open())
+	return not (runner.is_playing() or world.is_held() or _changing_map or _restarting or _walking_in or menu.is_open())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -425,7 +478,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			runner.interact()
 			get_viewport().set_input_as_handled()
 		elif talk_target != null and not _changing_map and not _restarting:
-			_talk_to(talk_target)
+			_use(talk_target)
 			get_viewport().set_input_as_handled()
 	elif runner.state == DialogRunner.State.CHOOSING:
 		if event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
@@ -437,7 +490,8 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- the level's props: the altar and the sun carvings ---
 
 func _build_level() -> void:
-	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _exit_overrides, companion)
+	level_root = Builder.build(grid, map_root, ConfigStore.level, ConfigStore.vision, _story_tiles.merged(_exit_overrides, true), companion)
+	Water.set_grey(level_root, _water_grey)
 	_restore_props()
 
 
@@ -458,6 +512,12 @@ func _restore_props() -> void:
 			for i in area.sections.size():
 				if story.has(_section_flag(area, i)):
 					area.show_section(i)
+	for chest in get_tree().get_nodes_in_group(Chest.GROUP):
+		if chest is Chest and level_root.is_ancestor_of(chest) and story.has(Chest.flag(chest.id)):
+			chest.show_open()
+	for place in get_tree().get_nodes_in_group(Chest.GROUP):
+		if place is RestingPlace and level_root.is_ancestor_of(place):
+			place.allowed = _no_enemy_near
 	_update_altar()
 
 
@@ -589,7 +649,7 @@ func _remember_default_light() -> void:
 ## the haze, the sun and the cone's dimming and reach. A map with no preset
 ## keeps the scene's own lighting and vision.tres.
 func _apply_time_of_day() -> void:
-	time_of_day = companion.time_of_day if companion != null else ""
+	time_of_day = companion.preset_for(story) if companion != null else ""
 	var preset: Resource = ConfigStore.time_of_day.get(time_of_day)
 	if time_of_day != "" and preset == null:
 		MessageOverlay.add_persistent("%s: there is no time of day called \"%s\"; using the default light" % [companion.source, time_of_day])
@@ -637,15 +697,104 @@ func toggle_sword() -> void:
 		story.set_flag("has_sword")
 
 
+## The cone is gold with the sword, unless its eye is turned away, and wider
+## with every scale.
 func _apply_sword_state() -> void:
-	vision.set_gold(can_attack())
+	vision.set_gold(can_attack() and not story.has(EYE_AWAY_FLAG))
+	vision.scales = SCALE_FLAGS.filter(story.has).size()
 	_update_altar()
 
 
 func _on_flag_changed(flag: String, _on: bool) -> void:
-	if flag == "has_sword":
+	if flag.begins_with(Chest.flag("")):
+		_apply_hearts()
+	if flag == "has_sword" or flag == EYE_AWAY_FLAG or flag in SCALE_FLAGS:
 		_apply_sword_state()
 	_refresh_exits()
+
+
+# --- hearts and chests ---
+
+## Ulun's hearts follow the chests the story remembers.
+func _apply_hearts() -> void:
+	var opened: int = story.all_flags().filter(func(flag: String) -> bool: return flag.begins_with(Chest.flag(""))).size()
+	ulun.health.set_extra(opened * ConfigStore.combat.hearts_per_chest)
+
+
+## Opens a chest while the world stands still. The story remembers it when the
+## heart lands.
+func _open_chest(chest: Chest) -> void:
+	_hold("chest", true)
+	ulun.look_toward(chest.global_position)
+	var opening := ChestOpening.new()
+	_using = opening
+	opening.setup(chest, hearts_hud, ulun.health, ConfigStore.chest)
+	opening.sound.connect(play_sound)
+	opening.lid_opened.connect(func() -> void: Effects.dust(map_root, chest.global_position + Vector3.UP * 0.4, 0.0, ConfigStore.level))
+	opening.landed.connect(func() -> void: story.set_flag(Chest.flag(chest.id)))
+	opening.finished.connect(func() -> void:
+		ulun.stop_looking()
+		_hold("chest", false)
+		var scene: String = companion.chest_at(Vector2i(chest.ground_position().floor())).get("opened_scene", "")
+		if scene != "" and not story.seen(scene):
+			runner.play(scene))
+	$Hud.add_child(opening)
+	$Hud.move_child(opening, _fade.get_index())
+
+
+## Plays a chest's scene the first time the cone finds it closed, unless an
+## enemy is near. True when a scene started.
+func _notice_chest() -> bool:
+	for chest in get_tree().get_nodes_in_group(Chest.GROUP):
+		if not chest is Chest or chest.opened:
+			continue
+		var scene: String = companion.chest_at(Vector2i(chest.ground_position().floor())).get("seen_scene", "")
+		if scene == "" or story.seen(scene) or not vision.visibility.is_point_visible(chest.ground_position()) or not _no_enemy_near():
+			continue
+		if runner.play(scene):
+			ulun.look_toward(chest.global_position)
+			return true
+	return false
+
+
+## Ulun sits down and closes his eyes. The first time he does it with the sword
+## in his hand, its voice asks why, and he only opens them after that.
+func _rest_at(place: RestingPlace) -> void:
+	_hold("rest", true)
+	var rest := Rest.new()
+	_using = rest
+	rest.setup(place, ulun, vision, ConfigStore.rest)
+	rest.sound.connect(play_sound)
+	rest.eyes_closed.connect(func() -> void:
+		if can_attack() and not story.seen(FIRST_REST_SCENE) and runner.play(FIRST_REST_SCENE):
+			rest.waiting = true)
+	rest.finished.connect(_hold.bind("rest", false))
+	add_child(rest)
+
+
+## True when no enemy that could hear Ulun is near him.
+func _no_enemy_near() -> bool:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.is_awake() and enemy.ground_position().distance_to(ulun.ground_position()) <= ConfigStore.rest.enemy_distance_tiles:
+			return false
+	return true
+
+
+## Drops a chest opening or rest that the map change cut short.
+func _stop_using() -> void:
+	if is_instance_valid(_using):
+		_using.free()
+	_using = null
+	ulun.stop_looking()
+	for reason in ["chest", "rest", "healed"]:
+		world.set_held(reason, false)
+	_refresh_controls()
+
+
+func _hold(reason: String, on: bool) -> void:
+	world.set_held(reason, on)
+	_clear_talk_target()
+	_refresh_controls()
 
 
 # --- maps ---
@@ -662,6 +811,29 @@ func open_next_dev_map() -> void:
 	_play_pending_start_scene()
 
 
+## F8: opens the next part of the chapter with exactly the story it needs,
+## whatever was played before. After the last one comes the first.
+func open_next_part() -> void:
+	if _changing_map or _restarting or _cue_active or menu.is_open():
+		return
+	var chapter := ChapterParts.load_file()
+	for line in chapter.errors:
+		MessageOverlay.add_persistent(line)
+	if chapter.parts.is_empty():
+		return
+	_part = (_part + 1) % chapter.parts.size()
+	var part: Dictionary = chapter.parts[_part]
+	runner.stop()
+	ulun.aim_enabled = false
+	story.start_from(part["flags"])
+	load_map(part["map"], part["arrive"])
+	_apply_hearts()
+	ulun.health.reset()
+	_play_pending_start_scene()
+	_refresh_controls()
+	MessageOverlay.add_transient("Part %d of %d: %s" % [_part + 1, chapter.parts.size(), part["name"]])
+
+
 ## Builds the named map and puts Ulun on the named arrival spot (or the map's
 ## start). The old map's nodes are freed.
 func load_map(map_name: String, arrival: String = "") -> void:
@@ -672,6 +844,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	companion = loaded["companion"]
 	level_name = map_name
 	_companions.clear()
+	_stop_using()
 	spirit.vanish()
 	if map_root:
 		remove_child(map_root)
@@ -679,6 +852,13 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	map_root = Node3D.new()
 	map_root.name = "Map"
 	add_child(map_root)
+	_return_cell = grid.start_cell()
+	_story_tiles.clear()
+	for cell in companion.green_row_cells(grid, story):
+		_story_tiles[cell] = Grid.CROP
+	_water_grey = companion.grey_water_for(story)
+	_ambience.play(companion.ambience)
+	_ambience.set_water(grid.cells_with(Water.WET))
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
 	_build_level()
 	deer_terrain = DeerTerrain.new(grid, ConfigStore.deer.body_radius, ConfigStore.level.solid_layer)
@@ -800,11 +980,37 @@ func _refresh_exits() -> void:
 
 func _spawn_villagers() -> void:
 	for entry in companion.npcs:
+		if not story.passes(entry["when"], entry["unless"]):
+			continue
 		var villager: Villager = VILLAGER_SCENE.instantiate()
 		villager.id = entry["id"]
 		villager.scenes.assign(entry["scenes"])
 		villager.position = Grid.world_position(entry["cell"])
 		npc_root.add_child(villager)
+		if entry["walk_in"] != null and not story.seen(villager.current_scene(story)):
+			villager.position = Grid.world_position(entry["walk_in"])
+			villager.walk_to(GridPath.find(grid, entry["walk_in"], entry["cell"]), ulun)
+
+
+## A villager whose errand starts after `scene` walks off and is gone.
+func _send_villagers_off(scene: String) -> void:
+	for entry in companion.npcs:
+		var off: Dictionary = entry["walk_off"]
+		if off.is_empty() or off["after"] != scene:
+			continue
+		for villager in npc_root.get_children():
+			if villager.id != entry["id"] or villager.is_queued_for_deletion():
+				continue
+			var at: Vector2 = villager.ground_position()
+			villager.walk_to(GridPath.find(grid, Vector2i(at.floor()), off["to"]), ulun)
+			if not villager.arrived.is_connected(_on_villager_gone):
+				villager.arrived.connect(_on_villager_gone.bind(villager), CONNECT_ONE_SHOT)
+
+
+func _on_villager_gone(villager: Node) -> void:
+	if talk_target == villager:
+		_clear_talk_target()
+	villager.queue_free()
 
 
 ## The unnamed crowd: each villager gets the one-line scene "villager_<design>_<n>",
@@ -830,15 +1036,22 @@ func _spawn_crowd() -> void:
 
 
 func _update_talk_target() -> void:
-	var villagers := get_tree().get_nodes_in_group("npcs")
-	var picked: Node = Villager.pick(villagers, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
-	if picked != null and picked.current_scene(story) == "":
-		picked = null
-	talk_target = picked
+	var near := get_tree().get_nodes_in_group("npcs").filter(func(villager: Node) -> bool: return villager.current_scene(story) != "")
+	near.append_array(get_tree().get_nodes_in_group(Chest.GROUP).filter(func(thing: Node) -> bool: return thing.can_use()))
+	talk_target = Villager.pick(near, ulun.ground_position(), ulun.look.direction, ConfigStore.npc)
 
 
 func _clear_talk_target() -> void:
 	talk_target = null
+
+
+func _use(target: Node) -> void:
+	if target is Chest:
+		_open_chest(target)
+	elif target is RestingPlace:
+		_rest_at(target)
+	else:
+		_talk_to(target)
 
 
 func _talk_to(villager: Node) -> void:
@@ -853,11 +1066,15 @@ func _talk_to(villager: Node) -> void:
 		villager.stop_facing()
 
 
-func _on_scene_finished(_scene_id: String) -> void:
+func _on_scene_finished(scene_id: String) -> void:
+	_wake_deer_after(scene_id)
+	if is_instance_valid(_using) and _using is Rest:
+		_using.waiting = false
 	ulun.stop_looking()
 	if _talking != null and is_instance_valid(_talking):
 		_talking.stop_facing()
 	_talking = null
+	_send_villagers_off(scene_id)
 	_refresh_controls()
 
 
@@ -873,6 +1090,8 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 		"rubble":
 			_drop_rubble()
 			get_tree().create_timer(ConfigStore.level.ceiling_crack_seconds + ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
+		"look_for":
+			_look_for(_args, done)
 		"draw_sword":
 			story.set_flag("has_sword")
 			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
@@ -968,10 +1187,14 @@ func _update_plants(delta: float) -> void:
 		crops.update(ulun.global_position, delta)
 
 
-## Ulun's controls are off while a scene plays, a map is changing or he is
-## being sent back to the start.
+## Holds the world while a scene plays, the map changes or the camera shows
+## something. Ulun's controls are off then, and also while he is being sent back
+## or walks in by himself.
 func _refresh_controls() -> void:
-	ulun.controls_enabled = not (runner.is_playing() or _changing_map or _restarting or _walking_in or _cue_active)
+	world.set_held("scene", runner.is_playing())
+	world.set_held("map", _changing_map)
+	world.set_held("cue", _cue_active)
+	ulun.controls_enabled = not (world.is_held() or _restarting or _walking_in)
 
 
 # --- dying ---
@@ -992,32 +1215,139 @@ func _on_ulun_died() -> void:
 		_refresh_controls())
 
 
-## Ulun back on the start with full hearts, and every deer back on its spot,
-## poisoned. The map itself stays as it is.
+## Ulun back on the last checkpoint (or the start) with full hearts, and every
+## deer back on its spot, poisoned, except the ones whose fight was won. The
+## map itself stays as it is.
 func restart_room() -> void:
 	for deer in deer_root.get_children():
 		deer_root.remove_child(deer)
 		deer.queue_free()
+	for herd in companion.herds:
+		_forget_unfinished(herd)
 	_spawn_deer()
-	ulun.restart_at(Grid.world_position(grid.start_cell()))
+	ulun.restart_at(Grid.world_position(_return_cell))
 	camera.snap()
 	room_restarted.emit()
 
 
-## One poisoned deer on each E of the level.
+## A herd's fight starts again from the beginning unless all of it was healed.
+func _forget_unfinished(herd: Dictionary) -> void:
+	var flags: Array = _herd_deer(herd).map(func(entry: Dictionary) -> String: return healed_flag(entry["id"]))
+	if not flags.all(story.has):
+		flags.map(story.clear_flag)
+
+
+## The entries of a herd's deer, in the order of the companion file.
+func _herd_deer(herd: Dictionary) -> Array:
+	return companion.enemies.filter(func(entry: Dictionary) -> bool: return entry["herd"] == herd["id"])
+
+
+## The flag that remembers a named deer was healed.
+func healed_flag(id: String) -> String:
+	return "healed:%s:%s" % [level_name, id]
+
+
+## One poisoned deer on each E of the level. A named deer that was healed
+## doesn't come back.
 func _spawn_deer() -> void:
+	herds.clear()
 	for cell in grid.enemies:
-		var deer: CharacterBody3D = DEER_SCENE.instantiate()
-		deer.noise_bus = noise_bus
-		deer.ulun = ulun
-		deer.terrain = deer_terrain
-		deer.position = Grid.world_position(cell)
-		deer_root.add_child(deer)
+		var entry: Dictionary = companion.enemy_at(cell)
+		if entry.get("herd", "") == "" and not (entry.has("id") and story.has(healed_flag(entry["id"]))):
+			_add_deer(cell, entry)
+	for herd in companion.herds:
+		_spawn_herd(herd)
+
+
+## The deer of one herd, in the order of the companion file. The healed ones
+## wait at the edge until the rest are healed too; a herd that is all healed
+## has left.
+func _spawn_herd(herd: Dictionary) -> void:
+	var entries := _herd_deer(herd)
+	var healed: Array = entries.map(func(entry: Dictionary) -> bool: return story.has(healed_flag(entry["id"])))
+	if not false in healed:
+		return
+	var deer := []
+	for i in entries.size():
+		deer.append(_add_deer(herd["wait"][i % herd["wait"].size()] if healed[i] else entries[i]["cell"], entries[i]))
+	herds.start(herd, deer, healed)
+
+
+func _add_deer(cell: Vector2i, entry: Dictionary) -> Node3D:
+	var id: String = entry.get("id", "")
+	var deer: CharacterBody3D = DEER_SCENE.instantiate()
+	deer.noise_bus = noise_bus
+	deer.ulun = ulun
+	deer.terrain = deer_terrain
+	deer.world = world
+	deer.id = id
+	deer.look = entry.get("look", "")
+	var light: Resource = ConfigStore.time_of_day.get(companion.preset_for(story))
+	deer.fog_opacity = light.fog_shape_opacity if light != null else 0.0
+	if id != "":
+		deer.healed.connect(func() -> void: story.set_flag(healed_flag(id)))
+	deer.position = Grid.world_position(cell)
+	deer_root.add_child(deer)
+	var wakes_after: String = entry.get("wakes_after", "")
+	if wakes_after != "" and not story.seen(wakes_after):
+		deer.brain.sleep()
+	var scene: String = entry.get("healed_scene", "")
+	if scene != "":
+		deer.brain.look_first = ConfigStore.herd.heal_look_seconds
+		deer.healed.connect(_play_healed_scene.bind(scene))
+	return deer
+
+
+## A deer that stood still for a scene goes for Ulun when the scene is over.
+func _wake_deer_after(scene: String) -> void:
+	for deer in deer_root.get_children():
+		if companion.enemies.any(func(entry: Dictionary) -> bool: return entry["id"] == deer.id and entry["wakes_after"] == scene):
+			deer.brain.join_hunt(ulun.ground_position())
+
+
+## Ulun stands and watches a healed deer look at him and bolt, and then its
+## scene plays.
+func _play_healed_scene(scene: String) -> void:
+	if story.seen(scene):
+		return
+	_hold("healed", true)
+	var here := map_root
+	get_tree().create_timer(ConfigStore.herd.heal_scene_seconds, false).timeout.connect(func() -> void:
+		if map_root == here:
+			_hold("healed", false)
+			runner.play(scene))
+
+
+## `[look_for <deer>]`: the scene waits until the player finds it.
+func _look_for(args: Array, done: Callable) -> void:
+	var found := deer_root.get_children().filter(func(deer: Node) -> bool: return not args.is_empty() and deer.id == args[0])
+	if found.is_empty():
+		done.call()
+		return
+	var event := LookForEvent.new()
+	event.target = found[0]
+	event.ulun = ulun
+	event.vision = vision
+	event.runner = runner
+	event.finished.connect(done)
+	map_root.add_child(event)
+
+
+## The herd is gone, and the camera shows what it leaves behind.
+func _on_herd_left(entry: Dictionary) -> void:
+	if _changing_map:
+		return # He is already walking out; the camera would look at the next map.
+	_cue_active = true
+	_refresh_controls()
+	camera.look_finished.connect(func() -> void:
+		_cue_active = false
+		_refresh_controls(), CONNECT_ONE_SHOT)
+	camera.look_at_point(Grid.world_position(entry["show"]), ConfigStore.herd.door_look_seconds)
 
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M4: %s" % title
+	var text := "Sankuy M5: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
-		text += "   [F5 reload, F6 next map, F7 sword, G gold cone]"
+		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, G gold cone]"
 	return text

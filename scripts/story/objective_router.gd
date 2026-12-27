@@ -135,7 +135,7 @@ func marker_points(step: Dictionary, story: RefCounted, map_name: String, compan
 	for target in live_targets(step, story):
 		var cell: Variant = null
 		if target["map"] == map_name:
-			cell = _target_cell(target, companion_of.call(map_name))
+			cell = _target_cell(target, companion_of.call(map_name), story)
 		else:
 			var gate := exit_toward(map_name, target["map"], story, companion_of)
 			if not gate.is_empty():
@@ -173,7 +173,7 @@ func _exit_cell(entry: Dictionary) -> Vector2i:
 	return cells[cells.size() / 2]
 
 
-func _target_cell(target: Dictionary, companion: Variant) -> Variant:
+func _target_cell(target: Dictionary, companion: Variant, story: RefCounted) -> Variant:
 	if companion == null:
 		return null
 	match target["kind"]:
@@ -183,7 +183,7 @@ func _target_cell(target: Dictionary, companion: Variant) -> Variant:
 			return companion.altar["cell"] if not companion.altar.is_empty() else null
 		"npc":
 			for entry in companion.npcs:
-				if entry["id"] == target["value"]:
+				if entry["id"] == target["value"] and story.passes(entry["when"], entry["unless"]):
 					return entry["cell"]
 		"exit":
 			for entry in companion.exits:

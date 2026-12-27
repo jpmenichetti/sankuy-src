@@ -7,18 +7,26 @@ extends RefCounted
 ## that returns the distance to the first obstacle, or -1.0 for none.
 
 const Visibility := preload("res://systems/vision/visibility.gd")
+## An openness this small counts as closed (and keeps the cone's math sound).
+const CLOSED := 0.01
 
 
 ## Fills `visibility` for an actor at `origin` looking along `facing`.
 ## `range_override` replaces the config's range when it is above zero (a map's
-## time-of-day preset).
-static func scan(caster: Object, visibility: RefCounted, origin: Vector2, facing: float, config: Resource, range_override := -1.0) -> void:
+## time-of-day preset). `angle_override` does the same for the cone's width in
+## degrees; a wider cone gets more rays, so its edges stay as fine. `openness`
+## (0 to 1) narrows the cone like a closing eye; at 0 only the circle around the
+## actor is left.
+static func scan(caster: Object, visibility: RefCounted, origin: Vector2, facing: float, config: Resource, range_override := -1.0, angle_override := -1.0, openness := 1.0) -> void:
 	var cone_range: float = config.cone_range_tiles if range_override <= 0.0 else range_override
-	var n: int = clampi(config.ray_count, 3, config.MAX_RAYS)
+	var angle: float = config.cone_angle_degrees if angle_override <= 0.0 else minf(angle_override, 360.0)
+	var n: int = clampi(ceili(config.ray_count * angle / config.cone_angle_degrees), 3, config.MAX_RAYS)
+	if openness <= CLOSED:
+		cone_range = config.near_radius_tiles
 	visibility.origin = origin
 	visibility.caster = caster
 	visibility.facing = facing
-	visibility.half_angle = deg_to_rad(config.cone_angle_degrees) / 2.0
+	visibility.half_angle = deg_to_rad(angle) / 2.0 * clampf(openness, CLOSED, 1.0)
 	visibility.range_tiles = cone_range
 	visibility.near_radius = config.near_radius_tiles
 	visibility.wall_bleed = config.wall_bleed_tiles

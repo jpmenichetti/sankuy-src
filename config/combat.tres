@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_cfg")
 max_hearts = 3
+hearts_per_chest = 1
 charge_damage = 1
 unhurtable_seconds = 1.0
 blink_hz = 10.0

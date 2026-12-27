@@ -81,11 +81,17 @@ func test_in_the_ruins_the_altar_is_marked_after_the_statues_scene() -> void:
 	assert_eq(_points(router, flags + ["seen:ruins_statues", "has_sword"], "ruins").size(), 0, "not once the sword is drawn")
 
 
-func test_out_of_the_well_the_last_step_shows_with_no_marker() -> void:
+func test_the_last_step_leads_from_the_farm_to_the_river_and_the_wood() -> void:
 	var router := _real()
-	var story := _story(["ruins_collapsed", "seen:village_kalnal_after"])
-	assert_eq(router.current_step(story)["id"], "take_the_sword_to_siltikalun", "last step")
-	assert_eq(router.live_targets(router.current_step(story), story).size(), 0, "none until the river exists")
+	var flags := ["ruins_collapsed", "seen:village_kalnal_after"]
+	assert_eq(router.current_step(_story(flags))["id"], "take_the_sword_to_siltikalun", "last step")
+	for seen in [[], ["seen:river_kalnal"]]:
+		var story := _story(flags + seen)
+		for way in [["farm", "village"], ["village", "river"]]:
+			var gate: Dictionary = _companion_of(way[0]).exits.filter(func(e: Dictionary) -> bool: return e["to"] == way[1])[0]
+			assert_eq(_points(router, flags + seen, way[0]), [Vector2(router._exit_cell(gate)) + Vector2(0.5, 0.5)], "%s points to %s" % way)
+	assert_eq(_points(router, flags, "river"), [Vector2(16.5, 9.5)], "first Kalnal")
+	assert_eq(_points(router, flags + ["seen:river_kalnal"], "river"), [Vector2(35.5, 11.5)], "then the way into the wood")
 
 
 func test_later_steps_win_and_a_missing_file_gives_no_step() -> void:

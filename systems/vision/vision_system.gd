@@ -26,6 +26,10 @@ var _gold := false
 ## Below zero means "use vision.tres".
 var _dimming_override := -1.0
 var _range_override := -1.0
+## How many scales widen the cone (each by the config's step).
+var scales := 0
+## 1 = the whole cone, 0 = closed like an eye: only the circle around the target.
+var openness := 1.0
 ## 0 = pale, 1 = gold.
 var _mix := 0.0
 var _caster: Object
@@ -65,6 +69,11 @@ func clear_overrides() -> void:
 	_range_override = -1.0
 
 
+## How wide the cone is when fully open, in degrees.
+func cone_angle() -> float:
+	return vision.cone_angle_degrees + scales * vision.cone_degrees_per_scale
+
+
 ## The dimming outside the cone right now.
 func current_dimming() -> float:
 	return vision.dimming if _dimming_override < 0.0 else _dimming_override
@@ -87,7 +96,7 @@ func refresh(caster: Object = null) -> void:
 		caster = _physics_caster()
 	var look: Vector3 = target.look_direction()
 	var origin := Vector2(target.global_position.x, target.global_position.z)
-	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override)
+	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, cone_angle(), openness)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
 

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChestConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/chest_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+height_tiles = 1.1
+placeholder_color = Color(0.5, 0.5, 0.54, 1)
+rattle_end = 0.4
+lid_end = 0.7
+rise_end = 1.5
+beat_end = 1.8
+fly_end = 2.2
+finish = 2.5
+rattles = 2
+rattle_tiles = 0.05
+lid_bounce = 0.12
+rise_tiles = 1.0
+heart_tiles = 0.5
+beat_size = 0.35
+glow_color = Color(1, 0.8, 0.35, 0.9)
+glow_size = 3.0
+pop_seconds = 0.2
+pop_size = 0.5

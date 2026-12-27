@@ -41,6 +41,15 @@ extends "res://scripts/config/config_base.gd"
 ## or blue and still be recolored. 0.14 is about 50 degrees (the scarf shades toward olive).
 @export var recolor_tolerance: float = 0.14
 
+@export_group("Errands")
+## A villager who walks somewhere for the story: how fast (tiles per second;
+## Ulun goes 4), and how near Ulun must be, right in the way, to stop it.
+@export var errand_speed_tiles: float = 3.6
+@export var errand_gap_tiles: float = 0.95
+## Its hop while it has no walking pictures: hops per second and height in tiles.
+@export var walk_hop_hz: float = 3.2
+@export var walk_hop_tiles: float = 0.09
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -53,6 +62,10 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "prompt_gap_pixels", 0.0, 200.0)
 	_clamp_field(report, "prompt_size", 8, 64)
 	_clamp_field(report, "walk_speed_tiles", 0.1, 4.0)
+	_clamp_field(report, "errand_speed_tiles", 0.5, 8.0)
+	_clamp_field(report, "errand_gap_tiles", 0.3, 3.0)
+	_clamp_field(report, "walk_hop_hz", 0.0, 10.0)
+	_clamp_field(report, "walk_hop_tiles", 0.0, 0.5)
 	_clamp_field(report, "stop_distance_tiles", 0.5, 8.0)
 	_clamp_field(report, "yield_distance_tiles", 0.3, 4.0)
 	_clamp_field(report, "pause_chance", 0.0, 1.0)

@@ -9,7 +9,7 @@ Images generated and checked on 2026-12-21; the originals are already in `assets
 
 Notes for Claude Code:
 
-Only the front view exists so far. The back, side, walk and attack views are planned for M5; their draft prompts are in the project doc art-requests.md. Add them to the file list here when M5 is planned.
+The other views, the separate sword arm and the shield are requested in `guardian_views.md`, which uses this front view as its reference.
 
 Suggested height in the game: 150% of Ulun.
 

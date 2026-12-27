@@ -103,3 +103,28 @@ func test_config_changes_change_the_next_fan() -> void:
 	assert_eq(v.ray_count(), 91, "new ray count")
 	assert_almost(v.half_angle, deg_to_rad(30.0), 0.0001, "new half angle")
 	assert_false(v.is_point_visible(_from(5.0, 40.0)), "40 degrees is now outside")
+
+
+func test_the_cones_width_and_openness_can_change() -> void:
+	var caster: Object = load("res://tests/grid_caster.gd").new(load("res://scripts/level/level_grid.gd").parse("\n".join([".........", ".........", ".........", ".........", "....P....", ".........", ".........", ".........", "........."]), "open"))
+	var config: Resource = load("res://scripts/config/vision_config.gd").new()
+	var fan := load("res://systems/vision/ray_fan.gd")
+	var seen: RefCounted = load("res://systems/vision/visibility.gd").new()
+	var middle := Vector2(4.5, 4.5)
+	var aside := middle + Vector2.from_angle(deg_to_rad(50.0)) * 3.0
+	var ahead := middle + Vector2(3, 0)
+	var close := middle + Vector2(-0.8, 0)
+	fan.scan(caster, seen, middle, 0.0, config)
+	assert_false(seen.is_point_visible(aside), "50 degrees aside is outside the usual cone")
+	assert_eq(seen.ray_count(), config.ray_count, "the usual rays")
+	fan.scan(caster, seen, middle, 0.0, config, -1.0, 110.0)
+	assert_true(seen.is_point_visible(aside), "and inside the wider one")
+	assert_true(seen.ray_count() > config.ray_count, "with more rays")
+	fan.scan(caster, seen, middle, 0.0, config, -1.0, 350.0)
+	assert_eq(seen.ray_count(), config.MAX_RAYS, "but never above the shader's limit")
+	fan.scan(caster, seen, middle, 0.0, config, -1.0, 90.0, 0.5)
+	assert_true(seen.is_point_visible(ahead), "half open still sees ahead")
+	assert_false(seen.is_point_visible(middle + Vector2.from_angle(deg_to_rad(35.0)) * 3.0), "but not to the side")
+	fan.scan(caster, seen, middle, 0.0, config, -1.0, 90.0, 0.0)
+	assert_false(seen.is_point_visible(ahead), "closed sees nothing ahead")
+	assert_true(seen.is_point_visible(close), "but still the ground around him")

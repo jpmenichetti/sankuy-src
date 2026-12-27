@@ -10,6 +10,10 @@ const LightCard := preload("res://systems/vision/light_card.gd")
 
 ## Emitted when a healed deer has run off and is about to leave the room.
 signal left
+## Emitted when the last hit heals it.
+signal healed
+## Emitted when it runs head-on into something.
+signal crashed
 
 var config: Resource
 ## Where noises come from. Set before adding the deer to the tree.
@@ -20,6 +24,15 @@ var ulun: Node3D
 ## deer to the tree; without it the deer always charges straight.
 var terrain: RefCounted
 var brain: RefCounted
+## Whether the world stands still (story/world_hold.gd). Without it the deer
+## never waits.
+var world: RefCounted
+## Its name in the map's companion file, or "" for a deer with no entry.
+var id := ""
+## Which pictures it uses ("stag"), or "" for the ordinary deer.
+var look := ""
+## How strongly it shows as a shape in the fog; 0 uses the usual strength.
+var fog_opacity := 0.0
 
 @onready var visuals: Node3D = $Visuals
 @onready var _shape: CollisionShape3D = $Collision
@@ -50,6 +63,8 @@ func _ready() -> void:
 	_shape.position.y = config.body_height / 2.0
 	_hooves = _player("Hooves")
 	_voice = _player("Voice")
+	if look != "":
+		visuals.look = look
 	visuals.setup(config)
 	if noise_bus:
 		noise_bus.noise_made.connect(_on_noise)
@@ -58,6 +73,23 @@ func _ready() -> void:
 ## Where the deer stands, as (x, z) on the ground.
 func ground_position() -> Vector2:
 	return Vector2(global_position.x, global_position.z)
+
+
+## True while it could hear Ulun and charge.
+func is_awake() -> bool:
+	return not brain.state in [Brain.State.HEALED, Brain.State.ASLEEP]
+
+
+## Healed before the room opened: calm, in its own colors, from the start.
+func show_healed() -> void:
+	remove_from_group("enemies")
+	visuals.heal()
+	set_reveal(EnemyReveal.SHOWN)
+
+
+## One scrape of a hoof, for finding it by ear.
+func scrape() -> void:
+	_play(_hooves, "deer_hoof")
 
 
 ## How fast the deer moves right now, in tiles per second.
@@ -78,7 +110,7 @@ func card() -> Dictionary:
 
 ## Called by the reveal pass: shown, fog shape or hidden.
 func set_reveal(state: int) -> void:
-	visuals.set_reveal(state, ConfigStore.vision.fog_shape_opacity)
+	visuals.set_reveal(state, fog_opacity if fog_opacity > 0.0 else ConfigStore.vision.fog_shape_opacity)
 
 
 ## A sword hit from a swing made at `from`.
@@ -87,12 +119,22 @@ func receive_hit(from: Vector3) -> void:
 
 
 func _on_noise(at: Vector2, loudness: float, source: Object) -> void:
-	if source == self:
+	if source == self or _is_held():
 		return
 	brain.hear(at, loudness)
 
 
+## A healed deer is no longer an enemy, so it still runs off during a scene.
+func _is_held() -> bool:
+	return world != null and world.is_held() and brain.state != Brain.State.HEALED
+
+
 func _physics_process(delta: float) -> void:
+	if _is_held():
+		velocity = Vector3.ZERO
+		_hoof_time = 0.0
+		visuals.update(brain.facing, _pose(), 0.0, delta)
+		return
 	brain.position = ground_position()
 	if terrain:
 		terrain.space = get_world_3d().direct_space_state
@@ -109,16 +151,19 @@ func _physics_process(delta: float) -> void:
 				ulun.take_charge(global_position)
 	_handle_events()
 	_update_hooves(delta)
-	var pose := ""
+	visuals.update(brain.facing, _pose(), speed(), delta)
+	_update_debug()
+
+
+func _pose() -> String:
 	match brain.state:
 		Brain.State.WARNING:
-			pose = "warning"
+			return "warning"
 		Brain.State.DAZED:
-			pose = "dazed"
+			return "dazed"
 		Brain.State.CHARGING:
-			pose = "charging"
-	visuals.update(brain.facing, pose, speed(), delta)
-	_update_debug()
+			return "charging"
+	return ""
 
 
 ## A crash is a head-on hit against something solid; a glancing touch just
@@ -141,6 +186,7 @@ func _handle_events() -> void:
 				_play(_voice, "deer_crash")
 				if noise_bus:
 					noise_bus.make_noise(ground_position(), config.crash_loudness, self)
+				crashed.emit()
 			"hit":
 				visuals.show_hit(float(brain.hits) / float(config.hits_to_heal))
 				_play(_voice, "deer_hit")
@@ -149,6 +195,7 @@ func _handle_events() -> void:
 				visuals.heal()
 				set_reveal(EnemyReveal.SHOWN)
 				_play(_voice, "deer_heal")
+				healed.emit()
 			"done":
 				left.emit()
 				queue_free()

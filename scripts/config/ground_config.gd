@@ -45,6 +45,9 @@ extends "res://scripts/config/config_base.gd"
 ## On maps with deer, details and color changes are multiplied by this, so
 ## enemies stay easy to see.
 @export var fight_detail_share: float = 0.5
+## Share of the usual details on a whole grey map: only pebbles and dry
+## tufts are there. (Round the old stones there are none.)
+@export var grey_detail_share: float = 1.0
 ## How often each kind of detail is picked, next to the others. Pebbles and dry
 ## tufts grow more common on dry ground; the green kinds and flowers less.
 @export var pebble_weight: float = 1.0
@@ -71,6 +74,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "grey_dry_reach_tiles", 0.0, 30.0)
 	_clamp_field(report, "leaves_under_trees_chance", 0.0, 1.0)
 	_clamp_field(report, "fight_detail_share", 0.0, 1.0)
+	_clamp_field(report, "grey_detail_share", 0.0, 2.0)
 	_clamp_field(report, "pebble_weight", 0.0, 10.0)
 	_clamp_field(report, "clover_weight", 0.0, 10.0)
 	_clamp_field(report, "loose_leaves_weight", 0.0, 10.0)

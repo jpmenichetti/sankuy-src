@@ -9,6 +9,10 @@ signal died
 var config: Resource
 var hearts := 0
 var max_hearts := 0
+## While true nothing can hurt him (a scene is playing, a chest is opening).
+var protected := false
+## Hearts on top of the config's, from the chests he has opened.
+var extra := 0
 var _unhurtable := 0.0
 
 
@@ -19,10 +23,27 @@ func _init(combat_config: Resource) -> void:
 
 ## Back to full hearts, hurtable at once.
 func reset() -> void:
-	max_hearts = config.max_hearts
+	max_hearts = config.max_hearts + extra
 	hearts = max_hearts
 	_unhurtable = 0.0
 	changed.emit(hearts, max_hearts)
+
+
+## Changes how many hearts he has on top of the config's. The new ones are empty.
+func set_extra(amount: int) -> void:
+	extra = amount
+	max_hearts = config.max_hearts + extra
+	hearts = mini(hearts, max_hearts)
+	changed.emit(hearts, max_hearts)
+
+
+## Fills one heart. False when they were all full.
+func refill_one() -> bool:
+	if hearts >= max_hearts:
+		return false
+	hearts += 1
+	changed.emit(hearts, max_hearts)
+	return true
 
 
 func tick(delta: float) -> void:
@@ -31,7 +52,7 @@ func tick(delta: float) -> void:
 
 ## Takes `amount` hearts. Returns true when the hit landed.
 func take(amount: int) -> bool:
-	if is_dead() or _unhurtable > 0.0:
+	if is_dead() or protected or _unhurtable > 0.0:
 		return false
 	hearts = maxi(hearts - amount, 0)
 	_unhurtable = config.unhurtable_seconds
