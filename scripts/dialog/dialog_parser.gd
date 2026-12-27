@@ -9,7 +9,8 @@ extends RefCounted
 ## A line, choice or event may end with `@when flag,flag` and/or `@unless flag`:
 ## it then plays only when every `when` flag is set and no `unless` flag is.
 ## A line may also end with `@spirit voice` (only the sword's eye glows, the
-## spirit isn't seen) or `@spirit faint` (he is fainter than usual).
+## spirit isn't seen) `@spirit faint` (he is fainter than usual) or `@spirit
+## afraid` (he and the eye flicker, like a light about to go out).
 ## Every problem becomes a line in `errors` naming the file and line.
 
 ## What parse() records for each item of a scene:
@@ -18,7 +19,7 @@ extends RefCounted
 ##   {"type": "event", "name": "shake", "args": [], "note": "prose", "line": 12}
 ##   {"type": "note", "text": "prose", "line": 12}
 
-const SPIRIT_MARKS := ["voice", "faint"]
+const SPIRIT_MARKS := ["voice", "faint", "afraid"]
 
 ## scene id -> {"id", "file", "line", "items": Array[Dictionary]}
 var scenes := {}
@@ -94,7 +95,7 @@ func _take_conditions(line: String, number: int) -> Dictionary:
 			if value in SPIRIT_MARKS:
 				out["spirit"] = value
 			else:
-				errors.append("%s:%d: @spirit must be \"@spirit voice\" or \"@spirit faint\" (got \"%s\")" % [source, number, value])
+				errors.append("%s:%d: @spirit must be \"@spirit voice\", \"@spirit faint\" or \"@spirit afraid\" (got \"%s\")" % [source, number, value])
 		elif value == "" or not flag.search(value):
 			errors.append("%s:%d: @%s needs flags like \"@%s has_sword,seen:x\" (got \"%s\")" % [source, number, found.get_string(1), found.get_string(1), value])
 		else:

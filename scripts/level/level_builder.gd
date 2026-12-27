@@ -30,6 +30,7 @@ const Crops := preload("res://scripts/props/crops.gd")
 const StairsBlockage := preload("res://scripts/props/stairs_blockage.gd")
 const SealedWall := preload("res://scripts/props/sealed_wall.gd")
 const ShrineDoor := preload("res://scripts/props/shrine_door.gd")
+const ScaleBasin := preload("res://scripts/props/scale_basin.gd")
 const GreatSeal := preload("res://scripts/props/great_seal.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
@@ -95,6 +96,10 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		root.add_child(writing)
 	if companion != null and not companion.seal.is_empty():
 		_add_seal(root, companion.seal, level, vision, wall_layers)
+	if companion != null and not companion.scale_basin.is_empty():
+		var basin := ScaleBasin.new()
+		basin.setup(companion.scale_basin["cell"], ConfigStore.pictures, level, 1 << (level.solid_layer - 1))
+		root.add_child(basin)
 	for entry in companion.examine if companion != null else []:
 		var spot := ExamineSpot.new()
 		spot.setup(entry["cell"], entry["kind"], entry["scene"], level, 1 << (level.solid_layer - 1))

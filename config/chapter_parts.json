@@ -61,6 +61,12 @@
       "map": "siltikalun",
       "arrive": "guardian",
       "adds": ["seen:shrine_watching_hall_1", "seen:shrine_watching_hall_2"]
+    },
+    {
+      "name": "The scale",
+      "map": "siltikalun",
+      "arrive": "scale",
+      "adds": ["seen:shrine_guardian_wakes", "healed:siltikalun:guardian", "seen:shrine_guardian_falls", "seen:shrine_seal_opens", "carving:siltikalun:41,10"]
     }
   ]
 }

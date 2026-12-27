@@ -29,6 +29,7 @@ const REQUIRED_CHAPTER := ["river_kalnal", "wood_first_deer", "wood_deer_healed"
 	"shrine_offerings_toys", "shrine_offerings_struggle", "shrine_offerings_drawings",
 	"shrine_watching_hall_1", "shrine_watching_hall_2",
 	"shrine_guardian_wakes", "shrine_guardian_hint", "shrine_guardian_falls", "shrine_seal_opens",
+	"shrine_scale", "shrine_first_memory",
 ]
 
 

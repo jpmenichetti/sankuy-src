@@ -1,5 +1,5 @@
 # Asset request: scale
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui              # character / texture / ui / illustration
 Used in: M5, round 3 (the first scale in its stone basin)
 Files to save in assets/incoming/:

@@ -30,6 +30,7 @@ const Ambience := preload("res://scripts/audio/ambience.gd")
 const Water := preload("res://scripts/props/water.gd")
 const ShrineRooms := preload("res://scripts/story/shrine_rooms.gd")
 const GuardianFight := preload("res://scripts/story/guardian_fight.gd")
+const FirstScale := preload("res://scripts/story/first_scale.gd")
 const ReadSpot := preload("res://scripts/props/read_spot.gd")
 const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
 const DoorPuzzle := preload("res://scripts/story/door_puzzle.gd")
@@ -155,6 +156,8 @@ var door_puzzle: Node
 var shrine_rooms: Node
 ## The stone guardian of the open map.
 var guardian_fight: Node
+## The first scale's chamber of the open map.
+var first_scale: Node
 ## The part of the chapter F8 or F9 opened last.
 var _part := -1
 
@@ -232,6 +235,9 @@ func _ready() -> void:
 	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
 	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
 	runner.scene_finished.connect(_on_scene_finished)
+	first_scale = FirstScale.new()
+	first_scale.game = self
+	add_child(first_scale)
 	story.flag_changed.connect(_on_flag_changed)
 	_add_spirit()
 	if ConfigStore.debug.dev_tools_enabled:
@@ -268,6 +274,8 @@ func _physics_process(_delta: float) -> void:
 			shrine_rooms.tick(_delta)
 		if not runner.is_playing() and not world.is_held():
 			guardian_fight.tick()
+		if not runner.is_playing() and not world.is_held():
+			first_scale.tick()
 		if runner.is_playing() or world.is_held():
 			return
 	_update_hidden_areas()
@@ -356,7 +364,7 @@ func _update_eye_glow() -> void:
 	var speaking: bool = runner.current_speaker == SpiritFigure.SPEAKER and runner.state in [DialogRunner.State.TYPING, DialogRunner.State.READING]
 	var goal := 0.0
 	if speaking and ConfigStore.spirit.show != "off":
-		goal = ConfigStore.spirit.glow_faint_strength if spirit.is_faint() else ConfigStore.spirit.glow_strength
+		goal = ConfigStore.spirit.glow_faint_strength if spirit.is_faint() else ConfigStore.spirit.glow_strength * spirit.flicker()
 	ulun.held_sword.eye_glow_goal = goal
 
 
@@ -555,6 +563,7 @@ func _restore_props() -> void:
 	door_puzzle.restore(level_root)
 	shrine_rooms.restore(level_root)
 	guardian_fight.restore(level_root)
+	first_scale.restore(level_root)
 	_update_altar()
 
 
@@ -823,7 +832,7 @@ func _stop_using() -> void:
 		_using.free()
 	_using = null
 	ulun.stop_looking()
-	for reason in ["chest", "rest", "healed", "hall", "guardian"]:
+	for reason in ["chest", "rest", "healed", "hall", "guardian", "scale"]:
 		world.set_held(reason, false)
 	_refresh_controls()
 
@@ -942,6 +951,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_talking = null
 	_apply_time_of_day()
 	_apply_sword_state()
+	vision.settle_width()
 	$Hud/Label.text = _label_text()
 	if not story.has("visited:" + map_name):
 		story.set_flag("visited:" + map_name)
@@ -997,12 +1007,17 @@ func _use_exit(entry: Dictionary) -> void:
 		MessageOverlay.add_persistent("%s: the exit at %s leads to \"%s\", which is not in the levels folder" % [companion.source, companion.describe(entry["cells"][0]), entry["to"]])
 		_broken_exit = entry
 		return
+	travel(entry["to"], entry["arrive"])
+
+
+## Fades out, opens the map with Ulun on that arrival spot, and fades back in.
+func travel(map_name: String, arrival: String) -> void:
 	_changing_map = true
 	_refresh_controls()
 	var seconds: float = ConfigStore.level.map_fade_seconds
 	var tween := create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, seconds)
-	tween.tween_callback(load_map.bind(entry["to"], entry["arrive"]))
+	tween.tween_callback(load_map.bind(map_name, arrival))
 	tween.tween_property(_fade, "color:a", 0.0, seconds)
 	tween.tween_callback(_map_change_done)
 
@@ -1146,6 +1161,8 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 			get_tree().create_timer(ConfigStore.level.ceiling_crack_seconds + ConfigStore.level.rubble_settle_seconds).timeout.connect(done)
 		"look_for":
 			_look_for(_args, done)
+		"picture":
+			return first_scale.show_picture(_args[0] if not _args.is_empty() else "", done)
 		"guardian":
 			guardian_fight.act(_args[0] if not _args.is_empty() else "", done)
 		"fill_line":
@@ -1378,12 +1395,20 @@ func _play_healed_scene(scene: String) -> void:
 
 ## `[look_for <deer>]`: the scene waits until the player finds it.
 func _look_for(args: Array, done: Callable) -> void:
+	if first_scale.basin != null and args == ["scale"]:
+		_look_at_it(first_scale.basin, ConfigStore.pictures, first_scale.clear.bind(done))
+		return
 	var found := deer_root.get_children().filter(func(deer: Node) -> bool: return not args.is_empty() and deer.id == args[0])
 	if found.is_empty():
 		done.call()
 		return
+	_look_at_it(found[0], ConfigStore.herd, done)
+
+
+func _look_at_it(target: Node3D, config: Resource, done: Callable) -> void:
 	var event := LookForEvent.new()
-	event.target = found[0]
+	event.target = target
+	event.config = config
 	event.ulun = ulun
 	event.vision = vision
 	event.runner = runner

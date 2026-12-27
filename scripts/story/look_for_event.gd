@@ -12,12 +12,17 @@ var ulun: Node3D
 var vision: Node3D
 var runner: RefCounted
 
+## Where its look_* numbers come from (herd.tres unless it is set).
+var config: Resource
+
 var _logic: RefCounted
 var _to_sound := 0.4
 
 
 func _ready() -> void:
-	_logic = LookFor.new(ConfigStore.herd)
+	if config == null:
+		config = ConfigStore.herd
+	_logic = LookFor.new(config)
 	ulun.stop_looking()
 	ulun.aim_enabled = true
 
@@ -31,9 +36,12 @@ func _physics_process(delta: float) -> void:
 		ulun.look_toward(target.global_position)
 	_to_sound -= delta
 	if _to_sound <= 0.0:
-		_to_sound = ConfigStore.herd.look_sound_seconds
+		_to_sound = config.look_sound_seconds
 		target.scrape()
-	if _logic.tick(delta, vision.visibility.is_point_visible(spot), runner.skipping):
+	var over: bool = _logic.tick(delta, vision.visibility.is_point_visible(spot), runner.skipping)
+	if target.has_method("show_gaze"):
+		target.show_gaze(_logic.share)
+	if over:
 		_end()
 
 

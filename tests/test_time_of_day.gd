@@ -123,6 +123,10 @@ func test_the_story_widens_the_cone_and_turns_it_pale() -> void:
 	assert_almost(game.vision.cone_angle(), 90.0, 0.001, "the starting width")
 	game.story.set_flag("seen:shrine_scale")
 	assert_almost(game.vision.cone_angle(), 110.0, 0.001, "wider with the first scale")
+	assert_almost(game.vision.shown_angle(), 90.0, 0.5, "but slowly")
+	for i in ceili(ConfigStore.vision.cone_widen_seconds * 60.0) + 5:
+		await tree.physics_frame
+	assert_almost(game.vision.shown_angle(), 110.0, 0.001, "until it is there")
 	game.companion.time_of_day = "night"
 	game._apply_time_of_day()
 	game.vision.refresh()

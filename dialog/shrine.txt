@@ -114,3 +114,28 @@ KALUNUYKI: Now the seal. Open it.
 ULUN: The wall said to let no hand wake it.
 KALUNUYKI: It is already waking, farmer. Would you leave it to rot?
 # the gold cone rests on the carving; the seal breaks open
+
+[shrine_scale]
+# the sealed chamber; the scale lies in a stone basin, clouded; grey water spills over the edge
+KALUNUYKI: Hold your gaze on it. Do not look away.
+ULUN: You said that about the guardian. Looking away is what beat it.
+KALUNUYKI: I was afraid, farmer. When you look away, I am in the dark. @spirit afraid
+KALUNUYKI: This time, I am sure. Look.
+# [look_for scale] the grey burns off; the scale shines like jade; the water runs clear
+# [picture vision] clear, from above: the valley; three grey threads of water run down into it, from a marsh, a forest and a mountain; the hills form a long, curved line; something breathes slowly
+ULUN: I saw the valley. All of it. The hills were... breathing.
+KALUNUYKI: You saw as {Sanki} sees. For a moment.
+ULUN: Is that where it sleeps?
+KALUNUYKI: Somewhere near. One {scale} shows only so much.
+ULUN: And there's more grey water. Three streams of it.
+KALUNUYKI: Three more {scale}s.
+# the cone widens
+
+[shrine_first_memory]
+# [picture memory] through his eyes: a crowd of children, their laughter loud and clear, their faces only blurs; a young man's hands trace carved letters as he reads aloud
+ULUN: Those weren't my hands.
+KALUNUYKI: ...No. They were mine. The {scale} kept them.
+ULUN: You were reading to children. You said you were a guardian.
+KALUNUYKI: We were priests first, farmer. All of us. Some were given a blade to keep.
+ULUN: Why would a scale of {Sanki} keep your memory?
+KALUNUYKI: It saw everything, once. Even me.

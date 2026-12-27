@@ -62,6 +62,9 @@ var guardian: Dictionary = {}
 ## {min, max, needs (flags)}, or empty: the sealed-wall tiles the great round
 ## seal covers. The carving on it works once the flags are set.
 var seal: Dictionary = {}
+## {cell, scene (the scale clears), memory_scene, to (a map), arrive}, or empty:
+## the basin with the first scale, and where Ulun is after the memory.
+var scale_basin: Dictionary = {}
 ## Blocks Ulun can push along a line of cells: each {id, track (cells), start (which one)}.
 var push_blocks: Array[Dictionary] = []
 ## True for maps where Ulun can attack from the start (the deer clearing).
@@ -125,7 +128,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall", "guardian", "seal"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin"]
 const EXAMINE_KINDS := ["toys", "struggle", "drawings"]
 
 
@@ -267,6 +270,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_watching_hall(data.get("watching_hall", {}), grid)
 	_read_guardian(data.get("guardian", {}), grid)
 	_read_seal(data.get("seal", {}), grid)
+	_read_scale_basin(data.get("scale_basin", {}), grid)
 	_read_ambience(data.get("ambience", []))
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
@@ -573,6 +577,25 @@ func _read_seal(value: Variant, grid: RefCounted) -> void:
 			return
 	found["needs"] = _flags(value, "needs", "the great seal")
 	seal = found
+
+
+func _read_scale_basin(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"scale_basin\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var cell: Variant = _cell(value.get("at"), grid, "the scale's basin")
+	if cell == null:
+		return
+	var found := {"cell": cell}
+	for field in ["scene", "memory_scene", "to", "arrive"]:
+		found[field] = _text(value, field)
+	if not grid.is_open_floor(cell) or found["scene"] == "" or found["memory_scene"] == "" or found["to"] == "":
+		messages.append("%s: the scale's basin at %s needs a floor tile, a \"scene\", a \"memory_scene\" and a \"to\"" % [source, describe(cell)])
+		return
+	scale_basin = found
+	grid.occupied.append(cell)
 
 
 func herd_called(id: String) -> Dictionary:
