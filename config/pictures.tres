@@ -4,14 +4,26 @@
 
 [resource]
 script = ExtResource("1_cfg")
-fade_in_seconds = 1.6
-hold_seconds = 7.0
-fade_out_seconds = 1.6
+vision_grow_seconds = 1.2
+vision_open_seconds = 1.6
+vision_hold_seconds = 9.0
+vision_close_seconds = 1.4
+vision_sink_seconds = 0.9
+river_line = PackedVector2Array(0.8216, 0.3079, 0.7682, 0.3299, 0.7292, 0.3472, 0.7083, 0.3681, 0.6999, 0.3935, 0.7064, 0.4340, 0.7096, 0.4861, 0.6999, 0.5324, 0.6966, 0.5787, 0.7064, 0.6250, 0.7194, 0.6597, 0.7129, 0.7176, 0.6901, 0.7639, 0.6673, 0.7986, 0.6510, 0.8449, 0.6315, 0.8912, 0.6055, 0.9375, 0.5794, 0.9838, 0.5697, 1.0000)
+river_reach = 0.09
+river_seconds = 3.5
+memory_flare_seconds = 0.8
+memory_laughter_seconds = 1.8
+memory_focus_seconds = 2.5
+memory_hold_seconds = 7.0
+memory_pale_seconds = 1.8
+memory_fade_seconds = 0.9
+memory_gold = Color(1, 0.76, 0.28, 1)
 vision_ridge = PackedVector2Array(0.6464, 0.3845, 0.5714, 0.3376, 0.4643, 0.3173, 0.3571, 0.3236, 0.2643, 0.3617, 0.1786, 0.4315, 0.1071, 0.5330, 0.0750, 0.6409, 0.1286, 0.7297, 0.2286, 0.7805, 0.3429, 0.7931, 0.4643, 0.7766, 0.5714, 0.7297, 0.6464, 0.6561)
 ridge_width = 0.085
 breath_seconds = 5.5
 breath_size = 0.055
-stream_from_marsh = PackedVector2Array(0.8857, 0.2386, 0.8286, 0.3020, 0.7643, 0.3274, 0.7143, 0.3680, 0.7036, 0.4251, 0.7036, 0.4949, 0.6821, 0.5584, 0.7036, 0.6282, 0.6786, 0.7234, 0.6429, 0.8249, 0.5929, 0.9391, 0.5714, 1.0000)
+stream_from_marsh = PackedVector2Array(0.8857, 0.2386, 0.8400, 0.2900, 0.8000, 0.3200, 0.7715, 0.3287)
 stream_from_forest = PackedVector2Array(0.5821, 0.2094, 0.6071, 0.2602, 0.6286, 0.2982, 0.6607, 0.3325, 0.6821, 0.3807, 0.7057, 0.4378)
 stream_from_mountain = PackedVector2Array(0.1486, 0.1904, 0.1586, 0.2411, 0.2214, 0.2538, 0.3214, 0.2487, 0.4286, 0.2538, 0.5286, 0.2690, 0.6071, 0.3071, 0.6607, 0.3744, 0.7071, 0.4695)
 stream_color = Color(0.5, 0.53, 0.53, 0.88)

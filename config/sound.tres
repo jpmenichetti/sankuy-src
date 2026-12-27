@@ -22,6 +22,7 @@ guardian_hit_volume_db = -2.0
 shield_ring_volume_db = -8.0
 seal_break_volume_db = -3.0
 water_clears_volume_db = -8.0
+laughter_volume_db = -9.0
 bucket_volume_db = -8.0
 stone_scrape_volume_db = -6.0
 chest_open_volume_db = -5.0

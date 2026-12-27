@@ -1,7 +1,8 @@
 extends ColorRect
 ## A painted picture over the whole screen that moves a little: the valley seen
-## from above, or a memory. It fades in, stays, and fades out; a skipped scene
-## takes it away at once. The dialog scene waits for `finished`.
+## from above, or a memory. Each comes and goes in its own phases
+## (config/pictures.tres); a skipped scene takes it away at once. The dialog
+## scene waits for `finished`.
 
 const VISION := preload("res://scripts/ui/vision_picture.gdshader")
 const MEMORY := preload("res://scripts/ui/memory_picture.gdshader")
@@ -11,18 +12,30 @@ const KINDS := {
 	"vision": [VISION, "vision_valley", "valley_map"],
 	"memory": [MEMORY, "memory_children", ""],
 }
+const PHASES := {
+	"vision": ["grow", "open", "hold", "close", "sink"],
+	"memory": ["flare", "laughter", "focus", "hold", "pale", "fade"],
+}
+const RIVER_MASK := "vision_river_mask"
 const MOST_POINTS := 16
+const RIVER_POINTS := 32
 const STREAM_POINTS := 32
 
 signal finished
+## A new phase has begun.
+signal phase_started(phase: String)
 
 ## Asked every frame: true while the player skips the scene.
 var skipped: Callable = func() -> bool: return false
 ## Tests point it at an empty folder.
 var picture_dir := PICTURE_DIR
 var time := 0.0
+## Where on the screen it grows from, in shares of its size.
+var origin := Vector2(0.5, 0.5)
 
 var _config: Resource
+var _kind := ""
+var _phase := ""
 
 
 func _ready() -> void:
@@ -39,6 +52,7 @@ func setup(kind: String, config: Resource) -> bool:
 	if not KINDS.has(kind):
 		return false
 	_config = config
+	_kind = kind
 	var look := ShaderMaterial.new()
 	look.shader = KINDS[kind][0]
 	var picture := _load(KINDS[kind][1])
@@ -48,7 +62,9 @@ func setup(kind: String, config: Resource) -> bool:
 		look.set_shader_parameter("picture", picture)
 		look.set_shader_parameter("picture_shape", picture.get_width() / float(picture.get_height()))
 	if kind == "vision":
+		look.set_shader_parameter("green", config.scale_color)
 		_set_vision(look)
+		_set_river(look)
 	else:
 		look.set_shader_parameter("has_picture", picture != null)
 		look.set_shader_parameter("faces", _padded(config.memory_faces))
@@ -56,12 +72,21 @@ func setup(kind: String, config: Resource) -> bool:
 		look.set_shader_parameter("face_blur", config.memory_blur)
 		look.set_shader_parameter("drift", config.memory_drift)
 		look.set_shader_parameter("light", config.memory_light)
+		look.set_shader_parameter("gold", config.memory_gold)
 	material = look
 	return true
 
 
 func total_seconds() -> float:
-	return _config.fade_in_seconds + _config.hold_seconds + _config.fade_out_seconds
+	var sum := 0.0
+	for phase: String in PHASES[_kind]:
+		sum += _seconds(phase)
+	return sum
+
+
+## The phase it is in, or "" before its first frame.
+func phase() -> String:
+	return _phase
 
 
 func _process(delta: float) -> void:
@@ -69,11 +94,44 @@ func _process(delta: float) -> void:
 	if skipped.call() or time >= total_seconds():
 		_end()
 		return
-	var into: float = time / maxf(_config.fade_in_seconds, 0.001)
-	var out: float = (total_seconds() - time) / maxf(_config.fade_out_seconds, 0.001)
-	modulate.a = smoothstep(0.0, 1.0, minf(into, out))
-	material.set_shader_parameter("seconds", time)
+	var left := time
+	for name_of: String in PHASES[_kind]:
+		var lasts := _seconds(name_of)
+		var began := name_of != _phase
+		if left < lasts:
+			if began:
+				_phase = name_of
+				phase_started.emit(name_of)
+			_show(name_of, left / lasts)
+			break
+		left -= lasts
 	material.set_shader_parameter("screen_size", size)
+	material.set_shader_parameter("origin", origin)
+
+
+## Sets the look `share` of the way through a phase.
+func _show(at: String, share: float) -> void:
+	var eased := smoothstep(0.0, 1.0, share)
+	var look := {}
+	if _kind == "vision":
+		look["grow"] = eased if at == "grow" else 1.0 - eased if at == "sink" else 1.0
+		look["open"] = eased if at == "open" else 1.0 - eased if at == "close" else 1.0 if at == "hold" else 0.0
+		# The valley's own time starts as the slit is half open.
+		look["seconds"] = maxf(time - _seconds("grow") - _seconds("open") * 0.5, 0.0)
+		modulate.a = 1.0
+	else:
+		look["cover"] = eased if at == "flare" else 1.0
+		look["veil"] = 1.0 if at in ["flare", "laughter"] else 1.0 - smoothstep(0.0, 0.6, share) if at == "focus" else 0.0
+		look["focus"] = 0.0 if at in ["flare", "laughter"] else eased if at == "focus" else 1.0
+		look["pale"] = eased if at == "pale" else 1.0 if at == "fade" else 0.0
+		look["seconds"] = time
+		modulate.a = 1.0 - eased if at == "fade" else 1.0
+	for field: String in look:
+		material.set_shader_parameter(field, look[field])
+
+
+func _seconds(at: String) -> float:
+	return maxf(_config.get("%s_%s_seconds" % [_kind, at]), 0.001)
 
 
 func _end() -> void:
@@ -81,6 +139,62 @@ func _end() -> void:
 	visible = false
 	finished.emit()
 	queue_free()
+
+
+## When the grey starts at a point `along` the river: after the first stream to
+## reach it upstream of there. INF above them all.
+static func grey_from(along: float, joins: PackedFloat32Array, arrivals: PackedFloat32Array, speed: float) -> float:
+	var from := INF
+	for i in joins.size():
+		if along >= joins[i]:
+			from = minf(from, arrivals[i] + (along - joins[i]) / speed)
+	return from
+
+
+## The river's line in picture heights, where each stream joins it and when, and
+## how fast the grey runs: {"line", "joins", "arrivals", "speed"}.
+static func river(config: Resource, shape: float) -> Dictionary:
+	var line := PackedVector2Array()
+	for point: Vector2 in config.river_line:
+		line.append(point * Vector2(shape, 1.0))
+	var joins := PackedFloat32Array()
+	var arrivals := PackedFloat32Array()
+	var streams: Array = [config.stream_from_marsh, config.stream_from_forest, config.stream_from_mountain]
+	var length := 0.0
+	for i in line.size() - 1:
+		length += line[i].distance_to(line[i + 1])
+	for s in streams.size():
+		var join := INF
+		if streams[s].size() > 1:
+			var end: Vector2 = streams[s][-1] * Vector2(shape, 1.0)
+			var least := INF
+			var before := 0.0
+			for i in line.size() - 1:
+				var near := Geometry2D.get_closest_point_to_segment(end, line[i], line[i + 1])
+				if end.distance_to(near) < least:
+					least = end.distance_to(near)
+					join = before + line[i].distance_to(near)
+				before += line[i].distance_to(line[i + 1])
+		joins.append(join)
+		arrivals.append(s * 0.5 + config.stream_seconds)
+	return {"line": line, "joins": joins, "arrivals": arrivals, "speed": length / config.river_seconds}
+
+
+## Without the mask of its water the river stays as painted.
+func _set_river(look: ShaderMaterial) -> void:
+	var mask := _load(RIVER_MASK)
+	if mask == null or _config.river_line.size() < 2:
+		return
+	var shape: Variant = look.get_shader_parameter("picture_shape")
+	var found := river(_config, shape if shape != null else 1.0)
+	var line: PackedVector2Array = found["line"]
+	look.set_shader_parameter("river_mask", mask)
+	look.set_shader_parameter("river_count", mini(line.size(), RIVER_POINTS))
+	line.resize(RIVER_POINTS)
+	look.set_shader_parameter("river", line)
+	look.set_shader_parameter("river_joins", found["joins"])
+	look.set_shader_parameter("river_arrivals", found["arrivals"])
+	look.set_shader_parameter("river_speed", found["speed"])
 
 
 func _set_vision(look: ShaderMaterial) -> void:

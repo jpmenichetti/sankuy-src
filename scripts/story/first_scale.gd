@@ -62,10 +62,20 @@ func show_picture(kind: String, done: Callable) -> bool:
 		return false
 	picture.skipped = func() -> bool: return game.runner.skipping
 	picture.finished.connect(done)
+	picture.phase_started.connect(func(phase: String) -> void:
+		if phase == "laughter":
+			game.play_sound("laughter"))
+	picture.origin = _on_screen(basin.global_position + Vector3.UP if kind == "vision" and basin != null else game.ulun.held_sword.global_position)
 	var hud: Node = game.get_node("Hud")
 	hud.add_child(picture)
 	hud.move_child(picture, game._fade.get_index())
 	return true
+
+
+## A point of the world as shares of the screen.
+func _on_screen(point: Vector3) -> Vector2:
+	var size: Vector2 = game.get_viewport().get_visible_rect().size
+	return (game.camera.unproject_position(point) / size).clamp(Vector2.ZERO, Vector2.ONE)
 
 
 func _on_scene_finished(scene: String) -> void:
