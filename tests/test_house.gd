@@ -95,6 +95,25 @@ func test_the_healed_deer_drink_and_kalnal_sits_by_the_water() -> void:
 	await _stop(game)
 
 
+func _scene_of(map_name: String, id: String, flags: Array) -> String:
+	var companion: RefCounted = Loader.load_map(map_name)["companion"]
+	var story := _story(flags)
+	for npc in companion.npcs:
+		if npc["id"] == id:
+			for entry in npc["scenes"]:
+				if story.passes(entry["when"], entry["unless"]):
+					return entry["scene"]
+	return ""
+
+
+func test_a_second_talk_is_one_short_line() -> void:
+	for row in [["river", "Kalnal", "river_kalnal_return", "river_kalnal_again"],
+			["farm", "Ñay", "village_nay_first_scale", "village_nay_again"],
+			["village", "Yalan", "village_yalan_first_scale", "village_yalan_again"]]:
+		assert_eq(_scene_of(row[0], row[1], AFTER_MEMORY), row[2], row[1] + " the first time")
+		assert_eq(_scene_of(row[0], row[1], AFTER_MEMORY + ["seen:" + row[2]]), row[3], row[1] + " after that")
+
+
 func test_the_doorstep_leads_in_and_out_again() -> void:
 	var game := await _game("farm", AFTER_INTRO)
 	_stand_on(game, Vector2i(8, 8))

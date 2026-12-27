@@ -45,6 +45,8 @@ KALNAL: I told you. Nothing good is buried for no reason.
 ULUN: This might fix the well.
 KALNAL: Might. That thing looks at you when you're not looking at it. I don't like it.
 KALNAL: Go if you must. But watch it as closely as it watches you.
+KALNAL: Come on. I'll walk you to the river.
+# he sets off toward the river; the goal becomes "Follow Kalnal"
 
 [village_both_done]
 # plays right after the second of the two village talks (Yalan and Kalnal, either order)
@@ -64,6 +66,14 @@ YALAN: I asked her that too. She gave me bread and changed the subject.
 ULUN: And I saw {Kalunuyki}. He was a priest. He read to children.
 YALAN: A priest. ...Was he.
 # she looks at the sword and says nothing more
+
+[village_nay_again]
+# every talk after that one
+ÑAY: Still two rows. I counted again. Go and sleep, {Ulun}.
+
+[village_yalan_again]
+# every talk after that one
+YALAN: A priest who read to children. ...Let me think about that, child.
 
 [villager_adult_1]
 VILLAGER: My beans are fine. I check them every hour, but they're fine.

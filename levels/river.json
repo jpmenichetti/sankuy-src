@@ -25,7 +25,7 @@
       "walk_in": [11, 7],
       "when": ["seen:village_kalnal_after"],
       "sits_when": ["seen:shrine_first_memory"],
-      "scenes": [{"scene": "river_kalnal_return", "when": ["seen:shrine_first_memory"]}, {"scene": "river_kalnal"}]
+      "scenes": [{"scene": "river_kalnal_again", "when": ["seen:river_kalnal_return"]}, {"scene": "river_kalnal_return", "when": ["seen:shrine_first_memory"]}, {"scene": "river_kalnal"}]
     }
   ],
   "drinking_deer": [

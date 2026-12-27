@@ -15,7 +15,7 @@ const REQUIRED := [
 	"farm_nay_intro", "village_yalan_legend", "village_kalnal_before", "field_tremor",
 	"village_nay_after", "village_yalan_after", "village_kalnal_after",
 	"ruins_entrance", "ruins_statues", "ruins_find_sword", "ruins_find_sword_leave", "ruins_sword_wakes",
-	"ruins_collapse", "ruins_sun_carving", "ruins_statues_after", "ruins_call_to_shrine", "ruins_passage_end",
+	"ruins_collapse", "ruins_sun_seen", "ruins_sun_carving", "ruins_statues_after", "ruins_call_to_shrine", "ruins_passage_end",
 	"ruins_guide", "field_too_early", "village_both_done", "field_collapsed",
 	"villager_adult_1", "villager_adult_2", "villager_adult_3", "villager_adult_4", "villager_adult_5",
 	"villager_child_1", "villager_child_2", "villager_child_3",
@@ -31,6 +31,7 @@ const REQUIRED_CHAPTER := ["river_kalnal", "wood_first_deer", "wood_deer_healed"
 	"shrine_guardian_wakes", "shrine_guardian_hint", "shrine_guardian_falls", "shrine_seal_opens",
 	"shrine_scale", "shrine_first_memory",
 	"river_kalnal_return", "village_nay_first_scale", "village_yalan_first_scale", "house_sword_to_wall",
+	"river_kalnal_again", "village_nay_again", "village_yalan_again",
 ]
 
 
