@@ -5,9 +5,9 @@ XXXXXQXXsXXXXQQXXQQ~~sXQsXsXQXXXXXXssXXXXsQQ########
 XXXXXXsXQXsXssXXsXX~~QXXsXQXsRQRQQQQQQRQRQQQ########
 sXXXXQsXQRQRQQQQXQ~~sQXQQXsXQR...........QQR########
 QXsXXsQRQ......RQs~~QQQQQQQRQ......X.......Q########
-XXXXsXQ.........QX~~R.C.X.QQ...........E...Q########
-XXQXXQQ...E...X.QX~~...QX.QQ....Q..........RQ..:..RX
-XXXQXXQ.........QX~~......QQ..........Q....QR..:..sX
+XXXXsXQ.........QX~~R.C.X.QQ...........E...Q*#>>>#*#
+XXQXXQQ...E...X.QX~~...QX.QQ....Q..........R...:....
+XXXQXXQ.........QX~~......QQ..........Q....Q...:...X
 sXQXXsQ.s...Q...RX~~....X.QQ...............QR..:..RX
 QQQQQQQ.........QQ~~......QQ.....E.............:..RX
 >.................~~................Q..........:..sX

@@ -1,5 +1,5 @@
 # Asset request: watching_statue
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5, round 2 (the two rows of statues in the watching hall)
 Files to save in assets/incoming/:

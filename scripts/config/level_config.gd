@@ -140,7 +140,8 @@ extends "res://scripts/config/config_base.gd"
 @export var water_grey_color: Color = Color(0.47, 0.47, 0.45)
 ## The shrine's door in the grey wood.
 @export var shrine_door_height: float = 2.4
-@export var shrine_door_color: Color = Color(0.42, 0.44, 0.46)
+## The stone serpent's face that is the shrine's door.
+@export var serpent_color: Color = Color(0.5, 0.58, 0.5)
 ## The shrine behind its door: how high its lowest step is, how many steps lie
 ## on top of it, and how much higher and further back each one is, in tiles.
 @export var shrine_body_height: float = 2.9

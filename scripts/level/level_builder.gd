@@ -35,6 +35,10 @@ const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Altar := preload("res://scripts/props/altar.gd")
 const BrokenGuardian := preload("res://scripts/props/broken_guardian.gd")
 const SunCarving := preload("res://scripts/props/sun_carving.gd")
+const HiddenWriting := preload("res://scripts/props/hidden_writing.gd")
+const ExamineSpot := preload("res://scripts/props/examine_spot.gd")
+const WatchingStatue := preload("res://scripts/props/watching_statue.gd")
+const PushBlock := preload("res://scripts/props/push_block.gd")
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
 
@@ -71,10 +75,11 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		var built := House.new()
 		built.setup(house["min"], house["max"], house["variant"], level, vision.sight_height, wall_layers)
 		root.add_child(built)
+	var tucked := _hidden_cells(areas)
 	for cell in grid.chests:
-		var chest := Chest.new()
-		chest.setup(cell, companion.chest_at(cell).get("id", "") if companion != null else "", 1 << (level.solid_layer - 1))
-		root.add_child(chest)
+		if tucked.has(cell):
+			continue # Its hidden section has it.
+		root.add_child(_new_chest(cell, companion, level))
 	if companion != null and not companion.shrine_door.is_empty():
 		var door := ShrineDoor.new()
 		door.setup(companion.shrine_door["min"], companion.shrine_door["max"], level, wall_layers)
@@ -82,12 +87,28 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 		if not behind.is_empty():
 			door.add_body(behind["min"], behind["max"], level)
 		root.add_child(door)
+	if companion != null and not companion.writing.is_empty():
+		var writing := HiddenWriting.new()
+		writing.setup(companion.writing["min"], companion.writing["max"], ConfigStore.puzzle, level)
+		root.add_child(writing)
+	for entry in companion.examine if companion != null else []:
+		var spot := ExamineSpot.new()
+		spot.setup(entry["cell"], entry["kind"], entry["scene"], level, 1 << (level.solid_layer - 1))
+		root.add_child(spot)
+	for cell in companion.watching_hall.get("statues", []) if companion != null else []:
+		var statue := WatchingStatue.new()
+		statue.setup(cell, ConfigStore.puzzle, 1 << (level.solid_layer - 1))
+		root.add_child(statue)
+	for entry in companion.push_blocks if companion != null else []:
+		var block := PushBlock.new()
+		block.setup(entry["id"], entry["track"], entry["start"], grid, ConfigStore.puzzle, wall_layers)
+		root.add_child(block)
 	for entry in companion.resting_places if companion != null else []:
 		var place := RestingPlace.new()
 		place.setup(entry["cell"], entry["kind"], ConfigStore.rest, 1 << (level.solid_layer - 1))
 		root.add_child(place)
 	for area in areas:
-		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens)
+		_add_hidden_area(root, grid, level, vision, overrides, area, ancient, greens, companion)
 	if companion != null and not companion.stairs_hole.is_empty():
 		var hole: Dictionary = companion.stairs_hole
 		if overrides.get(hole["min"], "") == "H":
@@ -99,6 +120,22 @@ static func build(grid: RefCounted, parent: Node, level: Resource, vision: Resou
 			caved.setup(hole["min"], hole["max"], level)
 			root.add_child(caved)
 	return root
+
+
+static func _new_chest(cell: Vector2i, companion: RefCounted, level: Resource) -> Node3D:
+	var chest := Chest.new()
+	chest.setup(cell, companion.chest_at(cell).get("id", "") if companion != null else "", 1 << (level.solid_layer - 1))
+	return chest
+
+
+## Every cell of every hidden section.
+static func _hidden_cells(areas: Array) -> Dictionary:
+	var out := {}
+	for area in areas:
+		for section in area["sections"]:
+			for cell in _rect_cells(section["min"], section["max"]):
+				out[cell] = true
+	return out
 
 
 ## An invisible wall just outside the map on all four sides, so nobody can slip
@@ -145,7 +182,7 @@ static func _rect_cells(low: Vector2i, high: Vector2i) -> Array[Vector2i]:
 ## The cover (solid stone over every section's cells) and one node per
 ## section holding the real map there. The section and cover nodes are built
 ## the same way as the rest of the level.
-static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, area: Dictionary, ancient: bool, greens: Dictionary) -> void:
+static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vision: Resource, overrides: Dictionary, area: Dictionary, ancient: bool, greens: Dictionary, companion: RefCounted) -> void:
 	var union := {}
 	for section in area["sections"]:
 		for cell in _rect_cells(section["min"], section["max"]):
@@ -169,7 +206,10 @@ static func _add_hidden_area(root: Node3D, grid: RefCounted, level: Resource, vi
 		var part := Node3D.new()
 		part.name = "Section"
 		_fill(part, grid, level, vision, section_overrides, null, ancient, greens)
-		node.add_section(part, section["enter_min"], section["enter_max"])
+		for cell in grid.chests:
+			if Rect2i(section["min"], section["max"] - section["min"] + Vector2i.ONE).has_point(cell):
+				part.add_child(_new_chest(cell, companion, level))
+		node.add_section(part, section["enter_min"], section["enter_max"], section["at_once"])
 
 
 ## Draws the tiles of the grid (as changed by `overrides`) under `root`.
@@ -432,6 +472,9 @@ static func _add_carving(root: Node3D, grid: RefCounted, overrides: Dictionary, 
 		if not entry.is_empty():
 			carving.scene = entry["scene"]
 			carving.set_meta("opens", entry["opens"])
+			carving.link = entry["link"]
+			if carving.link != "":
+				carving.mount(ConfigStore.puzzle.eye_height_tiles, ConfigStore.puzzle.eye_size_tiles, ShrineDoor.EYES_OUT)
 			carving.set_meta("entry", entry)
 	root.add_child(carving)
 

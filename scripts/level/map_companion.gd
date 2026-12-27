@@ -43,9 +43,21 @@ var checkpoints: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 ## The herds: each {id, wait (cells), gather (cells), leave (cell), show (cell)}.
 var herds: Array[Dictionary] = []
-## {min, max, body: {min, max} or empty}, or empty: the wall tiles the shrine's
-## door covers, and those of the building behind it.
+## {min, max, body: {min, max} or empty, link, one_eye_scene, hint_scene,
+## opens_scene}, or empty: the wall tiles the shrine's door covers, those of the
+## building behind it, the carvings (by their link) that are its eyes, and what
+## is said when an eye shuts again, when the player is stuck and when it opens.
 var shrine_door: Dictionary = {}
+## {min, max, scene, scratched_scene}, or empty: the wall tiles with writing only
+## the gold cone shows.
+var writing: Dictionary = {}
+## Things to look at: each {cell, kind, scene}.
+var examine: Array[Dictionary] = []
+## {statues (cells), raise and lift ({min, max}), ahead and back (cells),
+## raised_scene, lifted_scene}, or empty: the statues that move while nobody looks.
+var watching_hall: Dictionary = {}
+## Blocks Ulun can push along a line of cells: each {id, track (cells), start (which one)}.
+var push_blocks: Array[Dictionary] = []
 ## True for maps where Ulun can attack from the start (the deer clearing).
 var grants_sword := false
 ## Scene played when the map first loads in a game.
@@ -64,15 +76,16 @@ var exits: Array[Dictionary] = []
 var npcs: Array[Dictionary] = []
 ## Each: {min: Vector2i, max: Vector2i, scene, when, unless}.
 var triggers: Array[Dictionary] = []
-## Each: {cell: Vector2i, opens: Array[Vector2i], scene, when, unless}. A sun
-## carving and the sealed walls (D) it opens.
+## Each: {cell: Vector2i, opens: Array[Vector2i], link, scene, when, unless}. A
+## sun carving and the sealed walls (D) it opens, or the door it is an eye of.
 var carvings: Array[Dictionary] = []
 ## {cell: Vector2i, scene, when, unless}, or empty: what pressing Interact at
 ## the altar plays.
 var altar: Dictionary = {}
 ## Cells where rubble falls when a scene says so.
 var rubble: Array[Vector2i] = []
-## Each: {reveal: String, sections: Array[{min, max, enter_min, enter_max}]}. Stone
+## Each: {reveal: String, sections: Array[{min, max, enter_min, enter_max, at_once
+## (it shows as soon as the stone goes)}]}. Stone
 ## that hides parts of the map until the `reveal` flag is set (a carving's flag).
 var hidden_areas: Array[Dictionary] = []
 ## {center: Vector2i (its first corner), half: Vector2 (tiles), radius: float, falloff: float}, or empty:
@@ -106,7 +119,8 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "push_blocks", "writing", "examine", "watching_hall"]
+const EXAMINE_KINDS := ["toys", "struggle", "drawings"]
 
 
 ## Reads and checks `json_text` against the grid. An empty text means the map
@@ -241,6 +255,10 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	_read_enemies(data.get("enemies", []), grid)
 	_read_herds(data.get("herds", []), grid)
 	_read_shrine_door(data.get("shrine_door", {}), grid)
+	_read_push_blocks(data.get("push_blocks", []), grid)
+	_read_writing(data.get("writing", {}), grid)
+	_read_examine(data.get("examine", []), grid)
+	_read_watching_hall(data.get("watching_hall", {}), grid)
 	_read_ambience(data.get("ambience", []))
 	start_scene = _text(data, "start_scene")
 	intro_from = _text(data, "intro_from")
@@ -428,6 +446,78 @@ func _read_shrine_door(value: Variant, grid: RefCounted) -> void:
 		shrine_door = _area(value, grid, "the shrine's door")
 		if not shrine_door.is_empty():
 			shrine_door["body"] = _area({"cells": value["body"]}, grid, "the shrine's body") if value.has("body") else {}
+			for field in ["link", "one_eye_scene", "hint_scene", "opens_scene"]:
+				shrine_door[field] = _text(value, field)
+
+
+func _read_push_blocks(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "push_blocks"):
+		var id := _text(entry, "id")
+		var track: Array[Vector2i] = []
+		for spot in entry.get("track") if entry.get("track") is Array else []:
+			var cell: Variant = _cell(spot, grid, "the push block \"%s\"'s \"track\"" % id)
+			if cell != null:
+				track.append(cell)
+		var start := int(entry.get("start", 0)) if _is_number(entry.get("start", 0)) else -1
+		var in_steps := range(1, track.size()).all(func(i: int) -> bool: return (track[i] - track[i - 1]).length_squared() == 1)
+		if id == "" or track.size() < 2 or not in_steps or start < 0 or start >= track.size():
+			messages.append("%s: every push block needs an \"id\", a \"track\" of touching cells, and a \"start\" counted from 0" % source)
+			continue
+		var blocked := track.filter(func(cell: Vector2i) -> bool: return not grid.is_open_floor(cell))
+		if not blocked.is_empty():
+			messages.append("%s: the push block \"%s\" can't move over %s" % [source, id, describe(blocked[0])])
+			continue
+		push_blocks.append({"id": id, "track": track, "start": start})
+
+
+func _read_writing(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"writing\" must be an { ... } object" % source)
+	elif not value.is_empty():
+		writing = _area(value, grid, "the writing")
+		if not writing.is_empty():
+			for field in ["scene", "scratched_scene"]:
+				writing[field] = _text(value, field)
+
+
+func _read_examine(value: Variant, grid: RefCounted) -> void:
+	for entry in _entries(value, "examine"):
+		var cell: Variant = _cell(entry.get("at"), grid, "a thing to look at")
+		if cell == null:
+			continue
+		var kind := _text(entry, "kind")
+		var scene := _text(entry, "scene")
+		if not kind in EXAMINE_KINDS or scene == "" or not grid.is_open_floor(cell):
+			messages.append("%s: the thing to look at, at %s, needs a \"scene\", a floor tile, and a \"kind\": %s" % [source, describe(cell), ", ".join(EXAMINE_KINDS)])
+			continue
+		examine.append({"cell": cell, "kind": kind, "scene": scene})
+
+
+func _read_watching_hall(value: Variant, grid: RefCounted) -> void:
+	if not value is Dictionary:
+		messages.append("%s: \"watching_hall\" must be an { ... } object" % source)
+		return
+	if value.is_empty():
+		return
+	var statues: Array[Vector2i] = []
+	for spot in value.get("statues") if value.get("statues") is Array else []:
+		var cell: Variant = _cell(spot, grid, "a statue")
+		if cell == null:
+			continue
+		if not grid.is_open_floor(cell) and not cell in grid.occupied:
+			messages.append("%s: the statue at %s is not on a floor tile" % [source, describe(cell)])
+			continue
+		statues.append(cell)
+	var hall := {"statues": statues, "raised_scene": _text(value, "raised_scene"), "lifted_scene": _text(value, "lifted_scene")}
+	for field in ["raise", "lift"]:
+		hall[field] = _area({"cells": value.get(field)}, grid, "the watching hall's \"%s\"" % field)
+	for field in ["ahead", "back"]:
+		hall[field] = _cell(value.get(field), grid, "the watching hall's \"%s\"" % field)
+	if statues.is_empty() or hall["raise"].is_empty() or hall["lift"].is_empty() or hall["ahead"] == null or hall["back"] == null:
+		messages.append("%s: \"watching_hall\" needs \"statues\", \"raise\", \"lift\", \"ahead\" and \"back\"" % source)
+		return
+	watching_hall = hall
+	grid.occupied.append_array(statues)
 
 
 func herd_called(id: String) -> Dictionary:
@@ -636,8 +726,9 @@ func _read_carvings(value: Variant, grid: RefCounted) -> void:
 		var label := "the carving at %s" % describe(cell)
 		var opens: Array[Vector2i] = []
 		var listed: Variant = entry.get("opens", [])
-		if not (listed is Array and not listed.is_empty()):
-			messages.append("%s: %s needs an \"opens\" list of sealed-wall cells" % [source, label])
+		var link := _text(entry, "link")
+		if not (listed is Array and (link != "" or not listed.is_empty())):
+			messages.append("%s: %s needs an \"opens\" list of sealed-wall cells, or a \"link\"" % [source, label])
 			continue
 		for item in listed:
 			var target: Variant = _cell(item, grid, "%s: an \"opens\" cell" % label)
@@ -648,7 +739,7 @@ func _read_carvings(value: Variant, grid: RefCounted) -> void:
 				continue
 			opens.append(target)
 		carvings.append({
-			"cell": cell, "opens": opens, "scene": _text(entry, "scene"),
+			"cell": cell, "opens": opens, "link": link, "scene": _text(entry, "scene"),
 			"when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label),
 		})
 
@@ -747,7 +838,7 @@ func _read_section(item: Variant, grid: RefCounted, used: Dictionary) -> Diction
 	if not _is_number(green):
 		messages.append("%s: %s: \"green\" must be a number from 0 to 1" % [source, label])
 		green = 0.0
-	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high, "green": clampf(float(green), 0.0, 1.0)}
+	return {"min": low, "max": high, "enter_min": enter_low, "enter_max": enter_high, "green": clampf(float(green), 0.0, 1.0), "at_once": item.get("at_once", false) == true}
 
 
 func _read_ground(value: Variant) -> void:

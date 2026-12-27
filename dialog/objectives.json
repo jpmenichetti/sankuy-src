@@ -56,6 +56,12 @@
         {"map": "river", "npc": "Kalnal", "unless": ["seen:river_kalnal"]},
         {"map": "wood", "cell": [9, 48], "when": ["seen:river_kalnal"]}
       ]
+    },
+    {
+      "id": "find_the_scale",
+      "when": ["visited:siltikalun"],
+      "text": "Find the scale",
+      "targets": []
     }
   ]
 }

@@ -23,7 +23,12 @@ const REQUIRED := [
 
 ## The same for the Siltikalun chapter. Each round adds its own. (wood_herd has
 ## no lines, so it is in no dialog file.)
-const REQUIRED_CHAPTER := ["river_kalnal", "wood_first_deer", "wood_deer_healed", "wood_chest", "wood_chest_opened", "first_rest"]
+const REQUIRED_CHAPTER := ["river_kalnal", "wood_first_deer", "wood_deer_healed", "wood_chest", "wood_chest_opened", "first_rest",
+	"shrine_arrival", "shrine_door_one_eye", "shrine_door_hint", "shrine_door_opens",
+	"shrine_inscription", "shrine_inscription_scratched",
+	"shrine_offerings_toys", "shrine_offerings_struggle", "shrine_offerings_drawings",
+	"shrine_watching_hall_1", "shrine_watching_hall_2",
+]
 
 
 ## Approved scene id -> Array of [SPEAKER_ID_lowercase, text with {Tags}, when flags, unless flags].
