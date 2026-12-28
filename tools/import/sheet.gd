@@ -6,17 +6,13 @@ extends RefCounted
 const ImportConfig := preload("res://scripts/config/import_config.gd")
 const Canvas := preload("res://tools/import/canvas.gd")
 
-## A piece between two gaps with this little of the biggest figure's pixels is
-## a stray speck, not a figure.
-const SPECK_SHARE := 0.01
-
 
 ## Returns {"figures": Array[Image]} (each frame trimmed) or {"error": String}.
 ## The sheet is split into `frame_count` equal-width columns; cells don't
 ## need to be square. When a figure crosses its column but empty gaps still
 ## separate every figure (image tools often pack frames unevenly), the sheet
 ## is cut at those gaps instead.
-static func split(sheet: Image, frame_count: int) -> Dictionary:
+static func split(sheet: Image, frame_count: int, config: ImportConfig) -> Dictionary:
 	if frame_count < 1:
 		return {"error": "frame count must be at least 1"}
 	var column_width := sheet.get_width() / frame_count
@@ -25,7 +21,7 @@ static func split(sheet: Image, frame_count: int) -> Dictionary:
 
 	var cut := _cut_in_columns(sheet, frame_count, column_width)
 	if cut.has("error") and cut.get("crossing", false):
-		var by_gaps := _cut_at_gaps(sheet, frame_count)
+		var by_gaps := _cut_at_gaps(sheet, frame_count, config.speck_share)
 		if not by_gaps.has("error") or by_gaps.get("found", 0) > 0:
 			cut = by_gaps
 	if cut.has("error"):
@@ -35,7 +31,7 @@ static func split(sheet: Image, frame_count: int) -> Dictionary:
 
 ## Returns {"frames": Array[Image]} on success or {"error": String}.
 static func split_and_align(sheet: Image, frame_count: int, config: ImportConfig) -> Dictionary:
-	var cut := split(sheet, frame_count)
+	var cut := split(sheet, frame_count, config)
 	if cut.has("error"):
 		return cut
 	var figures: Array[Image] = cut.figures
@@ -110,7 +106,7 @@ static func _cut_in_columns(sheet: Image, frame_count: int, column_width: int) -
 
 ## Cuts at fully empty columns between figures. {"figures"} or {"error",
 ## "found": number of separate figures seen}.
-static func _cut_at_gaps(sheet: Image, frame_count: int) -> Dictionary:
+static func _cut_at_gaps(sheet: Image, frame_count: int, speck_share: float) -> Dictionary:
 	var spans: Array[Vector2i] = [] # [first column, last column + 1]
 	var start := -1
 	for x in sheet.get_width() + 1:
@@ -120,7 +116,7 @@ static func _cut_at_gaps(sheet: Image, frame_count: int) -> Dictionary:
 		elif not filled and start >= 0:
 			spans.append(Vector2i(start, x))
 			start = -1
-	spans = _without_specks(sheet, spans)
+	spans = _without_specks(sheet, spans, speck_share)
 	if spans.size() != frame_count:
 		return {"found": spans.size(), "error": "found %d separate figures where %d frames were expected; space the figures apart in the sheet or fix the frame count" % [spans.size(), frame_count]}
 	if spans[0].x == 0 or spans[-1].y == sheet.get_width():
@@ -132,7 +128,7 @@ static func _cut_at_gaps(sheet: Image, frame_count: int) -> Dictionary:
 	return {"figures": figures}
 
 
-static func _without_specks(sheet: Image, spans: Array[Vector2i]) -> Array[Vector2i]:
+static func _without_specks(sheet: Image, spans: Array[Vector2i], speck_share: float) -> Array[Vector2i]:
 	var sizes: Array[int] = []
 	var biggest := 0
 	for span in spans:
@@ -145,7 +141,7 @@ static func _without_specks(sheet: Image, spans: Array[Vector2i]) -> Array[Vecto
 		biggest = maxi(biggest, count)
 	var kept: Array[Vector2i] = []
 	for i in spans.size():
-		if sizes[i] >= biggest * SPECK_SHARE:
+		if sizes[i] >= biggest * speck_share:
 			kept.append(spans[i])
 	return kept
 

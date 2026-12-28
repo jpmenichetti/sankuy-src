@@ -150,7 +150,6 @@ cmd_arm_sheet() {
 	echo "Arm sheet: $target"
 }
 
-# Prints how long the frame is each time a map changes under Ulun. Needs a window.
 cmd_eye_sheet() {
 	local target="${1:-}"
 	[ -n "$target" ] || die "usage: tools/dev.sh eye-sheet <path.png>"
@@ -162,6 +161,7 @@ cmd_eye_sheet() {
 	echo "Eye sheet: $target"
 }
 
+# Prints how long the frame is each time a map changes under Ulun. Needs a window.
 cmd_hitch() {
 	import_project
 	run_godot_checked hitch --path "$ROOT" --script res://tools/hitch_probe.gd \

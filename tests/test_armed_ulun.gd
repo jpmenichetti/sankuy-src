@@ -86,6 +86,21 @@ func test_the_swing_shows_its_four_pictures_in_order_without_leaning() -> void:
 	await _cleanup()
 
 
+func test_the_swing_pictures_change_when_the_config_says() -> void:
+	var ulun := await _spawn()
+	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	var saved: PackedFloat32Array = ConfigStore.sword_look.drawn_frame_ends
+	ConfigStore.sword_look.drawn_frame_ends = PackedFloat32Array([0.7, 0.8, 0.9, 1.0])
+	ulun.held_sword.start_sweep(Vector2.RIGHT)
+	var whole: float = HeldSword.swing_seconds(ConfigStore.sword_look)
+	ulun._update_sprite(whole * 0.5)
+	assert_eq(sprite.frame, 0, "still winding up at half")
+	ulun._update_sprite(whole * 0.35)
+	assert_eq(sprite.frame, 2)
+	ConfigStore.sword_look.drawn_frame_ends = saved
+	await _cleanup()
+
+
 func test_the_glow_sits_on_the_marked_eye_and_mirrors() -> void:
 	var ulun := await _spawn()
 	var camera := _world.get_viewport().get_camera_3d()

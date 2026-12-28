@@ -120,7 +120,7 @@ static func _by_body(clean: Image, stem: String, fixes: Dictionary, out_dir: Str
 	var figures: Array[Image] = []
 	if _is_sheet(stem, fixes):
 		var frame_count: int = fixes.frames if fixes.frames > 0 else config.default_sheet_frames
-		var cut := Sheet.split(clean, frame_count)
+		var cut := Sheet.split(clean, frame_count, config)
 		if cut.has("error"):
 			return cut
 		figures = cut.figures

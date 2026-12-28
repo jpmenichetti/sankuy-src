@@ -22,7 +22,7 @@ const NARROW_BACK := ["ulun"]
 ## The sideways scale of the picture `view` ("front", "walk_back", ...) of the
 ## character whose pictures start with `id`. 1.0 for one with no number.
 func scale_for(id: String, view: String) -> float:
-	var shown := view.trim_prefix("walk_")
+	var shown := view.trim_prefix("walk_").trim_prefix("swing_")
 	if not id in IDS or not (shown == "front" or shown == "back" and id in NARROW_BACK):
 		return 1.0
 	return 1.0 - get(id) / 100.0
