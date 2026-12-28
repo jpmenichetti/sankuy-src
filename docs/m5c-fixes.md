@@ -1,6 +1,6 @@
 # Sankuy — M5c fixes · v1
 
-*Last updated: 2026-12-27 · Status: point 1 **approved by Juan Pablo** (2026-12-27); point 2 reported and point 3 asked by him the same day. The library text in point 3 is **approved by him word for word**. Built after M5b.*
+*Last updated: 2026-12-27 · Status: all seven points **asked or approved by Juan Pablo** (2026-12-27). The new library text (point 3) and dialog lines (point 5) are approved word for word. Built after M5b.*
 
 **For Claude Code**
 - New numbers go in `config/`.
@@ -68,7 +68,7 @@ Cause, from reading the code: he is meant to **sit** on the bank with his legs o
 
 Seen: in the last image, players may think Ulun turns the sword only so its light lets him sleep. The point is that it is **watching him**, and he shuts its eye.
 
-**Proposed lines (not approved yet)**, added to `house_sword_to_wall`. The existing two lines don't change.
+**Lines approved by Juan Pablo (2026-12-27), word for word**, added to `house_sword_to_wall`. The existing two lines don't change.
 
 > *(he lies down; the gold light falls across the bed; a pause)*
 > 👁️ KALUNUYKI: Sleep, farmer. I'll watch.
@@ -78,9 +78,41 @@ Seen: in the last image, players may think Ulun turns the sword only so its ligh
 > 👁️ KALUNUYKI: ...Farmer? I can't see. Farmer?
 
 - *(detail)* The last line is voice only, with no figure, in the dark. Then the chapter ends.
-- Once approved, update `dialog-siltikalun.md`, `story-draft.md` and `dialog/house.txt`.
+- Update `dialog-siltikalun.md`, `story-draft.md` and `dialog/house.txt`.
 
-## 6. Done when
+## 6. The guardian has no walking pictures
+
+Now: it walks by sliding its still picture with a small rocking motion (`walk_rock_degrees`, 2.5).
+
+- It takes **slow, heavy steps**, in the fight and when it walks back to the seal.
+- Five walk sheets of 4 frames each: front, front-side, side, back-side, back. Left-facing views are mirrored in code. Add an asset request for them.
+- Body and legs only: the sword arm and the shield stay separate pictures and must still line up in every frame.
+- No sheets for the healed guardian: make them from the grey ones, by extending `tools/make_guardian_healed.gd`.
+- **Side view first.** Put it in the game and **stop for Juan Pablo's approval** (the stone armor must stay the same from frame to frame) before the other four sheets are made.
+- *(detail)* Each step is timed with `guardian_step` and a small shake. The rocking is removed or lowered for views that have frames.
+- *(detail)* Its walking speed and the fight's timing don't change.
+- Until a sheet arrives, that view moves as it does today.
+
+## 7. Flat pictures shine in dark rooms
+
+Seen: the stone guardian and the sun plates always look lit, even when the cone is far away.
+
+Cause, from reading the code (not reproduced in the running game): in the `interior_dark` preset, walls and floor are lit only by the small light Ulun carries (`carried_light` in `game.gd`), so they are almost black far away. These pictures are unshaded and ignore that light; the dimming alone leaves them much brighter than the room. The watching statues had the same problem and got their own rule (`_light_statues` in `shrine_rooms.gd`).
+
+- **One shared rule for every flat picture in a dark room**, the same as the statues': almost black far from Ulun, clear when the cone touches it, with a short fade. Move the statues to it instead of keeping two.
+- It covers the stone guardian (with its arm and shield), the sun plates, the broken statues, the chests and the sword on the altar.
+- **Sun plates:** a closed one is as dark as the wall around it. An opened one keeps a faint gold glow in its eye, so the player can see which ones are done.
+- **Guardian:** dark while it kneels, before and after the fight. In the fight, the faint shape in the fog and the glowing crack in its back stay as they are, because the player needs them.
+- **The great seal:** its cracked glow stays visible across the room, as a landmark. Only the sun plate on it goes dark.
+- Only in dark rooms. Outdoors nothing changes, including the two eyes of the shrine's door.
+- *(detail)* Start with the statues' numbers (`statue_dark` 0.06, `statue_seen` 0.8, `statue_light_seconds` 0.25).
+- *(detail)* Check any other unshaded picture in ☀️ Nilpaumpa and 🏛️ Siltikalun, such as the scale before it is cleaned.
+
+## Observations from playtests
+
+- **The laughter doesn't sound like laughter** (M5b round 2, 2026-12-27). The memory's stand-in sound, `laughter` in `scripts/audio/placeholder_sounds.gd`, doesn't recall children laughing. A recording named `assets/audio/laughter.wav` or `.ogg` replaces it with no code change.
+
+## 8. Done when
 
 - [ ] At the stone, the bench and the bed, the sword leans beside him while he sits.
 - [ ] It returns to his hand when he stands, also when a scene played while he rested.
@@ -91,4 +123,10 @@ Seen: in the last image, players may think Ulun turns the sword only so its ligh
 - [ ] The sword's text in the game is the approved one.
 - [ ] After the guardian, Kalnal visibly sits on the bank, and no part of him looks under the floor.
 - [ ] A new player can say that Ulun turns the sword so it can't watch him.
+- [ ] The side walk is approved before the other four sheets are made.
+- [ ] The guardian steps instead of sliding, keeps the same size, and its arm and shield stay in place.
+- [ ] In ☀️ Nilpaumpa and 🏛️ Siltikalun, nothing far from the cone looks brighter than the wall around it, except what glows on purpose.
+- [ ] The guardian and a closed sun plate become clear when the cone touches them, and dark again when it leaves.
+- [ ] An opened sun plate can still be told apart from a closed one in the dark.
+- [ ] In the fight, the guardian's shape in the fog and its glowing crack look as before.
 - [ ] All tests pass.
