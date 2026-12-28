@@ -174,6 +174,11 @@ func is_up() -> bool:
 	return not kneeling and not _moving
 
 
+## Holds one of the poses, for tools/arm_sheet.gd.
+func show_pose(pose: String) -> void:
+	_pose = pose
+
+
 ## On its knees or up at once.
 func settle() -> void:
 	_steps.clear()
@@ -277,11 +282,9 @@ func card() -> Dictionary:
 func refresh() -> void:
 	var side := -1.0 if flipped else 1.0
 	var facing := _facing_basis()
-	# Each new picture lands squashed and springs back.
 	var squash: float = config.settle_squash * clampf(1.0 - _since_swap / maxf(config.settle_seconds, 0.001), 0.0, 1.0)
 	_card.basis = facing.rotated(facing.z, -deg_to_rad(lean_degrees * side)) * Basis.from_scale(Vector3(1.0 + squash, 1.0 - squash, 1.0))
 	var whole := _pose_picture()
-	# Without a picture of the pose it sinks instead.
 	var sunk: float = 0.0 if whole != "" or _pose == "stand" else config.kneel_tiles * (0.5 if _pose == "rise" else 1.0)
 	var shake: float = sin(_time * 55.0) * config.tremble_tiles if _trembling else 0.0
 	_card.position = facing.x * shake + Vector3(0.0, -sunk, 0.0)
@@ -323,15 +326,18 @@ func refresh() -> void:
 	if _stone.visible:
 		_stone.texture = _shoulder_stone(key)
 		_stone.flip_h = flipped
-	_fog.texture = DeerVisuals._blurred_copy(_body.texture, ConfigStore.vision.fog_shape_blur)
-	_flash.texture = DeerVisuals._white_copy(_body.texture)
-	_flash.pixel_size = _tiles_per_pixel() * config.picture_pixels / _flash.texture.get_height()
-	_flash.offset.y = _flash.texture.get_height() / 2.0
 	for sprite in [_fog, _flash]:
 		sprite.flip_h = flipped
 		sprite.scale = Vector3(tall, tall, 1.0)
 	_fog.visible = reveal_state == EnemyReveal.FOG
 	_flash.visible = _flash_left > 0.0 and reveal_state == EnemyReveal.SHOWN
+	# Their copies of the picture are made only when they are seen.
+	if _fog.visible:
+		_fog.texture = DeerVisuals._blurred_copy(_body.texture, ConfigStore.vision.fog_shape_blur)
+	if _flash.visible:
+		_flash.texture = DeerVisuals._white_copy(_body.texture)
+		_flash.pixel_size = _tiles_per_pixel() * config.picture_pixels / _flash.texture.get_height()
+		_flash.offset.y = _flash.texture.get_height() / 2.0
 	for part: Sprite3D in [_body, _stone, _arm.get_child(0), _forearm.get_child(0), _shield]:
 		part.modulate.a = _fade
 		part.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if _fade >= 1.0 else SpriteBase3D.ALPHA_CUT_HASH

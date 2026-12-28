@@ -50,26 +50,29 @@ void fragment() {
 	vec2 uv = UV - 0.5;
 	if (shape > picture_shape) { uv.y *= picture_shape / shape; } else { uv.x *= shape / picture_shape; }
 	uv = uv * (1.0 - 0.02 * smoothstep(0.0, 12.0, seconds)) + 0.5;
-	float lost = max(1.0 - focus, pale);
-	vec3 color;
-	if (has_picture) {
-		float crowd = smoothstep(0.62, 0.45, uv.y);
-		vec2 at = uv + crowd * drift * vec2(sin(seconds * 0.9 + uv.y * 7.0), cos(seconds * 0.7 + uv.x * 9.0));
-		float face = 0.0;
-		for (int i = 0; i < face_count; i++) {
-			float d = length((at - faces[i].xy) * vec2(picture_shape, 1.0)) / faces[i].z;
-			face = max(face, smoothstep(1.0, 0.72, d));
+	vec3 color = gold.rgb;
+	// Under the full gold nothing of it shows.
+	if (veil < 1.0) {
+		float lost = max(1.0 - focus, pale);
+		if (has_picture) {
+			float crowd = smoothstep(0.62, 0.45, uv.y);
+			vec2 at = uv + crowd * drift * vec2(sin(seconds * 0.9 + uv.y * 7.0), cos(seconds * 0.7 + uv.x * 9.0));
+			float face = 0.0;
+			for (int i = 0; i < face_count; i++) {
+				float d = length((at - faces[i].xy) * vec2(picture_shape, 1.0)) / faces[i].z;
+				face = max(face, smoothstep(1.0, 0.72, d));
+			}
+			float reach = max(0.0035 * crowd * (1.0 + 0.6 * sin(seconds * 0.8)), 0.12 * lost);
+			float level = 3.0 + 2.0 * lost;
+			color = soft(at, reach, level);
+			if (face > 0.0) { color = mix(color, soft(at, max(face_blur, reach), level), face); }
+		} else {
+			color = stand_in(uv);
 		}
-		float reach = max(0.0035 * crowd * (1.0 + 0.6 * sin(seconds * 0.8)), 0.12 * lost);
-		float level = 3.0 + 2.0 * lost;
-		color = soft(at, reach, level);
-		if (face > 0.0) { color = mix(color, soft(at, max(face_blur, reach), level), face); }
-	} else {
-		color = stand_in(uv);
+		vec2 edge = abs(UV - 0.5) * 2.0;
+		float rim = smoothstep(0.62, 1.12, length(edge * vec2(0.85, 0.85)));
+		color = mix(color, light.rgb, clamp(rim + 0.06 + 0.03 * sin(seconds * 0.6) + pale, 0.0, 1.0));
 	}
-	vec2 edge = abs(UV - 0.5) * 2.0;
-	float rim = smoothstep(0.62, 1.12, length(edge * vec2(0.85, 0.85)));
-	color = mix(color, light.rgb, clamp(rim + 0.06 + 0.03 * sin(seconds * 0.6) + pale, 0.0, 1.0));
 	vec2 from_eye = (UV - origin) * vec2(shape, 1.0);
 	float radius = cover * (shape + 1.0);
 	float lit = cover <= 0.0 ? 0.0 : smoothstep(radius, radius - 0.3, length(from_eye));

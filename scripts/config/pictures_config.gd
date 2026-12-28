@@ -25,6 +25,8 @@ extends "res://scripts/config/config_base.gd"
 @export var stream_width: float = 0.0075
 ## How long a thread takes to run all the way down.
 @export var stream_seconds: float = 4.0
+## Each thread starts this long after the one before it.
+@export var stream_stagger_seconds: float = 0.5
 
 ## The river's line, from where it starts down to where it leaves the picture.
 @export var river_line: PackedVector2Array = PackedVector2Array([Vector2(0.8216, 0.3079), Vector2(0.7682, 0.3299), Vector2(0.7292, 0.3472), Vector2(0.7083, 0.3681), Vector2(0.6999, 0.3935), Vector2(0.7064, 0.4340), Vector2(0.7096, 0.4861), Vector2(0.6999, 0.5324), Vector2(0.6966, 0.5787), Vector2(0.7064, 0.6250), Vector2(0.7194, 0.6597), Vector2(0.7129, 0.7176), Vector2(0.6901, 0.7639), Vector2(0.6673, 0.7986), Vector2(0.6510, 0.8449), Vector2(0.6315, 0.8912), Vector2(0.6055, 0.9375), Vector2(0.5794, 0.9838), Vector2(0.5697, 1.0000)])
@@ -96,6 +98,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "breath_size", 0.0, 20.0)
 	_clamp_field(report, "stream_width", 0.0, 20.0)
 	_clamp_field(report, "stream_seconds", 0.05, 600.0)
+	_clamp_field(report, "stream_stagger_seconds", 0.0, 60.0)
 	_clamp_field(report, "memory_blur", 0.0, 20.0)
 	_clamp_field(report, "memory_drift", 0.0, 20.0)
 	_clamp_field(report, "look_rest_seconds", 0.0, 600.0)

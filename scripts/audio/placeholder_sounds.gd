@@ -109,7 +109,6 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 			samples = _mix(_tone(1.8, 523.0, 523.0, 1.6), _mix(_tone(1.8, 784.0, 784.0, 1.8), _tone(1.8, 1047.0, 1047.0, 2.2)))
 			_shape(samples, func(t: float) -> float: return minf(t / 0.4, 1.0))
 		"laughter":
-			# Children: short high notes, several voices, one after another.
 			samples.resize(int(MIX_RATE * 1.8))
 			for i in 16:
 				var from := rng.randf_range(520.0, 880.0)

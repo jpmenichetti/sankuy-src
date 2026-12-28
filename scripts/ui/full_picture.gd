@@ -62,9 +62,10 @@ func setup(kind: String, config: Resource) -> bool:
 		look.set_shader_parameter("picture", picture)
 		look.set_shader_parameter("picture_shape", picture.get_width() / float(picture.get_height()))
 	if kind == "vision":
+		var shape := picture.get_width() / float(picture.get_height()) if picture != null else 1.0
 		look.set_shader_parameter("green", config.scale_color)
-		_set_vision(look)
-		_set_river(look)
+		_set_vision(look, shape)
+		_set_river(look, shape)
 	else:
 		look.set_shader_parameter("has_picture", picture != null)
 		look.set_shader_parameter("faces", _padded(config.memory_faces))
@@ -116,7 +117,6 @@ func _show(at: String, share: float) -> void:
 	if _kind == "vision":
 		look["grow"] = eased if at == "grow" else 1.0 - eased if at == "sink" else 1.0
 		look["open"] = eased if at == "open" else 1.0 - eased if at == "close" else 1.0 if at == "hold" else 0.0
-		# The valley's own time starts as the slit is half open.
 		look["seconds"] = maxf(time - _seconds("grow") - _seconds("open") * 0.5, 0.0)
 		modulate.a = 1.0
 	else:
@@ -176,17 +176,16 @@ static func river(config: Resource, shape: float) -> Dictionary:
 					join = before + line[i].distance_to(near)
 				before += line[i].distance_to(line[i + 1])
 		joins.append(join)
-		arrivals.append(s * 0.5 + config.stream_seconds)
+		arrivals.append(s * config.stream_stagger_seconds + config.stream_seconds)
 	return {"line": line, "joins": joins, "arrivals": arrivals, "speed": length / config.river_seconds}
 
 
 ## Without the mask of its water the river stays as painted.
-func _set_river(look: ShaderMaterial) -> void:
+func _set_river(look: ShaderMaterial, shape: float) -> void:
 	var mask := _load(RIVER_MASK)
 	if mask == null or _config.river_line.size() < 2:
 		return
-	var shape: Variant = look.get_shader_parameter("picture_shape")
-	var found := river(_config, shape if shape != null else 1.0)
+	var found := river(_config, shape)
 	var line: PackedVector2Array = found["line"]
 	look.set_shader_parameter("river_mask", mask)
 	look.set_shader_parameter("river_count", mini(line.size(), RIVER_POINTS))
@@ -197,8 +196,7 @@ func _set_river(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("river_speed", found["speed"])
 
 
-func _set_vision(look: ShaderMaterial) -> void:
-	var tall: float = look.get_shader_parameter("picture_shape") if look.get_shader_parameter("picture_shape") != null else 1.0
+func _set_vision(look: ShaderMaterial, tall: float) -> void:
 	var ridge := PackedVector2Array()
 	for point: Vector2 in _config.vision_ridge:
 		ridge.append(point * Vector2(tall, 1.0))
@@ -212,7 +210,7 @@ func _set_vision(look: ShaderMaterial) -> void:
 		all.append_array(_smooth(line))
 	look.set_shader_parameter("streams", all)
 	look.set_shader_parameter("stream_counts", counts)
-	for field in ["breath_seconds", "breath_size", "ridge_width", "stream_color", "stream_width", "stream_seconds"]:
+	for field in ["breath_seconds", "breath_size", "ridge_width", "stream_color", "stream_width", "stream_seconds", "stream_stagger_seconds"]:
 		look.set_shader_parameter(field, _config.get(field))
 
 

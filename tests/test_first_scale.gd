@@ -166,4 +166,5 @@ func test_he_walks_to_dry_floor_beside_it_from_either_side_of_the_water() -> voi
 		var walked: float = ConfigStore.pictures.take_walk_seconds * 60.0 * 0.7
 		assert_true(await _wait_until(func() -> bool: return not game.ulun.is_walking(), int(walked)), "he arrives from %s" % cell)
 		assert_almost(basin.ground_position().distance_to(game.ulun.ground_position()), ConfigStore.pictures.take_tiles, 0.15)
+		assert_true(game.ulun.ground_position().x < basin.ground_position().x + 0.15, "not out on the water's side")
 		await _stop(game)

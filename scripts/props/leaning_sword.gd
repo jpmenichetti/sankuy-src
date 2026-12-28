@@ -51,7 +51,7 @@ func _process(_delta: float) -> void:
 	# Its point is on the floor, so the grip is a blade's length up.
 	_sword.global_position = global_position + Vector3.UP * look.picture_height_tiles * look.grip_fraction * cos(lean) + camera.global_basis.z * 0.3
 	var side := _side if absf(_side) > 0.05 else 0.05
-	# Past edge-on it is the picture of its back, not the front seen mirrored.
-	if _sword.show_back(_side < 0.0):
+	var shows_back: bool = _sword.show_back(_side < 0.0)
+	if shows_back:
 		side = absf(side)
 	_sword.global_basis = camera.global_basis.rotated(camera.global_basis.z, PI - lean) * Basis.from_scale(Vector3(side, 1, 1))

@@ -16,7 +16,7 @@ const HEIGHT := 0.42
 var clean := 0.0
 ## The scale is gone from it.
 var taken := false
-var _floating := false
+var _shines_by_itself := false
 
 var _picture: MeshInstance3D
 var _material: ShaderMaterial
@@ -105,7 +105,7 @@ func set_taken() -> void:
 func float_to(bearer: Node3D, done: Callable) -> void:
 	var up: Vector3 = _picture.position + Vector3.UP * _config.take_rise_tiles
 	var hand: Vector3 = to_local(bearer.global_position + Vector3.UP * _config.take_hand_tiles)
-	_floating = true # it shines by its own light on the way
+	_shines_by_itself = true
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)
 	tween.tween_property(_picture, "position", up, _config.take_rise_seconds)
 	tween.parallel().tween_property(_light, "position", up + Vector3.UP * 0.6, _config.take_rise_seconds)
@@ -117,7 +117,7 @@ func float_to(bearer: Node3D, done: Callable) -> void:
 
 
 func card() -> Dictionary:
-	return {"feet": global_position + Vector3.UP * (HEIGHT + 0.06), "sprite": _picture, "half_width": _config.scale_tiles * 0.5, "height": _config.scale_tiles, "drawn": not taken, "lit": _floating}
+	return {"feet": global_position + Vector3.UP * (HEIGHT + 0.06), "sprite": _picture, "half_width": _config.scale_tiles * 0.5, "height": _config.scale_tiles, "drawn": not taken, "lit": _shines_by_itself}
 
 
 func _process(_delta: float) -> void:

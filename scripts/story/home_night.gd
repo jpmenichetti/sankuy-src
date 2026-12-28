@@ -81,8 +81,6 @@ func act(part: String, done: Callable) -> bool:
 					_lean()
 				game.ulun.look_toward(sword.global_position)
 				sword.aim(sword.direction, Vector2.DOWN))
-			# As the eye turns away the gold shrinks to a thin glow behind the sword
-			# and goes out; then the pale cone opens from where it stands.
 			_do(home.turn_seconds, func(share: float) -> void:
 				sword.turn(smoothstep(0.0, 1.0, share), true)
 				game.vision.width_share = lerpf(1.0, home.thin_cone_share, smoothstep(0.0, 1.0, share)))

@@ -89,18 +89,19 @@ func _physics_process(delta: float) -> void:
 func _take() -> void:
 	basin.set_taken()
 	game.story.set_flag(TAKEN)
-	_after(ConfigStore.vision.cone_widen_seconds, func() -> void: pass)
+	_after(ConfigStore.vision.cone_widen_seconds)
 
 
 ## Holds the world for `seconds`, then lets it go and calls `then`, unless the
 ## map has changed meanwhile.
-func _after(seconds: float, then: Callable) -> void:
+func _after(seconds: float, then := Callable()) -> void:
 	game._hold("scale", true)
 	var here := basin
 	get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
 		if is_instance_valid(here) and basin == here:
 			game._hold("scale", false)
-			then.call())
+			if then.is_valid():
+				then.call())
 
 
 ## The look is over: the scale is clean, and the water with it.

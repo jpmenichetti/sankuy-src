@@ -25,6 +25,7 @@ uniform int stream_counts[3];
 uniform vec4 stream_color : source_color = vec4(0.5, 0.5, 0.48, 1.0);
 uniform float stream_width = 0.005;
 uniform float stream_seconds = 4.0; // how long a stream takes to arrive
+uniform float stream_stagger_seconds = 0.5; // each starts this long after the last
 uniform sampler2D river_mask : hint_default_black, filter_linear, repeat_disable;
 const int RIVER_MOST = 32;
 uniform vec2 river[RIVER_MOST];
@@ -114,7 +115,7 @@ void fragment() {
 			}
 		}
 		if (count > 1) {
-			float reached = smoothstep(0.0, 1.0, (seconds - float(s) * 0.5) / stream_seconds) * 1.07;
+			float reached = smoothstep(0.0, 1.0, (seconds - float(s) * stream_stagger_seconds) / stream_seconds) * 1.07;
 			float ragged = sin(along * 63.0 + float(s)) + 0.6 * sin(along * 141.0 + float(s) * 3.0);
 			float wide = stream_width * (0.45 + 0.6 * along) * (1.0 + 0.16 * ragged);
 			float there = 1.0 - smoothstep(reached - 0.06, reached, along);
@@ -125,7 +126,6 @@ void fragment() {
 			color = mix(color, stream_color.rgb * (0.9 + 0.18 * flow), here * stream_color.a);
 		}
 	}
-	// The green light, and the slit in it.
 	vec2 from_scale = (UV - origin) * vec2(shape, 1.0);
 	float radius = grow * (shape + 1.0);
 	float lit = grow <= 0.0 ? 0.0 : smoothstep(radius, radius - 0.12, length(from_scale));

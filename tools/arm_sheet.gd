@@ -68,7 +68,7 @@ func _draw() -> void:
 			guardian.flipped = pose[0] == "Mirrored"
 			if pose.size() > 4:
 				guardian.view = pose[4][1]
-				guardian._pose = pose[4][2]
+				guardian.show_pose(pose[4][2])
 				guardian.healed = pose[4][3]
 		var label := Label.new()
 		label.text = pose[0]

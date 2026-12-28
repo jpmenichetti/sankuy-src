@@ -189,8 +189,7 @@ func test_skipping_the_last_image_ends_the_same_way() -> void:
 		assert_true(game.story.has(game.EYE_AWAY_FLAG), "the eye is turned away")
 		assert_false(game.ulun.lying, "he is up")
 		await _frames(2)
-		if game.home_night.sword != null:
-			assert_true(game.home_night.sword._sword.showing_back, "its back to the room")
+		assert_true(game.home_night.sword != null and game.home_night.sword._sword.showing_back, "its back to the room")
 		assert_false(game.vision.is_gold(), "and the cone pale")
 		assert_eq(game.vision.width_share, 1.0, "at its full width")
 		Engine.time_scale = 4.0
