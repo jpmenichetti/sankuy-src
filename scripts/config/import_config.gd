@@ -47,3 +47,8 @@ extends Resource
 ## Height of the band at the top of each frame used to find the head, as a
 ## share of the tallest frame's height. Frames are centered on the head.
 @export_range(0.01, 1.0) var head_band_fraction: float = 0.12
+
+@export_group("Placing by the body")
+## A figure placed by its body is reported when the top of it is this much
+## wider or narrower than the reference's head (0.1 = 10%).
+@export_range(0.0, 1.0) var head_width_tolerance: float = 0.12

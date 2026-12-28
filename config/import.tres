@@ -19,3 +19,4 @@ transparent_border_share = 0.5
 alpha_threshold = 0.05
 default_sheet_frames = 4
 head_band_fraction = 0.12
+head_width_tolerance = 0.12

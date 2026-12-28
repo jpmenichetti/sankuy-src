@@ -8,6 +8,8 @@ extends RefCounted
 ##   Import:
 ##     - farmer_back.png: mirror
 ##     - farmer_walk_side.png: frames=4
+##     - farmer_sword_side.png: body=farmer_side   # sized and placed by that body
+##     - farmer_sword_swing_side.png: body=farmer_side, feet   # lined up by the feet
 ## Everything else (the prompts) is free text and is never changed.
 
 const KINDS := ["character", "texture", "ui", "illustration"]
@@ -15,10 +17,10 @@ const KINDS := ["character", "texture", "ui", "illustration"]
 
 ## The fixes of a file that has no Import line. Returns a fresh copy.
 static func no_fixes() -> Dictionary:
-	return {"mirror": false, "frames": 0}
+	return {"mirror": false, "frames": 0, "body": "", "feet": false}
 
 
-## Returns {"status", "kind", "files": Array[String], "fixes": {file: {"mirror": bool, "frames": int}}}
+## Returns {"status", "kind", "files": Array[String], "fixes": {file: no_fixes()}}
 ## or {"error": String}.
 static func parse(text: String) -> Dictionary:
 	var status := ""
@@ -88,6 +90,10 @@ static func _parse_fixes(spec: String) -> Dictionary:
 		var fix := part.strip_edges()
 		if fix == "mirror":
 			result.mirror = true
+		elif fix == "feet":
+			result.feet = true
+		elif fix.begins_with("body="):
+			result.body = fix.trim_prefix("body=").strip_edges()
 		elif fix.begins_with("frames="):
 			var value := fix.trim_prefix("frames=")
 			if not value.is_valid_int() or value.to_int() < 1:
