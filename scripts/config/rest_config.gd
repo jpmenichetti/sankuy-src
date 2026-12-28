@@ -45,7 +45,7 @@ extends "res://scripts/config/config_base.gd"
 @export var blanket_color: Color = Color(0.55, 0.25, 0.22)
 ## The width of the picture of him asleep, and how far it is lifted toward the
 ## camera so the bed does not cut into it.
-@export var sleeper_tiles: float = 1.5
+@export var sleeper_tiles: float = 1.05
 @export var sleeper_lift_tiles: float = 0.6
 
 

@@ -100,7 +100,7 @@ func _build_sleeper(config: Resource) -> void:
 		asleep.shaded = false
 		# Lifted toward the camera, so the bed does not cut into it.
 		var toward: Vector3 = Vector3.ONE.normalized() * config.sleeper_lift_tiles
-		asleep.position = Vector3(BED_SHIFT - BED_TILES * 0.1, seat + 0.15, 0) + toward
+		asleep.position = Vector3(BED_SHIFT - BED_TILES * 0.18, seat + 0.12, 0) + toward
 		_sleeper.add_child(asleep)
 		return
 	var hump := CapsuleMesh.new()
