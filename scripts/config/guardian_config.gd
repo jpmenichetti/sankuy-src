@@ -66,6 +66,8 @@ extends "res://scripts/config/config_base.gd"
 @export var rising_height: float = 0.93
 ## How far it trembles before it gets up.
 @export var tremble_tiles: float = 0.04
+## How fast it trembles.
+@export var tremble_speed: float = 55.0
 ## Each new pose lands squashed by this share and springs back in this long.
 @export var settle_squash: float = 0.08
 @export var settle_seconds: float = 0.25
@@ -76,6 +78,7 @@ extends "res://scripts/config/config_base.gd"
 @export var dust_color: Color = Color(0.62, 0.56, 0.48, 0.8)
 @export var dust_tiles: float = 0.35
 @export var dust_seconds: float = 0.7
+@export var dust_puffs: int = 10
 ## Where the crack is on the back picture, and how big its glow is, in tiles.
 @export var crack_spot: Vector2 = Vector2(535, 480)
 @export var crack_glow_tiles: float = 1.15

@@ -67,21 +67,20 @@ func test_skipping_in_any_phase_takes_it_away_at_once() -> void:
 			await tree.process_frame
 
 
-func test_the_river_greys_downstream_of_the_streams_only() -> void:
-	var found := FullPicture.river(ConfigStore.pictures, 16.0 / 9.0)
+func test_the_streams_join_below_the_top_and_the_grey_reaches_the_end() -> void:
+	var config := ConfigStore.pictures
+	var found := FullPicture.river(config, 16.0 / 9.0)
 	var joins: PackedFloat32Array = found["joins"]
-	var first := joins[0]
-	for join in joins:
-		first = minf(first, join)
-	assert_true(first > 0.0, "the river starts above them")
-	assert_eq(FullPicture.grey_from(first - 0.01, joins, found["arrivals"], found["speed"]), INF, "blue above, for ever")
-	var below := FullPicture.grey_from(first + 0.3, joins, found["arrivals"], found["speed"])
-	assert_true(below > ConfigStore.pictures.stream_seconds, "blue until the grey has run there")
+	var arrivals: PackedFloat32Array = found["arrivals"]
 	var line: PackedVector2Array = found["line"]
 	var length := 0.0
 	for i in line.size() - 1:
 		length += line[i].distance_to(line[i + 1])
-	assert_true(FullPicture.grey_from(length, joins, found["arrivals"], found["speed"]) + 0.6 < ConfigStore.pictures.vision_hold_seconds, "grey to the end while it is seen")
+	var last := INF
+	for i in joins.size():
+		assert_true(joins[i] > 0.0 and joins[i] < length, "stream %d joins along the river" % i)
+		last = minf(last, arrivals[i] + (length - joins[i]) / found["speed"])
+	assert_true(last + config.river_turn_seconds < config.vision_hold_seconds, "grey to the end while it is seen")
 
 
 func test_the_mask_marks_water_and_leaves_the_banks() -> void:

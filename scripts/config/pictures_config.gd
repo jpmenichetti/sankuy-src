@@ -34,6 +34,8 @@ extends "res://scripts/config/config_base.gd"
 @export var river_reach: float = 0.09
 ## How long the grey takes to run down the whole river.
 @export var river_seconds: float = 3.5
+## How long the water takes to turn grey once the grey reaches it.
+@export var river_turn_seconds: float = 0.6
 
 @export_group("The memory")
 ## Gold flares from the sword's eye, laughter is heard over it, the picture comes
@@ -75,6 +77,8 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Taking the scale")
 ## How near the basin Ulun stands, and the longest he takes to get there.
 @export var take_tiles: float = 1.2
+## Farther than this from the basin, he does not walk to it.
+@export var take_near_tiles: float = 9.0
 @export var take_walk_seconds: float = 6.0
 ## It rises this high, then floats to his hand, this high on him, drawn at this
 ## share of its size, and is seen there a moment.
@@ -93,6 +97,7 @@ func clamp_values() -> Array[String]:
 		_clamp_field(report, field, 0.0, 600.0)
 	_clamp_field(report, "river_reach", 0.0, 1.0)
 	_clamp_field(report, "river_seconds", 0.05, 600.0)
+	_clamp_field(report, "river_turn_seconds", 0.01, 600.0)
 	_clamp_field(report, "ridge_width", 0.0, 20.0)
 	_clamp_field(report, "breath_seconds", 0.05, 600.0)
 	_clamp_field(report, "breath_size", 0.0, 20.0)
@@ -110,6 +115,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "scale_light_energy", 0.0, 20.0)
 	_clamp_field(report, "scale_light_tiles", 0.0, 20.0)
 	_clamp_field(report, "before_memory_seconds", 0.0, 600.0)
-	for field in ["take_tiles", "take_walk_seconds", "take_rise_tiles", "take_rise_seconds", "take_fly_seconds", "take_hand_tiles", "take_hand_size", "take_show_seconds"]:
+	for field in ["take_tiles", "take_near_tiles", "take_walk_seconds", "take_rise_tiles", "take_rise_seconds", "take_fly_seconds", "take_hand_tiles", "take_hand_size", "take_show_seconds"]:
 		_clamp_field(report, field, 0.01, 60.0)
 	return report

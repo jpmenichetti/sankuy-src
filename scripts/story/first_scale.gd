@@ -11,8 +11,6 @@ const FullPicture := preload("res://scripts/ui/full_picture.gd")
 
 ## Ulun carries the first scale.
 const TAKEN := "took:siltikalun:scale"
-## Farther than this from the basin, he does not walk to it.
-const NEAR_TILES := 9.0
 
 var game: Node
 var basin: Node3D
@@ -56,7 +54,7 @@ func tick() -> void:
 func _walk_to_the_basin() -> void:
 	var from: Vector2 = basin.ground_position()
 	var at: Vector2 = game.ulun.ground_position()
-	if at.distance_to(from) > NEAR_TILES:
+	if at.distance_to(from) > ConfigStore.pictures.take_near_tiles:
 		return
 	game._hold("scale", true)
 	_walking = 0.0

@@ -33,6 +33,7 @@ uniform int river_count = 0;
 uniform float river_joins[3]; // how far down the river each stream reaches it
 uniform float river_arrivals[3]; // when it does
 uniform float river_speed = 0.3; // how fast the grey runs downstream
+uniform float river_turn_seconds = 0.6;
 uniform float seconds = 0.0; // since the slit opened
 
 // The nearest point on a line, and how far along it (0 to 1).
@@ -98,7 +99,7 @@ void fragment() {
 		}
 		float light = dot(color, vec3(0.299, 0.587, 0.114));
 		vec3 grey = stream_color.rgb * (0.45 + 1.3 * light);
-		color = mix(color, grey, water * smoothstep(from, from + 0.6, seconds));
+		color = mix(color, grey, water * smoothstep(from, from + river_turn_seconds, seconds));
 	}
 	for (int s = 0; s < 3; s++) {
 		int count = stream_counts[s];

@@ -141,16 +141,6 @@ func _end() -> void:
 	queue_free()
 
 
-## When the grey starts at a point `along` the river: after the first stream to
-## reach it upstream of there. INF above them all.
-static func grey_from(along: float, joins: PackedFloat32Array, arrivals: PackedFloat32Array, speed: float) -> float:
-	var from := INF
-	for i in joins.size():
-		if along >= joins[i]:
-			from = minf(from, arrivals[i] + (along - joins[i]) / speed)
-	return from
-
-
 ## The river's line in picture heights, where each stream joins it and when, and
 ## how fast the grey runs: {"line", "joins", "arrivals", "speed"}.
 static func river(config: Resource, shape: float) -> Dictionary:
@@ -194,6 +184,7 @@ func _set_river(look: ShaderMaterial, shape: float) -> void:
 	look.set_shader_parameter("river_joins", found["joins"])
 	look.set_shader_parameter("river_arrivals", found["arrivals"])
 	look.set_shader_parameter("river_speed", found["speed"])
+	look.set_shader_parameter("river_turn_seconds", _config.river_turn_seconds)
 
 
 func _set_vision(look: ShaderMaterial, tall: float) -> void:

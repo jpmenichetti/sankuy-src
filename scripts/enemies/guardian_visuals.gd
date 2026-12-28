@@ -15,7 +15,6 @@ const CHARACTER_DIR := "res://assets/characters/"
 const VIEWS := ["front", "front_side", "side", "back_side", "back"]
 ## How far apart the layers are, in tiles toward the camera.
 const LAYER := 0.005
-const DUST_PUFFS := 10
 
 ## A new picture of it getting up or going down has swapped in.
 signal stepped
@@ -240,13 +239,15 @@ func _puff() -> void:
 		disc.width = 64
 		disc.height = 64
 		_dust_texture = disc
-	for i in DUST_PUFFS:
+	for i in config.dust_puffs:
 		var puff := Sprite3D.new()
 		puff.name = "Dust"
 		puff.texture = _dust_texture
 		puff.shaded = false
+		# A blended puff would be painted over by the dimming.
+		puff.alpha_cut = SpriteBase3D.ALPHA_CUT_HASH
 		puff.pixel_size = config.dust_tiles / 64.0
-		var across := (i + 0.5) / DUST_PUFFS - 0.5
+		var across: float = (i + 0.5) / config.dust_puffs - 0.5
 		var high: float = config.height_tiles * (0.4 + 0.35 * fposmod(i * 0.37, 1.0))
 		puff.position = Vector3(across * config.card_half_width_tiles * 1.4, high, LAYER * 8.0)
 		_card.add_child(puff)
@@ -286,7 +287,7 @@ func refresh() -> void:
 	_card.basis = facing.rotated(facing.z, -deg_to_rad(lean_degrees * side)) * Basis.from_scale(Vector3(1.0 + squash, 1.0 - squash, 1.0))
 	var whole := _pose_picture()
 	var sunk: float = 0.0 if whole != "" or _pose == "stand" else config.kneel_tiles * (0.5 if _pose == "rise" else 1.0)
-	var shake: float = sin(_time * 55.0) * config.tremble_tiles if _trembling else 0.0
+	var shake: float = sin(_time * config.tremble_speed) * config.tremble_tiles if _trembling else 0.0
 	_card.position = facing.x * shake + Vector3(0.0, -sunk, 0.0)
 	var away := shown_view() == "back"
 	var shoulder := _shoulder()
