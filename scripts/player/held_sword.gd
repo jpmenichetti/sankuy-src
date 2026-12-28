@@ -36,6 +36,10 @@ var eye_glow_goal := 0.0
 
 var _eye_glow := 0.0
 var _eye: MeshInstance3D
+## Where the eye glow sits on the separate sword.
+var _eye_home := Vector3.ZERO
+## True while Ulun's own picture shows the sword, and this one only glows.
+var drawn_in_hand := false
 var _picture: Node3D
 var uses_picture := false
 ## The pose last applied, for tests and screenshots.
@@ -136,6 +140,7 @@ func show_back(on: bool) -> bool:
 func update_pose(hand: Vector3, view: String, flipped: bool, hand_swing: float, behind: bool) -> void:
 	last_pose = pose(config, view, flipped, hand_swing, swing_time, sweep_look)
 	last_pose["behind"] = behind
+	_set_drawn(false)
 	if camera == null:
 		global_position = hand
 		return
@@ -144,6 +149,23 @@ func update_pose(hand: Vector3, view: String, flipped: bool, hand_swing: float, 
 	global_position = hand + camera.global_basis.x * reach.x + camera.global_basis.y * reach.y + camera.global_basis.z * shift
 	# Face the camera, then roll around the line of sight.
 	global_basis = camera.global_basis.rotated(camera.global_basis.z, -deg_to_rad(last_pose["roll"]))
+
+
+## The sword is drawn in Ulun's picture: show none here, and put the eye's glow
+## on `eye` (a spot in the world).
+func show_drawn(eye: Vector3) -> void:
+	_set_drawn(true)
+	last_pose = {}
+	global_position = eye
+	if camera != null:
+		global_basis = camera.global_basis
+
+
+func _set_drawn(on: bool) -> void:
+	drawn_in_hand = on
+	_picture.visible = not on
+	# A little toward the camera, so that it is over the drawn stone.
+	_eye.position = Vector3(0.0, 0.0, 0.02) if on else _eye_home
 
 
 func _build_eye() -> void:
@@ -161,7 +183,9 @@ func _build_eye() -> void:
 
 func _build_picture() -> void:
 	# A little in front of the blade, on the eye stone.
-	_eye.position = Vector3(0.0, (config.grip_fraction - config.eye_fraction) * config.picture_height_tiles, 0.02)
+	_eye_home = Vector3(0.0, (config.grip_fraction - config.eye_fraction) * config.picture_height_tiles, 0.02)
+	_eye.position = _eye_home
+	drawn_in_hand = false
 	if _picture != null:
 		_picture.queue_free()
 	_asked_back = null # the new picture shows the front

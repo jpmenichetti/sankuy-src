@@ -55,6 +55,27 @@ func test_texture_is_center_cropped_to_a_square() -> void:
 	assert_true(texture.get_pixel(config.texture_size / 2, config.texture_size / 2).b > 0.8, "center survives")
 
 
+func test_a_body_line_places_by_an_imported_picture() -> void:
+	var dirs := Fixtures.folders("body")
+	for file in ["hero.png", "hero_armed.png"]:
+		Fixtures.disc_on(Fixtures.MAGENTA).save_png(dirs.incoming.path_join(file))
+	Fixtures.write_text(dirs.requests.path_join("plain.md"), Fixtures.request_text("character", ["hero.png"]))
+	Importer.run(dirs.requests.path_join("plain.md"), dirs.incoming, dirs.out, config)
+	Fixtures.write_text(dirs.requests.path_join("armed.md"),
+		Fixtures.request_text("character", ["hero_armed.png"], ["hero_armed.png: body=hero"]))
+	var report := Importer.run(dirs.requests.path_join("armed.md"), dirs.incoming, dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	assert_eq(report.warnings, [], "the same head")
+	var model := Image.load_from_file(dirs.out.path_join("characters/hero.png"))
+	var armed := Image.load_from_file(dirs.out.path_join("characters/hero_armed.png"))
+	assert_eq(armed.get_used_rect().size.y, model.get_used_rect().size.y, "his height")
+	Fixtures.write_text(dirs.requests.path_join("lost.md"),
+		Fixtures.request_text("character", ["hero_armed.png"], ["hero_armed.png: body=nobody"]))
+	var lost := Importer.run(dirs.requests.path_join("lost.md"), dirs.incoming, dirs.out.path_join("lost"), config)
+	assert_true(str(lost.failed).contains("nobody"), "names the missing picture: %s" % str(lost.failed))
+	assert_false(FileAccess.file_exists(dirs.out.path_join("lost/characters/hero_armed.png")), "nothing written")
+
+
 func test_mirror_fix_flips_the_output() -> void:
 	var dirs := Fixtures.folders("mirror")
 	var sheet := Fixtures.sheet([300], [120], 300, 400, 380)

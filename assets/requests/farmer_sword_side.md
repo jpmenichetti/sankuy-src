@@ -1,5 +1,5 @@
 # Asset request: farmer_sword_side
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5b, round 3 (test: Ulun holding and swinging the sword, side view only)
 Files to save in assets/incoming/:
@@ -7,15 +7,16 @@ Files to save in assets/incoming/:
   - farmer_sword_walk_side.png
   - farmer_sword_swing_side.png
 Import:
-  - farmer_sword_walk_side.png: frames=4
-  - farmer_sword_swing_side.png: frames=4
+  - farmer_sword_side.png: body=farmer_side
+  - farmer_sword_walk_side.png: frames=4, body=farmer_walk_side_0
+  - farmer_sword_swing_side.png: frames=4, body=farmer_side, feet
 
 Why: the sword is a separate picture laid over an empty fist, so it never matches his movements. These three images test drawing it in his hand. **Make only these three first.** Claude Code puts them in the game, and Juan Pablo approves the result before the other 12 in `farmer_sword.md`.
 
 Notes for Claude Code:
 
-- **Change the import step before importing these.** Today it scales a figure to fill the canvas and centers a single picture by its full width, sword included. Size and center Ulun by his body, exactly as in his current pictures, and allow a wider canvas for the swing. The sword is kept below the top of his hair so that his height can still be measured.
-- Mark where the sword's eye is in each picture, in a data file, for the glow.
+- The `body=` lines above size and place him by his body, exactly as in his current pictures, on a canvas as wide as the sword needs. The sword stays below the top of his hair so that his height can still be measured.
+- The sword's eye is marked per picture in `config/sword_eyes.tres`; check it with `tools/dev.sh eye-sheet`.
 - The game adds the gold trail and the glow. The hit's moment, range and arc don't change.
 - Left-facing views are mirrored in code.
 - Stop after this test and wait for approval.

@@ -35,6 +35,8 @@ func _initialize() -> void:
 			print("  wrote ", out)
 		for file in report.missing:
 			print("  waiting for ", file, " in assets/incoming/")
+		for warning in report.warnings:
+			print("  CHECK ", warning)
 		for problem in report.failed:
 			print("  FAILED ", problem)
 		any_failed = any_failed or not report.failed.is_empty()

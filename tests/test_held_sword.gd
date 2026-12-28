@@ -178,6 +178,12 @@ func _spawn() -> CharacterBody3D:
 	var ulun: CharacterBody3D = load(ULUN_SCENE).instantiate()
 	ulun.config = PlayerConfig.new()
 	_world.add_child(ulun)
+	# These tests are about the separate sword, which every view uses while it
+	# has no pictures of him holding it.
+	var frames: SpriteFrames = (ulun.get_node("Sprite") as AnimatedSprite3D).sprite_frames
+	for animation in frames.get_animation_names():
+		if animation.begins_with("armed_"):
+			frames.remove_animation(animation)
 	await _frames(2)
 	return ulun
 

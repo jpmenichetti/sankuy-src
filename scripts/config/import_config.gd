@@ -44,6 +44,14 @@ extends Resource
 @export_group("Sprite sheets")
 ## Number of frames in a sheet when the request file doesn't say.
 @export var default_sheet_frames: int = 4
+## A piece between two gaps with less than this share of the biggest figure's
+## pixels is a stray speck, not a figure (0.01 = 1%).
+@export_range(0.0, 1.0) var speck_share: float = 0.01
 ## Height of the band at the top of each frame used to find the head, as a
 ## share of the tallest frame's height. Frames are centered on the head.
 @export_range(0.01, 1.0) var head_band_fraction: float = 0.12
+
+@export_group("Placing by the body")
+## A figure placed by its body is reported when the top of it is this much
+## wider or narrower than the reference's head (0.1 = 10%).
+@export_range(0.0, 1.0) var head_width_tolerance: float = 0.12

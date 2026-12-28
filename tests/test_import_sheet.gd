@@ -73,6 +73,14 @@ func test_figures_that_touch_each_other_are_still_an_error() -> void:
 	assert_true(str(result.get("error", "")).contains("3 separate figures"), "says how many it found: %s" % result.get("error", ""))
 
 
+func test_a_stray_speck_between_the_figures_is_not_a_figure() -> void:
+	var sheet := _boxes(600, [[10, 120], [140, 300], [330, 470], [490, 590]])
+	sheet.fill_rect(Rect2i(596, 100, 2, 2), Color(0.4, 0.3, 0.2, 1.0))
+	var result := Sheet.split_and_align(sheet, 4, config)
+	assert_false(result.has("error"), "cut at the gaps: %s" % result.get("error", ""))
+	assert_eq(result.get("frames", []).size(), 4, "four frames")
+
+
 ## A sheet with one figure per [left, right) span, all standing on one baseline.
 func _boxes(width: int, spans: Array) -> Image:
 	var image := Image.create_empty(width, 200, false, Image.FORMAT_RGBA8)

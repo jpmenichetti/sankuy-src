@@ -31,6 +31,13 @@ func test_only_front_pictures_are_narrowed_and_ulun_also_at_the_back() -> void:
 	assert_eq(widths.scale_for("somebody_new", "front"), 1.0, "a name with no number is drawn as it is")
 
 
+func test_a_swing_picture_is_as_wide_as_the_standing_one() -> void:
+	var widths := Widths.new()
+	widths.ulun = 10.0
+	for view in ["front", "back"]:
+		assert_eq(widths.scale_for("ulun", "swing_" + view), widths.scale_for("ulun", view), view)
+
+
 func test_a_number_that_is_too_big_is_clamped_and_reported() -> void:
 	var widths := Widths.new()
 	widths.kalnal = 40.0
@@ -45,6 +52,7 @@ func test_ulun_is_narrower_at_the_front_and_back_standing_and_walking_but_as_tal
 	ConfigStore.character_widths.ulun = 10.0
 	var ulun := await _ulun()
 	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	ulun.hands_empty = true # the pictures without the sword
 	for view in ["front", "back", "side", "front_side", "back_side"]:
 		var across := 0.9 if view in ["front", "back"] else 1.0
 		for moving in [false, true]:
