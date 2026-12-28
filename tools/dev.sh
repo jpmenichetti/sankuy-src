@@ -10,6 +10,7 @@
 #   screenshot <path> [--app]  run the game (or the exported app) windowed, save a PNG, quit
 #   widths <path>       draw every character before and after the narrowing, save a PNG
 #   arm-sheet <path>    draw the guardian's sword arm in every pose, save a PNG
+#   eye-sheet <path>    mark the drawn sword's eye on each picture, save a PNG
 #   hitch               time the longest frame where a map changes during play
 #   install-templates   download and install the Godot export templates
 
@@ -150,6 +151,17 @@ cmd_arm_sheet() {
 }
 
 # Prints how long the frame is each time a map changes under Ulun. Needs a window.
+cmd_eye_sheet() {
+	local target="${1:-}"
+	[ -n "$target" ] || die "usage: tools/dev.sh eye-sheet <path.png>"
+	case "$target" in /*) ;; *) target="$PWD/$target" ;; esac
+	mkdir -p "$(dirname "$target")"
+	import_project
+	run_godot_checked eye-sheet --headless --path "$ROOT" --script res://tools/eye_sheet.gd -- "$target" \
+		|| die "eye sheet failed"
+	echo "Eye sheet: $target"
+}
+
 cmd_hitch() {
 	import_project
 	run_godot_checked hitch --path "$ROOT" --script res://tools/hitch_probe.gd \
@@ -224,9 +236,10 @@ main() {
 		screenshot) cmd_screenshot "$@" ;;
 		widths) cmd_widths "$@" ;;
 		arm-sheet) cmd_arm_sheet "$@" ;;
+		eye-sheet) cmd_eye_sheet "$@" ;;
 		hitch) cmd_hitch "$@" ;;
 		install-templates) cmd_install_templates "$@" ;;
-		*) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
+		*) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
 	esac
 }
 

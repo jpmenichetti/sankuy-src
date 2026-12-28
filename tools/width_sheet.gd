@@ -100,8 +100,8 @@ func _place(slug: String, shown: String, full_width: bool, feet: Vector3) -> voi
 		sprite = body.get_node("Sprite")
 		body.facing.view = shown
 		body.facing.flipped = false
+		body.hands_empty = true # only his body changes width
 		body._update_sprite(0.0)
-		body.held_sword.visible = false # only his body changes width
 	else:
 		body = load(VILLAGER).instantiate()
 		if slug in NAMES:

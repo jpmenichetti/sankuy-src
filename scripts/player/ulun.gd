@@ -17,6 +17,9 @@ const VIEWS := ["front", "back", "side", "front_side", "back_side"]
 ## A view whose picture hasn't been drawn yet shows this one instead.
 const STAND_IN := {"front_side": "side", "back_side": "side"}
 const WALK_FRAMES := 4
+const SWING_FRAMES := 4
+## Animations of the views drawn holding the sword start with this.
+const ARMED := "armed_"
 ## Walking slower than this (tiles per second) counts as standing still.
 const MOVING_SPEED := 0.1
 ## How close (tiles) he must get to a spot on a walk for it to count.
@@ -399,16 +402,22 @@ func _update_sprite(delta: float) -> void:
 	if resting:
 		_show_resting()
 		return
-	var wanted: String = facing.view
-	var walk_cycle := "walk_" + facing.view
+	held_sword.advance(delta)
 	var moving: bool = _moving or stepping
-	var has_cycle := moving and _sprite.sprite_frames.has_animation(walk_cycle)
-	if has_cycle:
-		wanted = walk_cycle
-	if _sprite.animation != wanted:
-		_sprite.play(wanted)
+	var armed := _is_armed()
+	var has_cycle := false
+	if armed:
+		_show_armed(moving)
+	else:
+		var wanted: String = facing.view
+		var walk_cycle := "walk_" + facing.view
+		has_cycle = moving and _sprite.sprite_frames.has_animation(walk_cycle)
+		if has_cycle:
+			wanted = walk_cycle
+		if _sprite.animation != wanted:
+			_sprite.play(wanted)
 	# Views without a drawn walk cycle are animated in code: a hop and a squash.
-	if moving and not has_cycle:
+	if moving and not has_cycle and not armed:
 		_bob_time += delta
 		var hop := absf(sin(_bob_time * PI * config.bob_hz))
 		_sprite.position.y = hop * config.bob_amplitude
@@ -417,19 +426,19 @@ func _update_sprite(delta: float) -> void:
 		_bob_time = 0.0
 		_sprite.position.y = 0.0
 		_sprite.scale = Vector3.ONE
-	_sprite.scale.x *= ConfigStore.character_widths.scale_for("ulun", _sprite.animation)
-	# A short squash while swinging.
+	_sprite.scale.x *= ConfigStore.character_widths.scale_for("ulun", String(_sprite.animation).trim_prefix(ARMED))
+	# The swing's arc, and a short squash where the swing isn't drawn.
 	if _swing_left > 0.0:
 		_swing_left -= delta
-		var squash: float = combat_config.swing_squash
-		_sprite.scale *= Vector3(1.0 + squash, 1.0 - squash, 1.0)
+		if not armed:
+			var squash: float = combat_config.swing_squash
+			_sprite.scale *= Vector3(1.0 + squash, 1.0 - squash, 1.0)
 		_swing_elapsed += delta
 		if _swing_left <= 0.0:
 			_arc.visible = false
 		else:
 			_show_arc(_swing_elapsed / ConfigStore.sword_look.sweep_seconds)
 	_sprite.position.y += visual_drop
-	held_sword.advance(delta)
 	_lean_into_swing()
 	# Blinks while he can't be hurt; pictures can't fade, so it turns on and off.
 	if health.is_unhurtable():
@@ -439,6 +448,32 @@ func _update_sprite(delta: float) -> void:
 		_blink_time = 0.0
 		_sprite.visible = true
 	_update_held_sword()
+
+
+func _has_sword_in_hand() -> bool:
+	return _may_attack() and not hands_empty
+
+
+## True when the view he faces is drawn holding the sword, and he holds it.
+func _is_armed() -> bool:
+	return _has_sword_in_hand() and _sprite.sprite_frames.has_animation(ARMED + facing.view)
+
+
+## Standing, walking or swinging, with the sword drawn in his hand.
+func _show_armed(moving: bool) -> void:
+	var time: float = held_sword.swing_time
+	if time >= 0.0:
+		var share: float = time / HeldSword.swing_seconds(ConfigStore.sword_look)
+		var ends: PackedFloat32Array = ConfigStore.sword_look.drawn_frame_ends
+		var frame := 0
+		while frame < mini(ends.size(), SWING_FRAMES) - 1 and share >= ends[frame]:
+			frame += 1
+		_sprite.animation = ARMED + "swing_" + facing.view
+		_sprite.frame = frame
+		return
+	var wanted := ARMED + ("walk_" if moving else "") + facing.view
+	if _sprite.animation != wanted:
+		_sprite.play(wanted)
 
 
 ## Sitting with his eyes closed, or his front picture lowered while the sitting
@@ -458,14 +493,27 @@ func _show_resting() -> void:
 
 
 func _update_held_sword() -> void:
-	held_sword.visible = _may_attack() and _sprite.visible and not hands_empty
+	held_sword.visible = _has_sword_in_hand() and _sprite.visible
 	if not held_sword.visible:
 		return
 	held_sword.camera = get_viewport().get_camera_3d()
+	if _is_armed():
+		held_sword.show_drawn(eye_spot())
+		return
 	var hands: Resource = ConfigStore.sword_hands
 	var hand := carrying_hand()
 	var swing: float = (hand.x - hands.hand(facing.view, 0).x) / hands.picture_pixels * config.sprite_height_tiles
 	held_sword.update_pose(hand_spot(hand), facing.view, facing.flipped, swing, hand.z > 0.5)
+
+
+## Where the eye of the drawn sword is in the world; the sword's grip when the
+## picture showing has no mark.
+func eye_spot() -> Vector3:
+	var texture := _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	var mark: Variant = ConfigStore.sword_eyes.eye(texture.resource_path.get_file().get_basename())
+	if mark == null:
+		return hand_spot(carrying_hand())
+	return _picture_spot(mark, Vector2(texture.get_size()))
 
 
 ## Where the sword's grip is, on the picture. The drawn fist jumps a long way
@@ -483,16 +531,25 @@ func shown_picture() -> int:
 
 ## Where a point marked on Ulun's picture (in source pixels) is in the world.
 func hand_spot(hand: Vector3) -> Vector3:
-	var scale_tiles: float = config.sprite_height_tiles / ConfigStore.sword_hands.picture_pixels
-	var x: float = (hand.x - ConfigStore.sword_hands.picture_pixels / 2.0) * scale_tiles
-	var y: float = (ConfigStore.sword_hands.picture_pixels - hand.y) * scale_tiles
+	var side: float = ConfigStore.sword_hands.picture_pixels
+	return _picture_spot(Vector2(hand.x, hand.y), Vector2(side, side))
+
+
+## A point of a picture `size` pixels big, standing on his feet and centered.
+func _picture_spot(point: Vector2, size: Vector2) -> Vector3:
+	var scale_tiles: float = config.sprite_height_tiles / size.y
+	var x: float = (point.x - size.x / 2.0) * scale_tiles
+	var y: float = (size.y - point.y) * scale_tiles
 	if facing.flipped:
 		x = -x
 	var card := _card_basis(_lean_degrees())
 	return global_position + Vector3(0.0, _sprite.position.y, 0.0) + card * Vector3(x * _sprite.scale.x, y * _sprite.scale.y, 0.0)
 
 
+## He leans into a swing only where the swing isn't drawn.
 func _lean_degrees() -> float:
+	if String(_sprite.animation).begins_with(ARMED):
+		return 0.0
 	return HeldSword.lean(ConfigStore.sword_look, held_sword.swing_time, held_sword.sweep_look)
 
 
@@ -526,7 +583,7 @@ func _apply_config() -> void:
 	var frames := _sprite.sprite_frames
 	if frames:
 		for animation in frames.get_animation_names():
-			if animation.begins_with("walk_"):
+			if animation.contains("walk_"):
 				frames.set_animation_speed(animation, config.walk_fps)
 		var texture := frames.get_frame_texture("front", 0)
 		_sprite.pixel_size = config.sprite_height_tiles / float(texture.get_height())
@@ -553,6 +610,8 @@ func _build_sprite() -> void:
 			frames.set_animation_loop("walk_" + view, true)
 			for frame in cycle:
 				frames.add_frame("walk_" + view, frame)
+	for view in VIEWS:
+		_add_armed(frames, view)
 	var sitting := _texture("farmer_rest.png")
 	if sitting != null:
 		frames.add_animation("rest")
@@ -565,6 +624,24 @@ func _build_sprite() -> void:
 	_sprite.shaded = false
 	_sprite.animation = "front"
 	_sprite.play("front")
+
+
+## The pictures of a view drawn holding the sword, when all of them are there.
+## Any other view keeps the separate sword.
+func _add_armed(frames: SpriteFrames, view: String) -> void:
+	var cycles := {view: [_texture("farmer_sword_%s.png" % view)], "walk_" + view: [], "swing_" + view: []}
+	for i in WALK_FRAMES:
+		cycles["walk_" + view].append(_texture("farmer_sword_walk_%s_%d.png" % [view, i]))
+	for i in SWING_FRAMES:
+		cycles["swing_" + view].append(_texture("farmer_sword_swing_%s_%d.png" % [view, i]))
+	for cycle: Array in cycles.values():
+		if null in cycle:
+			return
+	for animation: String in cycles:
+		frames.add_animation(ARMED + animation)
+		frames.set_animation_loop(ARMED + animation, animation.begins_with("walk_"))
+		for frame: Texture2D in cycles[animation]:
+			frames.add_frame(ARMED + animation, frame)
 
 
 func _texture(file: String) -> Texture2D:

@@ -34,6 +34,9 @@ extends "res://scripts/config/config_base.gd"
 @export var walk_hand_follow: float = 0.15
 
 @export_group("Swinging")
+## For the views drawn holding the sword: when each of the four swing pictures
+## ends, as a share of the whole swing (sweep and follow-through). The last is 1.
+@export var drawn_frame_ends: PackedFloat32Array = PackedFloat32Array([0.15, 0.35, 0.75, 1.0])
 ## How long the sweep takes, in seconds.
 @export var sweep_seconds: float = 0.22
 ## 1 = even speed; higher = fast at the start, slow at the end.

@@ -94,6 +94,7 @@ func test_walking_does_not_change_where_ulun_looks() -> void:
 
 func test_side_walk_cycle_plays_while_moving_sideways_and_stops_when_still() -> void:
 	var ulun := await _spawn(4.0)
+	ulun.hands_empty = true # the pictures without the sword
 	Input.action_press("look_right")
 	await _physics_seconds(1.0)
 	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")

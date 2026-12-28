@@ -34,6 +34,7 @@ Run everything through `tools/dev.sh` (set `GODOT` to use a different Godot bina
 - `tools/dev.sh screenshot <path.png> [--app]`: runs the game in a window (or the exported app with `--app`), saves a PNG and quits. Use it to see the game.
 - `tools/dev.sh widths <path.png>`: draws every character's front picture before and after the narrowing in `config/character_widths.tres`, next to the diagonal it should match. Run it after changing a width.
 - `tools/dev.sh arm-sheet <path.png>`: draws the stone guardian with its sword arm in every pose of `config/guardian.tres`. Run it after changing a shoulder point or an angle.
+- `tools/dev.sh eye-sheet <path.png>`: marks the eye of the drawn sword on each picture of Ulun holding it (`config/sword_eyes.tres`). Run it after redrawing those pictures.
 - `tools/dev.sh install-templates`: downloads and installs the Godot 4.8 export templates (one time per Mac, about 1.3 GB).
 - `tools/dev.sh export`: builds `build/Sankuy.app` with an ad-hoc signature and verifies the signature.
 - `tools/dev.sh export-windows`: builds `build/windows/Sankuy.exe`, one unsigned file for 64-bit Windows. It can't be run on the Mac, so test it on a PC.
