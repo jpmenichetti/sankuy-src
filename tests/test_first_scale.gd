@@ -89,12 +89,54 @@ func test_skipping_anywhere_ends_the_same() -> void:
 		assert_true(_picture(game) == null, case + ": no picture is left")
 		await _wait_until(func() -> bool: return game._water_grey == 0.0, 5)
 		assert_almost(game._water_grey, 0.0, 0.001, case + ": the water is clear")
-		assert_almost(game.vision.cone_angle(), 110.0, 0.001, case + ": the cone is wider")
+		await _to_the_wood(game)
+		_assert_taken(game, case)
 		await _stop(game)
 
 
-func test_the_memory_follows_and_leads_outside() -> void:
+## Lets the scale be taken and the memory play out, skipping each scene.
+func _to_the_wood(game: Node) -> void:
+	Engine.time_scale = 4.0
+	for i in 2000:
+		if game.level_name == "wood":
+			break
+		if game.runner.is_playing():
+			game.runner.skip()
+		await tree.physics_frame
+	Engine.time_scale = 1.0
+
+
+func _assert_taken(game: Node, case: String) -> void:
+	assert_eq(game.level_name, "wood", case + ": he ends outside")
+	assert_true(game.story.has("took:siltikalun:scale"), case + ": the scale is his")
+	assert_true(game.story.seen("shrine_scale_taken") and game.story.seen("shrine_first_memory"), case + ": both scenes are over")
+	assert_eq(game.vision.scales, 1, case + ": the cone is wider")
+
+
+func test_the_scale_is_taken_in_order_and_the_basin_stays_empty() -> void:
 	var game := await _chamber(IN_THE_CHAMBER + ["seen:shrine_scale"])
+	var basin: Node3D = game.first_scale.basin
+	await _frames(5)
+	assert_true(game.world.is_held(), "he goes to it by himself")
+	assert_eq(game.vision.scales, 0, "the cone is still narrow")
+	assert_true(await _wait_until(func() -> bool: return game.story.has("took:siltikalun:scale"), 900), "it floats to him")
+	assert_true(basin.taken and basin.ground_position().distance_to(game.ulun.ground_position()) < 2.0, "he stands beside the empty basin")
+	assert_eq(game.vision.scales, 1, "and the cone widens")
+	assert_false(game.story.seen("shrine_scale_taken"), "before he says so")
+	assert_true(await _wait_until(func() -> bool: return game.runner.is_playing(), 400))
+	assert_eq(game.runner.current_scene, "shrine_scale_taken")
+	await _to_the_wood(game)
+	_assert_taken(game, "read through")
+	game.load_map("siltikalun", "scale")
+	await _frames(30)
+	assert_true(game.first_scale.basin.taken, "still empty when he comes back")
+	assert_false(game.first_scale.basin.get_node("Scale").visible)
+	assert_false(game.runner.is_playing())
+	await _stop(game)
+
+
+func test_the_memory_follows_and_leads_outside() -> void:
+	var game := await _chamber(IN_THE_CHAMBER + ["seen:shrine_scale", "took:siltikalun:scale", "seen:shrine_scale_taken"])
 	assert_almost(game._water_grey, 0.0, 0.001, "the water stays clear")
 	assert_true(await _wait_until(func() -> bool: return game.runner.is_playing(), 260), "the memory comes by itself")
 	assert_eq(game.runner.current_scene, "shrine_first_memory")
@@ -107,8 +149,21 @@ func test_the_memory_follows_and_leads_outside() -> void:
 
 
 func test_afterwards_the_chamber_is_quiet() -> void:
-	var game := await _chamber(IN_THE_CHAMBER + ["seen:shrine_scale", "seen:shrine_first_memory"])
+	var game := await _chamber(IN_THE_CHAMBER + ["seen:shrine_scale", "took:siltikalun:scale", "seen:shrine_scale_taken", "seen:shrine_first_memory"])
 	await _frames(200)
 	assert_false(game.runner.is_playing(), "nothing plays again")
 	assert_false(game.world.is_held(), "and he can walk")
 	await _stop(game)
+
+
+func test_he_walks_to_dry_floor_beside_it_from_either_side_of_the_water() -> void:
+	for cell: Vector2i in [Vector2i(39, 9), Vector2i(39, 11)]:
+		var game := await _game("siltikalun@scale", IN_THE_CHAMBER)
+		_stand_on(game, cell)
+		game.story.set_flag("seen:shrine_scale")
+		var basin: Node3D = game.first_scale.basin
+		assert_true(await _wait_until(func() -> bool: return game.world.is_held(), 10))
+		var walked: float = ConfigStore.pictures.take_walk_seconds * 60.0 * 0.7
+		assert_true(await _wait_until(func() -> bool: return not game.ulun.is_walking(), int(walked)), "he arrives from %s" % cell)
+		assert_almost(basin.ground_position().distance_to(game.ulun.ground_position()), ConfigStore.pictures.take_tiles, 0.15)
+		await _stop(game)

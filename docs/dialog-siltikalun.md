@@ -226,6 +226,11 @@ Three things to examine; the layout leads to the drawings last.
 👁️ KALUNUYKI: So can I, farmer. So can I.
 # the sword's eye flares gold; the memory begins
 
+[shrine_scale_taken]
+# he has taken the scale and the cone has just widened
+🌱 ULUN: The light is wider. I can see more of the room.
+👁️ KALUNUYKI: So can I, farmer. So can I.
+
 [shrine_first_memory]
 # MEMORY (through his eyes): a crowd of children, their laughter loud and clear, their faces only blurs; a young man's hands trace carved letters as he reads aloud
 🌱 ULUN: Those weren't my hands.

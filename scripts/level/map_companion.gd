@@ -620,10 +620,10 @@ func _read_scale_basin(value: Variant, grid: RefCounted) -> void:
 	if cell == null:
 		return
 	var found := {"cell": cell}
-	for field in ["scene", "memory_scene", "to", "arrive"]:
+	for field in ["scene", "taken_scene", "memory_scene", "to", "arrive"]:
 		found[field] = _text(value, field)
-	if not grid.is_open_floor(cell) or found["scene"] == "" or found["memory_scene"] == "" or found["to"] == "":
-		messages.append("%s: the scale's basin at %s needs a floor tile, a \"scene\", a \"memory_scene\" and a \"to\"" % [source, describe(cell)])
+	if not grid.is_open_floor(cell) or found["scene"] == "" or found["taken_scene"] == "" or found["memory_scene"] == "" or found["to"] == "":
+		messages.append("%s: the scale's basin at %s needs a floor tile, a \"scene\", a \"taken_scene\", a \"memory_scene\" and a \"to\"" % [source, describe(cell)])
 		return
 	scale_basin = found
 	grid.occupied.append(cell)

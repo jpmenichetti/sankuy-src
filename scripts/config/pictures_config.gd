@@ -67,8 +67,21 @@ extends "res://scripts/config/config_base.gd"
 @export var scale_color: Color = Color(0.35, 0.95, 0.6)
 @export var scale_light_energy: float = 1.4
 @export var scale_light_tiles: float = 7.0
-## From the wider cone to the memory.
-@export var before_memory_seconds: float = 2.5
+## From the last words about the wider cone to the memory.
+@export var before_memory_seconds: float = 1.0
+
+@export_group("Taking the scale")
+## How near the basin Ulun stands, and the longest he takes to get there.
+@export var take_tiles: float = 1.2
+@export var take_walk_seconds: float = 6.0
+## It rises this high, then floats to his hand, this high on him, drawn at this
+## share of its size, and is seen there a moment.
+@export var take_rise_tiles: float = 1.0
+@export var take_rise_seconds: float = 1.2
+@export var take_fly_seconds: float = 1.3
+@export var take_hand_tiles: float = 0.6
+@export var take_hand_size: float = 0.35
+@export var take_show_seconds: float = 0.8
 
 
 func clamp_values() -> Array[String]:
@@ -94,4 +107,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "scale_light_energy", 0.0, 20.0)
 	_clamp_field(report, "scale_light_tiles", 0.0, 20.0)
 	_clamp_field(report, "before_memory_seconds", 0.0, 600.0)
+	for field in ["take_tiles", "take_walk_seconds", "take_rise_tiles", "take_rise_seconds", "take_fly_seconds", "take_hand_tiles", "take_hand_size", "take_show_seconds"]:
+		_clamp_field(report, field, 0.01, 60.0)
 	return report

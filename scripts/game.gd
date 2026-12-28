@@ -61,7 +61,7 @@ const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 
 ## Each of these flags is one scale Ulun carries, and widens the cone.
-const SCALE_FLAGS := ["seen:shrine_scale"]
+const SCALE_FLAGS := [FirstScale.TAKEN]
 ## Set once the sword's eye is turned to the wall: the cone goes back to pale.
 const EYE_AWAY_FLAG := "sword_eye_away"
 

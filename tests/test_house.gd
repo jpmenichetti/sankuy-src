@@ -240,7 +240,7 @@ func test_the_whole_chapter_in_one_run() -> void:
 		["wood", Vector2i(47, 11), "shrine_arrival"], ["wood", "door:wood:eyes", ""], ["wood", Vector2i(46, 7), ""],
 		["siltikalun", "seen:shrine_guardian_wakes", ""], ["siltikalun", "seen:shrine_guardian_falls", ""],
 		["siltikalun", "healed:siltikalun:guardian", ""], ["siltikalun", "seen:shrine_seal_opens", ""],
-		["siltikalun", Vector2i(39, 9), "shrine_scale"], ["siltikalun", "", "shrine_first_memory"],
+		["siltikalun", Vector2i(39, 9), "shrine_scale"], ["siltikalun", "", "shrine_scale_taken"], ["siltikalun", "", "shrine_first_memory"],
 		["wood", Vector2i(0, 13), ""], ["river", Vector2i(15, 11), "river_kalnal_return"], ["river", Vector2i(0, 10), ""],
 		["village", "Yalan", "village_yalan_first_scale"], ["village", Vector2i(1, 11), ""],
 		["farm", "Ñay", "village_nay_first_scale"], ["farm", Vector2i(8, 8), ""],
@@ -259,7 +259,7 @@ func test_the_whole_chapter_in_one_run() -> void:
 			game.story.set_flag(step[1])
 		if step[2] != "":
 			var scene: String = step[2]
-			if not await _wait_until(func() -> bool: return game.runner.current_scene == scene, 300):
+			if not await _wait_until(func() -> bool: return game.runner.current_scene == scene, 900):
 				fail("%s did not play; %s is playing on %s" % [scene, game.runner.current_scene, game.level_name])
 				break
 			game.runner.skip()

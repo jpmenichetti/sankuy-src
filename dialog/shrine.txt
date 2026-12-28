@@ -129,7 +129,11 @@ ULUN: Is that where it sleeps?
 KALUNUYKI: Somewhere near. One {scale} shows only so much.
 ULUN: And there's more grey water. Three streams of it.
 KALUNUYKI: Three more {scale}s.
-# the cone widens
+
+[shrine_scale_taken]
+# he has taken the scale and the cone has just widened
+ULUN: The light is wider. I can see more of the room.
+KALUNUYKI: So can I, farmer. So can I.
 
 [shrine_first_memory]
 # [picture memory] through his eyes: a crowd of children, their laughter loud and clear, their faces only blurs; a young man's hands trace carved letters as he reads aloud

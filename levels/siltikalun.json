@@ -43,7 +43,7 @@
     "wakes_scene": "shrine_guardian_wakes", "hint_scene": "shrine_guardian_hint", "falls_scene": "shrine_guardian_falls"
   },
   "seal": {"cells": [[10, 42], [12, 42]], "needs": ["seen:shrine_seal_opens"]},
-  "scale_basin": {"at": [11, 36], "scene": "shrine_scale", "memory_scene": "shrine_first_memory", "to": "wood", "arrive": "from_shrine"},
+  "scale_basin": {"at": [11, 36], "scene": "shrine_scale", "taken_scene": "shrine_scale_taken", "memory_scene": "shrine_first_memory", "to": "wood", "arrive": "from_shrine"},
   "checkpoints": [
     {"cells": [[6, 43], [16, 56]], "return": [16, 53], "unless": ["healed:siltikalun:guardian"]}
   ],

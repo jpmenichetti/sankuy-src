@@ -29,7 +29,7 @@ const REQUIRED_CHAPTER := ["river_kalnal", "wood_first_deer", "wood_deer_healed"
 	"shrine_offerings_toys", "shrine_offerings_struggle", "shrine_offerings_drawings",
 	"shrine_watching_hall_1", "shrine_watching_hall_2",
 	"shrine_guardian_wakes", "shrine_guardian_hint", "shrine_guardian_falls", "shrine_seal_opens",
-	"shrine_scale", "shrine_first_memory",
+	"shrine_scale", "shrine_scale_taken", "shrine_first_memory",
 	"river_kalnal_return", "village_nay_first_scale", "village_yalan_first_scale", "house_sword_to_wall",
 	"river_kalnal_again", "village_nay_again", "village_yalan_again",
 ]
