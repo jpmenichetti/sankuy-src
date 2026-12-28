@@ -52,6 +52,7 @@ func reset() -> void:
 		sword.free()
 	sword = null
 	game.vision.target = game.ulun
+	game.vision.width_share = 1.0
 	game.ulun.hands_empty = false
 	game.ulun.lying = false
 
@@ -80,8 +81,18 @@ func act(part: String, done: Callable) -> bool:
 					_lean()
 				game.ulun.look_toward(sword.global_position)
 				sword.aim(sword.direction, Vector2.DOWN))
-			_do(home.turn_seconds, func(share: float) -> void: sword.turn(smoothstep(0.0, 1.0, share), true))
-			_do(0.0, func(_share: float) -> void: game.story.set_flag(game.EYE_AWAY_FLAG))
+			# As the eye turns away the gold shrinks to a thin glow behind the sword
+			# and goes out; then the pale cone opens from where it stands.
+			_do(home.turn_seconds, func(share: float) -> void:
+				sword.turn(smoothstep(0.0, 1.0, share), true)
+				game.vision.width_share = lerpf(1.0, home.thin_cone_share, smoothstep(0.0, 1.0, share)))
+			_do(home.gold_out_seconds, func(share: float) -> void:
+				game.vision.width_share = lerpf(home.thin_cone_share, 0.0, share))
+			_do(0.0, func(_share: float) -> void:
+				game.story.set_flag(game.EYE_AWAY_FLAG)
+				game.vision.advance_color(ConfigStore.vision.color_transition_seconds))
+			_do(home.pale_open_seconds, func(share: float) -> void:
+				game.vision.width_share = smoothstep(0.0, 1.0, share))
 			_do(home.dark_seconds, Callable())
 		_:
 			return false

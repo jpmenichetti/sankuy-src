@@ -19,7 +19,9 @@ const STONE_RADIUS := 0.5
 const BENCH_SIZE := Vector2(1.0, 0.55)
 const BED_SIZE := Vector2(BED_TILES, 0.95)
 const LINEN := Color(0.84, 0.8, 0.7)
-## His sitting picture, with his eyes closed: its upper part is the sleeper's head.
+## Him asleep under the blanket, standing on the bed to face the camera.
+const ASLEEP := "res://assets/ui/farmer_sleep.png"
+## Without that picture, the upper part of his sitting one is the sleeper's head.
 const SLEEPER := "res://assets/characters/farmer_rest.png"
 const SLEEPER_SHARE := 0.55
 
@@ -29,6 +31,8 @@ var kind := ""
 var allowed: Callable
 ## How high the seat is, in tiles.
 var seat := 0.0
+## Tests point it at a missing file.
+var asleep_path := ASLEEP
 var _sleeper: Node3D
 
 
@@ -79,12 +83,26 @@ func set_sleeper(on: bool) -> void:
 		_sleeper.visible = on
 
 
-## His head on the pillow, and the blanket raised over the rest of him.
+## Him asleep; while that picture is missing, his head on the pillow and the
+## blanket raised over the rest of him.
 func _build_sleeper(config: Resource) -> void:
 	_sleeper = Node3D.new()
 	_sleeper.name = "Sleeper"
 	_sleeper.visible = false
 	add_child(_sleeper)
+	if ResourceLoader.exists(asleep_path):
+		var asleep := Sprite3D.new()
+		asleep.name = "Asleep"
+		asleep.texture = load(asleep_path)
+		asleep.pixel_size = config.sleeper_tiles / asleep.texture.get_width()
+		asleep.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		asleep.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		asleep.shaded = false
+		# Lifted toward the camera, so the bed does not cut into it.
+		var toward: Vector3 = Vector3.ONE.normalized() * config.sleeper_lift_tiles
+		asleep.position = Vector3(BED_SHIFT - BED_TILES * 0.1, seat + 0.15, 0) + toward
+		_sleeper.add_child(asleep)
+		return
 	var hump := CapsuleMesh.new()
 	hump.radius = 0.2
 	hump.height = BED_TILES * 0.62

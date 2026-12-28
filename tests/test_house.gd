@@ -188,6 +188,11 @@ func test_skipping_the_last_image_ends_the_same_way() -> void:
 		assert_true(await _wait_until(func() -> bool: return not game.runner.is_playing(), 20), "over at once")
 		assert_true(game.story.has(game.EYE_AWAY_FLAG), "the eye is turned away")
 		assert_false(game.ulun.lying, "he is up")
+		await _frames(2)
+		if game.home_night.sword != null:
+			assert_true(game.home_night.sword._sword.showing_back, "its back to the room")
+		assert_false(game.vision.is_gold(), "and the cone pale")
+		assert_eq(game.vision.width_share, 1.0, "at its full width")
 		Engine.time_scale = 4.0
 		assert_true(await _wait_until(func() -> bool: return asked[0] == 1, 200), "and the game starts again")
 		Engine.time_scale = 1.0
@@ -268,3 +273,19 @@ func test_the_whole_chapter_in_one_run() -> void:
 	assert_true(await _wait_until(func() -> bool: return asked[0] == 1, 600), "a new game")
 	assert_false(game.story.all_flags().any(func(flag: String) -> bool: return flag.begins_with("chest:")), "no chest was needed")
 	await _stop(game)
+
+
+func test_lying_down_shows_him_asleep_in_the_bed_with_or_without_the_picture() -> void:
+	for path: String in [RestingPlace.ASLEEP, "res://assets/ui/nothing.png"]:
+		var bed: StaticBody3D = RestingPlace.new()
+		bed.asleep_path = path
+		bed.setup(Vector2i.ZERO, "bed", ConfigStore.rest, 1)
+		tree.root.add_child(bed)
+		var sleeper: Node3D = bed.get_node("Sleeper")
+		assert_false(sleeper.visible, "empty until he lies down")
+		bed.set_sleeper(true)
+		assert_true(sleeper.visible)
+		assert_eq(sleeper.has_node("Asleep"), path == RestingPlace.ASLEEP, "the picture, or the stand-in")
+		bed.set_sleeper(false)
+		assert_false(sleeper.visible, "and empty again")
+		bed.queue_free()
