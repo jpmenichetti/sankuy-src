@@ -1,7 +1,7 @@
 extends StaticBody3D
 ## The stone basin with the first scale. Grey water spills from it until the
 ## gold cone has rested on the scale long enough; then the scale is clean, and
-## it lights the room.
+## it lights the room until Ulun takes it.
 
 const LightCard := preload("res://systems/vision/light_card.gd")
 const Water := preload("res://scripts/props/water.gd")
@@ -14,6 +14,9 @@ const HEIGHT := 0.42
 
 ## From 0 (all grey) to 1 (clean).
 var clean := 0.0
+## The scale is gone from it.
+var taken := false
+var _shines_by_itself := false
 
 var _picture: MeshInstance3D
 var _material: ShaderMaterial
@@ -87,11 +90,34 @@ func set_clean(share: float) -> void:
 	clean = clampf(share, 0.0, 1.0)
 	_material.set_shader_parameter("clean", clean)
 	_light.light_energy = _config.scale_light_energy * clean
-	_light.visible = clean > 0.0
+	_light.visible = clean > 0.0 and not taken
+
+
+## Empty, with clear water and no light of its own.
+func set_taken() -> void:
+	taken = true
+	_picture.visible = false
+	set_clean(1.0)
+
+
+## The scale rises from the water in its light and floats to the hand of
+## `bearer`, then `done` is called.
+func float_to(bearer: Node3D, done: Callable) -> void:
+	var up: Vector3 = _picture.position + Vector3.UP * _config.take_rise_tiles
+	var hand: Vector3 = to_local(bearer.global_position + Vector3.UP * _config.take_hand_tiles)
+	_shines_by_itself = true
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_picture, "position", up, _config.take_rise_seconds)
+	tween.parallel().tween_property(_light, "position", up + Vector3.UP * 0.6, _config.take_rise_seconds)
+	tween.tween_property(_picture, "position", hand, _config.take_fly_seconds)
+	tween.parallel().tween_property(_light, "position", hand, _config.take_fly_seconds)
+	tween.parallel().tween_property(_picture, "scale", Vector3.ONE * _config.take_hand_size, _config.take_fly_seconds)
+	tween.tween_interval(_config.take_show_seconds)
+	tween.tween_callback(done)
 
 
 func card() -> Dictionary:
-	return {"feet": global_position + Vector3.UP * (HEIGHT + 0.06), "sprite": _picture, "half_width": _config.scale_tiles * 0.5, "height": _config.scale_tiles}
+	return {"feet": global_position + Vector3.UP * (HEIGHT + 0.06), "sprite": _picture, "half_width": _config.scale_tiles * 0.5, "height": _config.scale_tiles, "drawn": not taken, "lit": _shines_by_itself}
 
 
 func _process(_delta: float) -> void:

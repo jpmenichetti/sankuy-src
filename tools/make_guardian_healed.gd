@@ -16,6 +16,12 @@ func _initialize() -> void:
 		var body := Image.load_from_file(ProjectSettings.globalize_path(FROM % view))
 		body.convert(Image.FORMAT_RGBA8)
 		failed = _healed(body).save_png(OUT % view) != OK or failed
+	# The healed picture on its knees is drawn by hand, with the hand open; before
+	# that it kneels with both hands still shut, made from the grey one.
+	for pair: Array in [["rise", "healed_rise"], ["kneel", "healed_kneel_shut"]]:
+		var pose := Image.load_from_file(ProjectSettings.globalize_path("res://assets/characters/guardian_%s.png" % pair[0]))
+		pose.convert(Image.FORMAT_RGBA8)
+		failed = _healed(pose).save_png("res://assets/characters/guardian_%s.png" % pair[1]) != OK or failed
 	quit(1 if failed else 0)
 
 

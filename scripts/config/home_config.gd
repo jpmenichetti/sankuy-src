@@ -38,6 +38,11 @@ extends "res://scripts/config/config_base.gd"
 @export var lean_seconds: float = 1.2
 @export var lie_down_seconds: float = 1.2
 @export var turn_seconds: float = 1.6
+## As its eye turns away the cone narrows to this share of its width, takes this
+## long to go out, and then the pale cone takes this long to open.
+@export var thin_cone_share: float = 0.12
+@export var gold_out_seconds: float = 0.8
+@export var pale_open_seconds: float = 1.4
 ## With its eye to the wall, before the picture goes black.
 @export var dark_seconds: float = 3.0
 @export var black_fade_seconds: float = 2.5
@@ -59,7 +64,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "bucket_reach_tiles", 0.0, 2.0)
 	_clamp_field(report, "drink_seconds", 0.1, 60.0)
 	_clamp_field(report, "drink_squash", 0.0, 0.5)
-	for field in ["pause_seconds", "lean_seconds", "lie_down_seconds", "turn_seconds", "dark_seconds", "black_fade_seconds", "black_seconds"]:
+	for field in ["pause_seconds", "lean_seconds", "lie_down_seconds", "turn_seconds", "gold_out_seconds", "pale_open_seconds", "dark_seconds", "black_fade_seconds", "black_seconds"]:
 		_clamp_field(report, field, 0.0, 60.0)
+	_clamp_field(report, "thin_cone_share", 0.0, 1.0)
 	_clamp_field(report, "sword_lean_degrees", 0.0, 80.0)
 	return report

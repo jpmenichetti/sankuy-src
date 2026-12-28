@@ -43,6 +43,10 @@ extends "res://scripts/config/config_base.gd"
 @export var slab_texture_scale: float = 0.45
 @export var wood_color: Color = Color(0.5, 0.36, 0.24)
 @export var blanket_color: Color = Color(0.55, 0.25, 0.22)
+## The width of the picture of him asleep, and how far it is lifted toward the
+## camera so the bed does not cut into it.
+@export var sleeper_tiles: float = 1.05
+@export var sleeper_lift_tiles: float = 0.6
 
 
 func clamp_values() -> Array[String]:
@@ -57,6 +61,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "reach_tiles", 0.4, 3.0)
 	_clamp_field(report, "enemy_distance_tiles", 0.0, 50.0)
 	_clamp_field(report, "sitting_height_tiles", 0.2, 3.0)
+	_clamp_field(report, "sleeper_tiles", 0.2, 4.0)
+	_clamp_field(report, "sleeper_lift_tiles", 0.0, 3.0)
 	_clamp_field(report, "sit_forward_tiles", 0.0, 1.0)
 	_clamp_field(report, "lowered_tiles", 0.0, 1.5)
 	_clamp_field(report, "green_radius_tiles", 0.0, 5.0)

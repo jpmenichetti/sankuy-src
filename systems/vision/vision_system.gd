@@ -26,6 +26,8 @@ var _gold := false
 ## Below zero means "use vision.tres".
 var _dimming_override := -1.0
 var _range_override := -1.0
+## Narrows the cone below its width, down to nothing at 0.
+var width_share := 1.0
 ## How many scales widen the cone (each by the config's step).
 var scales := 0
 ## The same, but growing slowly after a new scale.
@@ -108,7 +110,7 @@ func refresh(caster: Object = null) -> void:
 		caster = _physics_caster()
 	var look: Vector3 = target.look_direction()
 	var origin := Vector2(target.global_position.x, target.global_position.z)
-	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, shown_angle(), openness)
+	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, maxf(shown_angle() * width_share, 1.0), openness)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
 

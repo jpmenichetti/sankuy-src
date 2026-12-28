@@ -72,7 +72,7 @@
       "name": "The way home",
       "map": "wood",
       "arrive": "from_shrine",
-      "adds": ["seen:shrine_scale", "seen:shrine_first_memory"]
+      "adds": ["seen:shrine_scale", "took:siltikalun:scale", "seen:shrine_scale_taken", "seen:shrine_first_memory"]
     },
     {
       "name": "Dusk on the farm",

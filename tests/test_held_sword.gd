@@ -211,3 +211,18 @@ func test_the_eye_glow_sits_on_the_eye_stone_and_fades_to_its_goal() -> void:
 	sword._process(5.0)
 	assert_false(eye.visible, "out again")
 	_cleanup()
+
+
+func test_its_back_has_no_eye_and_no_glow() -> void:
+	for path: String in [HeldSword.BACK, "res://assets/characters/nothing.png"]:
+		var sword: Node3D = HeldSword.new()
+		sword.back_path = path
+		tree.root.add_child(sword)
+		sword.eye_glow_goal = 0.8
+		assert_eq(sword.show_back(true), path == HeldSword.BACK, "swaps when the picture is there")
+		sword._process(10.0)
+		assert_false(sword.get_node("EyeGlow").visible, "no glow from behind")
+		sword.show_back(false)
+		sword._process(0.1)
+		assert_true(sword.get_node("EyeGlow").visible, "and it is back with the front")
+		sword.queue_free()

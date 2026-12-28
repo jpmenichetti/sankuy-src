@@ -24,6 +24,7 @@ extends "res://scripts/config/config_base.gd"
 @export var shield_ring_volume_db: float = -8.0
 @export var seal_break_volume_db: float = -3.0
 @export var water_clears_volume_db: float = -8.0
+@export var laughter_volume_db: float = -9.0
 @export var bucket_volume_db: float = -8.0
 @export var stone_scrape_volume_db: float = -6.0
 ## A heart chest: opening, the heart coming out, each heart filling.

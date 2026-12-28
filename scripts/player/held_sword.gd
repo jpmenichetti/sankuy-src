@@ -12,10 +12,18 @@ const GLOW_SHADER := preload("res://scripts/spirit/eye_glow.gdshader")
 ## Like the spirit, the glow is drawn after the dimming (priority 0).
 const GLOW_RENDER_PRIORITY := 11
 const PICTURE := "res://assets/characters/nilpauyki_awake.png"
+const BACK := "res://assets/characters/nilpauyki_back.png"
 
 var config: Resource
 ## The picture to use. Tests point it at a missing file.
 var picture_path := PICTURE
+## Its back, which has no eye. Tests point it at a missing file.
+var back_path := BACK
+## Its back is toward the camera: no eye, no glow.
+var showing_back := false
+## The side last asked for, or null, and whether there was a picture to swap.
+var _asked_back: Variant = null
+var _swapped := false
 ## The camera whose orientation the sword copies. Set by Ulun each frame.
 var camera: Camera3D
 ## Seconds into the swing (sweep, then follow-through), or -1 when there is none.
@@ -102,13 +110,25 @@ func _process(delta: float) -> void:
 	var spirit: Resource = ConfigStore.spirit
 	var step: float = spirit.glow_strength * delta / spirit.glow_fade_seconds if spirit.glow_fade_seconds > 0.0 else INF
 	_eye_glow = move_toward(_eye_glow, eye_glow_goal, step)
-	_eye.visible = _eye_glow > 0.0
+	_eye.visible = _eye_glow > 0.0 and not showing_back
 	if not _eye.visible:
 		return
 	(_eye.mesh as QuadMesh).size = Vector2.ONE * spirit.glow_radius_tiles * 2.0
 	var material: ShaderMaterial = _eye.material_override
 	material.set_shader_parameter("glow_color", spirit.glow_color)
 	material.set_shader_parameter("strength", _eye_glow)
+
+
+## Turns it to show its back or its front. False while there is no picture of
+## its back, and the front stays.
+func show_back(on: bool) -> bool:
+	showing_back = on
+	if _asked_back != on:
+		_asked_back = on
+		_swapped = uses_picture and ResourceLoader.exists(back_path)
+		if _swapped:
+			(_picture as Sprite3D).texture = load(back_path if on else picture_path)
+	return _swapped
 
 
 ## Places and turns the sword for this frame, its grip on `hand` (a spot in the
@@ -144,6 +164,7 @@ func _build_picture() -> void:
 	_eye.position = Vector3(0.0, (config.grip_fraction - config.eye_fraction) * config.picture_height_tiles, 0.02)
 	if _picture != null:
 		_picture.queue_free()
+	_asked_back = null # the new picture shows the front
 	if ResourceLoader.exists(picture_path):
 		var texture: Texture2D = load(picture_path)
 		var sprite := Sprite3D.new()

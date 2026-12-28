@@ -16,6 +16,9 @@ const VIEWS := ["front", "front_side", "side", "back_side", "back"]
 ## How far apart the layers are, in tiles toward the camera.
 const LAYER := 0.005
 
+## A new picture of it getting up or going down has swapped in.
+signal stepped
+
 var config: Resource
 var view := "front"
 var flipped := false
@@ -27,7 +30,7 @@ var lean_degrees := 0.0
 var shield_raise := 0.0
 var uses_pictures := false
 var reveal_state: int = EnemyReveal.SHOWN
-## On its knees, before the fight and after it.
+## On its knees, or on the way there, before the fight and after it.
 var kneeling := false
 ## The grey has burnt off: its cracks are dark.
 var healed := false
@@ -46,7 +49,16 @@ var _fog: Sprite3D
 var _flash: Sprite3D
 var _crack: MeshInstance3D
 var _facing_view: Facing
-var _sink := 0.0
+## "stand", "rise" (halfway), "kneel_shut" (hands closed) or "kneel".
+var _pose := "stand"
+## The poses still to pass through, as [pose, seconds, trembles].
+var _steps: Array = []
+var _step_left := 0.0
+var _trembling := false
+var _moving := false
+var _time := 0.0
+var _since_swap := 1000.0
+var _dust_texture: Texture2D
 var _glow := 0.0
 var _flash_left := 0.0
 var _rock := 0.0
@@ -89,7 +101,7 @@ func setup(guardian_config: Resource, picture_dir := CHARACTER_DIR) -> void:
 		var body := _load(picture_dir + "guardian_body_%s.png" % shown)
 		if body:
 			_bodies[shown] = body
-	for extra: String in VIEWS.map(func(shown: String) -> String: return "healed_" + shown) + ["kneel", "healed_kneel"]:
+	for extra: String in VIEWS.map(func(shown: String) -> String: return "healed_" + shown) + ["kneel", "healed_kneel", "healed_kneel_shut", "rise", "healed_rise"]:
 		var picture := _load(picture_dir + "guardian_%s.png" % extra)
 		if picture:
 			_bodies[extra] = picture
@@ -132,16 +144,117 @@ func follow(brain: RefCounted, speed: float, delta: float) -> void:
 	_rock = _rock + delta / config.step_seconds if speed > 0.05 else 0.0
 	lean_degrees = pose["lean"] + sin(_rock * PI) * config.walk_rock_degrees
 	shield_raise = move_toward(shield_raise, 1.0 if brain.is_shielded() else 0.0, delta / maxf(config.shield_seconds, 0.001))
-	_sink = move_toward(_sink, config.kneel_tiles if kneeling else 0.0, delta * 1.2)
+	_advance(delta)
 	_glow = move_toward(_glow, 1.0 if brain.is_crack_open() else 0.0, delta * 6.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_fade = move_toward(_fade, 1.0 if reveal_state == EnemyReveal.SHOWN else 0.0, delta / maxf(ConfigStore.vision.reveal_fade_seconds, 0.001))
 
 
-## On its knees or up at once, not little by little.
+## Gets up: it trembles, pushes itself halfway, then stands.
+func stand_up() -> void:
+	kneeling = false
+	var step: float = config.rise_step_seconds
+	_move([["kneel", step, true], ["rise", step, false], ["stand", step, false]])
+
+
+## Goes to its knees, slower; the hand it holds out opens last.
+func go_down() -> void:
+	kneeling = true
+	var step: float = config.kneel_step_seconds
+	_move([["stand", step, false], ["rise", step, false], ["kneel_shut", step, false]])
+
+
+func is_moving() -> bool:
+	return _moving
+
+
+## On its feet and done getting there.
+func is_up() -> bool:
+	return not kneeling and not _moving
+
+
+## Holds one of the poses, for tools/arm_sheet.gd.
+func show_pose(pose: String) -> void:
+	_pose = pose
+
+
+## On its knees or up at once.
 func settle() -> void:
-	_sink = config.kneel_tiles if kneeling else 0.0
+	_steps.clear()
+	_moving = false
+	_trembling = false
+	_pose = "kneel" if kneeling else "stand"
+	_since_swap = 1000.0
 	_fade = 1.0 if reveal_state == EnemyReveal.SHOWN else 0.0
+
+
+func _move(steps: Array) -> void:
+	_steps = steps
+	_moving = true
+	_next_step()
+
+
+func _next_step() -> void:
+	var step: Array = _steps.pop_front()
+	_pose = step[0]
+	_step_left = step[1]
+	_trembling = step[2]
+	_since_swap = 0.0
+	if not kneeling:
+		_puff()
+	stepped.emit()
+
+
+func _advance(delta: float) -> void:
+	_time += delta
+	_since_swap += delta
+	if not _moving:
+		return
+	_step_left -= delta
+	if _step_left > 0.0:
+		return
+	if not _steps.is_empty():
+		_next_step()
+		return
+	var last := _pose
+	settle()
+	if _pose != last:
+		_since_swap = 0.0
+		stepped.emit()
+
+
+## Dust falls from it.
+func _puff() -> void:
+	if not is_inside_tree() or reveal_state != EnemyReveal.SHOWN:
+		return
+	if _dust_texture == null:
+		var fade := Gradient.new()
+		fade.set_color(0, config.dust_color)
+		fade.set_color(1, Color(config.dust_color, 0.0))
+		var disc := GradientTexture2D.new()
+		disc.gradient = fade
+		disc.fill = GradientTexture2D.FILL_RADIAL
+		disc.fill_from = Vector2(0.5, 0.5)
+		disc.fill_to = Vector2(0.5, 0.0)
+		disc.width = 64
+		disc.height = 64
+		_dust_texture = disc
+	for i in config.dust_puffs:
+		var puff := Sprite3D.new()
+		puff.name = "Dust"
+		puff.texture = _dust_texture
+		puff.shaded = false
+		# A blended puff would be painted over by the dimming.
+		puff.alpha_cut = SpriteBase3D.ALPHA_CUT_HASH
+		puff.pixel_size = config.dust_tiles / 64.0
+		var across: float = (i + 0.5) / config.dust_puffs - 0.5
+		var high: float = config.height_tiles * (0.4 + 0.35 * fposmod(i * 0.37, 1.0))
+		puff.position = Vector3(across * config.card_half_width_tiles * 1.4, high, LAYER * 8.0)
+		_card.add_child(puff)
+		var fall := puff.create_tween().set_parallel()
+		fall.tween_property(puff, "position:y", high * 0.3, config.dust_seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		fall.tween_property(puff, "modulate:a", 0.0, config.dust_seconds).set_ease(Tween.EASE_IN)
+		fall.chain().tween_callback(puff.queue_free)
 
 
 func flash() -> void:
@@ -169,8 +282,13 @@ func card() -> Dictionary:
 ## Turns the card to the camera and puts every part in its place.
 func refresh() -> void:
 	var side := -1.0 if flipped else 1.0
-	_card.basis = _facing_basis().rotated(_facing_basis().z, -deg_to_rad(lean_degrees * side))
-	_card.position.y = 0.0 if _kneeling_picture() != "" else -_sink
+	var facing := _facing_basis()
+	var squash: float = config.settle_squash * clampf(1.0 - _since_swap / maxf(config.settle_seconds, 0.001), 0.0, 1.0)
+	_card.basis = facing.rotated(facing.z, -deg_to_rad(lean_degrees * side)) * Basis.from_scale(Vector3(1.0 + squash, 1.0 - squash, 1.0))
+	var whole := _pose_picture()
+	var sunk: float = 0.0 if whole != "" or _pose == "stand" else config.kneel_tiles * (0.5 if _pose == "rise" else 1.0)
+	var shake: float = sin(_time * config.tremble_speed) * config.tremble_tiles if _trembling else 0.0
+	_card.position = facing.x * shake + Vector3(0.0, -sunk, 0.0)
 	var away := shown_view() == "back"
 	var shoulder := _shoulder()
 	_arm.position = _spot(Vector2(shoulder.x, shoulder.y), -LAYER if shoulder.z > 0.5 else LAYER)
@@ -179,27 +297,27 @@ func refresh() -> void:
 	_arm.rotation.z = deg_to_rad(arm_degrees) * side * (1.0 if away else -1.0)
 	# The forearm carries the shield, which stays upright. Healed, it holds out
 	# its empty hand.
-	var bend: float = deg_to_rad(-config.held_out_degrees if hand_out else config.shield_raised_degrees * shield_raise)
+	var opened := hand_out and not _moving
+	var bend: float = deg_to_rad(-config.held_out_degrees if opened else config.shield_raised_degrees * shield_raise)
 	var toward := -1.0 if away else 1.0
 	var elbow := _seen_from(config.elbow, away)
 	_forearm.position = _spot(elbow, LAYER * 3.0)
 	_forearm.rotation.z = -bend * side
 	_shield.position = _spot(elbow + (config.shield_on_arm.rotated(bend) * Vector2(toward, 1.0)), LAYER * 4.0 * toward)
 	_shield.visible = true
-	if hand_out:
+	if opened:
 		_shield.position = _spot(config.shield_put_down, -LAYER * 2.0)
 	_update_crack(away)
 	if not uses_pictures:
 		_card.visible = reveal_state != EnemyReveal.HIDDEN
 		return
-	var whole := _kneeling_picture()
 	var key := whole if whole != "" else _picture_key()
 	if whole == "" and healed and _bodies.has("healed_" + key):
 		key = "healed_" + key
-	var wide := _width() if whole == "" else 1.0
+	var tall := _pose_height(whole)
 	_body.texture = _bodies[key]
 	_body.flip_h = flipped
-	_body.scale.x = wide
+	_body.scale = Vector3(tall, tall, 1.0)
 	_mirror(_arm.get_child(0), config.arm_pivot)
 	_mirror(_forearm.get_child(0), config.elbow)
 	_arm.visible = whole == ""
@@ -209,16 +327,18 @@ func refresh() -> void:
 	if _stone.visible:
 		_stone.texture = _shoulder_stone(key)
 		_stone.flip_h = flipped
-		_stone.scale.x = wide
-	_fog.texture = DeerVisuals._blurred_copy(_body.texture, ConfigStore.vision.fog_shape_blur)
-	_flash.texture = DeerVisuals._white_copy(_body.texture)
-	_flash.pixel_size = _tiles_per_pixel() * config.picture_pixels / _flash.texture.get_height()
-	_flash.offset.y = _flash.texture.get_height() / 2.0
 	for sprite in [_fog, _flash]:
 		sprite.flip_h = flipped
-		sprite.scale.x = wide
+		sprite.scale = Vector3(tall, tall, 1.0)
 	_fog.visible = reveal_state == EnemyReveal.FOG
 	_flash.visible = _flash_left > 0.0 and reveal_state == EnemyReveal.SHOWN
+	# Their copies of the picture are made only when they are seen.
+	if _fog.visible:
+		_fog.texture = DeerVisuals._blurred_copy(_body.texture, ConfigStore.vision.fog_shape_blur)
+	if _flash.visible:
+		_flash.texture = DeerVisuals._white_copy(_body.texture)
+		_flash.pixel_size = _tiles_per_pixel() * config.picture_pixels / _flash.texture.get_height()
+		_flash.offset.y = _flash.texture.get_height() / 2.0
 	for part: Sprite3D in [_body, _stone, _arm.get_child(0), _forearm.get_child(0), _shield]:
 		part.modulate.a = _fade
 		part.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if _fade >= 1.0 else SpriteBase3D.ALPHA_CUT_HASH
@@ -240,33 +360,34 @@ func _picture_key() -> String:
 	return view if _bodies.has(view) else shown_view()
 
 
-## The picture of the whole guardian on its knees, once it is drawn, or "".
-func _kneeling_picture() -> String:
-	var key := "healed_kneel" if healed else "kneel"
-	return key if kneeling and _bodies.has(key) else ""
+## The picture of the whole guardian halfway or on its knees, once it is drawn,
+## or "".
+func _pose_picture() -> String:
+	if _pose == "stand":
+		return ""
+	var key := _pose
+	if key == "kneel_shut" and not healed:
+		key = "kneel"
+	if healed:
+		key = "healed_" + key
+	return key if _bodies.has(key) else ""
 
 
-## How wide the picture is drawn: less when it stands in for a view between.
-func _width() -> float:
-	if _picture_key() == view:
+## The share of its standing height that a whole-pose picture is drawn at.
+func _pose_height(whole: String) -> float:
+	if whole == "":
 		return 1.0
-	return config.side_width if view == "side" else config.diagonal_width
+	return config.rising_height if _pose == "rise" else config.kneeling_height
 
 
 ## The shoulder (x, y, behind) on the picture that is up.
 func _shoulder() -> Vector3:
-	var at: Vector3 = config.shoulder(_picture_key() if uses_pictures else "front")
-	return Vector3(_narrowed(at.x), at.y, at.z)
+	return config.shoulder(_picture_key() if uses_pictures else "front")
 
 
 ## A point of the front picture, on the other side when it is seen from behind.
 func _seen_from(point: Vector2, away: bool) -> Vector2:
-	return Vector2(_narrowed(config.picture_pixels - point.x if away else point.x), point.y)
-
-
-func _narrowed(x: float) -> float:
-	var middle: float = config.picture_pixels / 2.0
-	return middle + (x - middle) * _width() if uses_pictures else x
+	return Vector2(config.picture_pixels - point.x if away else point.x, point.y)
 
 
 ## The open crack shines through the dark. From the front only its light shows,
@@ -275,7 +396,7 @@ func _update_crack(away: bool) -> void:
 	_crack.visible = _glow > 0.0
 	if not _crack.visible:
 		return
-	_crack.position = _spot(Vector2(_narrowed(config.crack_spot.x), config.crack_spot.y), LAYER * 5.0 if away else -0.3)
+	_crack.position = _spot(config.crack_spot, LAYER * 5.0 if away else -0.3)
 	(_crack.mesh as QuadMesh).size = Vector2(0.6 if away else 1.1, 1.0) * config.crack_glow_tiles
 	_crack.material_override.render_priority = DeerVisuals.FOG_RENDER_PRIORITY + (1 if away else -1)
 	_crack.material_override.set_shader_parameter("line_width", 0.08 if away else 0.0)
