@@ -15,8 +15,8 @@ One special-pose picture per library entry. Each pose shows what the character's
 Notes for Claude Code:
 
 - These appear only in the library, on the menu's own background. They are not used in the world and have no other views.
-- Until one arrives, use the character's front view (`nilpauyki_awake` for Kalunuyki, a plain shape for Sanki).
-- Never show Kalunuyki's own portrait in the library (spec, section 5b).
+- Until one arrives, use the character's front view (`nilpauyki_awake` for the sword, a plain shape for Sanki).
+- The Kalunuyki entry shows the spirit in plain robes (`library_kalunuyki_spirit.png`, a trimmed copy of `kalunuyki_spirit_front.png`), never his armored portrait. The sword picture, `library_kalunuyki.png`, is also copied to `library_nilpauyki.png` for the sword's own entry: copy it again if it is re-imported.
 
 ## Prompt 1 — library_ulun.png
 Attach farmer_front.png as a reference image, then paste:

@@ -329,7 +329,7 @@ Approved 2026-12-24. Built in M4b.
 - One entry per character: a picture in a special pose, the name with its icon, **what the name means**, and a short background that grows with the story.
 - M4b has 🌱 Ulun, 🌸 Ñay, 🌧️ Yalan, 🪣 Kalnal, 👁️ Kalunuyki and 🐍 Sanki. Characters not met yet don't appear.
 - **The text is what Ulun believes, in his own words, never the truth.** Nothing may reveal who 👁️ Kalunuyki is, or that the hills are 🐍 Sanki.
-- 👁️ Kalunuyki's picture is the sword, never his portrait.
+- 👁️ Kalunuyki's picture is the spirit the player sees, in plain robes, never his armored portrait. 🗡️ Nilpauyki has its own entry with the sword.
 - Approved texts and the moment each one appears: `library.md`. In the game they live in `library/`, never in code.
 - Pictures: `assets/requests/library_portraits.md`. Map: `assets/requests/valley_map.md`. Until they arrive, the characters' front views and a plain drawn map stand in.
 - Like all progress, discoveries are lost on quitting until M6 adds saving.
