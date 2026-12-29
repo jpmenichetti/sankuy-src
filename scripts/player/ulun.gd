@@ -10,6 +10,7 @@ const PlayerConfig := preload("res://scripts/config/player_config.gd")
 const Sword := preload("res://scripts/combat/sword.gd")
 const Health := preload("res://scripts/combat/health.gd")
 const HeldSword := preload("res://scripts/player/held_sword.gd")
+const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 
 const CHARACTER_DIR := "res://assets/characters/"
@@ -43,6 +44,8 @@ var sword: RefCounted
 var controls_enabled := true
 ## How far his picture is lowered (negative), for walking down steps.
 var visual_drop := 0.0
+## True from the moment he goes to a seat until he is back from it.
+var at_seat := false
 ## True while he sits with his eyes closed.
 var resting := false
 ## Set while something else moves him on his feet, so that he walks.
@@ -420,11 +423,11 @@ func _update_sprite(delta: float) -> void:
 	if moving and not has_cycle and not armed:
 		_bob_time += delta
 		var hop := absf(sin(_bob_time * PI * config.bob_hz))
-		_sprite.position.y = hop * config.bob_amplitude
+		_sprite.position = Vector3(0.0, hop * config.bob_amplitude, 0.0)
 		_sprite.scale = Vector3(1.0 + hop * config.walk_squash, 1.0 - hop * config.walk_squash, 1.0)
 	else:
 		_bob_time = 0.0
-		_sprite.position.y = 0.0
+		_sprite.position = Vector3.ZERO
 		_sprite.scale = Vector3.ONE
 	_sprite.scale.x *= ConfigStore.character_widths.scale_for("ulun", String(_sprite.animation).trim_prefix(ARMED))
 	# The swing's arc, and a short squash where the swing isn't drawn.
@@ -439,6 +442,8 @@ func _update_sprite(delta: float) -> void:
 		else:
 			_show_arc(_swing_elapsed / ConfigStore.sword_look.sweep_seconds)
 	_sprite.position.y += visual_drop
+	if at_seat or _is_in_front_of_a_seat():
+		_sprite.position += _toward_camera() * ConfigStore.rest.seat_lift_tiles
 	_lean_into_swing()
 	# Blinks while he can't be hurt; pictures can't fade, so it turns on and off.
 	if health.is_unhurtable():
@@ -476,6 +481,24 @@ func _show_armed(moving: bool) -> void:
 		_sprite.play(wanted)
 
 
+## The way to the camera. A picture drawn that way is nearer, so what is beside
+## him does not cut into it, and the camera has no perspective, so it stays in
+## the same place on screen.
+func _toward_camera() -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	return camera.global_basis.z if camera else Vector3.ZERO
+
+
+## True when he is close to a stone, bench or bed, on the camera's side of it.
+func _is_in_front_of_a_seat() -> bool:
+	var toward := _toward_camera()
+	for place in get_tree().get_nodes_in_group(RestingPlace.GROUP):
+		if place.edge_distance(ground_position()) <= ConfigStore.rest.front_reach_tiles \
+				and place.is_in_front(ground_position(), Vector2(toward.x, toward.z)):
+			return true
+	return false
+
+
 ## Sitting with his eyes closed, or his front picture lowered while the sitting
 ## one is missing.
 func _show_resting() -> void:
@@ -486,7 +509,8 @@ func _show_resting() -> void:
 	_sprite.visible = true
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_sprite.basis = Basis.from_scale(Vector3.ONE * (rest.sitting_height_tiles / config.sprite_height_tiles if drawn else 1.0))
-	_sprite.position.y = 0.0 if drawn else -rest.lowered_tiles
+	_sprite.position = _toward_camera() * rest.seat_lift_tiles
+	_sprite.position.y += 0.0 if drawn else -rest.lowered_tiles
 	_arc.visible = false
 	_swing_left = 0.0
 	held_sword.visible = false
@@ -543,7 +567,7 @@ func _picture_spot(point: Vector2, size: Vector2) -> Vector3:
 	if facing.flipped:
 		x = -x
 	var card := _card_basis(_lean_degrees())
-	return global_position + Vector3(0.0, _sprite.position.y, 0.0) + card * Vector3(x * _sprite.scale.x, y * _sprite.scale.y, 0.0)
+	return global_position + _sprite.position + card * Vector3(x * _sprite.scale.x, y * _sprite.scale.y, 0.0)
 
 
 ## He leans into a swing only where the swing isn't drawn.

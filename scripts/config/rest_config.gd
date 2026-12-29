@@ -27,6 +27,12 @@ extends "res://scripts/config/config_base.gd"
 @export var sitting_height_tiles: float = 1.37
 ## How far in front of the stone's middle his feet are.
 @export var sit_forward_tiles: float = 0.62
+## How far his picture is drawn toward the camera while he is at a seat or in
+## front of one, so the bed, bench or stone does not cut into it. It does not
+## move on screen.
+@export var seat_lift_tiles: float = 1.2
+## How close to a seat's edge that starts.
+@export var front_reach_tiles: float = 0.9
 ## How far his front picture is lowered while there is no sitting picture.
 @export var lowered_tiles: float = 0.35
 ## How far the patch that is still green reaches around the stone, on average:
@@ -64,6 +70,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sleeper_tiles", 0.2, 4.0)
 	_clamp_field(report, "sleeper_lift_tiles", 0.0, 3.0)
 	_clamp_field(report, "sit_forward_tiles", 0.0, 1.0)
+	_clamp_field(report, "seat_lift_tiles", 0.0, 3.0)
+	_clamp_field(report, "front_reach_tiles", 0.0, 3.0)
 	_clamp_field(report, "lowered_tiles", 0.0, 1.5)
 	_clamp_field(report, "green_radius_tiles", 0.0, 5.0)
 	_clamp_field(report, "slab_texture_scale", 0.05, 5.0)

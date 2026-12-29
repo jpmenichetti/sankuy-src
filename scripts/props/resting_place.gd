@@ -19,6 +19,7 @@ const STONE_RADIUS := 0.5
 const BENCH_SIZE := Vector2(1.0, 0.55)
 const BED_SIZE := Vector2(BED_TILES, 0.95)
 const LINEN := Color(0.84, 0.8, 0.7)
+const GROUP := "resting_places"
 ## Him asleep under the blanket, standing on the bed to face the camera.
 const ASLEEP := "res://assets/ui/farmer_sleep.png"
 ## Without that picture, the upper part of his sitting one is the sleeper's head.
@@ -75,6 +76,7 @@ func setup(cell: Vector2i, place_kind: String, config: Resource, layers: int) ->
 			_add_box(Vector3(0.34, 0.12, 0.62), Vector3(BED_SHIFT - BED_TILES * 0.36, seat + 0.14, 0), _material(LINEN.lightened(0.3), ""))
 			_build_sleeper(config)
 	add_to_group(Chest.GROUP)
+	add_to_group(GROUP)
 
 
 ## Shows or hides him lying in the bed.
@@ -145,6 +147,17 @@ func edge_distance(point: Vector2) -> float:
 	var size := BED_SIZE if kind == "bed" else BENCH_SIZE
 	from.x -= BED_SHIFT if kind == "bed" else 0.0
 	return (from.abs() - size / 2.0).max(Vector2.ZERO).length()
+
+
+## True when `point` is not behind it, as seen by a camera that lies `toward`
+## from it on the ground.
+func is_in_front(point: Vector2, toward: Vector2) -> bool:
+	var from := point - ground_position()
+	if kind == "stone":
+		return from.dot(toward) >= 0.0
+	var size := BED_SIZE if kind == "bed" else BENCH_SIZE
+	from.x -= BED_SHIFT if kind == "bed" else 0.0
+	return (from - from.clamp(-size / 2.0, size / 2.0)).dot(toward) >= 0.0
 
 
 func head_height() -> float:
