@@ -169,6 +169,31 @@ func test_he_stays_nearer_the_camera_until_he_is_back_from_the_seat() -> void:
 	await _stop(game)
 
 
+func test_the_sword_leans_beside_him_only_while_he_sits_with_it() -> void:
+	var game := await _game()
+	game.story.set_flag("has_sword")
+	var ulun: Node3D = game.ulun
+	ulun.resting = true
+	ulun._update_sprite(0.1)
+	assert_true(ulun.resting_sword.visible and not ulun.held_sword.visible, "beside him, not in his hand")
+	assert_true(game.vision.target == ulun, "the cone stays his")
+	var to_right: float = (ulun.resting_sword.global_position - ulun.global_position).dot(ulun.get_viewport().get_camera_3d().global_basis.x)
+	assert_true(to_right > 0.3, "to one side of him")
+	ulun.resting = false
+	ulun._update_sprite(0.1)
+	ulun._update_held_sword()
+	assert_true(ulun.held_sword.visible and not ulun.resting_sword.visible, "back in his hand")
+	ulun.hands_empty = true
+	ulun.resting = true
+	ulun._update_sprite(0.1)
+	assert_false(ulun.resting_sword.visible, "it is already leaning by the door")
+	ulun.hands_empty = false
+	game.story.clear_flag("has_sword")
+	ulun._update_sprite(0.1)
+	assert_false(ulun.resting_sword.visible, "not before he finds it")
+	await _stop(game)
+
+
 func test_a_resting_place_needs_a_known_kind_and_a_floor_tile() -> void:
 	for case in [['{"resting_places": [{"at": [1, 2], "kind": "sofa"}]}', "line 1, column 2"], ['{"resting_places": [{"at": [1, 3], "kind": "bed"}]}', "line 1, column 3"]]:
 		var companion := Companion.parse(case[0], Grid.parse("P.#", "m.txt"), "m.json")
