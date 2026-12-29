@@ -441,8 +441,6 @@ func _plain_text(text: String) -> String:
 	return out
 
 
-## Who is speaking: the villager with that name, else Ulun (he is also the
-## one whose sword Kalunuyki speaks from).
 ## Gives all game text the font from config/text.tres and sizes the map name.
 func _apply_text_theme() -> void:
 	TextTheme.apply(get_window(), ConfigStore.text)

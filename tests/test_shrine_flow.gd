@@ -393,6 +393,27 @@ func test_walking_through_without_looking_back_plays_only_the_second_scene() -> 
 	await _stop(game)
 
 
+func test_the_sword_on_the_altar_brightens_under_the_cone_and_goes_dark_again() -> void:
+	var game := await _game("ruins", ["seen:ruins_sword_wakes"])
+	var altar: Node = game.get_tree().get_nodes_in_group("dark_pictures").filter(func(node: Node) -> bool: return "id" in node and node.id == "Altar")[0]
+	var at: Vector2 = altar.ground_position()
+	# A small lamp, so two steps away is already far from it.
+	game.carried_light.omni_range = 2.0
+	game.ulun.teleport(Vector3(at.x - 2.0, 0.0, at.y))
+	_look(game, Vector2.RIGHT)
+	await _frames(60)
+	assert_true(altar.brightness() >= ConfigStore.vision.dark_picture_seen - 0.001, "clear in the cone: %s" % altar.brightness())
+	_look(game, Vector2.LEFT)
+	await _frames(2)
+	assert_true(altar.brightness() > 0.3, "it fades, not jumps")
+	await _frames(60)
+	assert_true(altar.brightness() < 0.2, "dark with the cone gone: %s" % altar.brightness())
+	game.carried_light.visible = false
+	await _frames(2)
+	assert_eq(altar.brightness(), 1.0, "as drawn outside a dark room")
+	await _stop(game)
+
+
 func test_statues_out_of_the_light_are_dark() -> void:
 	var game := await _game("siltikalun@from_wood", IN_THE_HALL)
 	await _frames(90)

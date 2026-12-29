@@ -191,3 +191,18 @@ func test_walking_pictures_step_and_leave_the_arm_and_shield_where_they_were() -
 	assert_true(absf(guardian.lean_degrees) > 0.1, "rocks as before")
 	camera.free()
 	guardian.free()
+
+
+func test_front_walking_pictures_lose_the_forearm_like_the_standing_one() -> void:
+	var guardian := _guardian()
+	var frames := _frames_in_four_shades()
+	guardian.set_walk("front", frames)
+	var area: Rect2 = Rect2(ConfigStore.guardian.forearm[0], Vector2.ZERO)
+	for point: Vector2 in ConfigStore.guardian.forearm:
+		area = area.expand(point)
+	var middle := Vector2i(area.get_center())
+	var cut: Image = guardian._walks["front"][0].get_image()
+	assert_true(Geometry2D.is_point_in_polygon(Vector2(middle), ConfigStore.guardian.forearm), "a spot on the forearm")
+	assert_true(cut.get_pixelv(middle).a < 0.5, "is cut away")
+	assert_true(cut.get_pixel(10, 10).a > 0.5, "and the rest stays")
+	guardian.free()

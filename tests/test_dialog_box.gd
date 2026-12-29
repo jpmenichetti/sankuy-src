@@ -148,6 +148,7 @@ func test_the_bubble_stays_off_the_wider_area_only_when_it_fits() -> void:
 	box.keep_clear(speaker, both)
 	box._process(0.0)
 	assert_true(panel.position.y + panel.size.y < both.position.y, "off both when there is room")
+	assert_almost(box.get_node("Pointer").polygon[2].y, speaker.position.y - box.config.bubble_gap, 0.01, "and the tip still reaches the speaker")
 	box.keep_clear(speaker, Rect2(560, 40, 220, screen.y - 80.0))
 	box._process(0.0)
 	assert_false(Rect2(panel.position, panel.size).intersects(speaker), "off the speaker when there is not")

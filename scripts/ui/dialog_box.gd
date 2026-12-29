@@ -422,11 +422,12 @@ func _place_clear(area: Rect2, left: float, panel_size: Vector2, screen: Vector2
 	if not _below:
 		var top := maxf(0.0, area.position.y - taken)
 		_panel.position = Vector2(left, top)
-		_draw_pointer(left, top + panel_size.y - 2.0, top + panel_size.y + pointer_h)
+		# The tip goes on to the speaker when the bubble is higher up, off the wider area.
+		_draw_pointer(left, top + panel_size.y - 2.0, maxf(top + panel_size.y + pointer_h, _clear_area.position.y - config.bubble_gap))
 	else:
 		var top := minf(screen.y - margin - panel_size.y, area.end.y + config.bubble_gap + pointer_h)
 		_panel.position = Vector2(left, top)
-		_draw_pointer(left, top + 2.0, top - pointer_h)
+		_draw_pointer(left, top + 2.0, minf(top - pointer_h, _clear_area.end.y + config.bubble_gap))
 
 
 ## A triangle from the bubble's edge to a tip under (or over) the anchor.

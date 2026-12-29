@@ -7,6 +7,8 @@ extends RefCounted
 ## A picture joins the group and has `ground_position()`, `show_light(amount)`
 ## and `brightness()`; `light_points()` when its middle is not what is looked at.
 
+const WatchingStatue := preload("res://scripts/props/watching_statue.gd")
+
 const GROUP := "dark_pictures"
 ## Set on a picture once it has had its first value, which it takes at once.
 const LIT := "dark_lit"
@@ -32,11 +34,15 @@ static func light(game: Node, delta: float) -> void:
 		picture.show_light(amount)
 
 
-## The cone touches its middle, a side of it, or the edge that faces Ulun (its
-## own body may hide the rest).
+## The cone touches its middle or a side of it. A solid thing may hide its own
+## middle, so the edge that faces Ulun counts too; not for a watching statue,
+## which must look unseen whenever the puzzle says it is.
 static func _is_seen(game: Node, picture: Node, right: Vector2) -> bool:
-	var half: float = ConfigStore.vision.dark_picture_half_width_tiles
+	var statue := picture is WatchingStatue
+	var half: float = ConfigStore.puzzle.statue_half_width_tiles if statue else ConfigStore.vision.dark_picture_half_width_tiles
 	var points: Array = picture.light_points() if picture.has_method("light_points") else [picture.ground_position()]
 	return points.any(func(point: Vector2) -> bool:
-		var near: Vector2 = point.move_toward(game.ulun.ground_position(), half)
-		return [point, point - right * half, point + right * half, near].any(game.vision.visibility.is_point_visible))
+		var looked_at := [point, point - right * half, point + right * half]
+		if not statue:
+			looked_at.append(point.move_toward(game.ulun.ground_position(), half))
+		return looked_at.any(game.vision.visibility.is_point_visible))
