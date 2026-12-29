@@ -10,6 +10,7 @@ extends Node3D
 ## conditions pass, triggers and exits watch Ulun's cell, and the sword flag
 ## decides whether he can attack and whether the cone is gold.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const Effects := preload("res://scripts/props/effects.gd")
 const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
@@ -319,6 +320,7 @@ func _process(_delta: float) -> void:
 		return
 	_update_objective()
 	_update_eye_glow()
+	DarkPictures.light(self, _delta)
 	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
 	if runner.is_playing():
 		talk_prompt.hide_prompt()

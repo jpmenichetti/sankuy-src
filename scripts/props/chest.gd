@@ -3,6 +3,7 @@ extends StaticBody3D
 ## open chest stays open. This is only the chest and its pictures; what happens
 ## while it opens is in chest_opening.gd.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
 const PICTURES := "res://assets/characters/chest_open_%d.png"
 const FRAMES := 4
@@ -39,6 +40,7 @@ func setup(cell: Vector2i, chest_id: String, layers: int, pictures := PICTURES) 
 		_build_placeholder()
 	add_to_group(GROUP)
 	add_to_group(LightCard.GROUP)
+	add_to_group(DarkPictures.GROUP)
 
 
 ## The story flag that remembers this chest is open.
@@ -79,6 +81,15 @@ func ground_position() -> Vector2:
 
 func head_height() -> float:
 	return ConfigStore.chest.height_tiles
+
+
+func show_light(amount: float) -> void:
+	if _sprite:
+		_sprite.modulate = Color(amount, amount, amount)
+
+
+func brightness() -> float:
+	return _sprite.modulate.r if _sprite else 1.0
 
 
 func uses_picture() -> bool:

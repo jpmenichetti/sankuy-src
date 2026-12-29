@@ -63,11 +63,6 @@ extends "res://scripts/config/config_base.gd"
 @export var statue_shake_tiles: float = 0.012
 ## Half the width of a statue, for telling whether the cone touches it.
 @export var statue_half_width_tiles: float = 0.45
-## How bright a statue is far from the light Ulun carries (0 to 1), how bright
-## one in the cone is at least, and how long going from dark to bright takes.
-@export var statue_dark: float = 0.06
-@export var statue_seen: float = 0.8
-@export var statue_light_seconds: float = 0.25
 ## How long after the scrape Ulun turns round, and how long he looks before he speaks.
 @export var hall_turn_seconds: float = 0.7
 @export var hall_look_seconds: float = 1.3
@@ -104,9 +99,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "statue_step_seconds", 0.01, 2.0)
 	_clamp_field(report, "statue_shake_tiles", 0.0, 0.2)
 	_clamp_field(report, "statue_half_width_tiles", 0.0, 2.0)
-	_clamp_field(report, "statue_dark", 0.0, 1.0)
-	_clamp_field(report, "statue_seen", 0.0, 1.0)
-	_clamp_field(report, "statue_light_seconds", 0.01, 5.0)
 	_clamp_field(report, "hall_turn_seconds", 0.0, 5.0)
 	_clamp_field(report, "hall_look_seconds", 0.0, 10.0)
 	return report

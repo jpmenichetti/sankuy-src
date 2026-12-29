@@ -3,6 +3,7 @@ extends StaticBody3D
 ## gold cone has rested on the scale long enough; then the scale is clean, and
 ## it lights the room until Ulun takes it.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
 const Water := preload("res://scripts/props/water.gd")
 const SHADER := preload("res://scripts/props/scale_clear.gdshader")
@@ -31,6 +32,7 @@ func setup(cell: Vector2i, config: Resource, level: Resource, solid_bit: int) ->
 	collision_layer = solid_bit
 	collision_mask = 0
 	add_to_group(LightCard.GROUP)
+	add_to_group(DarkPictures.GROUP)
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = RADIUS * 0.8
@@ -74,6 +76,15 @@ func setup(cell: Vector2i, config: Resource, level: Resource, solid_bit: int) ->
 
 func ground_position() -> Vector2:
 	return Vector2(global_position.x, global_position.z)
+
+
+func show_light(amount: float) -> void:
+	_material.set_shader_parameter("shade", amount)
+
+
+func brightness() -> float:
+	var shade: Variant = _material.get_shader_parameter("shade")
+	return 1.0 if shade == null else shade
 
 
 ## Nothing to hear: he has to look for it.

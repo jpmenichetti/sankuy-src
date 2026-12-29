@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## visuals how to look. The fight around it (waking, hints, the end) is run by
 ## story/guardian_fight.gd.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const Brain := preload("res://scripts/enemies/guardian_brain.gd")
 const Visuals := preload("res://scripts/enemies/guardian_visuals.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
@@ -53,6 +54,7 @@ func _ready() -> void:
 	collision_layer = _layers
 	collision_mask = solid
 	add_to_group(LightCard.GROUP)
+	add_to_group(DarkPictures.GROUP)
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = config.body_radius
@@ -202,6 +204,14 @@ func _turn_toward(point: Vector3, delta: float) -> void:
 	var off: float = brain.facing.angle_to(Vector2(point.x, point.z) - ground_position())
 	var most: float = deg_to_rad(config.turn_degrees_per_second[0]) * delta
 	brain.facing = brain.facing.rotated(clampf(off, -most, most))
+
+
+func show_light(amount: float) -> void:
+	visuals.light = amount
+
+
+func brightness() -> float:
+	return visuals.light
 
 
 func _walk_home(delta: float) -> void:

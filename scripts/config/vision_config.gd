@@ -98,6 +98,17 @@ const MAX_RAYS := 256
 ## The most character cards the shader can hold.
 const MAX_CARDS := 32
 
+@export_group("Flat pictures in dark rooms")
+## How bright a picture is far from the light Ulun carries (0 to 1), how bright
+## one in the cone is at least, and how long going from dark to bright takes.
+@export var dark_picture_dim: float = 0.06
+@export var dark_picture_seen: float = 0.8
+@export var dark_picture_light_seconds: float = 0.25
+## Half the width of a picture, for telling whether the cone touches it.
+@export var dark_picture_half_width_tiles: float = 0.45
+## How much gold the eye of an opened sun plate keeps in the dark (0 to 1).
+@export var dark_picture_eye_glow: float = 0.35
+
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -130,5 +141,10 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "fog_shape_opacity", 0.0, 1.0)
 	_clamp_field(report, "fog_shape_min_speed", 0.0, 5.0)
 	_clamp_field(report, "reveal_linger_seconds", 0.0, 2.0)
+	_clamp_field(report, "dark_picture_dim", 0.0, 1.0)
+	_clamp_field(report, "dark_picture_seen", 0.0, 1.0)
+	_clamp_field(report, "dark_picture_light_seconds", 0.01, 5.0)
+	_clamp_field(report, "dark_picture_half_width_tiles", 0.0, 2.0)
+	_clamp_field(report, "dark_picture_eye_glow", 0.0, 1.0)
 	_clamp_field(report, "fog_shape_blur", 1, 64)
 	return report

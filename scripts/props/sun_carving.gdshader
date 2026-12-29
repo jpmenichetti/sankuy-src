@@ -12,6 +12,10 @@ uniform float fill : hint_range(0.0, 1.0) = 0.0;
 uniform float eye_open : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 gold : source_color = vec3(1.0, 0.78, 0.3);
 uniform float glow = 2.5;
+// How bright the room lets it be (0 to 1), and how much gold an opened eye
+// keeps in the dark.
+uniform float shade : hint_range(0.0, 1.0) = 1.0;
+uniform float eye_keep : hint_range(0.0, 1.0) = 0.35;
 
 vec4 stand_in(vec2 uv, float open) {
 	float d = length(uv - vec2(0.5));
@@ -43,6 +47,8 @@ void fragment() {
 	vec3 color = mix(art.rgb, lit, gold_mask * step(0.001, fill));
 	float eye_zone = 1.0 - smoothstep(0.12, 0.26, d);
 	color += gold * glow * 0.25 * eye_zone * eye_open * smoothstep(0.7, 1.0, fill);
+	color *= shade;
+	color += gold * eye_keep * (1.0 - shade) * eye_zone * eye_open * smoothstep(0.7, 1.0, fill);
 	ALBEDO = color;
 	ALPHA = art.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

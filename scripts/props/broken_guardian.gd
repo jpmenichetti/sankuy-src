@@ -4,6 +4,7 @@ extends StaticBody3D
 ## The picture's blade points right, so a guardian to the left of the altar
 ## shows as it is and one to the right is flipped.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const PICTURE := "res://assets/characters/guardian_broken.png"
 const HEIGHT_TILES := 1.1
 const LightCard := preload("res://systems/vision/light_card.gd")
@@ -51,6 +52,7 @@ func setup(at: Vector2i, altar: Variant, layers: int, picture_path := PICTURE) -
 		sprite.offset = Vector2(0.0, texture.get_height() / 2.0)
 		add_child(sprite)
 		add_to_group(LightCard.GROUP)
+		add_to_group(DarkPictures.GROUP)
 		uses_picture = true
 		return
 	# No picture yet: a few grey blocks, the long one pointing at the altar.
@@ -64,3 +66,16 @@ func setup(at: Vector2i, altar: Variant, layers: int, picture_path := PICTURE) -
 		block.mesh = mesh
 		block.position = part[1]
 		add_child(block)
+
+
+func ground_position() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
+
+
+func show_light(amount: float) -> void:
+	var sprite: Sprite3D = get_node("Picture")
+	sprite.modulate = Color(amount, amount, amount)
+
+
+func brightness() -> float:
+	return (get_node("Picture") as Sprite3D).modulate.r

@@ -30,6 +30,9 @@ var arm_degrees := 0.0
 var lean_degrees := 0.0
 ## From 0 (at its side) to 1 (in front of it).
 var shield_raise := 0.0
+## How bright a dark room lets its stone be (0 to 1). Its shape in the fog and
+## its cracks keep their own light.
+var light := 1.0
 var uses_pictures := false
 var reveal_state: int = EnemyReveal.SHOWN
 ## On its knees, or on the way there, before the fight and after it.
@@ -375,7 +378,7 @@ func refresh() -> void:
 		_flash.pixel_size = _tiles_per_pixel() * config.picture_pixels / _flash.texture.get_height()
 		_flash.offset.y = _flash.texture.get_height() / 2.0
 	for part: Sprite3D in [_body, _stone, _arm.get_child(0), _forearm.get_child(0), _shield]:
-		part.modulate.a = _fade
+		part.modulate = Color(light, light, light, _fade)
 		part.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if _fade >= 1.0 else SpriteBase3D.ALPHA_CUT_HASH
 		part.visible = part.visible if part in [_stone, _shield] else true
 		if _fade <= 0.0:
