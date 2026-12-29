@@ -1594,7 +1594,7 @@ func show_cue(at: Vector3, seconds: float, done := Callable()) -> void:
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M5b: %s" % title
+	var text := "Sankuy M5c: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
 		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, F9 shrine, G gold cone]"
 	return text
