@@ -40,6 +40,8 @@ var _eye: MeshInstance3D
 var _eye_home := Vector3.ZERO
 ## True while Ulun's own picture shows the sword, and this one only glows.
 var drawn_in_hand := false
+## True while that picture shows the sword's back.
+var drawn_from_behind := false
 var _picture: Node3D
 var uses_picture := false
 ## The pose last applied, for tests and screenshots.
@@ -120,7 +122,8 @@ func _process(delta: float) -> void:
 	(_eye.mesh as QuadMesh).size = Vector2.ONE * spirit.glow_radius_tiles * 2.0
 	var material: ShaderMaterial = _eye.material_override
 	material.set_shader_parameter("glow_color", spirit.glow_color)
-	material.set_shader_parameter("strength", _eye_glow)
+	material.set_shader_parameter("strength", _eye_glow * (spirit.glow_back_share if drawn_from_behind else 1.0))
+	material.set_shader_parameter("ring", 1.0 if drawn_from_behind else 0.0)
 
 
 ## Turns it to show its back or its front. False while there is no picture of
@@ -152,8 +155,10 @@ func update_pose(hand: Vector3, view: String, flipped: bool, hand_swing: float, 
 
 
 ## The sword is drawn in Ulun's picture: show none here, and put the eye's glow
-## on `eye` (a spot in the world).
-func show_drawn(eye: Vector3) -> void:
+## on `eye` (a spot in the world). Seen from behind, the eye is turned away and
+## only a soft light shows around the edge of its stone.
+func show_drawn(eye: Vector3, from_behind := false) -> void:
+	drawn_from_behind = from_behind
 	_set_drawn(true)
 	last_pose = {}
 	global_position = eye
@@ -163,6 +168,7 @@ func show_drawn(eye: Vector3) -> void:
 
 func _set_drawn(on: bool) -> void:
 	drawn_in_hand = on
+	drawn_from_behind = drawn_from_behind and on
 	_picture.visible = not on
 	# A little toward the camera, so that it is over the drawn stone.
 	_eye.position = Vector3(0.0, 0.0, 0.02) if on else _eye_home

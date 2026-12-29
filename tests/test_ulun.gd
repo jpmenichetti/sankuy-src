@@ -112,6 +112,7 @@ func test_side_walk_cycle_plays_while_moving_sideways_and_stops_when_still() -> 
 
 func test_gamepad_look_turns_the_picture() -> void:
 	var ulun := await _spawn(4.0)
+	ulun.hands_empty = true
 	Input.action_press("look_down")
 	await _physics_seconds(1.0)
 	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
@@ -122,6 +123,7 @@ func test_gamepad_look_turns_the_picture() -> void:
 
 func test_a_drawn_walk_cycle_plays_in_the_front_view() -> void:
 	var ulun := await _spawn(4.0)
+	ulun.hands_empty = true
 	Input.action_press("look_down")
 	await _physics_seconds(1.0)
 	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
@@ -136,6 +138,7 @@ func test_a_drawn_walk_cycle_plays_in_the_front_view() -> void:
 
 func test_a_view_without_a_walk_cycle_hops_and_squashes() -> void:
 	var ulun := await _spawn(4.0)
+	ulun.hands_empty = true
 	Input.action_press("look_down")
 	await _physics_seconds(1.0)
 	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
@@ -161,6 +164,7 @@ func test_a_view_without_a_walk_cycle_hops_and_squashes() -> void:
 
 func test_diagonal_look_picks_a_three_quarter_view_with_a_stand_in_picture() -> void:
 	var ulun := await _spawn(4.0)
+	ulun.hands_empty = true
 	Input.action_press("look_right")
 	Input.action_press("look_down")
 	await _physics_seconds(1.0)
