@@ -55,6 +55,9 @@ const CHOICES := ["figure", "glow", "off"]
 ## Its strength on a line marked `@spirit faint`.
 @export var glow_faint_strength: float = 0.35
 @export var glow_fade_seconds: float = 0.35
+## In the views from behind the eye is turned away: a ring around its stone, at
+## this share of the glow.
+@export var glow_back_share: float = 0.6
 
 
 func clamp_values() -> Array[String]:
@@ -83,4 +86,5 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "glow_strength", 0.0, 3.0)
 	_clamp_field(report, "glow_faint_strength", 0.0, 3.0)
 	_clamp_field(report, "glow_fade_seconds", 0.0, 5.0)
+	_clamp_field(report, "glow_back_share", 0.0, 1.0)
 	return report

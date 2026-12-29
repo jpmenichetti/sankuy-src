@@ -70,6 +70,7 @@ func test_the_swing_squash_and_the_hop_come_on_top_of_the_narrowing() -> void:
 	ConfigStore.character_widths.ulun = 10.0
 	var ulun := await _ulun()
 	var sprite: AnimatedSprite3D = ulun.get_node("Sprite")
+	ulun.hands_empty = true
 	ulun.facing.view = "front"
 	ulun._moving = false
 	ulun._swing_left = 0.1

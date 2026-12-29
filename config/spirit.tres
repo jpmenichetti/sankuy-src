@@ -28,3 +28,4 @@ glow_radius_tiles = 0.3
 glow_strength = 0.85
 glow_faint_strength = 0.35
 glow_fade_seconds = 0.35
+glow_back_share = 0.6

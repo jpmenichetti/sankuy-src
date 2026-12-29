@@ -522,7 +522,7 @@ func _update_held_sword() -> void:
 		return
 	held_sword.camera = get_viewport().get_camera_3d()
 	if _is_armed():
-		held_sword.show_drawn(eye_spot())
+		held_sword.show_drawn(eye_spot(), facing.view.begins_with("back"))
 		return
 	var hands: Resource = ConfigStore.sword_hands
 	var hand := carrying_hand()

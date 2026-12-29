@@ -1,5 +1,5 @@
 # Asset request: farmer_sword
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5b, round 3 (Ulun holding and swinging the sword, the other four views)
 Files to save in assets/incoming/:

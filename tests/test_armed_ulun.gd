@@ -54,6 +54,7 @@ func test_the_side_view_shows_the_drawn_sword_and_no_separate_one() -> void:
 func test_other_views_and_empty_hands_keep_the_usual_pictures() -> void:
 	var ulun := await _spawn()
 	ulun.facing.view = "front"
+	(ulun.get_node("Sprite") as AnimatedSprite3D).sprite_frames.remove_animation("armed_front") # as if the art were missing
 	ulun._update_sprite(0.0)
 	assert_eq(_shown(ulun), "front")
 	assert_true(ulun.held_sword.get_node("Picture").visible, "the separate sword")
@@ -101,6 +102,15 @@ func test_the_swing_pictures_change_when_the_config_says() -> void:
 	await _cleanup()
 
 
+func test_from_behind_the_eye_only_glows_around_its_edge() -> void:
+	var ulun := await _spawn()
+	for view in ["front", "front_side", "side", "back_side", "back"]:
+		ulun.facing.view = view
+		ulun._update_sprite(0.0)
+		assert_eq(ulun.held_sword.drawn_from_behind, view.begins_with("back"), view)
+	await _cleanup()
+
+
 func test_the_glow_sits_on_the_marked_eye_and_mirrors() -> void:
 	var ulun := await _spawn()
 	var camera := _world.get_viewport().get_camera_3d()
@@ -127,5 +137,8 @@ func test_every_drawn_picture_has_its_eye_marked() -> void:
 			var mark: Variant = ConfigStore.sword_eyes.eye(name)
 			assert_true(mark != null and Rect2(Vector2.ZERO, texture.get_size()).has_point(mark), name)
 			marked += 1
-	assert_eq(marked, 9, "standing, four walking, four swinging")
+	var views := Array(frames.get_animation_names()).filter(func(animation: String) -> bool:
+		return animation.begins_with("armed_") and not animation.contains("walk_") and not animation.contains("swing_"))
+	assert_true(views.has("armed_side") and views.size() == 5, "drawn views: %s" % str(views))
+	assert_eq(marked, 9 * views.size(), "standing, four walking, four swinging in each")
 	await _cleanup()
