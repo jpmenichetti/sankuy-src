@@ -138,4 +138,4 @@ func test_every_name_in_the_real_file_is_in_terms() -> void:
 	var book := _real_book()
 	for entry in book.entries:
 		assert_true(book.terms.terms.has(entry["id"]), "%s is in terms.json" % entry["id"])
-	assert_eq(book.entries.size(), 6, "six characters")
+	assert_eq(book.entries.size(), 7, "seven characters")
