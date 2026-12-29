@@ -6,10 +6,10 @@
 script = ExtResource("1_cfg")
 eyes = {
 "farmer_sword_side": Vector2(709, 564),
-"farmer_sword_walk_side_0": Vector2(631, 561),
-"farmer_sword_walk_side_1": Vector2(631, 561),
-"farmer_sword_walk_side_2": Vector2(633, 561),
-"farmer_sword_walk_side_3": Vector2(633, 561),
+"farmer_sword_walk_side_0": Vector2(548, 601),
+"farmer_sword_walk_side_1": Vector2(628, 597),
+"farmer_sword_walk_side_2": Vector2(714, 537),
+"farmer_sword_walk_side_3": Vector2(627, 597),
 "farmer_sword_swing_side_0": Vector2(413, 526),
 "farmer_sword_swing_side_1": Vector2(776, 509),
 "farmer_sword_swing_side_2": Vector2(1060, 481),

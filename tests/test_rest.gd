@@ -135,10 +135,37 @@ func test_without_a_sitting_picture_the_front_one_is_lowered() -> void:
 	game.ulun.resting = true
 	game.ulun._update_sprite(0.1)
 	assert_eq(String(game.ulun._sprite.animation), "front", "the front picture")
-	assert_true(game.ulun._sprite.position.y < 0.0, "lowered")
+	var toward: Vector3 = game.ulun.get_viewport().get_camera_3d().global_basis.z
+	var lift: Vector3 = toward * ConfigStore.rest.seat_lift_tiles
+	var lowered: Vector3 = game.ulun._sprite.position - lift
+	assert_almost(lowered.y, -ConfigStore.rest.lowered_tiles, 0.001, "lowered")
+	assert_almost(Vector2(lowered.x, lowered.z).length(), 0.0, 0.001, "and otherwise only nearer the camera")
+	assert_true(lift.length() > 0.5, "so the seat does not cut into him")
 	game.ulun.resting = false
 	game.ulun._update_sprite(0.1)
-	assert_almost(game.ulun._sprite.position.y, 0.0, 0.001, "and back up")
+	assert_almost(game.ulun._sprite.position.length(), 0.0, 0.001, "and back")
+	await _stop(game)
+
+
+func test_he_is_drawn_over_a_seat_he_stands_in_front_of() -> void:
+	var game := await _game()
+	var place: Node = game.get_tree().get_first_node_in_group(RestingPlace.GROUP)
+	var toward := Vector2(1.0, 1.0)
+	assert_true(place.is_in_front(place.ground_position() + Vector2(0.0, 0.9), toward), "before it")
+	assert_false(place.is_in_front(place.ground_position() + Vector2(0.0, -0.9), toward), "behind it")
+	await _stop(game)
+
+
+func test_he_stays_nearer_the_camera_until_he_is_back_from_the_seat() -> void:
+	var game := await _game()
+	_sit(game)
+	assert_true(game.ulun.at_seat, "on the way")
+	_advance(game, ConfigStore.rest.close_end)
+	_advance(game, ConfigStore.rest.finish - ConfigStore.rest.close_end + 0.05)
+	assert_true(game.ulun.at_seat and not game.ulun.resting, "standing up, still on the seat")
+	_advance(game, ConfigStore.rest.stand_seconds + ConfigStore.rest.sit_end)
+	await _frames(2)
+	assert_false(game.ulun.at_seat, "back")
 	await _stop(game)
 
 

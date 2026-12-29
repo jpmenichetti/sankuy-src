@@ -16,22 +16,26 @@ Files to save in assets/incoming/:
   - farmer_sword_walk_back.png
   - farmer_sword_swing_back.png
 Import:
-  - farmer_sword_walk_front_side.png: frames=4
-  - farmer_sword_swing_front_side.png: frames=4
-  - farmer_sword_walk_front.png: frames=4
-  - farmer_sword_swing_front.png: frames=4
-  - farmer_sword_walk_back_side.png: frames=4
-  - farmer_sword_swing_back_side.png: frames=4
-  - farmer_sword_walk_back.png: frames=4
-  - farmer_sword_swing_back.png: frames=4
+  - farmer_sword_front_side.png: body=farmer_front_side
+  - farmer_sword_walk_front_side.png: frames=4, body=farmer_walk_front_side_0
+  - farmer_sword_swing_front_side.png: frames=4, body=farmer_front_side, feet
+  - farmer_sword_front.png: body=farmer_front
+  - farmer_sword_walk_front.png: frames=4, body=farmer_walk_front_0
+  - farmer_sword_swing_front.png: frames=4, body=farmer_front, feet
+  - farmer_sword_back_side.png: body=farmer_back_side
+  - farmer_sword_walk_back_side.png: frames=4, body=farmer_walk_back_side_0
+  - farmer_sword_swing_back_side.png: frames=4, body=farmer_back_side, feet
+  - farmer_sword_back.png: body=farmer_back
+  - farmer_sword_walk_back.png: frames=4, body=farmer_walk_back_0
+  - farmer_sword_swing_back.png: frames=4, body=farmer_back, feet
 
-**Don't make these yet.** They wait until Juan Pablo has approved the side view test (`farmer_sword_side.md`). The prompts may change with what the test teaches.
+The side view is approved, so these can be made now. A view shows the drawn sword only once all three of its pictures are imported, so make them a view at a time.
 
 Why: with the side view approved, these complete Ulun with the sword in all five views.
 
 Notes for Claude Code:
 
-- **Change the import step before importing these.** Today it scales a figure to fill the canvas and centers a single picture by its full width, sword included. Size and center Ulun by his body, exactly as in his current pictures, and allow a wider canvas for the swing. The sword is kept below the top of his hair so that his height can still be measured.
+- The `body=` lines above size and place him by his body, exactly as in his current pictures.
 - Mark where the sword's eye is in each picture, in a data file, for the glow.
 - The game adds the gold trail and the glow. The hit's moment, range and arc don't change.
 - Left-facing views are mirrored in code.
@@ -52,7 +56,7 @@ Attach `farmer_sword_front_side.png` and `farmer_walk_front_side.png`, then past
 Cute stylized 2D game character art, chunky toy-like proportions: big head about one third of body height, short sturdy limbs, small hands and feet. Simple rounded shapes, clean flat colors with soft two-tone cel shading, very little texture, small simple facial features (dot eyes, tiny mouth, no nose detail). Thick clean dark outline, soft light from the top left, no cast shadow. Full body, nothing cropped. Plain flat background in pure magenta (#FF00FF) or transparent. No text, no logo, no watermark, no border.
 Sprite sheet of the same character as the reference image, with identical design, outfit, gear, colors, proportions and expression, holding the same sword. A 4-frame walk cycle, three-quarter front view, facing right and toward the viewer, laid out in a single horizontal row of 4 equal square cells, with no dividing lines and no frame numbers, and with clear empty space between the figures. In every frame the character is exactly the same size, with his feet on the same baseline at the bottom of the cell, and he and the whole sword are inside the cell.
 Frame 1: right foot forward, left foot behind. Frame 2: passing pose, legs together under the body, body slightly higher. Frame 3: left foot forward, right foot behind. Frame 4: passing pose again.
-The sword arm stays still: in all 4 frames the hand, the sword and its angle are exactly the same as in the reference image. Only the legs and the empty arm move.
+The sword arm swings with the walk, opposite to his legs, and the sword moves with the hand. This must be clearly visible. Frame 1: the sword hand has swung back, behind where it is in the reference image, and the blade dips a little. Frames 2 and 4: the hand and the sword are as in the reference image. Frame 3: the sword hand has swung forward, ahead of where it is in the reference image, and the blade rises a little. Between frame 1 and frame 3 the hand travels about half the width of his head. His fist stays closed around the grip, the blade keeps pointing the same general way, and the empty arm swings opposite to the sword arm.
 The sword is the same as in the reference image: old bronze-gold blade, short sun rays as a crossguard, dark leather grip. From tip to pommel it is about two thirds of his height, always the same size. The round amber eye stone faces the viewer and is clearly visible. The sword never rises above the top of his hair and never goes below his feet. No glow. Wide image, 4:1 ratio.
 ```
 
@@ -84,7 +88,7 @@ Attach `farmer_sword_front.png` and `farmer_walk_front.png`, then paste:
 Cute stylized 2D game character art, chunky toy-like proportions: big head about one third of body height, short sturdy limbs, small hands and feet. Simple rounded shapes, clean flat colors with soft two-tone cel shading, very little texture, small simple facial features (dot eyes, tiny mouth, no nose detail). Thick clean dark outline, soft light from the top left, no cast shadow. Full body, nothing cropped. Plain flat background in pure magenta (#FF00FF) or transparent. No text, no logo, no watermark, no border.
 Sprite sheet of the same character as the reference image, with identical design, outfit, gear, colors, proportions and expression, holding the same sword. A 4-frame walk cycle, front view facing the viewer, laid out in a single horizontal row of 4 equal square cells, with no dividing lines and no frame numbers, and with clear empty space between the figures. In every frame the character is exactly the same size, with his feet on the same baseline at the bottom of the cell, and he and the whole sword are inside the cell.
 Frame 1: right foot forward, left foot behind. Frame 2: passing pose, legs together under the body, body slightly higher. Frame 3: left foot forward, right foot behind. Frame 4: passing pose again.
-The sword arm stays still: in all 4 frames the hand, the sword and its angle are exactly the same as in the reference image. Only the legs and the empty arm move.
+The sword arm swings with the walk, opposite to his legs, and the sword moves with the hand. This must be clearly visible. Frame 1: the sword hand has swung back, behind where it is in the reference image, and the blade dips a little. Frames 2 and 4: the hand and the sword are as in the reference image. Frame 3: the sword hand has swung forward, ahead of where it is in the reference image, and the blade rises a little. Between frame 1 and frame 3 the hand travels about half the width of his head. His fist stays closed around the grip, the blade keeps pointing the same general way, and the empty arm swings opposite to the sword arm.
 The sword is the same as in the reference image: old bronze-gold blade, short sun rays as a crossguard, dark leather grip. From tip to pommel it is about two thirds of his height, always the same size. The round amber eye stone faces the viewer and is clearly visible. The sword never rises above the top of his hair and never goes below his feet. No glow. Wide image, 4:1 ratio.
 ```
 
@@ -116,7 +120,7 @@ Attach `farmer_sword_back_side.png` and `farmer_walk_back_side.png`, then paste:
 Cute stylized 2D game character art, chunky toy-like proportions: big head about one third of body height, short sturdy limbs, small hands and feet. Simple rounded shapes, clean flat colors with soft two-tone cel shading, very little texture, small simple facial features (dot eyes, tiny mouth, no nose detail). Thick clean dark outline, soft light from the top left, no cast shadow. Full body, nothing cropped. Plain flat background in pure magenta (#FF00FF) or transparent. No text, no logo, no watermark, no border.
 Sprite sheet of the same character as the reference image, with identical design, outfit, gear, colors, proportions and expression, holding the same sword. A 4-frame walk cycle, three-quarter back view, facing right and away from the viewer, laid out in a single horizontal row of 4 equal square cells, with no dividing lines and no frame numbers, and with clear empty space between the figures. In every frame the character is exactly the same size, with his feet on the same baseline at the bottom of the cell, and he and the whole sword are inside the cell.
 Frame 1: right foot forward, left foot behind. Frame 2: passing pose, legs together under the body, body slightly higher. Frame 3: left foot forward, right foot behind. Frame 4: passing pose again.
-The sword arm stays still: in all 4 frames the hand, the sword and its angle are exactly the same as in the reference image. Only the legs and the empty arm move.
+The sword arm swings with the walk, opposite to his legs, and the sword moves with the hand. This must be clearly visible. Frame 1: the sword hand has swung back, behind where it is in the reference image, and the blade dips a little. Frames 2 and 4: the hand and the sword are as in the reference image. Frame 3: the sword hand has swung forward, ahead of where it is in the reference image, and the blade rises a little. Between frame 1 and frame 3 the hand travels about half the width of his head. His fist stays closed around the grip, the blade keeps pointing the same general way, and the empty arm swings opposite to the sword arm.
 The sword is the same as in the reference image: old bronze-gold blade, short sun rays as a crossguard, dark leather grip. From tip to pommel it is about two thirds of his height, always the same size. It is seen from behind, so its center is the blank metal disc of the reference, with no eye. The sword never rises above the top of his hair and never goes below his feet. No glow. Wide image, 4:1 ratio.
 ```
 
@@ -148,7 +152,7 @@ Attach `farmer_sword_back.png` and `farmer_walk_back.png`, then paste:
 Cute stylized 2D game character art, chunky toy-like proportions: big head about one third of body height, short sturdy limbs, small hands and feet. Simple rounded shapes, clean flat colors with soft two-tone cel shading, very little texture, small simple facial features (dot eyes, tiny mouth, no nose detail). Thick clean dark outline, soft light from the top left, no cast shadow. Full body, nothing cropped. Plain flat background in pure magenta (#FF00FF) or transparent. No text, no logo, no watermark, no border.
 Sprite sheet of the same character as the reference image, with identical design, outfit, gear, colors, proportions and expression, holding the same sword. A 4-frame walk cycle, back view, facing away from the viewer, laid out in a single horizontal row of 4 equal square cells, with no dividing lines and no frame numbers, and with clear empty space between the figures. In every frame the character is exactly the same size, with his feet on the same baseline at the bottom of the cell, and he and the whole sword are inside the cell.
 Frame 1: right foot forward, left foot behind. Frame 2: passing pose, legs together under the body, body slightly higher. Frame 3: left foot forward, right foot behind. Frame 4: passing pose again.
-The sword arm stays still: in all 4 frames the hand, the sword and its angle are exactly the same as in the reference image. Only the legs and the empty arm move.
+The sword arm swings with the walk, opposite to his legs, and the sword moves with the hand. This must be clearly visible. Frame 1: the sword hand has swung back, behind where it is in the reference image, and the blade dips a little. Frames 2 and 4: the hand and the sword are as in the reference image. Frame 3: the sword hand has swung forward, ahead of where it is in the reference image, and the blade rises a little. Between frame 1 and frame 3 the hand travels about half the width of his head. His fist stays closed around the grip, the blade keeps pointing the same general way, and the empty arm swings opposite to the sword arm.
 The sword is the same as in the reference image: old bronze-gold blade, short sun rays as a crossguard, dark leather grip. From tip to pommel it is about two thirds of his height, always the same size. It is seen from behind, so its center is the blank metal disc of the reference, with no eye. The sword never rises above the top of his hair and never goes below his feet. No glow. Wide image, 4:1 ratio.
 ```
 

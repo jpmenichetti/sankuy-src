@@ -39,6 +39,7 @@ func setup(resting_place: Node3D, player: Node3D, vision_system: Node3D, rest_co
 	_spot = Vector3(place.global_position.x, _from.y, place.global_position.z) + front
 	_missing = ulun.health.max_hearts - ulun.health.hearts
 	ulun.stepping = true
+	ulun.at_seat = true
 	# He sits closer to it than he can walk.
 	_layers = place.collision_layer
 	place.collision_layer = 0
@@ -94,5 +95,6 @@ func _exit_tree() -> void:
 	vision.openness = 1.0
 	ulun.resting = false
 	ulun.stepping = false
+	ulun.at_seat = false
 	if is_instance_valid(place):
 		place.collision_layer = _layers
