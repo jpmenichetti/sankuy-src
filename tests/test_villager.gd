@@ -34,6 +34,18 @@ func test_a_villager_uses_the_picture_named_from_its_id() -> void:
 	_cleanup()
 
 
+func test_a_sitting_villager_keeps_its_picture_and_talks_from_lower_down() -> void:
+	var kalnal := _villager("Kalnal", Vector3.ZERO)
+	var standing: float = kalnal.head_height()
+	kalnal.sit(ImageTexture.create_from_image(Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)), 1.25, 0.42, 1.2)
+	assert_eq(kalnal.shown_picture(), "sit", "the sitting picture")
+	kalnal.face(Vector3(2.0, 0.0, 0.0))
+	kalnal.stop_facing()
+	assert_eq(kalnal.shown_picture(), "sit", "he does not stand up to talk")
+	assert_true(kalnal.head_height() > 0.0 and kalnal.head_height() < standing, "his head is lower, above the floor")
+	_cleanup()
+
+
 func test_a_villager_is_a_solid_npc_and_never_an_enemy() -> void:
 	var villager := _villager("Ñay", Vector3.ZERO)
 	assert_true(villager.is_in_group("npcs"), "in npcs")

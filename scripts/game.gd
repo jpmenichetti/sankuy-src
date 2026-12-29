@@ -1159,13 +1159,17 @@ func _spawn_villagers() -> void:
 
 
 ## He sits on the bank with his legs over the edge and his bucket beside him.
+## Until that picture is drawn he stands on the bank.
 func _sit_by_the_water(villager: Node3D, cell: Vector2i) -> void:
 	var toward := Vector3.ZERO
 	for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
 		if toward == Vector3.ZERO and grid.tile_at(cell.x + step.x, cell.y + step.y) in Water.WET:
 			toward = Vector3(step.x, 0, step.y)
-	villager.lowered = ConfigStore.home.sit_lowered_tiles
-	villager.position += toward * ConfigStore.home.sit_forward_tiles
+	var picture: Texture2D = villager.sit_picture()
+	if picture != null:
+		var home: Resource = ConfigStore.home
+		villager.sit(picture, home.sit_height_tiles, home.sit_legs_tiles, home.sit_lift_tiles)
+		villager.position += toward * home.sit_forward_tiles
 	_bucket = Bucket.new()
 	_bucket.setup(Grid.world_position(cell) + toward * 0.25 + toward.cross(Vector3.UP).abs() * 0.55, toward, ConfigStore.home)
 	_bucket.skipped = func() -> bool: return runner.skipping

@@ -78,7 +78,12 @@ func test_the_healed_deer_drink_and_kalnal_sits_by_the_water() -> void:
 		assert_true(each.shown_key().begins_with("healed_"), "healed: " + each.shown_key())
 		assert_false(each.is_in_group("enemies"), "nothing to fight")
 	var kalnal: Node = game.npc_root.get_children().filter(func(node: Node) -> bool: return "id" in node and node.id == "Kalnal")[0]
-	assert_true(kalnal.lowered > 0.0, "he sits")
+	if kalnal.sit_picture() == null:
+		assert_false(kalnal.sitting, "no sitting picture yet: he stands on the bank")
+		assert_almost(kalnal.head_height(), ConfigStore.npc.height_tiles, 0.001, "not lowered into it")
+		assert_almost(kalnal.get_node("Sprite").position.y, 0.0, ConfigStore.npc.bob_height_tiles + 0.01, "feet on the floor")
+	else:
+		assert_true(kalnal.sitting, "he sits")
 	_stand_on(game, Vector2i(15, 10))
 	await _frames(3)
 	assert_eq(game.runner.current_scene, "river_kalnal_return", "his scene")

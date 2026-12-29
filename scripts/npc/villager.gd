@@ -47,8 +47,14 @@ var keep_away_from: Node3D
 ## "back_side" or "back"), whether or not it has been drawn yet.
 var wanted_view := "front"
 
-## How far its picture is lowered while it sits on an edge, in tiles.
-var lowered := 0.0
+## True once it sits on an edge (see `sit`).
+var sitting := false
+
+## How far the sitting picture hangs below the floor, and how far it is drawn
+## toward the camera so the edge does not cut into its legs.
+var _legs := 0.0
+var _lift := 0.0
+var _sit_height := 0.0
 
 var _sprite: AnimatedSprite3D
 var _stand_in: MeshInstance3D
@@ -147,7 +153,10 @@ func _process(delta: float) -> void:
 	var lift := absf(sin(_time * PI * config.bob_hz))
 	var hop: float = absf(sin(_time * PI * config.walk_hop_hz)) * config.walk_hop_tiles if _is_hopping() else 0.0
 	var node: Node3D = _sprite if _sprite else _stand_in
-	node.position.y = lift * config.bob_height_tiles + hop + _rest_height() - lowered
+	node.position = Vector3(0.0, lift * config.bob_height_tiles + hop + _rest_height() - _legs, 0.0)
+	var camera := get_viewport().get_camera_3d()
+	if sitting and camera:
+		node.position += camera.global_basis.z * _lift
 	node.scale = _base_scale * Vector3(1.0 + lift * config.bob_squash, 1.0 - lift * config.bob_squash, 1.0)
 	if _sprite:
 		_sprite.scale.x *= ConfigStore.character_widths.scale_for(_slug, _sprite.animation)
@@ -183,7 +192,7 @@ func face(target: Vector3) -> void:
 	var to_target := Vector2(target.x - global_position.x, target.z - global_position.z)
 	var turned := Facing.view_toward(to_target, yaw)
 	wanted_view = turned["view"]
-	if _sprite == null:
+	if _sprite == null or sitting:
 		return
 	_sprite.play(wanted_view if _sprite.sprite_frames.has_animation(wanted_view) else _stand_in_view(wanted_view))
 	_sprite.flip_h = turned["flipped"]
@@ -192,14 +201,38 @@ func face(target: Vector3) -> void:
 func stop_facing() -> void:
 	talking = false
 	wanted_view = "front"
-	if _sprite:
+	if _sprite and not sitting:
 		_sprite.play("front")
 		_sprite.flip_h = false
 
 
-## How high the villager's head is above its feet, in tiles.
+## How high the villager's head is above the floor, in tiles.
 func head_height() -> float:
-	return config.height_tiles - lowered
+	return _sit_height - _legs if sitting else config.height_tiles
+
+
+## The picture of it sitting on an edge, or null while it isn't drawn.
+func sit_picture() -> Texture2D:
+	return _picture("%s_sit.png" % _slug)
+
+
+## Sits on an edge with `picture`, `height_tiles` tall, its legs `legs_tiles`
+## below the floor. It keeps this picture while it talks.
+func sit(picture: Texture2D, height_tiles: float, legs_tiles: float, lift_tiles: float) -> void:
+	if _sprite == null:
+		return
+	sitting = true
+	_sit_height = height_tiles
+	_legs = legs_tiles
+	_lift = lift_tiles
+	var frames := _sprite.sprite_frames
+	frames.add_animation("sit")
+	frames.set_animation_loop("sit", false)
+	frames.add_frame("sit", picture)
+	_sprite.play("sit")
+	_sprite.flip_h = false
+	_sprite.pixel_size = height_tiles / float(picture.get_height())
+	_sprite.offset = Vector2(0.0, picture.get_height() / 2.0)
 
 
 func uses_picture() -> bool:
@@ -335,7 +368,7 @@ func _build_stand_in() -> void:
 
 
 func _apply_config() -> void:
-	if _sprite and _sprite.sprite_frames:
+	if _sprite and _sprite.sprite_frames and not sitting:
 		var texture: Texture2D = _sprite.sprite_frames.get_frame_texture("front", 0)
 		_sprite.pixel_size = config.height_tiles * height_scale / float(texture.get_height())
 	if _stand_in:
