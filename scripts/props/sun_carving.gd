@@ -8,6 +8,7 @@ extends Node3D
 
 signal lit
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const CarvingTimer := preload("res://scripts/props/carving_timer.gd")
 const SHADER := preload("res://scripts/props/sun_carving.gdshader")
 const CLOSED_ART := "res://assets/ui/sun_carving_closed.png"
@@ -60,12 +61,31 @@ func setup(at: Vector2i, face_direction: Vector2, height: float, layers: int, st
 	body.add_child(block)
 	add_child(body)
 	_build_picture(height)
+	add_to_group(DarkPictures.GROUP)
 
 
 ## Where a ray must reach to see the carving: a little way in front of its face.
 func sight_point() -> Vector2:
 	var center := Vector2(position.x, position.z)
 	return center + face * 0.62
+
+
+func ground_position() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
+
+
+func light_points() -> Array:
+	return [sight_point()]
+
+
+## In the dark the stone goes with the wall; an opened eye keeps a faint gold.
+func show_light(amount: float) -> void:
+	_material.set_shader_parameter("shade", amount)
+
+
+func brightness() -> float:
+	var shade: Variant = _material.get_shader_parameter("shade")
+	return 1.0 if shade == null else shade
 
 
 ## Shows how long the gold cone has rested: `rested` of `rest_seconds`.
@@ -137,6 +157,7 @@ func _build_picture(height: float) -> void:
 	if has_art:
 		_material.set_shader_parameter("closed_tex", load(CLOSED_ART))
 		_material.set_shader_parameter("open_tex", load(OPEN_ART))
+	_material.set_shader_parameter("eye_keep", ConfigStore.vision.dark_picture_eye_glow)
 	mesh.material = _material
 	_picture = MeshInstance3D.new()
 	_picture.name = "Picture"

@@ -17,6 +17,7 @@ sleeper_lift_tiles = 0.6
 sit_forward_tiles = 0.62
 seat_lift_tiles = 1.2
 front_reach_tiles = 0.9
+sword_beside_tiles = 0.6
 lowered_tiles = 0.35
 green_radius_tiles = 1.7
 green_plants = 12

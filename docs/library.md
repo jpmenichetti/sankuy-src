@@ -54,6 +54,17 @@ Name: "stone-water"
 **At the river** (`river_kalnal`, M5)
 > He crossed once, as a boy. He got as far as the shrine's door and ran home. He told me to come back.
 
+## 🗡️ Nilpauyki
+Name: "eye of the sun"
+
+**After the sword wakes** (`ruins_sword_wakes`)
+> It was waiting under my own field. There's a yellow stone in it like an eye. When I hold it, what I look at turns gold.
+
+**After the first scale** (`shrine_scale`, M5)
+> Its light burned the grey off the scale. I didn't do anything but look.
+
+*Added 2026-12-27 (M5c).*
+
 ## 👁️ Kalunuyki
 Name: "eye of stone"
 
@@ -63,7 +74,7 @@ Name: "eye of stone"
 **After the first scale** (`shrine_first_memory`, M5)
 > He was a priest. He read to children. He hadn't told me that.
 
-*Picture: the sword, never his portrait. The library is what Ulun knows, and Ulun can't see him; only the player sees his figure while he speaks (M4e). His bronze armor would also give away the torn piece in 🏛️ Siltikalun, so it isn't shown anywhere before Act 3. The meaning of his name is a deliberate clue to "the priest whose eyes are stone" (Act 3).*
+*Picture: the spirit the player sees, in plain robes (changed 2026-12-27; before that it was the sword). Never his portrait in bronze armor: the armor would give away the torn piece in 🏛️ Siltikalun, so it isn't shown anywhere before Act 3. The meaning of his name is a deliberate clue to "the priest whose eyes are stone" (Act 3).*
 
 ## 🐍 Sanki
 Name: "serpent"

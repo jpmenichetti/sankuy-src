@@ -141,6 +141,19 @@ func test_talking_turns_ulun_toward_the_villager() -> void:
 	await _stop(game)
 
 
+func test_an_unnamed_villagers_line_belongs_to_the_one_ulun_talks_to() -> void:
+	var game := await _game("village")
+	var crowd: Array = tree.get_nodes_in_group("npcs").filter(func(n: Node) -> bool: return n.id == "")
+	for member: Node in [crowd[2], crowd[5]]:
+		game._talking = member
+		assert_true(game._speaker_node("") == member, "the one he talks to")
+	game._talking = null
+	game.ulun.teleport(crowd[4].global_position + Vector3(0.3, 0.0, 0.0))
+	assert_true(game._speaker_node("") == crowd[4], "else the nearest of them")
+	assert_true(game._speaker_node("ULUN") == game.ulun, "his own lines stay his")
+	await _stop(game)
+
+
 func test_walking_from_the_farm_exit_reaches_the_village_and_back() -> void:
 	var game := await _game()
 	_read_through(game)

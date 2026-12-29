@@ -6,6 +6,7 @@ extends StaticBody3D
 
 enum Pose { BOWED, RAISED, LIFTED }
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
 const PICTURES := ["res://assets/characters/statue_bowed.png", "res://assets/characters/statue_raised.png", "res://assets/characters/statue_blade.png"]
 ## The pictures between them (drawn by tools/make_statue_moves.gd). Without
@@ -60,6 +61,7 @@ func setup(cell: Vector2i, config: Resource, layers: int, pictures: Array = PICT
 	else:
 		_build_blocks()
 	take_pose(Pose.BOWED, false)
+	add_to_group(DarkPictures.GROUP)
 
 
 ## Stands in `new_pose` at once.

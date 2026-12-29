@@ -50,7 +50,7 @@ Now: he is only a name and text in the dialog box. **The player sees him; Ulun d
 **Plain robes now, armor in Act 3.** 🏛️ Siltikalun hides a torn piece of his bronze armor as a clue, so this figure has no armor, no metal and no carved patterns.
 - Keep `kalunuyki_front.png` and `kalunuyki_side.png` (with armor) as reference for Act 3, and don't show them before then. That version will need its armor broken, with a piece missing.
 - In Act 3 he becomes solid and is visible **only inside** the cone: the opposite of how he looks here.
-- His library picture stays the sword.
+- His library picture shows this spirit (changed 2026-12-27 by `m5c-fixes.md`; it was the sword before).
 
 ### 2. Front view width, for all characters
 

@@ -87,10 +87,14 @@ func test_names_in_paragraphs_are_tags_that_show_their_icon() -> void:
 	assert_eq(names[0]["icon"], "🪣", "Kalnal's icon")
 
 
-func test_kalunuyki_uses_the_sword_picture_and_nothing_reveals_him_in_m4b() -> void:
+func test_kalunuyki_shows_as_the_spirit_and_nothing_reveals_him_in_m4b() -> void:
 	var book := _real_book()
 	var entry = book.entries.filter(func(e: Dictionary) -> bool: return e["id"] == "Kalunuyki")[0]
-	assert_eq(entry["picture"], "library_kalunuyki", "the sword picture, never a portrait")
+	assert_eq(entry["picture"], "library_kalunuyki_spirit", "the spirit in plain robes, never his armor")
+	var ids := _ids(book.visible_entries(_story(["seen:ruins_sword_wakes"])))
+	assert_eq(ids.find("Nilpauyki") + 1, ids.find("Kalunuyki"), "the sword's entry comes just before him")
+	for name in ["library_kalunuyki_spirit", "library_nilpauyki"]:
+		assert_true(ResourceLoader.exists("res://assets/illustrations/%s.png" % name), name)
 	var everything: Array[Dictionary] = book.visible_entries(_story(["has_sword", "seen:farm_nay_intro", "seen:village_yalan_legend", "seen:village_yalan_after", "seen:village_kalnal_before", "seen:village_kalnal_after", "seen:ruins_sword_wakes"]))
 	for shown in everything:
 		for text in _texts(shown):
@@ -107,7 +111,7 @@ func test_the_first_scale_paragraphs_stay_dormant_until_their_scenes_are_seen() 
 	var total_m5 := 0
 	for shown in m5:
 		total_m5 += shown["paragraphs"].size()
-	assert_eq(total_m5 - total, 5, "exactly the five M5 paragraphs appear with their flags")
+	assert_eq(total_m5 - total, 6, "exactly the six later paragraphs appear with their flags")
 
 
 func test_mistakes_name_the_file_and_line_and_the_rest_still_loads() -> void:
@@ -134,4 +138,4 @@ func test_every_name_in_the_real_file_is_in_terms() -> void:
 	var book := _real_book()
 	for entry in book.entries:
 		assert_true(book.terms.terms.has(entry["id"]), "%s is in terms.json" % entry["id"])
-	assert_eq(book.entries.size(), 6, "six characters")
+	assert_eq(book.entries.size(), 7, "seven characters")

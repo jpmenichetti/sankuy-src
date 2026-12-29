@@ -137,6 +137,24 @@ func test_the_bubble_keeps_clear_of_an_area_above_it_or_below_it() -> void:
 	box.queue_free()
 
 
+func test_the_bubble_stays_off_the_wider_area_only_when_it_fits() -> void:
+	var box := _box()
+	box.show_line(_speaker("ULUN"), _pieces("Hello."))
+	box.point_at(Vector2(600, 500))
+	var panel: Control = box.get_node("Panel")
+	var screen: Vector2 = box.get_viewport_rect().size
+	var speaker := Rect2(560, screen.y - 160.0, 80, 100)
+	var both := speaker.merge(Rect2(700, screen.y - 300.0, 80, 240))
+	box.keep_clear(speaker, both)
+	box._process(0.0)
+	assert_true(panel.position.y + panel.size.y < both.position.y, "off both when there is room")
+	assert_almost(box.get_node("Pointer").polygon[2].y, speaker.position.y - box.config.bubble_gap, 0.01, "and the tip still reaches the speaker")
+	box.keep_clear(speaker, Rect2(560, 40, 220, screen.y - 80.0))
+	box._process(0.0)
+	assert_false(Rect2(panel.position, panel.size).intersects(speaker), "off the speaker when there is not")
+	box.queue_free()
+
+
 func test_without_an_area_the_bubble_sits_right_over_the_anchor_as_before() -> void:
 	var box := _box()
 	box.show_line(_speaker("ULUN"), _pieces("Hello."))

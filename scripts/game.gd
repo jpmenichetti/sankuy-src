@@ -10,6 +10,7 @@ extends Node3D
 ## conditions pass, triggers and exits watch Ulun's cell, and the sword flag
 ## decides whether he can attack and whether the cone is gold.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const Effects := preload("res://scripts/props/effects.gd")
 const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
@@ -319,6 +320,7 @@ func _process(_delta: float) -> void:
 		return
 	_update_objective()
 	_update_eye_glow()
+	DarkPictures.light(self, _delta)
 	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
 	if runner.is_playing():
 		talk_prompt.hide_prompt()
@@ -331,26 +333,29 @@ func _process(_delta: float) -> void:
 		talk_prompt.hide_prompt()
 
 
-## Aims the bubble at whoever speaks. While the spirit shows, his own lines
-## point at him, and the bubble stays off him and Ulun.
+## Aims the bubble at whoever speaks and keeps it off them. It also stays off
+## the spirit, the people around him and the guardian, when there is room.
 func _point_bubble() -> void:
 	var speaker := _speaker_node(runner.current_speaker)
-	var head := speaker.global_position + Vector3.UP * _head_height(speaker)
-	var area := Rect2()
+	var tall := _head_height(speaker)
+	var head := speaker.global_position + Vector3.UP * tall
+	var others := Rect2()
 	if spirit.is_showing():
-		area = _screen_area(spirit.head_point(), spirit.height()).merge(_screen_area(ulun.global_position + Vector3.UP * _head_height(ulun), _head_height(ulun)))
-		if speaker != ulun:
-			area = area.merge(_screen_area(head, _head_height(speaker)))
+		others = _screen_area(head, tall).merge(_screen_area(ulun.global_position + Vector3.UP * _head_height(ulun), _head_height(ulun)))
+		others = others.merge(_screen_area(spirit.head_point(), spirit.height()))
 		if runner.current_speaker == SpiritFigure.SPEAKER:
 			head = spirit.head_point()
+			tall = spirit.height()
 	elif home_night.sword != null and runner.current_speaker == SpiritFigure.SPEAKER:
-		head = home_night.sword.global_position + Vector3.UP * ConfigStore.sword_look.picture_height_tiles
+		tall = ConfigStore.sword_look.picture_height_tiles
+		head = home_night.sword.global_position + Vector3.UP * tall
+	var area := _screen_area(head, tall)
 	var watched: Node3D = guardian_fight.shown_in(runner.current_scene)
 	if watched != null:
-		var tall: float = ConfigStore.guardian.height_tiles
-		var there := _screen_area(watched.global_position + Vector3.UP * tall, tall)
-		area = there if area.size == Vector2.ZERO else area.merge(there)
-	dialog_box.keep_clear(area)
+		var height: float = ConfigStore.guardian.height_tiles
+		var there := _screen_area(watched.global_position + Vector3.UP * height, height)
+		others = there if not others.has_area() else others.merge(there)
+	dialog_box.keep_clear(area, area.merge(others) if others.has_area() else Rect2())
 	dialog_box.point_at(camera.unproject_position(head))
 
 
@@ -436,8 +441,6 @@ func _plain_text(text: String) -> String:
 	return out
 
 
-## Who is speaking: the villager with that name, else Ulun (he is also the
-## one whose sword Kalunuyki speaks from).
 ## Gives all game text the font from config/text.tres and sizes the map name.
 func _apply_text_theme() -> void:
 	TextTheme.apply(get_window(), ConfigStore.text)
@@ -446,11 +449,20 @@ func _apply_text_theme() -> void:
 	settings.font_size = ConfigStore.text.label_size
 
 
+## Who says a line: the villager Ulun is talking to when the line is theirs,
+## else the nearest one of that name, else Ulun. Unnamed villagers all have the
+## same empty name.
 func _speaker_node(speaker_id: String) -> Node3D:
+	if is_instance_valid(_talking) and _talking is Villager and _talking.id == speaker_id:
+		return _talking
+	var nearest: Node3D = ulun
+	var best := INF
 	for villager in get_tree().get_nodes_in_group("npcs"):
-		if villager.id == speaker_id:
-			return villager
-	return ulun
+		var away: float = villager.ground_position().distance_to(ulun.ground_position())
+		if villager.id == speaker_id and away < best:
+			best = away
+			nearest = villager
+	return nearest
 
 
 func _head_height(node: Node3D) -> float:
@@ -1147,13 +1159,17 @@ func _spawn_villagers() -> void:
 
 
 ## He sits on the bank with his legs over the edge and his bucket beside him.
+## Until that picture is drawn he stands on the bank.
 func _sit_by_the_water(villager: Node3D, cell: Vector2i) -> void:
 	var toward := Vector3.ZERO
 	for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
 		if toward == Vector3.ZERO and grid.tile_at(cell.x + step.x, cell.y + step.y) in Water.WET:
 			toward = Vector3(step.x, 0, step.y)
-	villager.lowered = ConfigStore.home.sit_lowered_tiles
-	villager.position += toward * ConfigStore.home.sit_forward_tiles
+	var picture: Texture2D = villager.sit_picture()
+	if picture != null:
+		var home: Resource = ConfigStore.home
+		villager.sit(picture, home.sit_height_tiles, home.sit_legs_tiles, home.sit_lift_tiles)
+		villager.position += toward * home.sit_forward_tiles
 	_bucket = Bucket.new()
 	_bucket.setup(Grid.world_position(cell) + toward * 0.25 + toward.cross(Vector3.UP).abs() * 0.55, toward, ConfigStore.home)
 	_bucket.skipped = func() -> bool: return runner.skipping
@@ -1576,7 +1592,7 @@ func show_cue(at: Vector3, seconds: float, done := Callable()) -> void:
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M5b: %s" % title
+	var text := "Sankuy M5c: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
 		text += "   [F5 reload, F6 next map, F7 sword, F8 next part, F9 shrine, G gold cone]"
 	return text

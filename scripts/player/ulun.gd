@@ -11,6 +11,7 @@ const Sword := preload("res://scripts/combat/sword.gd")
 const Health := preload("res://scripts/combat/health.gd")
 const HeldSword := preload("res://scripts/player/held_sword.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
+const LeaningSword := preload("res://scripts/props/leaning_sword.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 
 const CHARACTER_DIR := "res://assets/characters/"
@@ -79,6 +80,8 @@ var _yaw := 0.0
 var _swing_elapsed := 0.0
 ## The sword in his hand (shown while he can attack).
 var held_sword: Node3D
+## The sword leaning beside him while he sits.
+var resting_sword: Node3D
 var _step_time := 0.0
 var _knock := Vector3.ZERO
 var _knock_left := 0.0
@@ -110,6 +113,10 @@ func _ready() -> void:
 	_build_arc()
 	held_sword = HeldSword.new()
 	add_child(held_sword)
+	resting_sword = LeaningSword.new()
+	resting_sword.visible = false
+	add_child(resting_sword)
+	resting_sword.name = "RestingSword"
 	look = LookInput.new(config)
 	facing = Facing.new(config)
 	collision_layer = 0
@@ -398,6 +405,7 @@ func _show_cursor(visible_cursor: bool) -> void:
 
 func _update_sprite(delta: float) -> void:
 	_sprite.flip_h = facing.flipped
+	resting_sword.visible = false
 	if lying:
 		_sprite.visible = false
 		held_sword.visible = false
@@ -514,6 +522,18 @@ func _show_resting() -> void:
 	_arc.visible = false
 	_swing_left = 0.0
 	held_sword.visible = false
+	_lean_sword_beside()
+
+
+## The sword he carries stands on the floor beside him while he sits.
+func _lean_sword_beside() -> void:
+	resting_sword.visible = _has_sword_in_hand()
+	var camera := get_viewport().get_camera_3d()
+	if not resting_sword.visible or camera == null:
+		return
+	var right := camera.global_basis.x
+	resting_sword.global_position = global_position + Vector3(right.x, 0.0, right.z).normalized() * ConfigStore.rest.sword_beside_tiles + _toward_camera() * ConfigStore.rest.seat_lift_tiles
+	resting_sword.show_glow(held_sword.eye_glow_goal)
 
 
 func _update_held_sword() -> void:

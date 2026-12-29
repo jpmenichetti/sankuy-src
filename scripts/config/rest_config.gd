@@ -33,6 +33,8 @@ extends "res://scripts/config/config_base.gd"
 @export var seat_lift_tiles: float = 1.2
 ## How close to a seat's edge that starts.
 @export var front_reach_tiles: float = 0.9
+## How far to his right on screen the sword leans while he sits.
+@export var sword_beside_tiles: float = 0.6
 ## How far his front picture is lowered while there is no sitting picture.
 @export var lowered_tiles: float = 0.35
 ## How far the patch that is still green reaches around the stone, on average:
@@ -72,6 +74,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "sit_forward_tiles", 0.0, 1.0)
 	_clamp_field(report, "seat_lift_tiles", 0.0, 3.0)
 	_clamp_field(report, "front_reach_tiles", 0.0, 3.0)
+	_clamp_field(report, "sword_beside_tiles", -2.0, 2.0)
 	_clamp_field(report, "lowered_tiles", 0.0, 1.5)
 	_clamp_field(report, "green_radius_tiles", 0.0, 5.0)
 	_clamp_field(report, "slab_texture_scale", 0.05, 5.0)

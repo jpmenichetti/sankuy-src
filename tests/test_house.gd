@@ -78,7 +78,12 @@ func test_the_healed_deer_drink_and_kalnal_sits_by_the_water() -> void:
 		assert_true(each.shown_key().begins_with("healed_"), "healed: " + each.shown_key())
 		assert_false(each.is_in_group("enemies"), "nothing to fight")
 	var kalnal: Node = game.npc_root.get_children().filter(func(node: Node) -> bool: return "id" in node and node.id == "Kalnal")[0]
-	assert_true(kalnal.lowered > 0.0, "he sits")
+	if kalnal.sit_picture() == null:
+		assert_false(kalnal.sitting, "no sitting picture yet: he stands on the bank")
+		assert_almost(kalnal.head_height(), ConfigStore.npc.height_tiles, 0.001, "not lowered into it")
+		assert_almost(kalnal.get_node("Sprite").position.y, 0.0, ConfigStore.npc.bob_height_tiles + 0.01, "feet on the floor")
+	else:
+		assert_true(kalnal.sitting, "he sits")
 	_stand_on(game, Vector2i(15, 10))
 	await _frames(3)
 	assert_eq(game.runner.current_scene, "river_kalnal_return", "his scene")
@@ -157,9 +162,15 @@ func test_the_last_image_turns_the_eye_and_starts_the_game_again_once() -> void:
 	await _frames(2)
 	assert_false(game.ulun.held_sword.visible, "which he has put down")
 	var lay := false
+	# Each new line, with whether he lay and whether the eye was away by then.
+	var said: Array = []
 	for i in 1500:
 		if asked[0] > 0:
 			break
+		if game.runner.is_playing() and game.runner.state == game.runner.State.READING:
+			var line := [game.runner.current_speaker, game.ulun.lying, game.story.has(game.EYE_AWAY_FLAG)]
+			if said.is_empty() or said[-1] != line:
+				said.append(line)
 		if game.ulun.lying:
 			lay = true
 			assert_true(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "the light falls across the bed")
@@ -167,6 +178,7 @@ func test_the_last_image_turns_the_eye_and_starts_the_game_again_once() -> void:
 		game.runner.interact()
 		await tree.physics_frame
 	assert_true(lay, "he lay down")
+	assert_eq(said, [["Kalunuyki", false, false], ["Ulun", false, false], ["Kalunuyki", true, false], ["Ulun", false, false], ["Kalunuyki", false, true]], "lying under its watch, up to answer, then the voice in the dark")
 	assert_true(game.story.has(game.EYE_AWAY_FLAG), "the eye is turned away")
 	assert_false(game.vision.is_gold(), "the light is pale")
 	assert_false(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "and the bed is in the dark")

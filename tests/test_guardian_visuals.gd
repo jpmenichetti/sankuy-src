@@ -144,3 +144,65 @@ func test_it_opens_its_hand_only_once_it_is_down() -> void:
 	assert_false(guardian.is_moving())
 	assert_eq(seen.slice(-3), ["guardian_healed_rise", "guardian_healed_kneel_shut", "guardian_healed_kneel"], "the open hand comes last: %s" % [seen])
 	guardian.queue_free()
+
+
+func _frames_in_four_shades() -> Array:
+	return range(4).map(func(i: int) -> Texture2D:
+		var image := Image.create_empty(1024, 1024, false, Image.FORMAT_RGBA8)
+		image.fill(Color(0.2 * i, 0.5, 0.5))
+		return ImageTexture.create_from_image(image))
+
+
+func test_walking_pictures_step_and_leave_the_arm_and_shield_where_they_were() -> void:
+	var guardian := _guardian()
+	var frames := _frames_in_four_shades()
+	guardian.set_walk("side", frames)
+	var brain: RefCounted = GuardianBrain.new(ConfigStore.guardian, Vector2.ZERO, Vector2(1, -1))
+	brain.facing = Vector2(1, -1).normalized()
+	var camera := Camera3D.new()
+	camera.rotation_degrees = Vector3(-35.264, 45, 0)
+	tree.root.add_child(camera)
+	camera.make_current()
+	var feet := [0]
+	guardian.trod.connect(func() -> void: feet[0] += 1)
+	guardian.follow(brain, 0.0, 0.01)
+	guardian.refresh()
+	assert_eq(guardian.view, "side", "seen from the side")
+	var still: Texture2D = guardian._body.texture
+	var shoulder: Vector3 = guardian.shoulder_point()
+	var seen: Array = []
+	for i in 8:
+		guardian.follow(brain, 1.0, ConfigStore.guardian.step_seconds * 0.5)
+		guardian.refresh()
+		if not guardian._body.texture in seen:
+			seen.append(guardian._body.texture)
+		assert_true(guardian.walks(), "walking")
+		assert_almost(guardian.lean_degrees, 0.0, 0.001, "no rocking")
+		assert_true(guardian.shoulder_point().is_equal_approx(shoulder), "the arm stays on its shoulder")
+	assert_eq(seen.size(), 4, "all four pictures")
+	assert_eq(feet[0], 4, "a footfall every step")
+	guardian.follow(brain, 0.0, 0.01)
+	guardian.refresh()
+	assert_true(guardian._body.texture == still, "standing again")
+	guardian.set_walk("side", [])
+	brain.facing = Vector2(1, 1).normalized()
+	guardian.follow(brain, 1.0, ConfigStore.guardian.step_seconds * 0.5)
+	assert_false(guardian.walks(), "a view without pictures")
+	assert_true(absf(guardian.lean_degrees) > 0.1, "rocks as before")
+	camera.free()
+	guardian.free()
+
+
+func test_front_walking_pictures_lose_the_forearm_like_the_standing_one() -> void:
+	var guardian := _guardian()
+	var frames := _frames_in_four_shades()
+	guardian.set_walk("front", frames)
+	var area: Rect2 = Rect2(ConfigStore.guardian.forearm[0], Vector2.ZERO)
+	for point: Vector2 in ConfigStore.guardian.forearm:
+		area = area.expand(point)
+	var middle := Vector2i(area.get_center())
+	var cut: Image = guardian._walks["front"][0].get_image()
+	assert_true(Geometry2D.is_point_in_polygon(Vector2(middle), ConfigStore.guardian.forearm), "a spot on the forearm")
+	assert_true(cut.get_pixelv(middle).a < 0.5, "is cut away")
+	assert_true(cut.get_pixel(10, 10).a > 0.5, "and the rest stays")
+	guardian.free()

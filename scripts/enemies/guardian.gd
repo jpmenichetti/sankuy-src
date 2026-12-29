@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## visuals how to look. The fight around it (waking, hints, the end) is run by
 ## story/guardian_fight.gd.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const Brain := preload("res://scripts/enemies/guardian_brain.gd")
 const Visuals := preload("res://scripts/enemies/guardian_visuals.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
@@ -14,6 +15,8 @@ const LightCard := preload("res://systems/vision/light_card.gd")
 signal healed
 ## A stone step of it getting up or going down, for the camera.
 signal shook
+## A foot of its walking pictures has come down.
+signal trod
 
 var config: Resource
 var ulun: Node3D
@@ -51,6 +54,7 @@ func _ready() -> void:
 	collision_layer = _layers
 	collision_mask = solid
 	add_to_group(LightCard.GROUP)
+	add_to_group(DarkPictures.GROUP)
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = config.body_radius
@@ -68,6 +72,9 @@ func _ready() -> void:
 	visuals.stepped.connect(func() -> void:
 		_play(_voice, "guardian_step")
 		shook.emit())
+	visuals.trod.connect(func() -> void:
+		_play(_voice, "guardian_step")
+		trod.emit())
 
 
 ## Up from its knees, and an enemy from now on. It does not move or strike
@@ -199,6 +206,14 @@ func _turn_toward(point: Vector3, delta: float) -> void:
 	brain.facing = brain.facing.rotated(clampf(off, -most, most))
 
 
+func show_light(amount: float) -> void:
+	visuals.light = amount
+
+
+func brightness() -> float:
+	return visuals.light
+
+
 func _walk_home(delta: float) -> void:
 	var to: Vector2 = walking_to - ground_position()
 	if to.length() < 0.05:
@@ -216,7 +231,9 @@ func _handle_events() -> void:
 	for event in brain.take_events():
 		match event:
 			"step":
-				_play(_voice, "guardian_step")
+				# With walking pictures the feet make the sound.
+				if not visuals.walks():
+					_play(_voice, "guardian_step")
 			"warning":
 				_play(_swing, "guardian_raise")
 			"swing":

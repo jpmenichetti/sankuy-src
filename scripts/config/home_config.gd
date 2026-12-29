@@ -20,9 +20,12 @@ extends "res://scripts/config/config_base.gd"
 @export var outside_color: Color = Color(0.03, 0.03, 0.05)
 
 @export_group("The river at dusk")
-## How far Kalnal's picture is lowered while he sits on the bank, and how far
-## toward the water he sits.
-@export var sit_lowered_tiles: float = 0.34
+## The height of Kalnal's sitting picture, head to feet.
+@export var sit_height_tiles: float = 1.25
+## How much of it, the legs, hangs below the floor, over the edge of the bank.
+@export var sit_legs_tiles: float = 0.42
+## How far it is drawn toward the camera so the bank does not cut into the legs.
+@export var sit_lift_tiles: float = 1.2
 @export var sit_forward_tiles: float = 0.56
 ## Filling his bucket and tasting the water.
 @export var bucket_seconds: float = 2.6
@@ -58,7 +61,9 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "near_wall_tiles", 0.02, 4.0)
 	_clamp_field(report, "wall_thickness_tiles", 0.02, 1.0)
 	_clamp_field(report, "ember_light", 0.0, 20.0)
-	_clamp_field(report, "sit_lowered_tiles", 0.0, 1.0)
+	_clamp_field(report, "sit_height_tiles", 0.2, 3.0)
+	_clamp_field(report, "sit_legs_tiles", 0.0, 1.5)
+	_clamp_field(report, "sit_lift_tiles", 0.0, 3.0)
 	_clamp_field(report, "sit_forward_tiles", 0.0, 1.0)
 	_clamp_field(report, "bucket_seconds", 0.0, 60.0)
 	_clamp_field(report, "bucket_reach_tiles", 0.0, 2.0)

@@ -6,6 +6,8 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D clouded : source_color, filter_linear_mipmap;
 uniform sampler2D bright : source_color, filter_linear_mipmap;
 uniform float clean : hint_range(0.0, 1.0) = 0.0;
+// How bright the room lets it be.
+uniform float shade : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 edge_color : source_color = vec4(0.85, 1.0, 0.8, 1.0);
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -24,7 +26,7 @@ void fragment() {
 	float gone = smoothstep(0.0, 0.03, burnt);
 	vec4 color = mix(grey, jade, clean >= 1.0 ? 1.0 : gone);
 	float edge = clean > 0.0 && clean < 1.0 ? smoothstep(0.07, 0.0, abs(burnt)) : 0.0;
-	ALBEDO = mix(color.rgb, edge_color.rgb, edge);
+	ALBEDO = mix(color.rgb * shade, edge_color.rgb, edge);
 	ALPHA = color.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

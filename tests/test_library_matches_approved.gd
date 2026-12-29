@@ -65,7 +65,7 @@ func test_every_approved_paragraph_is_in_the_library_file_with_the_same_flags() 
 	var book := Book.parse(FileAccess.get_file_as_string("res://library/library.txt"), "library.txt", terms)
 	assert_eq(book.errors, [], "library.txt is clean")
 	var approved := _approved(terms)
-	assert_eq(approved.size(), 6, "six approved entries")
+	assert_eq(approved.size(), 7, "seven approved entries")
 	assert_eq(book.entries.size(), approved.size(), "the same number of entries")
 	for i in mini(approved.size(), book.entries.size()):
 		var want: Dictionary = approved[i]

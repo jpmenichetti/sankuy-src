@@ -48,8 +48,18 @@ I climbed out of his well with a sword. He told me to watch it as closely as it 
 @when seen:river_kalnal
 He crossed once, as a boy. He got as far as the shrine's door and ran home. He told me to come back.
 
+[Nilpauyki]
+picture: library_nilpauyki
+meaning: eye of the sun
+
+@when seen:ruins_sword_wakes
+It was waiting under my own field. There's a yellow stone in it like an eye. When I hold it, what I look at turns gold.
+
+@when seen:shrine_scale
+Its light burned the grey off the scale. I didn't do anything but look.
+
 [Kalunuyki]
-picture: library_kalunuyki
+picture: library_kalunuyki_spirit
 meaning: eye of stone
 
 @when seen:ruins_sword_wakes

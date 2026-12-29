@@ -4,6 +4,7 @@ extends StaticBody3D
 ## Interact plays the scene from the map's companion file, while its
 ## conditions pass.
 
+const DarkPictures := preload("res://scripts/level/dark_pictures.gd")
 const SWORD_PICTURE := "res://assets/characters/nilpauyki_dormant.png"
 
 ## A name for the dialog box and the prompt code that treat it like a villager.
@@ -47,6 +48,7 @@ func setup(cell: Vector2i, layers: int, material: Material, picture_path := SWOR
 	_sword = _build_sword(size.y, picture_path)
 	add_child(_sword)
 	add_to_group("npcs")
+	add_to_group(DarkPictures.GROUP)
 
 
 func ground_position() -> Vector2:
@@ -84,6 +86,16 @@ func sword_present() -> bool:
 
 func uses_picture() -> bool:
 	return _sword is Sprite3D
+
+
+## The sword is a picture; the altar under it takes the room's light.
+func show_light(amount: float) -> void:
+	if _sword is Sprite3D:
+		_sword.modulate = Color(amount, amount, amount)
+
+
+func brightness() -> float:
+	return (_sword as Sprite3D).modulate.r if _sword is Sprite3D else 1.0
 
 
 func _build_sword(altar_height: float, picture_path: String) -> Node3D:

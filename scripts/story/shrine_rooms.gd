@@ -58,7 +58,6 @@ func _physics_process(delta: float) -> void:
 		writing.show_light(func(at: Vector2) -> bool: return gold and game.vision.visibility.is_point_visible(at), delta)
 	if hall != null:
 		var seen: Array = hall.statues.map(_is_seen)
-		_light_statues(seen, delta)
 		if hall.tick(seen, hall.statues.map(_sword_is_left_of), delta) > 0 and _turning < 0.0:
 			game.play_sound("statue_scrape")
 		if _turning >= 0.0:
@@ -171,22 +170,6 @@ static func _inside(cell: Vector2i, area: Dictionary) -> bool:
 	return Rect2i(area["min"], area["max"] - area["min"] + Vector2i.ONE).has_point(cell)
 
 
-## Statues fade into the dark with the distance from the light Ulun carries.
-func _light_statues(seen: Array, delta: float) -> void:
-	var config: Resource = ConfigStore.puzzle
-	var lamp: OmniLight3D = game.carried_light
-	for i in seen.size():
-		var statue: Node = hall.statues[i]
-		var amount := 1.0
-		if lamp.visible:
-			var away: float = statue.ground_position().distance_to(game.ulun.ground_position())
-			amount = lerpf(config.statue_dark, 1.0, 1.0 - smoothstep(0.0, lamp.omni_range, away))
-			if seen[i]:
-				amount = maxf(amount, config.statue_seen)
-		statue.show_light(move_toward(statue.brightness(), amount, delta / config.statue_light_seconds))
-
-
-## True when the cone touches any of the statue: its middle or either side.
 func _is_seen(statue: Node) -> bool:
 	var right := _screen_right() * ConfigStore.puzzle.statue_half_width_tiles
 	var middle: Vector2 = statue.ground_position()
