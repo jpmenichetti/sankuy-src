@@ -22,6 +22,15 @@ func _initialize() -> void:
 		var pose := Image.load_from_file(ProjectSettings.globalize_path("res://assets/characters/guardian_%s.png" % pair[0]))
 		pose.convert(Image.FORMAT_RGBA8)
 		failed = _healed(pose).save_png("res://assets/characters/guardian_%s.png" % pair[1]) != OK or failed
+	# The walking pictures of whichever views have been drawn.
+	for view: String in VIEWS:
+		for i in 4:
+			var from := "res://assets/characters/guardian_walk_%s_%d.png" % [view, i]
+			if not FileAccess.file_exists(from):
+				continue
+			var frame := Image.load_from_file(ProjectSettings.globalize_path(from))
+			frame.convert(Image.FORMAT_RGBA8)
+			failed = _healed(frame).save_png("res://assets/characters/guardian_healed_walk_%s_%d.png" % [view, i]) != OK or failed
 	quit(1 if failed else 0)
 
 

@@ -44,6 +44,8 @@ func restore(level_root: Node3D) -> void:
 	guardian.healed.connect(_on_healed)
 	guardian.shook.connect(func() -> void:
 		game.camera.shake(ConfigStore.guardian.step_shake_seconds, ConfigStore.guardian.step_shake_tiles))
+	guardian.trod.connect(func() -> void:
+		game.camera.shake(ConfigStore.guardian.walk_shake_seconds, ConfigStore.guardian.walk_shake_tiles))
 	level_root.add_child(guardian)
 	if game.story.has(healed_flag()):
 		guardian.rest_healed(Grid.world_position(_entry["home"]), _out_of_the_wall())

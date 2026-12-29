@@ -74,6 +74,9 @@ extends "res://scripts/config/config_base.gd"
 ## The camera shake at each pose.
 @export var step_shake_seconds: float = 0.3
 @export var step_shake_tiles: float = 0.08
+## The smaller shake of each footfall of its walking pictures.
+@export var walk_shake_seconds: float = 0.15
+@export var walk_shake_tiles: float = 0.03
 ## The dust that falls from it as it gets up.
 @export var dust_color: Color = Color(0.62, 0.56, 0.48, 0.8)
 @export var dust_tiles: float = 0.35

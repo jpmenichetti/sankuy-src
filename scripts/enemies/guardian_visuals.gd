@@ -18,6 +18,8 @@ const LAYER := 0.005
 
 ## A new picture of it getting up or going down has swapped in.
 signal stepped
+## A foot of its walking pictures has come down.
+signal trod
 
 var config: Resource
 var view := "front"
@@ -38,6 +40,10 @@ var healed := false
 var hand_out := false
 
 var _bodies := {}
+## The four walking pictures of each view that has them, by the body's key.
+var _walks := {}
+## The walking pictures in use now, or empty while it stands.
+var _walk: Array = []
 var _stones := {}
 var _card: Node3D
 var _arm: Node3D
@@ -105,6 +111,15 @@ func setup(guardian_config: Resource, picture_dir := CHARACTER_DIR) -> void:
 		var picture := _load(picture_dir + "guardian_%s.png" % extra)
 		if picture:
 			_bodies[extra] = picture
+	for shown: String in VIEWS:
+		for healing: String in ["", "healed_"]:
+			var frames: Array = []
+			for i in 4:
+				var frame := _load(picture_dir + "guardian_%swalk_%s_%d.png" % [healing, shown, i])
+				if frame != null:
+					frames.append(frame)
+			if frames.size() == 4:
+				set_walk(healing + shown, frames)
 	var arm := _load(picture_dir + "guardian_arm.png")
 	_crack = MeshInstance3D.new()
 	_crack.name = "Crack"
@@ -141,13 +156,31 @@ func follow(brain: RefCounted, speed: float, delta: float) -> void:
 		pose = swing_pose(config, brain.time + 0.0001, 0.0)
 	var swinging: bool = brain.state in [Brain.State.WARNING, Brain.State.SWINGING]
 	arm_degrees = pose["arm"] if swinging else move_toward(arm_degrees, pose["arm"], 400.0 * delta)
-	_rock = _rock + delta / config.step_seconds if speed > 0.05 else 0.0
-	lean_degrees = pose["lean"] + sin(_rock * PI) * config.walk_rock_degrees
+	var walking := speed > 0.05
+	var key := ("healed_" if healed else "") + _picture_key()
+	_walk = _walks.get(key, []) if walking and uses_pictures else []
+	var before := _rock
+	_rock = _rock + delta / config.step_seconds if walking else 0.0
+	# A foot comes down once every step; the four pictures hold two steps.
+	if not _walk.is_empty() and floori(_rock) != floori(before):
+		trod.emit()
+	lean_degrees = pose["lean"] + (sin(_rock * PI) * config.walk_rock_degrees if _walk.is_empty() else 0.0)
 	shield_raise = move_toward(shield_raise, 1.0 if brain.is_shielded() else 0.0, delta / maxf(config.shield_seconds, 0.001))
 	_advance(delta)
 	_glow = move_toward(_glow, 1.0 if brain.is_crack_open() else 0.0, delta * 6.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_fade = move_toward(_fade, 1.0 if reveal_state == EnemyReveal.SHOWN else 0.0, delta / maxf(ConfigStore.vision.reveal_fade_seconds, 0.001))
+
+
+## Gives a view (or "healed_" and a view) its four walking pictures. From the
+## front the forearm with the shield is cut away, as on the standing body.
+func set_walk(key: String, frames: Array) -> void:
+	_walks[key] = frames.map(_without_forearm) if key in ["front", "healed_front"] else frames.duplicate()
+
+
+## True while its walking pictures are showing: their feet make the sound.
+func walks() -> bool:
+	return not _walk.is_empty()
 
 
 ## Gets up: it trembles, pushes itself halfway, then stands.
@@ -316,6 +349,8 @@ func refresh() -> void:
 		key = "healed_" + key
 	var tall := _pose_height(whole)
 	_body.texture = _bodies[key]
+	if whole == "" and not _walk.is_empty():
+		_body.texture = _walk[floori(_rock * 2.0) % 4]
 	_body.flip_h = flipped
 	_body.scale = Vector3(tall, tall, 1.0)
 	_mirror(_arm.get_child(0), config.arm_pivot)
@@ -464,20 +499,31 @@ func _build_pictures(arm: Texture2D, shield: Texture2D) -> void:
 	_fog.offset = Vector2(0.0, half)
 	_flash = _overlay("Flash", DeerVisuals.FOG_RENDER_PRIORITY + 1)
 	_flash.modulate = Color(1, 1, 1, 0.8)
-	var line: PackedVector2Array = config.forearm
-	var area := Rect2(line[0], Vector2.ZERO)
-	for point in line:
-		area = area.expand(point)
-	var cut := _cut(_bodies["front"], Rect2i(area), func(at: Vector2) -> bool: return Geometry2D.is_point_in_polygon(at, line))
+	var cut := _cut(_bodies["front"], _forearm_area(), _in_forearm)
 	_bodies["front"] = cut[1]
 	if _bodies.has("healed_front"):
-		_bodies["healed_front"] = _cut(_bodies["healed_front"], Rect2i(area), func(at: Vector2) -> bool: return Geometry2D.is_point_in_polygon(at, line))[1]
+		_bodies["healed_front"] = _without_forearm(_bodies["healed_front"])
 	_forearm = Node3D.new()
 	_forearm.name = "Forearm"
 	_card.add_child(_forearm)
 	_sprite("Picture", cut[0], _forearm)
 	_shield = _sprite("Shield", shield, _card)
 	_shield.pixel_size *= config.shield_size
+
+
+func _without_forearm(texture: Texture2D) -> Texture2D:
+	return _cut(texture, _forearm_area(), _in_forearm)[1]
+
+
+func _forearm_area() -> Rect2i:
+	var area := Rect2(config.forearm[0], Vector2.ZERO)
+	for point: Vector2 in config.forearm:
+		area = area.expand(point)
+	return Rect2i(area)
+
+
+func _in_forearm(at: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(at, config.forearm)
 
 
 ## A soft picture drawn over the dimming.
