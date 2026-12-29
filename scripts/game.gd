@@ -331,26 +331,29 @@ func _process(_delta: float) -> void:
 		talk_prompt.hide_prompt()
 
 
-## Aims the bubble at whoever speaks. While the spirit shows, his own lines
-## point at him, and the bubble stays off him and Ulun.
+## Aims the bubble at whoever speaks and keeps it off them. It also stays off
+## the spirit, the people around him and the guardian, when there is room.
 func _point_bubble() -> void:
 	var speaker := _speaker_node(runner.current_speaker)
-	var head := speaker.global_position + Vector3.UP * _head_height(speaker)
-	var area := Rect2()
+	var tall := _head_height(speaker)
+	var head := speaker.global_position + Vector3.UP * tall
+	var others := Rect2()
 	if spirit.is_showing():
-		area = _screen_area(spirit.head_point(), spirit.height()).merge(_screen_area(ulun.global_position + Vector3.UP * _head_height(ulun), _head_height(ulun)))
-		if speaker != ulun:
-			area = area.merge(_screen_area(head, _head_height(speaker)))
+		others = _screen_area(head, tall).merge(_screen_area(ulun.global_position + Vector3.UP * _head_height(ulun), _head_height(ulun)))
+		others = others.merge(_screen_area(spirit.head_point(), spirit.height()))
 		if runner.current_speaker == SpiritFigure.SPEAKER:
 			head = spirit.head_point()
+			tall = spirit.height()
 	elif home_night.sword != null and runner.current_speaker == SpiritFigure.SPEAKER:
-		head = home_night.sword.global_position + Vector3.UP * ConfigStore.sword_look.picture_height_tiles
+		tall = ConfigStore.sword_look.picture_height_tiles
+		head = home_night.sword.global_position + Vector3.UP * tall
+	var area := _screen_area(head, tall)
 	var watched: Node3D = guardian_fight.shown_in(runner.current_scene)
 	if watched != null:
-		var tall: float = ConfigStore.guardian.height_tiles
-		var there := _screen_area(watched.global_position + Vector3.UP * tall, tall)
-		area = there if area.size == Vector2.ZERO else area.merge(there)
-	dialog_box.keep_clear(area)
+		var height: float = ConfigStore.guardian.height_tiles
+		var there := _screen_area(watched.global_position + Vector3.UP * height, height)
+		others = there if not others.has_area() else others.merge(there)
+	dialog_box.keep_clear(area, area.merge(others) if others.has_area() else Rect2())
 	dialog_box.point_at(camera.unproject_position(head))
 
 
@@ -446,11 +449,20 @@ func _apply_text_theme() -> void:
 	settings.font_size = ConfigStore.text.label_size
 
 
+## Who says a line: the villager Ulun is talking to when the line is theirs,
+## else the nearest one of that name, else Ulun. Unnamed villagers all have the
+## same empty name.
 func _speaker_node(speaker_id: String) -> Node3D:
+	if is_instance_valid(_talking) and _talking is Villager and _talking.id == speaker_id:
+		return _talking
+	var nearest: Node3D = ulun
+	var best := INF
 	for villager in get_tree().get_nodes_in_group("npcs"):
-		if villager.id == speaker_id:
-			return villager
-	return ulun
+		var away: float = villager.ground_position().distance_to(ulun.ground_position())
+		if villager.id == speaker_id and away < best:
+			best = away
+			nearest = villager
+	return nearest
 
 
 func _head_height(node: Node3D) -> float:

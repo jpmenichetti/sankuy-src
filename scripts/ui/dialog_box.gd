@@ -40,6 +40,8 @@ var _anchor := Vector2.INF
 ## The part of the screen the bubble must not cover (set by the game every
 ## frame while the spirit shows). Empty: only the anchor counts.
 var _clear_area := Rect2()
+## A larger area to stay off too, when there is room.
+var _wider_area := Rect2()
 ## Which side of the clear area the bubble is on. It is picked while a new line
 ## settles into its size (a few frames) and then kept, so the bubble does not
 ## jump while the camera moves a little.
@@ -123,8 +125,10 @@ func point_at(screen_point: Vector2) -> void:
 
 ## Keeps the bubble off this part of the screen: above it, or below when it
 ## does not fit above. An empty area puts the bubble right over the anchor.
-func keep_clear(area: Rect2) -> void:
+## `wider` is kept clear instead when the bubble fits above or below it.
+func keep_clear(area: Rect2, wider := Rect2()) -> void:
 	_clear_area = area
+	_wider_area = wider
 
 
 ## Says how to continue: the keys for the keyboard and mouse, or the gamepad's.
@@ -384,22 +388,31 @@ func _place() -> void:
 		return
 	var left := clampf(_anchor.x - panel_size.x / 2.0, margin, maxf(margin, screen.x - panel_size.x - margin))
 	if _clear_area.has_area():
-		_place_clear(left, panel_size, screen)
+		var area := _clear_area
+		if _wider_area.has_area() and _fits(_wider_area, panel_size, screen):
+			area = _wider_area
+		_place_clear(area, left, panel_size, screen)
 		return
 	var top := maxf(margin, _anchor.y - config.bubble_gap - pointer_h - panel_size.y)
 	_panel.position = Vector2(left, top)
 	_draw_pointer(left, top + panel_size.y - 2.0, top + panel_size.y + pointer_h)
 
 
+## True when the bubble and its pointer fit above or below `area`.
+func _fits(area: Rect2, panel_size: Vector2, screen: Vector2) -> bool:
+	var taken: float = config.bubble_gap + config.pointer_height + panel_size.y
+	return taken <= area.position.y or taken <= screen.y - config.box_margin - area.end.y
+
+
 ## Above the clear area when the bubble fits there, else below it with the
 ## pointer turned up. If it fits nowhere, on the side with more room. Once
 ## picked, a side is kept for the line unless the bubble no longer fits there.
-func _place_clear(left: float, panel_size: Vector2, screen: Vector2) -> void:
+func _place_clear(area: Rect2, left: float, panel_size: Vector2, screen: Vector2) -> void:
 	var margin: float = config.box_margin
 	var pointer_h: float = config.pointer_height
 	var taken: float = config.bubble_gap + pointer_h + panel_size.y
-	var room_above := _clear_area.position.y - margin
-	var room_below := screen.y - margin - _clear_area.end.y
+	var room_above := area.position.y - margin
+	var room_below := screen.y - margin - area.end.y
 	var below := taken > room_above and (taken <= room_below or room_below > room_above)
 	# Above, it may use up the screen margin before it has to move.
 	var still_fits := taken <= room_below if _below else taken <= room_above + margin
@@ -407,11 +420,11 @@ func _place_clear(left: float, panel_size: Vector2, screen: Vector2) -> void:
 		_below = below
 	_settling = maxi(_settling - 1, 0)
 	if not _below:
-		var top := maxf(0.0, _clear_area.position.y - taken)
+		var top := maxf(0.0, area.position.y - taken)
 		_panel.position = Vector2(left, top)
 		_draw_pointer(left, top + panel_size.y - 2.0, top + panel_size.y + pointer_h)
 	else:
-		var top := minf(screen.y - margin - panel_size.y, _clear_area.end.y + config.bubble_gap + pointer_h)
+		var top := minf(screen.y - margin - panel_size.y, area.end.y + config.bubble_gap + pointer_h)
 		_panel.position = Vector2(left, top)
 		_draw_pointer(left, top + 2.0, top - pointer_h)
 
