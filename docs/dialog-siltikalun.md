@@ -280,9 +280,13 @@ Three things to examine; the layout leads to the drawings last.
 # Ulun's house; he leans the sword by the door, its eye facing the room
 👁️ KALUNUYKI: The marsh is next. We should not rest, farmer.
 🌱 ULUN: I'm going to sleep.
-# he lies down; the gold light falls across the bed
-# a pause; he gets up and turns the sword until its eye faces the wall
+# he lies down; the gold light falls across the bed; a pause
+👁️ KALUNUYKI: Sleep, farmer. I'll watch.
+# he gets up
+🌱 ULUN: No. You won't.
+# he turns the sword until its eye faces the wall
 # the cone fades from gold to pale white; the room goes dark
+👁️ KALUNUYKI: ...Farmer? I can't see. Farmer?
 ```
 
 ---

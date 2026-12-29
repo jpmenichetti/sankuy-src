@@ -1,8 +1,8 @@
 extends Node
 ## The last image of the chapter, in Ulun's house at night. Runs the scene's
-## `[night lean]`, `[night lie_down]` and `[night turn]`: he leans the sword by
-## the door, lies down in its light, and gets up again to turn its eye to the
-## wall. After the scene the picture goes black and the game starts again.
+## `[night lean]`, `[night lie_down]`, `[night get_up]` and `[night turn]`: he
+## leans the sword by the door, lies down in its light, gets up again and turns
+## its eye to the wall. After the scene the picture goes black and the game starts again.
 ## Times are in config/home.tres.
 
 const LeaningSword := preload("res://scripts/props/leaning_sword.gd")
@@ -72,10 +72,11 @@ func act(part: String, done: Callable) -> bool:
 			_walk([_entry["bedside"]])
 			_do(0.0, func(_share: float) -> void: _set_lying(true))
 			_do(home.lie_down_seconds, Callable())
-		"turn":
 			_do(home.pause_seconds, Callable())
+		"get_up":
 			_do(0.0, func(_share: float) -> void: _set_lying(false))
 			_walk([_entry["stand"]])
+		"turn":
 			_do(0.0, func(_share: float) -> void:
 				if sword == null:
 					_lean()

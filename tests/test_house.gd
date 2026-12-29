@@ -162,9 +162,15 @@ func test_the_last_image_turns_the_eye_and_starts_the_game_again_once() -> void:
 	await _frames(2)
 	assert_false(game.ulun.held_sword.visible, "which he has put down")
 	var lay := false
+	# Each new line, with whether he lay and whether the eye was away by then.
+	var said: Array = []
 	for i in 1500:
 		if asked[0] > 0:
 			break
+		if game.runner.is_playing() and game.runner.state == game.runner.State.READING:
+			var line := [game.runner.current_speaker, game.ulun.lying, game.story.has(game.EYE_AWAY_FLAG)]
+			if said.is_empty() or said[-1] != line:
+				said.append(line)
 		if game.ulun.lying:
 			lay = true
 			assert_true(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "the light falls across the bed")
@@ -172,6 +178,7 @@ func test_the_last_image_turns_the_eye_and_starts_the_game_again_once() -> void:
 		game.runner.interact()
 		await tree.physics_frame
 	assert_true(lay, "he lay down")
+	assert_eq(said, [["Kalunuyki", false, false], ["Ulun", false, false], ["Kalunuyki", true, false], ["Ulun", false, false], ["Kalunuyki", false, true]], "lying under its watch, up to answer, then the voice in the dark")
 	assert_true(game.story.has(game.EYE_AWAY_FLAG), "the eye is turned away")
 	assert_false(game.vision.is_gold(), "the light is pale")
 	assert_false(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "and the bed is in the dark")
