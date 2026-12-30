@@ -1,5 +1,5 @@
 # Asset request: guardian_walk
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5c (the stone guardian takes steps instead of sliding)
 Files to save in assets/incoming/:

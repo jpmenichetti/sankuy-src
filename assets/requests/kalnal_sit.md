@@ -1,5 +1,5 @@
 # Asset request: kalnal_sit
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: character              # character / texture / ui / illustration
 Used in: M5c (Kalnal sitting on the river bank after the guardian)
 Files to save in assets/incoming/:
