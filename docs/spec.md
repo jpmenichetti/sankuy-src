@@ -1,4 +1,4 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.17)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.18)
 
 *Project: Game 101 · Last updated: 2026-12-31*
 
@@ -596,8 +596,8 @@ Built after M5b and before M6a, in this order. Each has its own reference with d
 - **M5d:** `m5d-fixes.md`
 - **M5e, the cone is what Ulun sees:** `m5e-sight.md`. Built 2026-12-31. It also moves Ulun's first scene forward from M7. Repeat the playtest with a new player when it is done.
 
-### M6 — First chapter polish, in three parts
-Divided on 2026-12-30, because it was too much for one milestone. Finish and playtest each part before starting the next.
+### M6 — First chapter polish, in four parts
+Divided on 2026-12-30, because it was too much for one milestone. M6d was added on 2026-12-31. Finish and playtest each part before starting the next.
 
 ### M6a — Saving and title screen
 Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Application Support/Sankuy/save.json` (on Windows, `%APPDATA%\Sankuy\save.json`); the project run and the exported app share it. After any test key (F6 to F9, or G) nothing more is saved until the game is started again from the title screen.
@@ -606,7 +606,7 @@ Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Applica
 - **Saving:** one automatic save, made at each map change and after key scenes. Resting also saves. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
 - **Made for the whole game:** the save holds a version number, and later chapters must be able to read saves from this one.
 - **A damaged or missing save** never stops the game: Continue is dimmed, and the damaged file is kept aside, not erased.
-- **Plain title screen:** Continue, New game, Quit. With no save, Continue is dimmed. New game asks before replacing a save. The illustrated version comes in M7.
+- **Plain title screen:** Continue, New game, Quit. With no save, Continue is dimmed. New game asks before replacing a save. The illustrated version comes in M6d.
 - **Quit closes the game**, in the pause menu and on the title screen. *(detail: the pause menu's question no longer warns about losing progress)*
 - **After the last image** (Ulun asleep, the sword turned to the wall) the picture goes black and the game **goes to the title screen**. Credits may join there later; don't build them now.
 - *(detail)* After the ending, Continue returns to the evening in 🏡 Sankan, just before the last scene, so the player can walk around or see it again. The last scene itself doesn't save.
@@ -652,16 +652,26 @@ Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Applica
 **Your part:** the 6 name icons; a complete playtest, and one with someone new.
 **Start with:** `/ce-plan M6c — Finish (docs/spec.md, section 9)`
 
-### M7 — The opening
-**`m7-opening.md` is the reference:** full design, approved dialog, checks and image prompts. Built after M6c.
+### M6d — The title screen
+**`m6d-title-screen.md` is the reference:** design, checks and rounds. Built after M6c and before M7. Round 1 needs no images and can be built any time after M6a is approved.
 **Build:**
-- **Landing screen:** a painted dawn view of 🏡 Sankan in layers. Ulun's cone lights the selected option. It follows the save: pale cone before the sword, gold after it, and the hills breathe after the first scale.
+- **Round 1, quick fixes:** the title in two lines, no boxes, a selected option that glows, the place name beside Continue, a slow fade-in and drifting ash.
+- **Round 2, the valley before sunrise:** a painted view of 🏡 Sankan in layers, with Ulun at the left and the options at the right. His cone turns to the selected option and shows the valley sharp and in full color; outside it, the picture is softer and paler. The landing music joins.
+- **Round 3, the screen that sees:** an eye in the "u" of Sankuy, fields that heal and hills that breathe as the story advances, and a cone that closes like an eye on Quit and New game.
+
+**Done when:** every check in section 4 of `m6d-title-screen.md` passes.
+**Your part:** generate the 5 images in `assets/requests/landing.md`; playtest after each round.
+**Start with:** `/ce-plan M6d — The title screen, round 1 (docs/m6d-title-screen.md)`
+
+### M7 — The opening
+**`m7-opening.md` is the reference:** full design, approved dialog, checks and image prompts. Built after M6d, which makes the landing screen.
+**Build:**
 - **Comic intro, "The night the grey came":** three comic pages, 12 frames that appear one by one, no words, about 60 seconds. Skippable. The last frame opens into the game.
 - **Ulun's first scene** (`farm_ulun_morning`) is built earlier, in M5e. Here the comic's last frame opens onto it.
-- **Music and sound:** the landing screen's piece and one short piece per comic page are ready; 4 sounds to generate (`music.md`).
+- **Music and sound:** one short piece per comic page is ready; 4 sounds to generate (`music.md`).
 
 **Done when:** every check in section 4 of `m7-opening.md` passes.
-**Your part:** generate the 15 images and the 4 sounds; playtest.
+**Your part:** generate the 10 images and the 4 sounds; playtest.
 **Start with:** `/ce-plan M7 — The opening (docs/m7-opening.md)`
 
 ---
@@ -704,6 +714,11 @@ Each one goes in three steps: a **prototype** of its new idea with simple shapes
 ## 11. Open questions
 
 - None right now.
+
+### Decided (2026-12-31)
+- New milestone M6d, before M7: the illustrated title screen, moved forward from M7 and improved (`m6d-title-screen.md`)
+- The title screen shows the last minutes before sunrise, not full dawn, so the cone and the title can be read
+- Each shrine heals some of the grey fields on the title screen
 
 ### Decided (2026-12-30)
 - M6 is divided into M6a (saving and title screen), M6b (music and sound) and M6c (finish)

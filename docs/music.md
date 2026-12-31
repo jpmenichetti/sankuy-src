@@ -3,7 +3,7 @@
 *Started 2026-12-27 · Status: the palette, the 🏡 Sankan theme and the flute sound are approved by Juan Pablo (2026-12-26 and 27). He listened to the first version on 2026-12-27: the sounds are good, but the strings' short arpeggios still felt oriental, so they are now strummed (rule 4), which he approved the same day. The Act 3 music is a proposal.*
 
 **For Claude Code**
-- This file is the reference for music and sound. M6b builds the music system, the first chapter's music and the sound effects. M7 adds the landing screen and the comic. Act 2 and Act 3 pieces wait for their milestones.
+- This file is the reference for music and sound. M6b builds the music system, the first chapter's music and the sound effects. M6d adds the landing screen's piece and M7 the comic's. Act 2 and Act 3 pieces wait for their milestones.
 - The music is ready in `assets/audio/music/`. Don't compose or replace pieces: ask for changes, or change the score (section 6).
 - Volumes, fade times and which piece plays where live in `config/` or a data file, never in code.
 
@@ -56,10 +56,10 @@
 | `cue_vision` | 🐍 Sanki's visions, with the breathing drum | 18 s |
 | `cue_memory` | 👁️ Kalunuyki's memories, blurred | 18 s |
 
-### The opening (M7)
+### The opening (M6d and M7)
 | Piece | Where | Notes |
 |---|---|---|
-| `landing` | Landing screen | Second layer: after `has_sword`. Third layer, `landing_hills` (the breathing drum): **only after `shrine_scale`**, together with the hills |
+| `landing` | Landing screen (M6d, `m6d-title-screen.md`) | Second layer: after `has_sword`. Third layer, `landing_hills` (the breathing drum): **only after `shrine_scale`**, together with the hills |
 | `intro_1_dusk` | Comic, page 1 | 🌱 Ulun's melody, slower |
 | `intro_2_night` | Comic, page 2 | Clay flute. Long gaps for the drip on each frame |
 | `intro_3_grey` | Comic, page 3 | 🌱 Ulun's melody loses its notes and breaks off as the leaf turns to ash. Then nothing |
