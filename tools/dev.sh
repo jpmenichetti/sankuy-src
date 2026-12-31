@@ -208,7 +208,7 @@ cmd_install_templates() {
 
 cmd_export() {
 	# Replacing the app while it runs crashes it: it can no longer read its files.
-	! pgrep -f "$APP_PATH/Contents/MacOS/" >/dev/null || die "Sankuy is open; quit it first, then export"
+	! pgrep -f "${APP_PATH##*/}/Contents/MacOS/" >/dev/null || die "Sankuy is open; quit it first, then export"
 	[ -f "$TEMPLATES_DIR/macos.zip" ] || die "export templates missing; run: tools/dev.sh install-templates"
 	import_project
 	mkdir -p "$ROOT/build"
