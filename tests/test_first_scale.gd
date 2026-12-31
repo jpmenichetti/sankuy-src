@@ -2,6 +2,7 @@ extends "res://tests/chapter_case.gd"
 ## The sealed chamber in the real game scene: the look that clears the scale,
 ## the two pictures, and the way out at dusk.
 
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const FullPicture := preload("res://scripts/ui/full_picture.gd")
 const Runner := preload("res://scripts/dialog/dialog_runner.gd")
 const IN_THE_CHAMBER := IN_THE_SHRINE + ["seen:shrine_inscription", "seen:shrine_watching_hall_1", "seen:shrine_watching_hall_2", "seen:shrine_guardian_wakes", "seen:shrine_guardian_hint", "healed:siltikalun:guardian", "seen:shrine_guardian_falls", "seen:shrine_seal_opens", "carving:siltikalun:41,10"]
@@ -141,6 +142,13 @@ func test_the_memory_follows_and_leads_outside() -> void:
 	assert_true(await _wait_until(func() -> bool: return game.runner.is_playing(), 260), "the memory comes by itself")
 	assert_eq(game.runner.current_scene, "shrine_first_memory")
 	assert_true(await _wait_until(func() -> bool: return _picture(game) != null, 30), "with its picture")
+	# The phase the picture is in when the laughter starts.
+	var heard_in := []
+	game.child_entered_tree.connect(func(node: Node) -> void:
+		if node is AudioStreamPlayer and node.stream == Sounds.stream("laughter"):
+			heard_in.append(_picture(game).phase()))
+	await _wait_until(func() -> bool: return not heard_in.is_empty(), 300)
+	assert_eq(heard_in, ["focus"], "the laughter comes with the picture")
 	game.runner.skip()
 	assert_true(await _wait_until(func() -> bool: return game.level_name == "wood", 120), "then he is in the wood")
 	assert_true(_picture(game) == null, "with no picture left")

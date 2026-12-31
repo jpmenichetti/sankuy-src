@@ -33,16 +33,17 @@ func test_each_kind_passes_through_its_phases_and_ends_once() -> void:
 		await tree.process_frame
 
 
-func test_the_laughter_comes_before_the_memory_is_seen() -> void:
-	var phases: Array = FullPicture.PHASES["memory"]
-	assert_true(phases.find("laughter") < phases.find("focus"))
+func test_the_memory_starts_as_gold_and_then_comes_into_focus() -> void:
 	var picture := FullPicture.new()
 	picture.setup("memory", _config())
 	tree.root.add_child(picture)
 	picture.set_process(false)
-	picture._process(0.15)
-	assert_eq(picture.phase(), "laughter")
+	picture._process(0.05)
+	assert_eq(picture.phase(), "flare")
 	assert_eq(picture.material.get_shader_parameter("veil"), 1.0, "only gold so far")
+	picture._process(0.1)
+	assert_eq(picture.phase(), "focus")
+	assert_true(picture.material.get_shader_parameter("veil") < 1.0, "the picture shows")
 	picture.queue_free()
 	await tree.process_frame
 
