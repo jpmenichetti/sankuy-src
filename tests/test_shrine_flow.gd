@@ -409,7 +409,9 @@ func test_the_sword_on_the_altar_brightens_under_the_cone_and_goes_dark_again() 
 	await _frames(60)
 	assert_true(altar.brightness() < 0.2, "dark with the cone gone: %s" % altar.brightness())
 	game.carried_light.visible = false
-	await _frames(2)
+	# The light on pictures is set in _process, which physics frames can outrun.
+	await tree.process_frame
+	await tree.process_frame
 	assert_eq(altar.brightness(), 1.0, "as drawn outside a dark room")
 	await _stop(game)
 
