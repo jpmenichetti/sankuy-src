@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Sankuy: The Eye of the Serpent"
+config/icon="res://assets/ui/app_icon.png"
 config/description="A Zelda-like adventure where you only see what you face."
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Sankuy"
