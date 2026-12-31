@@ -37,6 +37,12 @@ func set_extra(amount: int) -> void:
 	changed.emit(hearts, max_hearts)
 
 
+## The hearts a save left him with: at least one, at most all of them.
+func restore(amount: int) -> void:
+	hearts = clampi(amount, 1, max_hearts)
+	changed.emit(hearts, max_hearts)
+
+
 ## Fills one heart. False when they were all full.
 func refill_one() -> bool:
 	if hearts >= max_hearts:
