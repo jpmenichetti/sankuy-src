@@ -9,6 +9,7 @@ const Visibility := preload("res://systems/vision/visibility.gd")
 const RayFan := preload("res://systems/vision/ray_fan.gd")
 const PhysicsCaster := preload("res://systems/vision/physics_caster.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
+const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 
 ## Emitted after every scan with the new Visibility.
 signal visibility_updated(visibility: RefCounted)
@@ -26,6 +27,12 @@ var _gold := false
 ## Below zero means "use vision.tres".
 var _dimming_override := -1.0
 var _range_override := -1.0
+var _paleness := 0.0
+var _far_sight := false
+## Switched by the dev key, to compare with the cone's reach.
+var _far_sight_allowed := true
+## A blur strength tried with the dev key; below zero uses the config's.
+var _blur_preview := -1
 ## Narrows the cone below its width, down to nothing at 0.
 var width_share := 1.0
 ## How many scales widen the cone (each by the config's step).
@@ -34,6 +41,8 @@ var scales := 0
 var _shown_scales := 0.0
 ## 1 = the whole cone, 0 = closed like an eye: only the circle around the target.
 var openness := 1.0
+## 1 = the world outside the cone is black (the game's opening), 0 = as usual.
+var blackout := 0.0
 ## 0 = pale, 1 = gold.
 var _mix := 0.0
 var _caster: Object
@@ -62,15 +71,26 @@ func is_gold() -> bool:
 	return _gold and _mix >= 0.999
 
 
-## Replaces the dimming and the cone's reach until clear_overrides().
-func set_overrides(dimming: float, cone_range: float) -> void:
+## Replaces the dimming and the cone's reach, and pales the unseen world,
+## until clear_overrides().
+func set_overrides(dimming: float, cone_range: float, paleness := 0.0, far_sight := false) -> void:
 	_dimming_override = dimming
 	_range_override = cone_range
+	_paleness = paleness
+	_far_sight = far_sight
 
 
 func clear_overrides() -> void:
 	_dimming_override = -1.0
 	_range_override = -1.0
+	_paleness = 0.0
+	_far_sight = false
+
+
+## Switches far sight off and on, and returns whether it is allowed now.
+func toggle_far_sight() -> bool:
+	_far_sight_allowed = not _far_sight_allowed
+	return _far_sight_allowed
 
 
 ## How wide the cone is when fully open, in degrees.
@@ -93,6 +113,26 @@ func current_dimming() -> float:
 	return vision.dimming if _dimming_override < 0.0 else _dimming_override
 
 
+const BLUR_NAMES: Array[String] = ["soft", "medium", "strong"]
+
+
+## The blur strength in use: 0 soft, 1 medium, 2 strong.
+func blur_strength() -> int:
+	return vision.blur_strength if _blur_preview < 0 else _blur_preview
+
+
+## Tries the next blur strength and returns its name.
+func cycle_blur() -> String:
+	_blur_preview = (blur_strength() + 1) % BLUR_NAMES.size()
+	_push_uniforms()
+	return BLUR_NAMES[_blur_preview]
+
+
+## The screen mip level the unseen world is blurred to.
+func blur_level() -> float:
+	return [vision.blur_soft_level, vision.blur_medium_level, vision.blur_strong_level][blur_strength()]
+
+
 ## Moves the cone color toward its goal. Called every physics frame.
 func advance_color(delta: float) -> void:
 	var goal := 1.0 if _gold else 0.0
@@ -110,28 +150,67 @@ func refresh(caster: Object = null) -> void:
 		caster = _physics_caster()
 	var look: Vector3 = target.look_direction()
 	var origin := Vector2(target.global_position.x, target.global_position.z)
-	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, maxf(shown_angle() * width_share, 1.0), openness)
+	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, maxf(shown_angle() * width_share, 1.0), openness, vision.horizon_tiles if _far_sight and _far_sight_allowed else -1.0)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
+
+
+## The dimming the world outside the cone is drawn with, the opening's black included.
+func outside_dimming() -> float:
+	return lerpf(current_dimming(), 1.0, blackout)
+
+
+## The cone as every shader that draws its edge takes it, so the world and the
+## people stay in step.
+static func cone_values(seen: RefCounted, config: Resource) -> Dictionary:
+	return {
+		"player_position": seen.origin,
+		"facing": seen.facing,
+		"half_angle": seen.half_angle,
+		# How far anything standing there is made out, and how far the ground is
+		# clear: in daylight's far sight only the ground, trees and walls go on.
+		"cone_range": minf(seen.range_tiles, config.recognize_tiles) if seen.far_sight() else seen.range_tiles,
+		"ground_range": seen.drawn_range if seen.far_sight() else seen.range_tiles,
+		"near_radius": seen.near_radius,
+		"edge_softness": config.edge_softness_tiles,
+		"angle_softness": deg_to_rad(config.angle_softness_degrees),
+		"card_angle_softness": deg_to_rad(config.card_angle_softness_degrees),
+		"card_edge_softness": config.card_edge_softness_tiles,
+		"card_edge_curve": config.card_edge_curve,
+	}
+
+
+## A node's card. A person's own shaders draw the cone's edge, so the dimming
+## leaves it clear.
+static func card_of(node: Node) -> Dictionary:
+	var card: Dictionary = node.card()
+	if not card.is_empty() and node.has_meta(PeopleReveal.LIT_META):
+		card["lit"] = true
+	return card
 
 
 func _push_uniforms() -> void:
 	if post_material == null:
 		return
 	var m := post_material
-	m.set_shader_parameter("player_position", visibility.origin)
-	m.set_shader_parameter("facing", visibility.facing)
-	m.set_shader_parameter("half_angle", visibility.half_angle)
-	m.set_shader_parameter("cone_range", visibility.range_tiles)
-	m.set_shader_parameter("near_radius", visibility.near_radius)
+	var cone := cone_values(visibility, vision)
+	for key in cone:
+		m.set_shader_parameter(key, cone[key])
 	m.set_shader_parameter("wall_bleed", visibility.wall_bleed)
-	m.set_shader_parameter("edge_softness", vision.edge_softness_tiles)
-	m.set_shader_parameter("angle_softness", deg_to_rad(vision.angle_softness_degrees))
-	m.set_shader_parameter("dimming", current_dimming())
+	m.set_shader_parameter("dimming", outside_dimming())
 	m.set_shader_parameter("desaturation", vision.desaturation)
+	m.set_shader_parameter("paleness", _paleness * (1.0 - blackout))
+	m.set_shader_parameter("pale_tone", vision.pale_outside_color)
+	m.set_shader_parameter("blur_level", blur_level())
+	m.set_shader_parameter("blur_near_share", vision.blur_near_share)
+	m.set_shader_parameter("blur_near_tiles", vision.blur_near_tiles)
+	m.set_shader_parameter("blur_edge_tiles", vision.blur_edge_tiles)
+	m.set_shader_parameter("blur_edge_angle", deg_to_rad(vision.blur_edge_degrees))
 	m.set_shader_parameter("cone_color", Vector3(cone_color.r, cone_color.g, cone_color.b))
 	m.set_shader_parameter("tint_strength", vision.tint_strength)
 	m.set_shader_parameter("ray_count", visibility.ray_count())
+	m.set_shader_parameter("ray_step", visibility.ray_step)
+	m.set_shader_parameter("ray_first", visibility.ray_angle(0) - visibility.facing)
 	m.set_shader_parameter("solid_height", vision.solid_height)
 	m.set_shader_parameter("face_nudge", vision.face_nudge)
 	m.set_shader_parameter("snap_solids", vision.snap_solids)
@@ -157,7 +236,7 @@ func _push_cards() -> void:
 	for node in get_tree().get_nodes_in_group(LightCard.GROUP):
 		if not node.is_visible_in_tree():
 			continue
-		var card: Dictionary = node.card()
+		var card := card_of(node)
 		if card.is_empty() or not card.get("drawn", true):
 			continue
 		if card.has("sprite"):
@@ -181,9 +260,6 @@ func _push_cards() -> void:
 	m.set_shader_parameter("card_count", kept.size())
 	m.set_shader_parameter("card_feet", _card_feet)
 	m.set_shader_parameter("card_walls", _card_walls)
-	m.set_shader_parameter("card_angle_softness", deg_to_rad(vision.card_angle_softness_degrees))
-	m.set_shader_parameter("card_edge_softness", vision.card_edge_softness_tiles)
-	m.set_shader_parameter("card_edge_curve", vision.card_edge_curve)
 
 
 ## Cards follow the drawn frame, not the physics tick: a fast character is

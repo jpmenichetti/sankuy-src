@@ -17,6 +17,7 @@ const Terms := preload("res://scripts/dialog/terms.gd")
 const Facing := preload("res://scripts/player/facing.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
 const CrowdRecolor := preload("res://scripts/npc/crowd_recolor.gd")
+const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const ErrandWalker := preload("res://scripts/npc/errand_walker.gd")
 const CHARACTER_DIR := "res://assets/characters/"
 const VIEWS := ["front", "side", "front_side", "back_side", "back"]
@@ -69,6 +70,7 @@ func _ready() -> void:
 		config = ConfigStore.npc
 	add_to_group("npcs")
 	add_to_group(LightCard.GROUP)
+	add_to_group(PeopleReveal.GROUP)
 	collision_layer = 1 << (ConfigStore.level.solid_layer - 1)
 	collision_mask = 0
 	_build_shape()
@@ -164,7 +166,21 @@ func _process(delta: float) -> void:
 
 ## The picture as the dimming sees it, or {} for the stand-in.
 func card() -> Dictionary:
-	return LightCard.from_sprite(_sprite) if _sprite else {}
+	var out := LightCard.from_sprite(_sprite) if _sprite else {}
+	if not out.is_empty():
+		out["drawn"] = _sprite.visible
+	return out
+
+
+func person_sprite() -> SpriteBase3D:
+	return _sprite
+
+
+## Not drawn at all, and casting no shadow, when `share` is 0.
+func set_presence(share: float) -> void:
+	for node in get_children():
+		if node is VisualInstance3D:
+			node.visible = share > 0.0
 
 
 ## Where the villager stands, as (x, z).

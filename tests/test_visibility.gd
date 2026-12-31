@@ -128,3 +128,18 @@ func test_the_cones_width_and_openness_can_change() -> void:
 	fan.scan(caster, seen, middle, 0.0, config, -1.0, 90.0, 0.0)
 	assert_false(seen.is_point_visible(ahead), "closed sees nothing ahead")
 	assert_true(seen.is_point_visible(close), "but still the ground around him")
+
+
+func test_far_sights_rays_stay_on_the_same_angles_as_the_cone_turns() -> void:
+	var grid := Grid.parse("%sP%s\n" % [".".repeat(5), ".".repeat(5)], "t")
+	var seen: RefCounted = Visibility.new()
+	var step := 0.0
+	var angles := []
+	for facing in [0.0, 0.0031]:
+		RayFan.scan(GridCaster.new(grid), seen, Vector2(5.5, 0.5), facing, ConfigStore.vision, 8.0, -1.0, 1.0, 40.0)
+		step = seen.ray_step
+		angles.append(seen.ray_angle(10))
+		assert_true(seen.ray_angle(0) <= facing - seen.half_angle + 0.0001, "covers the first edge")
+		assert_true(seen.ray_angle(seen.ray_count() - 1) >= facing + seen.half_angle - 0.0001, "and the last")
+	assert_true(step > 0.0, "fixed steps")
+	assert_almost(fposmod(angles[1] - angles[0] + step / 2.0, step), step / 2.0, 0.0001, "the same world angles")

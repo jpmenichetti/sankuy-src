@@ -28,6 +28,7 @@ func test_the_line_writes_the_tag_with_its_icon_and_a_red_marker_floats_over_the
 	var game := await _game()
 	while game.runner.is_playing():
 		game.runner.interact()
+	game.story.set_flag("seen:farm_nay_intro")
 	await tree.process_frame
 	await tree.process_frame
 	var hud: Control = game.objective_hud

@@ -36,12 +36,12 @@ func test_the_farm_is_lit_by_morning() -> void:
 	await _stop(game)
 
 
-func test_morning_dims_more_than_vision_tres_and_no_preset_keeps_it() -> void:
+func test_morning_dims_less_than_vision_tres_and_no_preset_keeps_it() -> void:
 	var game := await _game("farm")
-	assert_almost(game.vision.current_dimming(), 0.6, 0.001, "Morning dims to 60%")
-	assert_true(ConfigStore.vision.dimming != 0.6, "vision.tres says something else")
+	assert_almost(game.vision.current_dimming(), 0.25, 0.001, "Morning dims to 25%")
+	assert_true(ConfigStore.vision.dimming != 0.25, "vision.tres says something else")
 	game.vision.refresh(GridCaster.new(Grid_for("P....")))
-	assert_almost(game.vision.visibility.range_tiles, 8.0, 0.001, "Morning's range")
+	assert_almost(game.vision.visibility.range_tiles, 14.0, 0.001, "Morning's range")
 	game.load_map("test_clearing")
 	assert_eq(game.time_of_day, "", "the deer clearing has no preset")
 	assert_almost(game.vision.current_dimming(), ConfigStore.vision.dimming, 0.001, "vision.tres again")
@@ -108,11 +108,28 @@ func test_presets_are_clamped_and_reloaded_like_other_configs() -> void:
 
 
 func test_the_chapters_presets_have_the_specs_dimming_and_reach() -> void:
-	for row in [["overcast", 0.65, 8.0], ["dusk", 0.65, 8.0], ["night", 0.85, 6.0]]:
+	for row in [["overcast", 0.35, 14.0], ["dusk", 0.35, 12.0], ["night", 0.85, 6.0]]:
 		var preset: Resource = ConfigStore.time_of_day[row[0]]
 		assert_almost(preset.dimming, row[1], 0.001, row[0] + " dimming")
 		assert_almost(preset.cone_range_tiles, row[2], 0.001, row[0] + " reach")
 		assert_true(ConfigStore.reload_all()["files"]["time_of_day/" + row[0]]["ok"], row[0] + " loads")
+
+
+func test_daylight_presets_see_to_the_horizon_and_the_key_switches_it_off() -> void:
+	for row in [["morning", true], ["overcast", true], ["dusk", true], ["night", false], ["interior_dark", false]]:
+		assert_eq(ConfigStore.time_of_day[row[0]].far_sight, row[1], row[0])
+	var game := await _game("farm")
+	game.companion.time_of_day = "morning"
+	game._apply_time_of_day()
+	game.vision.refresh()
+	assert_true(game.vision.visibility.far_sight(), "morning")
+	game._toggle_far_sight()
+	game.vision.refresh()
+	assert_false(game.vision.visibility.far_sight(), "switched off")
+	game._toggle_far_sight()
+	game.vision.refresh()
+	assert_true(game.vision.visibility.far_sight(), "and on again")
+	await _stop(game)
 
 
 func test_the_story_widens_the_cone_and_turns_it_pale() -> void:
@@ -136,4 +153,38 @@ func test_the_story_widens_the_cone_and_turns_it_pale() -> void:
 	assert_false(game.vision.is_gold(), "not gold with its eye turned away")
 	game.vision.advance_color(10.0)
 	assert_eq(game.vision.cone_color, ConfigStore.vision.pale_color, "it fades to pale")
+	await _stop(game)
+
+
+func test_each_preset_pales_the_unseen_world_and_dark_ones_do_not() -> void:
+	var game := await _game("farm")
+	for name in ["morning", "overcast", "dusk", "night", "interior_dark"]:
+		var preset: Resource = ConfigStore.time_of_day[name]
+		game.companion.time_of_day = name
+		game._apply_time_of_day()
+		game.vision.refresh()
+		assert_almost(game.vision.post_material.get_shader_parameter("paleness"), preset.paleness, 0.001, name + " paleness")
+		assert_almost(game.vision.post_material.get_shader_parameter("dimming"), preset.dimming, 0.001, name + " dimming")
+		if name in ["night", "interior_dark"]:
+			assert_eq(preset.paleness, 0.0, name + " stays dark")
+		else:
+			assert_true(preset.paleness > 0.0, name + " pales")
+	await _stop(game)
+
+
+func test_the_blur_key_cycles_the_strengths_only_with_dev_tools() -> void:
+	var game := await _game("farm")
+	var material: ShaderMaterial = game.vision.post_material
+	var tools: bool = ConfigStore.debug.dev_tools_enabled
+	ConfigStore.debug.dev_tools_enabled = false
+	assert_false(DevKeys.next_blur(), "ignored with dev tools off")
+	assert_eq(game.vision.blur_strength(), 1, "medium")
+	ConfigStore.debug.dev_tools_enabled = true
+	var seen: Array = [material.get_shader_parameter("blur_level")]
+	for i in 3:
+		assert_true(DevKeys.next_blur(), "cycles with dev tools on")
+		seen.append(material.get_shader_parameter("blur_level"))
+	var config: Resource = ConfigStore.vision
+	assert_eq(seen, [config.blur_medium_level, config.blur_strong_level, config.blur_soft_level, config.blur_medium_level], "medium, strong, soft, medium")
+	ConfigStore.debug.dev_tools_enabled = tools
 	await _stop(game)

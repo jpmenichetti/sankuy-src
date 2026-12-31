@@ -86,6 +86,9 @@ var start_scene := ""
 ## Name of the arrival spot Ulun walks in from to the start 'P' before the
 ## start scene plays, the first time he is on this map. Empty: he just starts at P.
 var intro_from := ""
+## The cell Ulun looks toward as the map opens with its start scene, or null to
+## face the nearest villager. A map with one opens like an eye from black.
+var start_look: Variant = null
 ## Named arrival spots: name -> cell (column, row, counted from 0).
 var arrivals := {}
 ## Each: {cells: Array[Vector2i], to, arrive, when, unless, hidden_as, closed_as}.
@@ -146,7 +149,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "fallen_pillar", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin", "closer", "furniture", "night", "drinking_deer", "wall_carving"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "start_look", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "fallen_pillar", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin", "closer", "furniture", "night", "drinking_deer", "wall_carving"]
 const EXAMINE_KINDS := ["toys", "struggle", "drawings"]
 
 
@@ -314,6 +317,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	if intro_from != "" and not arrivals.has(intro_from):
 		messages.append("%s: \"intro_from\" names \"%s\", which is not one of the arrivals (ignored)" % [source, intro_from])
 		intro_from = ""
+	start_look = _cell(data["start_look"], grid, "\"start_look\"") if data.has("start_look") else null
 	_read_triggers(data.get("triggers", []), grid)
 	_read_carvings(data.get("carvings", []), grid)
 	_read_wall_carving(data.get("wall_carving", {}), grid)
@@ -865,6 +869,8 @@ func _read_triggers(value: Variant, grid: RefCounted) -> void:
 			"min": Vector2i(mini(a.x, b.x), mini(a.y, b.y)), "max": Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)),
 			"scene": scene, "when": _flags(entry, "when", label), "unless": _flags(entry, "unless", label),
 			"look_at": _cell(entry["look_at"], grid, "%s: \"look_at\"" % label) if entry.has("look_at") else null,
+			# Plays again each time Ulun walks in, instead of once.
+			"repeat": entry.get("repeat", false) == true,
 		})
 
 

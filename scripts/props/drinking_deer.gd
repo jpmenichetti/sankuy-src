@@ -4,6 +4,7 @@ extends StaticBody3D
 
 const Visuals := preload("res://scripts/enemies/deer_visuals.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
+const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 
 var faces := Vector2.RIGHT
@@ -35,6 +36,7 @@ func setup(entry: Dictionary, layers: int) -> void:
 
 func _ready() -> void:
 	add_to_group(LightCard.GROUP)
+	add_to_group(PeopleReveal.GROUP)
 	_visuals.setup(ConfigStore.deer)
 	_visuals.set_reveal(EnemyReveal.SHOWN, 0.0)
 	_visuals.heal()
@@ -51,6 +53,18 @@ func _process(delta: float) -> void:
 
 func card() -> Dictionary:
 	return _visuals.card()
+
+
+func ground_position() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
+
+
+func person_sprite() -> SpriteBase3D:
+	return _visuals.picture_sprite()
+
+
+func set_presence(share: float) -> void:
+	_visuals.reveal_state = EnemyReveal.SHOWN if share > 0.0 else EnemyReveal.HIDDEN
 
 
 func shown_key() -> String:

@@ -14,10 +14,22 @@ Icons: 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧
 ---
 
 ## 1. Morning at the farm (pale cone)
-Opens the game. 🌸 Ñay is at the fence between the two farms.
+Opens the game. 🌱 Ulun steps out of his house and looks at his field. 🌸 Ñay is at the fence between the two farms, too far to be seen.
+```
+[farm_ulun_morning]
+🌱 ULUN: I washed my hands twice last night. Still grey under the nails.
+🌱 ULUN: It's only a patch. Things grow back.
+🌸 ÑAY: 🌱 Ulun! Over here, by the fence. You need to see this.
+🌱 ULUN: 🌸 Ñay never calls anyone for help.
+```
+If he heads for the village or the old stones before talking to her, she calls again.
+```
+[farm_nay_call]
+🌸 ÑAY: 🌱 Ulun! Over here, by the fence. You need to see this.
+```
+When he talks to her:
 ```
 [farm_nay_intro]
-🌸 ÑAY: 🌱 Ulun! Over here, by the fence. You need to see this.
 🌱 ULUN: Morning, 🌸 Ñay. What happened?
 🌸 ÑAY: Look at my beans. Yesterday they were green. This morning, grey.
 🌸 ÑAY: Touch a leaf. Go on.

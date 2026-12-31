@@ -1,6 +1,6 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.16)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.17)
 
-*Project: Game 101 · Last updated: 2026-12-30*
+*Project: Game 101 · Last updated: 2026-12-31*
 
 A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a mythical sword and sets out to find a sacred serpent that has been corrupted. The signature mechanic is a **field of view**: the farmer sees clearly only where he looks, and enemies outside his sight are hidden.
 
@@ -50,12 +50,13 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 
 ### Behavior
 - A **vision cone** points in the look direction. Inside the cone, within range, the world is fully clear.
-- Outside the cone, the world is **dimmed and desaturated** but the terrain stays readable, so the player can navigate.
+- **The cone is what Ulun sees** (M5e), not a light. Outside it, the world is **out of focus and paler**: by day only a little darker, at night and in dark rooms still dark. Terrain stays readable, so the player can navigate. The blur grows with distance from Ulun.
 - **Walls, trees, rocks and closed doors block sight** (true line of sight). The visible area is cut by obstacles, so the player can't see around corners.
 - **Enemies outside the visible area are not drawn.**
   - Enemies that are moving show as **faint, blurry shapes in the fog** (silhouette, low opacity, no detail).
   - Enemies make **positional sounds** (footsteps, growls) that can be heard in any direction.
-- NPCs, items and chests outside the view are dimmed like terrain, not hidden. (Decided 2026-12-21.)
+- **People** (villagers, and healed or drinking deer) are seen where Ulun looks. When he loses sight of someone, a faint shape stays **where he last saw them** and fades over 3 seconds: he remembers the spot, not where they are now. It goes at once if he looks there and finds it empty. People are not seen through walls. Whoever is talking stays clear if they are near enough to be seen, and a villager Ulun has to follow never disappears. (Approved in playtest 2026-12-31; replaces the blurry shapes of 2026-12-30, which return if `people_memory_seconds` is 0.)
+- Items and chests are not hidden; they get the same look as the terrain. The one exception is daylight sight to the horizon (section on time of day): there they are dimmed past 8 tiles, as people are.
 
 ### Cone color (tied to the sword)
 - The cone exists **from the very start** of the game: it is Ulun's own sight.
@@ -75,19 +76,21 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 - Only sacred writing works this way. Ordinary marks, such as the children's drawings, are visible normally.
 
 ### Time of day
-Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Each map or scene has a time-of-day preset, and it changes only when the story moves on. Presets live in `config/` (e.g. `config/time_of_day/`) and set sun color and angle, ambient light, fog, dimming outside the cone and cone range.
+Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Each map or scene has a time-of-day preset, and it changes only when the story moves on. Presets live in `config/` (e.g. `config/time_of_day/`) and set sun color and angle, ambient light, fog, dimming and paleness outside the cone and cone range.
 
 | Preset | Where | Light | Dimming outside the cone | Cone range | Built in |
 |---|---|---|---|---|---|
-| Morning | Farm (intro), river | Soft, warm, long shadows | 60% | 8 tiles | M4 |
+| Morning | Farm (intro), river | Soft, warm, long shadows | 25% | 14 tiles | M4 |
 | Interior dark | ☀️ Nilpaumpa, 🏛️ Siltikalun | No sun; only the cone and glowing things | 80% | 8 tiles | M4 |
-| Overcast | Grey wood | Flat, cold, foggy | 65% | 8 tiles | M5 |
-| Dusk | Way home, village | Violet and pink, low sun | 65% | 8 tiles | M5 |
+| Overcast | Grey wood | Flat, cold, foggy | 35% | 14 tiles | M5 |
+| Dusk | Way home, village | Violet and pink, low sun | 35% | 12 tiles | M5 |
 | Night | Ulun's house | Dark blue; the sword is the main light | 85% | 6 tiles | M5 |
 
 - All numbers are starting points, to be tuned in playtests.
 - **Dusk is violet, never orange,** so the gold cone stays easy to read.
 - **At night the cone gets shorter, not narrower,** so it doesn't undo the wider cone earned from a 💠 scale.
+- **In daylight the cone reaches far** (decided 2026-12-31): Ulun sees across the meadow by day, and much less in the dark. He only remarks on a chest or a carving within 8 tiles.
+- **Daylight sight to the horizon** (approved in playtest 2026-12-31). In morning, overcast and dusk the ground in the cone's direction is clear to the screen's edge (walls and trees still block it). Only the ground, trees and walls go that far: everything else standing there (people, enemies, chests and other things) is dimmed and blurred until within 8 tiles. Which enemies show at all, and story cues, still use the cone's reach. F3 switches it off to compare.
 - When the sword is turned to the wall at night, its light leaves the room and only the short pale cone remains.
 - The preset's dimming replaces the default value in the table below.
 
@@ -95,7 +98,7 @@ Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Eac
 | Value | Starting point |
 |---|---|
 | Cone angle | 90° |
-| Cone range | 8 tiles |
+| Cone range | 8 tiles (each time-of-day preset sets its own) |
 | Dimming strength outside view | 60% |
 | Fog shape opacity | 25% |
 | Fog shape shows only if enemy is moving | yes |
@@ -255,7 +258,7 @@ Decided 2026-12-24.
 - Chests open with the Interact button and use the `C` tile. Each has a unique ID in the map's companion file.
 - An opened chest stays open and can't be collected twice. Dying doesn't undo it, and the save file (M6a) keeps it.
 - Chests are optional: the game must be beatable with 3 hearts, and no puzzle needs a chest.
-- Like other items, chests outside the view are dimmed, not hidden.
+- Like other items, chests outside the view are blurred with the terrain, not hidden.
 - Starting hearts and hearts per chest live in `config/`.
 - Between chests, Ulun recovers his hearts at resting places (below).
 
@@ -398,6 +401,7 @@ KALUNUYKI: I was guardian of {Nilpauyki}, the eye of the sun.
 - **Name icons.** Names in dialog text are written in braces, e.g. `{Nilpauyki}`. Speaker labels are plain IDs (`KALUNUYKI:`).
 - `dialog/terms.json` lists every name once: ID, display name, icon, and whether it can speak. The game uses it to draw the icon before the name, both before the speaker label and inside the text. Renaming a name or changing its icon happens in this one file.
 - Current icons (stand-ins until real icons are made): 🌱 Ulun · 👁️ Kalunuyki · 🗡️ Nilpauyki · 🐍 Sanki · 🌧️ Yalan · 🌸 Ñay · 🪣 Kalnal · 🌾 Nalmuy (Act 2) · 🪓 Suntun (Act 2) · 🐐 Tilli (Act 2) · ✋ Tawlun (ending) · 🏡 Sankan · ☀️ Nilpaumpa · 🏛️ Siltikalun · 💧 Nalliuyki (Act 2) · 🌲 Yawalumpa (Act 2) · 🌙 Yampumpa (Act 2) · 💠 scale.
+- **Icons above people** (M5e): a named person Ulun sees close by (about 4 tiles, inside the cone) has their icon and name above their head; in talk range it joins the Talk prompt. Never above someone blurry or hidden, never above unnamed villagers, animals or things. The first time each character speaks, their icon pops up over them (Kalunuyki's out of the sword's eye) and moves into the bubble, where the speaker's icon is larger than the icons in the text.
 - Workflow per milestone: Claude drafts the lines from the story bible → Juan Pablo approves → Claude Code wires them in.
 
 ---
@@ -590,7 +594,7 @@ Juan Pablo's observations from the M5 playtest. **`m5b-first-dungeon-fixes.md` i
 Built after M5b and before M6a, in this order. Each has its own reference with details and checks:
 - **M5c:** `m5c-fixes.md`
 - **M5d:** `m5d-fixes.md`
-- **M5e, the cone is what Ulun sees:** `m5e-sight.md`. It also moves Ulun's first scene forward from M7. Repeat the playtest with a new player when it is done.
+- **M5e, the cone is what Ulun sees:** `m5e-sight.md`. Built 2026-12-31. It also moves Ulun's first scene forward from M7. Repeat the playtest with a new player when it is done.
 
 ### M6 — First chapter polish, in three parts
 Divided on 2026-12-30, because it was too much for one milestone. Finish and playtest each part before starting the next.
@@ -679,7 +683,7 @@ Each one goes in three steps: a **prototype** of its new idea with simple shapes
 - Corruption visibly spreading across the world as the story advances
 - More dungeons and enemy types. Pattern: each shrine holds one 💠 scale guarded by a corrupted stone guardian (mini-boss)
 - Second shrine, 💧 Nalliuyki (flooded marsh): truthful reflections in clean, still water, and poisoned frogs that hide under grey water and hunt by ripples. Design in `story-draft.md`, dialog in `dialog-marsh.md`. Prototype the reflections first
-- Third shrine, 🌲 Yawalumpa (old forest): what is seen stays still, and everything else drifts, in this forest and its shrine only. A four-clearing maze with grey foxes that track Ulun's scent and freeze in the light, a door that opens only when he looks away, two walking statues with floor plates, and a guardian that moves only while unseen. Design in `story-draft.md`, dialog in `dialog-forest.md`. Prototype the backwards room first: the player still sees the bridge dimmed on screen, so check that crossing it without looking feels tense, not trivial
+- Third shrine, 🌲 Yawalumpa (old forest): what is seen stays still, and everything else drifts, in this forest and its shrine only. A four-clearing maze with grey foxes that track Ulun's scent and freeze in the light, a door that opens only when he looks away, two walking statues with floor plates, and a guardian that moves only while unseen. Design in `story-draft.md`, dialog in `dialog-forest.md`. Prototype the backwards room first: the player still sees the bridge, out of focus, on screen, so check that crossing it without looking feels tense, not trivial
 - Fourth shrine, 🌙 Yampumpa (dark mountain pass): nothing is visible outside the cone, and the gold light draws enemies. Covering the sword's eye hides Ulun; the pale cone starts short and grows as his eyes adjust, and he can't swing meanwhile. Grey moths come in big swarms: many on screen, each healed by a single hit, and one swing clears all it touches; each one that lands on the sword narrows the cone. The guardian hunts the sword, not Ulun. Design in `story-draft.md`, dialog and staging in `dialog-mountain.md`. Prototype the swarm first (how many moths can be drawn smoothly; the count lives in `config/`), and the switch between gold and pale
 - The scene where Ulun loses the sword for a while (cone turns pale again) is part of the fourth shrine
 - **The ending (Act 3).** `dialog-ending.md` is the reference: structure, comic frames and approved dialog. No shrine and no heart chests.
@@ -754,7 +758,7 @@ Each one goes in three steps: a **prototype** of its new idea with simple shapes
 - Title: **Sankuy: The Eye of the Serpent** ("eye of the serpent" ties to the field-of-view mechanic)
 - Farmer: **Ulun** ("earth-hand", Ilnuy)
 - Input: gamepad gets tuned first; keyboard + mouse stays supported
-- NPCs, items and chests outside the view stay visible but dimmed; only enemies are hidden
+- NPCs, items and chests outside the view stay visible but dimmed; only enemies are hidden (for people, replaced 2026-12-30: see section 3)
 - Guide character: **Kalunuyki**, the guardian spirit buried with the sword, who secretly wants the serpent's sight (betrayal in Act 3)
 - Village: **Sankan**; first dungeon: **Siltikalun**
 - Sword: **Nilpauyki**, "eye of the sun"

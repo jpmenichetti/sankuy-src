@@ -52,6 +52,24 @@ extends "res://scripts/config/config_base.gd"
 ## so the walls Ulun looks at read as seen.
 @export var wall_bleed_tiles: float = 0.75
 
+@export_group("Focus")
+## How far out of focus the world outside the cone is at each strength, as a
+## mip level of the screen (0 = sharp; each step of 1 doubles the blur).
+@export var blur_soft_level: float = 1.2
+@export var blur_medium_level: float = 2.0
+@export var blur_strong_level: float = 3.0
+## Which strength the game uses: 0 soft, 1 medium, 2 strong. F4 tries the others.
+@export var blur_strength: int = 1
+## The share of the blur used right next to Ulun, so no bright halo forms
+## around him, and how many tiles past his circle the full blur is reached.
+@export var blur_near_share: float = 0.35
+@export var blur_near_tiles: float = 3.0
+## How far past the cone's edge focus is fully lost, in tiles and degrees.
+@export var blur_edge_tiles: float = 1.5
+@export var blur_edge_degrees: float = 12.0
+## The tone the unseen world pales toward, by each time of day's paleness.
+@export var pale_outside_color: Color = Color(0.78, 0.8, 0.84)
+
 @export_group("Light on characters")
 ## Softness of the cone's sides where they cross a character, in degrees.
 @export var card_angle_softness_degrees: float = 12.0
@@ -63,6 +81,34 @@ extends "res://scripts/config/config_base.gd"
 @export var card_limit: int = 32
 ## Seconds a deer takes to fade in or out of sight.
 @export var reveal_fade_seconds: float = 0.2
+
+@export_group("People")
+## How near a person must be to be there at all: all of them up to the first
+## distance or the cone's reach, whichever is farther, fading out over the
+## difference between the two. With memory on, this only limits whom a talker
+## brings into sight; otherwise it is how far the soft picture shows.
+@export var people_full_tiles: float = 10.0
+@export var people_gone_tiles: float = 12.0
+## With far sight, how far the ground is scanned: past the screen's edge.
+@export var horizon_tiles: float = 40.0
+## With far sight, how near a person must be to be seen sharp.
+@export var recognize_tiles: float = 8.0
+## The height in pixels a picture is shrunk to for that shape: fewer rows, less
+## detail.
+@export var people_memory_shape_rows: int = 32
+## How long the shape of someone Ulun has lost sight of stays where he saw them.
+## 0: nearby people stay visible as blurry shapes outside the cone instead.
+@export var people_memory_seconds: float = 3.0
+## How solid that shape is when it appears (it then fades).
+@export var people_memory_opacity: float = 0.4
+## How near a chest or a carving must be for Ulun to remark on it.
+@export var notice_range_tiles: float = 8.0
+## The blur of a soft picture: its radius as a share of the picture's height.
+@export var people_blur_share: float = 0.045
+@export var people_soft_opacity: float = 0.9
+@export var people_paleness: float = 0.25
+## Half the width of a person, for the cone's edge and walls across them.
+@export var people_half_width_tiles: float = 0.4
 
 @export_group("Color")
 ## Tint inside the cone while it is pale.
@@ -137,6 +183,25 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "card_limit", 0, MAX_CARDS)
 	_clamp_field(report, "reveal_fade_seconds", 0.0, 2.0)
 	_clamp_field(report, "tint_strength", 0.0, 1.0)
+	_clamp_field(report, "people_full_tiles", 0.0, 60.0)
+	_clamp_field(report, "people_gone_tiles", 0.0, 60.0)
+	_clamp_field(report, "people_blur_share", 0.0, 0.1)
+	_clamp_field(report, "notice_range_tiles", 1.0, 40.0)
+	_clamp_field(report, "people_memory_seconds", 0.0, 20.0)
+	_clamp_field(report, "people_memory_opacity", 0.0, 1.0)
+	_clamp_field(report, "horizon_tiles", 10.0, 80.0)
+	_clamp_field(report, "recognize_tiles", 1.0, 40.0)
+	_clamp_field(report, "people_soft_opacity", 0.0, 1.0)
+	_clamp_field(report, "people_paleness", 0.0, 1.0)
+	_clamp_field(report, "people_half_width_tiles", 0.05, 2.0)
+	_clamp_field(report, "blur_soft_level", 0.0, 5.0)
+	_clamp_field(report, "blur_medium_level", 0.0, 5.0)
+	_clamp_field(report, "blur_strong_level", 0.0, 5.0)
+	_clamp_field(report, "blur_strength", 0, 2)
+	_clamp_field(report, "blur_near_share", 0.0, 1.0)
+	_clamp_field(report, "blur_near_tiles", 0.0, 10.0)
+	_clamp_field(report, "blur_edge_tiles", 0.0, 6.0)
+	_clamp_field(report, "blur_edge_degrees", 0.0, 45.0)
 	_clamp_field(report, "color_transition_seconds", 0.0, 10.0)
 	_clamp_field(report, "fog_shape_opacity", 0.0, 1.0)
 	_clamp_field(report, "fog_shape_min_speed", 0.0, 5.0)

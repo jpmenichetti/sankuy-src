@@ -316,7 +316,7 @@ func _made_of(node: Node, out: Array[String] = []) -> Array[String]:
 ## A map that changes while Ulun is on it is swapped for one built in advance.
 ## It must be the same as a map loaded with the change already made.
 func test_a_change_under_ulun_gives_the_same_level_as_loading_it_changed() -> void:
-	for row in [["farm", [], "stairs_open"], ["wood", AT_THE_DOOR.slice(0, -1), "door:wood:eyes"],
+	for row in [["farm", ["seen:farm_nay_intro"], "stairs_open"], ["wood", AT_THE_DOOR.slice(0, -1), "door:wood:eyes"],
 			["village", ["has_sword", "ruins_collapsed"], "seen:village_kalnal_after"], ["ruins", ["has_sword"], "ruins_collapsed"]]:
 		var map_name: String = row[0]
 		var flags: Array = row[1] + ["visited:" + map_name]

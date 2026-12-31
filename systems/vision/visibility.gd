@@ -11,6 +11,12 @@ var facing := 0.0
 ## Half of the cone's width, in radians.
 var half_angle := PI / 4.0
 var range_tiles := 8.0
+## How far the fan was scanned. Beyond range_tiles only when the ground is
+## clear to the horizon; what the story and enemies see still ends at range_tiles.
+var drawn_range := 8.0
+## Above zero, the rays sit on fixed world angles this far apart, so the far
+## shadows stay still while the cone turns. Zero: spread from edge to edge.
+var ray_step := 0.0
 var near_radius := 1.0
 ## Extra distance the shader lights past a hit (display only).
 var wall_bleed := 0.0
@@ -32,7 +38,15 @@ func ray_angle(i: int) -> float:
 	var n := distances.size()
 	if n <= 1:
 		return facing
+	if ray_step > 0.0:
+		# From the fixed angle at or before the cone's first edge.
+		return floorf((facing - half_angle) / ray_step) * ray_step + ray_step * float(i)
 	return facing - half_angle + (2.0 * half_angle) * float(i) / float(n - 1)
+
+
+## True when the ground is drawn clear farther than the cone reaches.
+func far_sight() -> bool:
+	return drawn_range > range_tiles
 
 
 ## True when the ground point (x, z) is inside the clear area.
@@ -51,7 +65,7 @@ func is_point_visible(point: Vector2) -> bool:
 
 ## Where the middle of the cone lands: on the first wall, or at the end of its reach.
 func middle_spot() -> Vector2:
-	return origin + Vector2.from_angle(facing) * (_distance_at(0.0) if not distances.is_empty() else range_tiles)
+	return origin + Vector2.from_angle(facing) * (minf(_distance_at(0.0), range_tiles) if not distances.is_empty() else range_tiles)
 
 
 ## The ray distance at an angle off the centre line (-half..half), blended
@@ -61,6 +75,8 @@ func _distance_at(a: float) -> float:
 	if n == 1:
 		return distances[0]
 	var t := (a + half_angle) / (2.0 * half_angle) * float(n - 1)
+	if ray_step > 0.0:
+		t = (facing + a - ray_angle(0)) / ray_step
 	var i := clampi(int(floor(t)), 0, n - 2)
 	return lerpf(distances[i], distances[i + 1], clampf(t - float(i), 0.0, 1.0))
 

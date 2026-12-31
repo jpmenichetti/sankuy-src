@@ -278,6 +278,11 @@ func _apply_fade(delta: float) -> void:
 	_sprite.modulate.a = _fade
 
 
+## The deer's own picture, or null while it is made of blocks.
+func picture_sprite() -> SpriteBase3D:
+	return _sprite
+
+
 ## Shown, drawn as a fog shape with the given opacity, or hidden.
 func set_reveal(state: int, opacity: float) -> void:
 	reveal_state = state
