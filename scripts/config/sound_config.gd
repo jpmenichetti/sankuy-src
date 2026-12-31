@@ -15,10 +15,10 @@ extends "res://scripts/config/config_base.gd"
 @export var ulun_hurt_volume_db: float = -3.0
 ## His footsteps, by what is underfoot: quiet, under the steps of anything that
 ## hunts him.
-@export var step_grass_volume_db: float = -12.0
-@export var step_earth_volume_db: float = -12.0
-@export var step_stone_volume_db: float = -12.0
-@export var step_wood_volume_db: float = -12.0
+@export var step_grass_volume_db: float = -22.0
+@export var step_earth_volume_db: float = -17.5
+@export var step_stone_volume_db: float = -15.0
+@export var step_wood_volume_db: float = -17.0
 ## The ruins: the ground shaking and a sealed wall sliding down.
 @export var rumble_volume_db: float = -4.0
 @export var statue_scrape_volume_db: float = -10.0
