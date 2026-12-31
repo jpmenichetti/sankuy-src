@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 // The soft picture of a person: a blurred, paler copy drawn over the dimming
-// wherever the cone does not see.
+// wherever the cone does not see. In the far part of a clear daylight view it
+// is only blurred, not dimmed.
 
 #include "res://systems/vision/person.gdshaderinc"
 
@@ -9,6 +10,8 @@ uniform float opacity = 0.9;
 uniform float paleness = 0.25;
 uniform vec3 pale_tone : source_color = vec3(0.78, 0.8, 0.84);
 uniform float dimming = 0.25;
+uniform vec3 cone_color = vec3(0.85, 0.92, 1.0);
+uniform float tint_strength = 0.25;
 // The blur's radius, as a share of the picture's height.
 uniform float blur_share = 0.045;
 
@@ -38,6 +41,9 @@ vec4 blurred(vec2 uv) {
 
 void fragment() {
 	vec4 pixel = blurred(UV);
-	ALBEDO = mix(pixel.rgb * pow(COLOR.rgb, vec3(2.2)), pale_tone, paleness) * (1.0 - dimming);
+	vec3 color = pixel.rgb * pow(COLOR.rgb, vec3(2.2));
+	vec3 outside = mix(color, pale_tone, paleness) * (1.0 - dimming);
+	vec3 inside = color * mix(vec3(1.0), cone_color, tint_strength);
+	ALBEDO = mix(outside, inside, clear_ground_amount(INV_VIEW_MATRIX));
 	ALPHA = pixel.a * (1.0 - seen_amount(INV_VIEW_MATRIX)) * presence * COLOR.a * opacity;
 }

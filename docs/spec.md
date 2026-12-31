@@ -90,6 +90,7 @@ Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Eac
 - **Dusk is violet, never orange,** so the gold cone stays easy to read.
 - **At night the cone gets shorter, not narrower,** so it doesn't undo the wider cone earned from a 💠 scale.
 - **In daylight the cone reaches far** (decided 2026-12-31): Ulun sees across the meadow by day, and much less in the dark. He only remarks on a chest or a carving within 8 tiles.
+- **Trial (2026-12-31): daylight sight to the horizon.** In morning, overcast and dusk the ground in the cone's direction is clear to the screen's edge (walls and trees still block it). People there are blurred until within 8 tiles. Enemies and story cues still use the cone's reach. F3 switches it off to compare.
 - When the sword is turned to the wall at night, its light leaves the room and only the short pale cone remains.
 - The preset's dimming replaces the default value in the table below.
 

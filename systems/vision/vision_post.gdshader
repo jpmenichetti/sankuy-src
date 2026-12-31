@@ -69,10 +69,10 @@ float visible_amount(vec2 ground, float extra_tiles, float extra_angle) {
 	int i0 = int(floor(t));
 	int i1 = min(i0 + 1, ray_count - 1);
 	float ray_distance = mix(distances[i0], distances[i1], t - float(i0));
-	if (ray_distance < cone_range - 0.001) {
+	if (ray_distance < ground_range - 0.001) {
 		ray_distance += wall_bleed;
 	}
-	float edge = min(ray_distance, cone_range + wall_bleed);
+	float edge = min(ray_distance, ground_range + wall_bleed);
 	float in_range = 1.0 - smoothstep(max(edge - edge_softness, 0.0), edge + extra_tiles + 0.0001, d);
 	return max(in_angle * in_range, near_visible);
 }
@@ -93,7 +93,7 @@ float card_amount(int i, vec3 world, vec3 view_dir, vec2 right) {
 	if (card_walls[i].w < 0.0) {
 		return 1.0;
 	}
-	return picture_amount(card_feet[i].xz, card_feet[i].w, card_walls[i].xyz, world, view_dir, right);
+	return picture_amount(card_feet[i].xz, card_feet[i].w, card_walls[i].xyz, world, view_dir, right, cone_range);
 }
 
 // The screen at a mip level, with four taps around the pixel so the low

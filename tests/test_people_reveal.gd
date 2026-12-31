@@ -33,6 +33,7 @@ class Person extends Node3D:
 class Sight extends Node:
 	var visibility: RefCounted
 	var vision: Resource
+	var cone_color := Color.WHITE
 
 	func cone_values(seen: RefCounted, config: Resource) -> Dictionary:
 		return VisionSystem.cone_values(seen, config)
@@ -183,3 +184,20 @@ func test_nobody_inside_a_long_cone_fades_out() -> void:
 	made[0].apply(0.0)
 	assert_eq(person.share, 1.0, "13 tiles away, within the cone's reach")
 	_free([person] + made)
+
+
+func test_far_sight_shows_whoever_he_looks_toward_and_sharp_only_up_close() -> void:
+	var made := _setup()
+	var seen: RefCounted = made[1].visibility
+	RayFan.scan(seen.caster, seen, seen.origin, 0.0, ConfigStore.vision, 14.0, -1.0, 1.0, 40.0)
+	var ahead := _person(Vector2(34.5, 0.5))
+	ahead.talking = true
+	var behind := _person(Vector2(0.5, 0.5))
+	made[0].apply(0.0)
+	assert_eq(ahead.share, 1.0, "24 tiles ahead is there")
+	assert_eq(behind.share, 1.0, "10 tiles behind, as before")
+	var values: Dictionary = VisionSystem.cone_values(seen, ConfigStore.vision)
+	assert_eq(values["cone_range"], ConfigStore.vision.recognize_tiles, "made out only up close")
+	assert_eq(values["ground_range"], 40.0, "the ground is clear far off")
+	assert_false(seen.is_point_visible(Vector2(34.5, 0.5)), "the story and enemies still end at the reach")
+	_free([ahead, behind] + made)

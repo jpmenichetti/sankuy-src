@@ -28,6 +28,9 @@ var _gold := false
 var _dimming_override := -1.0
 var _range_override := -1.0
 var _paleness := 0.0
+var _far_sight := false
+## Switched by the dev key, to compare with the cone's reach.
+var _far_sight_allowed := true
 ## A blur strength tried with the dev key; below zero uses the config's.
 var _blur_preview := -1
 ## Narrows the cone below its width, down to nothing at 0.
@@ -70,16 +73,24 @@ func is_gold() -> bool:
 
 ## Replaces the dimming and the cone's reach, and pales the unseen world,
 ## until clear_overrides().
-func set_overrides(dimming: float, cone_range: float, paleness := 0.0) -> void:
+func set_overrides(dimming: float, cone_range: float, paleness := 0.0, far_sight := false) -> void:
 	_dimming_override = dimming
 	_range_override = cone_range
 	_paleness = paleness
+	_far_sight = far_sight
 
 
 func clear_overrides() -> void:
 	_dimming_override = -1.0
 	_range_override = -1.0
 	_paleness = 0.0
+	_far_sight = false
+
+
+## Switches far sight off and on, and returns whether it is allowed now.
+func toggle_far_sight() -> bool:
+	_far_sight_allowed = not _far_sight_allowed
+	return _far_sight_allowed
 
 
 ## How wide the cone is when fully open, in degrees.
@@ -139,7 +150,7 @@ func refresh(caster: Object = null) -> void:
 		caster = _physics_caster()
 	var look: Vector3 = target.look_direction()
 	var origin := Vector2(target.global_position.x, target.global_position.z)
-	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, maxf(shown_angle() * width_share, 1.0), openness)
+	RayFan.scan(caster, visibility, origin, Vector2(look.x, look.z).angle(), vision, _range_override, maxf(shown_angle() * width_share, 1.0), openness, vision.horizon_tiles if _far_sight and _far_sight_allowed else -1.0)
 	_push_uniforms()
 	visibility_updated.emit(visibility)
 
@@ -156,7 +167,9 @@ static func cone_values(seen: RefCounted, config: Resource) -> Dictionary:
 		"player_position": seen.origin,
 		"facing": seen.facing,
 		"half_angle": seen.half_angle,
-		"cone_range": seen.range_tiles,
+		# How far a picture is made out, and how far the ground is clear.
+		"cone_range": minf(seen.range_tiles, config.recognize_tiles) if seen.far_sight() else seen.range_tiles,
+		"ground_range": seen.drawn_range if seen.far_sight() else seen.range_tiles,
 		"near_radius": seen.near_radius,
 		"edge_softness": config.edge_softness_tiles,
 		"angle_softness": deg_to_rad(config.angle_softness_degrees),

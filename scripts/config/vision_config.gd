@@ -87,6 +87,10 @@ extends "res://scripts/config/config_base.gd"
 ## fully up to this many tiles from Ulun, fading to nothing at the second.
 @export var people_full_tiles: float = 10.0
 @export var people_gone_tiles: float = 12.0
+## With far sight, how far the ground is scanned: past the screen's edge.
+@export var horizon_tiles: float = 40.0
+## With far sight, how near a person must be to be seen sharp.
+@export var recognize_tiles: float = 8.0
 ## How near a chest or a carving must be for Ulun to remark on it.
 @export var notice_range_tiles: float = 8.0
 ## The blur of a soft picture: its radius as a share of the picture's height.
@@ -173,6 +177,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "people_gone_tiles", 0.0, 60.0)
 	_clamp_field(report, "people_blur_share", 0.0, 0.1)
 	_clamp_field(report, "notice_range_tiles", 1.0, 40.0)
+	_clamp_field(report, "horizon_tiles", 10.0, 80.0)
+	_clamp_field(report, "recognize_tiles", 1.0, 40.0)
 	_clamp_field(report, "people_soft_opacity", 0.0, 1.0)
 	_clamp_field(report, "people_paleness", 0.0, 1.0)
 	_clamp_field(report, "people_half_width_tiles", 0.05, 2.0)

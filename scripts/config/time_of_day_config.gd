@@ -34,6 +34,9 @@ extends "res://scripts/config/config_base.gd"
 @export var fog_shape_opacity: float = 0.0
 ## How far the cone reaches, in tiles (replaces vision.tres).
 @export var cone_range_tiles: float = 8.0
+## Daylight: the ground in the cone's direction is clear to the horizon, and
+## only people need to be near to be made out.
+@export var far_sight: bool = false
 
 @export_group("Light that travels with Ulun")
 ## 0 turns it off.

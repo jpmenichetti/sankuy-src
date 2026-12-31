@@ -17,5 +17,6 @@ sun_direction_degrees = 30.0
 dimming = 0.25
 paleness = 0.12
 cone_range_tiles = 14.0
+far_sight = true
 carried_light_energy = 0.0
 carried_light_color = Color(1, 0.95, 0.85, 1)

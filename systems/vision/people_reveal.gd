@@ -57,10 +57,14 @@ func apply(delta: float) -> void:
 		var sprite: SpriteBase3D = person.person_sprite()
 		var ground: Vector2 = person.ground_position()
 		var half: float = config.people_half_width_tiles
-		var target := _in_reach(visibility, ground, half, right)
+		var near := _near_share(visibility, ground, half, right)
+		# In daylight's far sight, whoever he looks toward is there however far.
+		var target := near
+		if visibility.far_sight() and absf(wrapf((ground - visibility.origin).angle() - visibility.facing, -PI, PI)) <= visibility.half_angle and _in_sight(visibility, ground, half, right):
+			target = 1.0
 		# Talking forces a person sharp, but only one who is there to be seen:
 		# a shout from far off shows nobody.
-		var forced: bool = target > 0.0 and (person == speaker or person.get("talking") == true)
+		var forced: bool = near > 0.0 and (person == speaker or person.get("talking") == true)
 		if forced or (followed_id != "" and person.get("id") == followed_id):
 			target = 1.0
 		var presence := target
@@ -87,17 +91,19 @@ static func full_tiles(settings: Resource, visibility: RefCounted) -> float:
 	return maxf(settings.people_full_tiles, visibility.range_tiles)
 
 
-func _in_reach(visibility: RefCounted, ground: Vector2, half: float, right: Vector2) -> float:
+func _near_share(visibility: RefCounted, ground: Vector2, half: float, right: Vector2) -> float:
 	var away: float = visibility.origin.distance_to(ground)
 	var full := full_tiles(config, visibility)
 	var fade: float = maxf(config.people_gone_tiles - config.people_full_tiles, 0.001)
 	var share := 1.0 - smoothstep(full, full + fade, away)
-	if share <= 0.0:
+	if share <= 0.0 or not _in_sight(visibility, ground, half, right):
 		return 0.0
-	for side in [0.0, -1.0, 1.0]:
-		if visibility.reaches(ground + right * half * side):
-			return share
-	return 0.0
+	return share
+
+
+## True when walls leave any of the person in sight.
+func _in_sight(visibility: RefCounted, ground: Vector2, half: float, right: Vector2) -> bool:
+	return [0.0, -1.0, 1.0].any(func(side: float) -> bool: return visibility.reaches(ground + right * half * side))
 
 
 func _values(visibility: RefCounted, ground: Vector2, half: float, right: Vector2, presence: float, forced: bool) -> Dictionary:
@@ -112,6 +118,8 @@ func _values(visibility: RefCounted, ground: Vector2, half: float, right: Vector
 		"paleness": config.people_paleness,
 		"pale_tone": config.pale_outside_color,
 		"blur_share": config.people_blur_share,
+		"cone_color": Vector3(vision_system.cone_color.r, vision_system.cone_color.g, vision_system.cone_color.b),
+		"tint_strength": vision_system.vision.tint_strength,
 		"dimming": vision_system.outside_dimming(),
 	})
 	return values

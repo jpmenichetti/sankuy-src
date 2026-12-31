@@ -11,6 +11,9 @@ var facing := 0.0
 ## Half of the cone's width, in radians.
 var half_angle := PI / 4.0
 var range_tiles := 8.0
+## How far the fan was scanned. Beyond range_tiles only when the ground is
+## clear to the horizon; what the story and enemies see still ends at range_tiles.
+var drawn_range := 8.0
 var near_radius := 1.0
 ## Extra distance the shader lights past a hit (display only).
 var wall_bleed := 0.0
@@ -35,6 +38,11 @@ func ray_angle(i: int) -> float:
 	return facing - half_angle + (2.0 * half_angle) * float(i) / float(n - 1)
 
 
+## True when the ground is drawn clear farther than the cone reaches.
+func far_sight() -> bool:
+	return drawn_range > range_tiles
+
+
 ## True when the ground point (x, z) is inside the clear area.
 func is_point_visible(point: Vector2) -> bool:
 	var offset := point - origin
@@ -51,7 +59,7 @@ func is_point_visible(point: Vector2) -> bool:
 
 ## Where the middle of the cone lands: on the first wall, or at the end of its reach.
 func middle_spot() -> Vector2:
-	return origin + Vector2.from_angle(facing) * (_distance_at(0.0) if not distances.is_empty() else range_tiles)
+	return origin + Vector2.from_angle(facing) * (minf(_distance_at(0.0), range_tiles) if not distances.is_empty() else range_tiles)
 
 
 ## The ray distance at an angle off the centre line (-half..half), blended

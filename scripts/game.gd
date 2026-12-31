@@ -247,6 +247,7 @@ func _ready() -> void:
 	DevKeys.next_part_requested.connect(open_next_part)
 	DevKeys.shrine_requested.connect(open_shrine)
 	DevKeys.blur_requested.connect(_try_next_blur)
+	DevKeys.far_sight_requested.connect(_toggle_far_sight)
 	ulun.health.changed.connect(hearts_hud.show_hearts)
 	hearts_hud.show_hearts(ulun.health.hearts, ulun.health.max_hearts)
 	ulun.died.connect(_on_ulun_died)
@@ -909,7 +910,7 @@ func _apply_time_of_day() -> void:
 	_sun.basis = Basis.from_euler(Vector3(-deg_to_rad(preset.sun_height_degrees), deg_to_rad(preset.sun_direction_degrees), 0.0))
 	for room in get_tree().get_nodes_in_group(HouseInterior.GROUP):
 		room.set_sky(preset.sky_color)
-	vision.set_overrides(preset.dimming, preset.cone_range_tiles, preset.paleness)
+	vision.set_overrides(preset.dimming, preset.cone_range_tiles, preset.paleness, preset.far_sight)
 	carried_light.visible = preset.carried_light_energy > 0.0
 	carried_light.light_energy = preset.carried_light_energy
 	carried_light.light_color = preset.carried_light_color
@@ -1749,6 +1750,10 @@ func show_cue(at: Vector3, seconds: float, done := Callable()) -> void:
 	camera.look_at_point(at, seconds)
 
 
+func _toggle_far_sight() -> void:
+	MessageOverlay.add_transient("Daylight sight to the horizon: %s" % ("on" if vision.toggle_far_sight() else "off"))
+
+
 func _try_next_blur() -> void:
 	MessageOverlay.add_transient("Blur outside the cone: %s" % vision.cycle_blur())
 
@@ -1757,5 +1762,5 @@ func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
 	var text := "Sankuy M5e: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
-		text += "   [F4 blur, F5 reload, F6 next map, F7 sword, F8 next part, F9 shrine, G gold cone]"
+		text += "   [F3 far, F4 blur, F5 reload, F6 map, F7 sword, F8 part, F9 shrine, G gold]"
 	return text
