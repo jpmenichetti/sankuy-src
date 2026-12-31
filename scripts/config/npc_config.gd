@@ -8,6 +8,10 @@ extends "res://scripts/config/config_base.gd"
 ## How far from the direction Ulun looks a villager may be and still be
 ## talked to, in degrees.
 @export var talk_angle_degrees: float = 70.0
+## A named person's icon and name show above them this close and inside the
+## cone, and fade in and out in this many seconds.
+@export var label_range_tiles: float = 4.0
+@export var label_fade_seconds: float = 0.2
 
 @export_group("Look")
 ## Height of a villager on screen, in tiles (1.0 is as tall as Ulun).
@@ -55,6 +59,8 @@ func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "talk_range_tiles", 0.5, 6.0)
 	_clamp_field(report, "talk_angle_degrees", 10.0, 180.0)
+	_clamp_field(report, "label_range_tiles", 0.5, 12.0)
+	_clamp_field(report, "label_fade_seconds", 0.0, 3.0)
 	_clamp_field(report, "height_tiles", 0.3, 3.0)
 	_clamp_field(report, "bob_hz", 0.0, 4.0)
 	_clamp_field(report, "bob_height_tiles", 0.0, 0.3)

@@ -6,6 +6,8 @@
 script = ExtResource("1_cfg")
 talk_range_tiles = 1.6
 talk_angle_degrees = 70.0
+label_range_tiles = 4.0
+label_fade_seconds = 0.2
 height_tiles = 1.15
 bob_hz = 0.45
 bob_height_tiles = 0.03

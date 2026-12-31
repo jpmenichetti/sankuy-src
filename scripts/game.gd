@@ -51,6 +51,8 @@ const LookInput := preload("res://scripts/player/look_input.gd")
 const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const Opening := preload("res://scripts/story/opening.gd")
 const ControlHints := preload("res://scripts/ui/control_hints.gd")
+const NameLabels := preload("res://scripts/ui/name_labels.gd")
+const IconPop := preload("res://scripts/ui/icon_pop.gd")
 const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
@@ -114,6 +116,9 @@ var talk_prompt: Control
 var menu: Control
 ## The objective line and its red marker.
 var objective_hud: Control
+## The names over the people Ulun looks at, and the first-time icon on its way.
+var name_labels: Control
+var _icon_pop: Control
 ## The lessons of looking and moving after the opening.
 var hints: Control
 var _companions := {}
@@ -256,6 +261,10 @@ func _ready() -> void:
 	hints.busy = func() -> bool: return runner.is_playing() or menu.is_open() or _changing_map or _walking_in or world.is_held()
 	$Hud.add_child(hints)
 	$Hud.move_child(hints, _fade.get_index())
+	name_labels = NameLabels.new()
+	name_labels.name = "NameLabels"
+	$Hud.add_child(name_labels)
+	$Hud.move_child(name_labels, _fade.get_index())
 	objective_hud = ObjectiveHud.new()
 	objective_hud.name = "ObjectiveHud"
 	$Hud.add_child(objective_hud)
@@ -271,6 +280,8 @@ func _ready() -> void:
 	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
 	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
 	runner.scene_finished.connect(_on_scene_finished)
+	runner.line_shown.connect(_on_line_icon)
+	runner.scene_finished.connect(func(_id: String) -> void: _end_icon_pop())
 	first_scale = FirstScale.new()
 	first_scale.game = self
 	add_child(first_scale)
@@ -345,7 +356,6 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if runner == null:
 		return
-	_update_objective()
 	_update_eye_glow()
 	DarkPictures.light(self, _delta)
 	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
@@ -354,10 +364,81 @@ func _process(_delta: float) -> void:
 		dialog_box.set_hint(gamepad)
 		_point_bubble()
 	elif talk_target != null:
-		var head: Vector3 = talk_target.global_position + Vector3.UP * (talk_target.head_height() + 0.1)
-		talk_prompt.show_at(camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels), gamepad, ConfigStore.npc.prompt_size, talk_target.prompt if "prompt" in talk_target else "Talk")
+		talk_prompt.show_at(_over_head(talk_target), gamepad, ConfigStore.npc.prompt_size, talk_target.prompt if "prompt" in talk_target else "Talk", _name_of(talk_target) if _is_clear(talk_target) else {})
 	else:
 		talk_prompt.hide_prompt()
+	_update_name_labels(_delta)
+	# Last, so the marker can stay above this frame's labels.
+	_update_objective()
+
+
+## The screen point above a person's head.
+func _over_head(person: Node3D) -> Vector2:
+	var head: Vector3 = person.global_position + Vector3.UP * _head_height(person)
+	return camera.unproject_position(head) - Vector2(0, ConfigStore.npc.prompt_gap_pixels)
+
+
+## The term of a named villager, or {} for anyone or anything else.
+func _name_of(person: Node) -> Dictionary:
+	if not person is Villager or person.id == "":
+		return {}
+	return dialog_store.terms.terms.get(person.id, {})
+
+
+## True when Ulun sees that person sharp: there, and inside the cone.
+func _is_clear(person: Node) -> bool:
+	return people.presence_of(person) > 0.5 and vision.visibility.is_point_visible(person.ground_position())
+
+
+func _update_name_labels(delta: float) -> void:
+	var wanted := {}
+	var dropped: Array = []
+	var free: bool = not (runner.is_playing() or menu.is_open() or _changing_map or _walking_in)
+	for villager in get_tree().get_nodes_in_group("npcs"):
+		var who := _name_of(villager)
+		if who.is_empty():
+			continue
+		if not free or (villager == talk_target and talk_prompt.visible):
+			# The bubble or the joined prompt already names them.
+			dropped.append(villager.get_instance_id())
+		elif villager.ground_position().distance_to(ulun.ground_position()) <= ConfigStore.npc.label_range_tiles and _is_clear(villager):
+			wanted[villager.get_instance_id()] = {"point": _over_head(villager), "who": who}
+	name_labels.update(wanted, delta, dropped)
+
+
+## The first time someone speaks, their icon goes from them to the bubble.
+## Whoever can't be seen then (a shout from far off) keeps the pop for later.
+func _on_line_icon(speaker_id: String, _mark: String) -> void:
+	_end_icon_pop()
+	var flag := "met:" + speaker_id
+	var who: Dictionary = dialog_store.terms.terms.get(speaker_id, {})
+	if who.is_empty() or story.has(flag):
+		return
+	var node := _speaker_node(speaker_id)
+	# By ID, so a speaker removed while the icon travels is simply gone.
+	var speaker := node.get_instance_id()
+	var from := func() -> Vector2: return _over_head(instance_from_id(speaker)) if is_instance_id_valid(speaker) else Vector2.ZERO
+	if speaker_id == "Kalunuyki":
+		from = func() -> Vector2: return camera.unproject_position(ulun.eye_spot())
+	elif speaker_id != "Ulun":
+		if node == ulun or node.global_position.distance_to(ulun.global_position) > ConfigStore.vision.people_full_tiles or not vision.visibility.reaches(node.ground_position()):
+			return
+	story.set_flag(flag)
+	_icon_pop = IconPop.new()
+	_icon_pop.name = "IconPop"
+	_icon_pop.from = from
+	_icon_pop.to = dialog_box.speaker_icon_area
+	_icon_pop.done.connect(dialog_box.set_speaker_icon_shown.bind(true))
+	dialog_box.set_speaker_icon_shown(false)
+	$Hud.add_child(_icon_pop)
+	$Hud.move_child(_icon_pop, _fade.get_index())
+	_icon_pop.setup(dialog_box.icon_path(speaker_id), who["icon"])
+
+
+func _end_icon_pop() -> void:
+	if is_instance_valid(_icon_pop):
+		_icon_pop.finish()
+	_icon_pop = null
 
 
 ## Aims the bubble at whoever speaks and keeps it off them. It also stays off
@@ -453,7 +534,10 @@ func _update_objective() -> void:
 	for cell in router.marker_points(step, story, level_name, _companion_of, _villager_spot):
 		var world := Vector3(cell.x, ConfigStore.objective.height_tiles, cell.y)
 		points.append(camera.unproject_position(world))
-	objective_hud.show_markers(points, get_viewport().get_visible_rect())
+	var avoid: Array[Rect2] = name_labels.areas()
+	if talk_prompt.visible:
+		avoid.append(talk_prompt.area())
+	objective_hud.show_markers(points, get_viewport().get_visible_rect(), avoid)
 
 
 ## Where that villager is on this map now, or null.
@@ -584,6 +668,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		runner.skip()
 		get_viewport().set_input_as_handled()
 	elif runner.is_playing() and event.is_action_pressed("ui_accept"):
+		_end_icon_pop()
 		runner.interact()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause") and _can_open_menu():
@@ -591,6 +676,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
 		if runner.is_playing():
+			_end_icon_pop()
 			runner.interact()
 			get_viewport().set_input_as_handled()
 		elif talk_target != null and not _changing_map and not _restarting:
@@ -1055,6 +1141,8 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_spawn_deer()
 	_walking_in = false
 	_under_trigger = {}
+	name_labels.clear()
+	_end_icon_pop()
 	_end_opening()
 	ulun.cancel_walk()
 	var first_visit: bool = not story.has("visited:" + map_name)

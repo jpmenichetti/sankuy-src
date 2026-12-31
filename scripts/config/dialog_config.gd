@@ -27,6 +27,12 @@ extends "res://scripts/config/config_base.gd"
 @export var speaker_size: int = 26
 ## Size of the name icons, in pixels.
 @export var icon_size: int = 30
+## Size of the speaker's icon beside the name, in pixels.
+@export var speaker_icon_size: int = 68
+## The first time someone speaks, how long their icon takes to travel from
+## their head to the bubble, and how much larger it is on the way.
+@export var icon_pop_seconds: float = 0.8
+@export var icon_pop_scale: float = 1.3
 
 @export_group("Colors")
 @export var box_color: Color = Color(0.07, 0.06, 0.09, 0.88)
@@ -50,4 +56,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "text_size", 10, 64)
 	_clamp_field(report, "speaker_size", 10, 64)
 	_clamp_field(report, "icon_size", 10, 96)
+	_clamp_field(report, "speaker_icon_size", 10, 192)
+	_clamp_field(report, "icon_pop_seconds", 0.0, 5.0)
+	_clamp_field(report, "icon_pop_scale", 0.5, 4.0)
 	return report

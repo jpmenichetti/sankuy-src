@@ -147,8 +147,9 @@ func _make_marker() -> Node2D:
 
 
 ## Shows one marker at each of `points` (screen positions). A point outside
-## `view` gets its marker at the screen's edge nearest the point.
-func show_markers(points: Array[Vector2], view: Rect2) -> void:
+## `view` gets its marker at the screen's edge nearest the point. A marker that
+## would cover one of `avoid` (name labels, the talk prompt) sits above it.
+func show_markers(points: Array[Vector2], view: Rect2, avoid: Array[Rect2] = []) -> void:
 	var config: Resource = ConfigStore.objective
 	while _markers.size() < points.size():
 		var marker := _make_marker()
@@ -162,6 +163,10 @@ func show_markers(points: Array[Vector2], view: Rect2) -> void:
 		if not marker.visible:
 			continue
 		var point := points[i]
+		var tall: float = config.marker_size
+		for area in avoid:
+			if point.x + tall / 2.0 > area.position.x and point.x - tall / 2.0 < area.end.x and point.y > area.position.y - config.bob_pixels and point.y - tall < area.end.y:
+				point.y = area.position.y - config.bob_pixels
 		marker.scale = _marker_scale(marker) * pulse()
 		if inner.has_point(point):
 			marker.position = point + Vector2(0, bob)

@@ -111,6 +111,8 @@ Layout: frame 9 across the top; 10, 11 and 12 below.
 
 ## 3. Ulun's first scene and the walk to 🌸 Ñay
 
+**Built in M5e** (`m5e-sight.md`, section 3), with one change: the hints teach looking first, then moving. M7 keeps the landing screen and the comic, whose frame 12 opens onto this scene.
+
 **Today:** Ulun walks in by himself, and `farm_nay_intro` starts automatically.
 **New:** he starts outside his farmhouse, says a few lines, and the player walks to 🌸 Ñay.
 

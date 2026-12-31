@@ -160,6 +160,18 @@ func speaker_text() -> String:
 	return _speaker_name.text
 
 
+## The screen area of the icon beside the speaker's name.
+func speaker_icon_area() -> Rect2:
+	var icon: Control = _icon_image if _icon_image.visible else _icon_emoji
+	return Rect2(icon.global_position, icon.size)
+
+
+## Hidden while the icon is still on its way from the speaker's head.
+func set_speaker_icon_shown(shown: bool) -> void:
+	_icon_image.self_modulate.a = 1.0 if shown else 0.0
+	_icon_emoji.self_modulate.a = 1.0 if shown else 0.0
+
+
 ## True when the speaker's icon is a picture and not an emoji.
 func speaker_icon_is_image() -> bool:
 	return _icon_image.visible
@@ -370,9 +382,9 @@ func _apply_config() -> void:
 	_text.add_theme_color_override("default_color", config.text_color)
 	_speaker_name.add_theme_font_size_override("font_size", config.speaker_size)
 	_speaker_name.add_theme_color_override("font_color", config.speaker_color)
-	_icon_emoji.add_theme_font_size_override("font_size", config.speaker_size)
+	_icon_emoji.add_theme_font_size_override("font_size", roundi(config.speaker_icon_size * 0.85))
 	_hint.add_theme_font_size_override("font_size", config.hint_size)
-	_icon_image.custom_minimum_size = Vector2.ONE * config.icon_size
+	_icon_image.custom_minimum_size = Vector2.ONE * config.speaker_icon_size
 	_speaker_row.add_theme_constant_override("separation", 10)
 
 

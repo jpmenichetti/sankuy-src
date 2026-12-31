@@ -57,7 +57,7 @@ func test_every_part_opens_on_open_floor_with_no_messages_whatever_came_before()
 			MessageOverlay.clear_all()
 			assert_true(DevKeys.next_part(), "F8")
 			assert_eq(game.level_name, part["map"], part["name"])
-			assert_eq(game.story.all_flags(), _flags_of(part), "%s: only its own story" % part["name"])
+			assert_eq(_story_flags(game), _flags_of(part), "%s: only its own story" % part["name"])
 			var cell := Vector2i(floori(game.ulun.global_position.x), floori(game.ulun.global_position.z))
 			assert_true(game.grid.is_open_floor(cell), "%s: on open floor" % part["name"])
 			assert_true(game.can_attack(), "%s: with the sword" % part["name"])
@@ -75,7 +75,7 @@ func test_f9_starts_inside_the_shrine_and_f8_goes_on_from_there() -> void:
 	assert_eq(MessageOverlay.lines().size(), 1, "one message, its name")
 	var at: int = game._part
 	assert_eq(parts[at]["name"], "Inside the shrine")
-	assert_eq(game.story.all_flags(), _flags_of(parts[at]), "with the story up to there")
+	assert_eq(_story_flags(game), _flags_of(parts[at]), "with the story up to there")
 	await _frames(4)
 	DevKeys.next_part()
 	assert_eq(game._part, at + 1, "F8 goes on")
@@ -102,13 +102,13 @@ func test_playing_through_gives_the_same_story_as_the_parts() -> void:
 	game.runner.skip()
 	_stand_on(game, 12, 38)
 	await _frames(20)
-	assert_eq(game.story.all_flags(), _flags_of(parts[1]), "arriving at the river")
+	assert_eq(_story_flags(game), _flags_of(parts[1]), "arriving at the river")
 	_stand_on(game, 12, 14)
 	await _frames(3)
 	game.runner.skip()
 	_stand_on(game, 12, 36)
 	await _frames(20)
-	assert_eq(game.story.all_flags(), _flags_of(parts[2]), "arriving in the wood")
+	assert_eq(_story_flags(game), _flags_of(parts[2]), "arriving in the wood")
 	_stand_on(game, 14, 8)
 	await _frames(3)
 	game.runner.skip()
@@ -118,11 +118,19 @@ func test_playing_through_gives_the_same_story_as_the_parts() -> void:
 	game.runner.skip()
 	_stand_on(game, 14, 24)
 	await _frames(3)
-	assert_eq(game.story.all_flags(), _flags_of(parts[3]), "before the herd")
+	assert_eq(_story_flags(game), _flags_of(parts[3]), "before the herd")
 	_heal_all(game, ["leader", "second", "third"])
 	await _frames(3)
-	assert_eq(game.story.all_flags(), _flags_of(parts[4]), "at the door")
+	assert_eq(_story_flags(game), _flags_of(parts[4]), "at the door")
 	await _stop(game)
+
+
+## The story so far, without the markers that only say which speakers have
+## already had their icon pop up: a jumped-to part may show those again.
+func _story_flags(game: Node) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(game.story.all_flags().filter(func(flag: String) -> bool: return not flag.begins_with("met:")))
+	return out
 
 
 func _heal_all(game: Node, ids: Array) -> void:
