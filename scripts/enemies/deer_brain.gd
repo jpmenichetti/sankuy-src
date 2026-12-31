@@ -210,6 +210,11 @@ func circle() -> void:
 	_blocked = 0.0
 
 
+## True while it is after Ulun: the music drops, so its steps are clear.
+func is_hunting() -> bool:
+	return not state in [State.CALM, State.ASLEEP, State.HEALED]
+
+
 ## Wakes or stops circling and hunts whatever made a noise at `at`.
 func join_hunt(at: Vector2) -> void:
 	if not state in [State.ASLEEP, State.CIRCLING]:

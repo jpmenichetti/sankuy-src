@@ -53,6 +53,7 @@ still opens.
 | `look` | `ancient` (ruin stone) or `house`. Left out, a map lit by `interior_dark` is ancient |
 | `water_grey` | How grey the water is, from 0 to 1. Or a list like the one for `time_of_day`: `[{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}]` |
 | `ambience` | `["stream_loop"]`: background sounds that repeat while Ulun is here (`stream_loop`, `wood_wind_loop`) |
+| `music` | The piece that plays on this map: a name from `assets/audio/music/` without `.ogg`, or a list like `[{"piece": "grey_wood"}, {"piece": "sankan", "when": ["seen:shrine_first_memory"]}]`, where the last entry whose `when` and `unless` pass wins. The `guardian` entry takes a `music` of its own for the fight. No field means silence |
 | `grey_ground` | `{"at": [19, 34], "radius": 4, "falloff": 3}`: dead grey ground around a cell, whose rocks inside `radius` are drawn as old standing stones. Or around a rectangle, with `"cells": [[a, b], [c, d]]` instead of `at`: only the ground turns grey |
 | `green_rows` | `[{"cells": [[a, b], [c, d]], "when": ["seen:shrine_first_memory"]}]`: grey crop rows (`%`) in the rectangle that are green while the flags fit |
 | `checkpoints` | `[{"cells": [[a, b], [c, d]], "return": [e, f]}]`: once Ulun has stepped into the rectangle (two corners), he comes back at `return` when he falls. The last one entered counts. With none he comes back at `P`. Optional `when` and `unless` |

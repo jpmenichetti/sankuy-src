@@ -1,5 +1,6 @@
 {
   "title": "The river",
+  "music": "sankan",
   "time_of_day": [{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}],
   "ambience": ["stream_loop"],
   "water_grey": [{"value": 0.55}, {"value": 0.15, "when": ["seen:shrine_first_memory"]}],

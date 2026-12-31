@@ -28,6 +28,7 @@ func play(names: Array[String]) -> void:
 			continue
 		var player := AudioStreamPlayer.new()
 		player.name = sound
+		player.bus = &"Sounds"
 		player.stream = Sounds.stream(sound)
 		player.volume_db = SILENT_DB
 		player.set_meta("sound", sound)

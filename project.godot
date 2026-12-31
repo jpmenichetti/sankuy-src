@@ -25,6 +25,7 @@ MessageOverlay="*res://scripts/ui/message_overlay.gd"
 DevKeys="*res://scripts/autoload/dev_keys.gd"
 Dialog="*res://scripts/dialog/dialog_store.gd"
 Screenshot="*res://scripts/autoload/screenshot.gd"
+AudioSettings="*res://scripts/autoload/audio_settings.gd"
 
 [display]
 

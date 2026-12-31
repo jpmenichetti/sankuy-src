@@ -123,7 +123,10 @@ func show_picture(kind: String, done: Callable) -> bool:
 		picture.free()
 		return false
 	picture.skipped = func() -> bool: return game.runner.skipping
-	picture.finished.connect(done)
+	picture.finished.connect(func() -> void:
+		game.music.end_cue("cue_" + kind)
+		done.call())
+	game._scene_cue("cue_" + kind)
 	picture.phase_started.connect(func(phase: String) -> void:
 		if phase == "laughter":
 			game.play_sound("laughter"))

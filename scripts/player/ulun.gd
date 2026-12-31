@@ -111,6 +111,7 @@ func _ready() -> void:
 	sword = Sword.new(combat_config)
 	_voice = AudioStreamPlayer.new()
 	_voice.name = "Voice"
+	_voice.bus = &"Sounds"
 	add_child(_voice)
 	_build_arc()
 	held_sword = HeldSword.new()

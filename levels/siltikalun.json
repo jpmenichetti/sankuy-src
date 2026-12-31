@@ -1,5 +1,6 @@
 {
   "title": "Siltikalun",
+  "music": "siltikalun",
   "time_of_day": "interior_dark",
   "ambience": ["stream_loop"],
   "water_grey": [{"value": 1}, {"value": 0, "when": ["seen:shrine_scale"]}],
@@ -40,7 +41,7 @@
   ],
   "guardian": {
     "at": [11, 43], "cells": [[6, 43], [16, 56]], "home": [14, 45], "watch": [11, 48],
-    "wakes_scene": "shrine_guardian_wakes", "hint_scene": "shrine_guardian_hint", "falls_scene": "shrine_guardian_falls"
+    "music": "guardian", "wakes_scene": "shrine_guardian_wakes", "hint_scene": "shrine_guardian_hint", "falls_scene": "shrine_guardian_falls"
   },
   "seal": {"cells": [[10, 42], [12, 42]], "needs": ["seen:shrine_seal_opens"]},
   "scale_basin": {"at": [11, 36], "scene": "shrine_scale", "taken_scene": "shrine_scale_taken", "memory_scene": "shrine_first_memory", "to": "wood", "arrive": "from_shrine"},

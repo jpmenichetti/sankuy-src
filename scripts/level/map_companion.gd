@@ -15,6 +15,7 @@ const DRAW_AS := [".", "#", "~", "T", "R", "=", "%", "-", "O"]
 const DeerTerrain := preload("res://scripts/enemies/deer_terrain.gd")
 const Presets := preload("res://scripts/autoload/config_store.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const Music := preload("res://scripts/audio/music.gd")
 const HouseInterior := preload("res://scripts/props/house_interior.gd")
 const RESTING_KINDS := ["stone", "bench", "bed"]
 const LOOKS := ["ancient", "house"]
@@ -30,6 +31,9 @@ var time_of_day := "":
 ## The presets this map goes through, each {preset, when, unless}. Empty when
 ## the map has only one. See preset_for.
 var times_of_day: Array[Dictionary] = []
+## The pieces of music this map goes through, each {piece, when, unless}.
+## Empty for silence. See music_for.
+var music: Array[Dictionary] = []
 ## What the map is built of: "ancient" (ruin stone), "house", or "" to go by
 ## its light (a map lit by interior_dark is ancient).
 var look := ""
@@ -149,7 +153,7 @@ var ground := {"dryness": 0.0, "greenness": 0.0, "flowers": 1.0}
 ## Patches of bare earth: {center: Vector2i, radius: float}.
 var worn: Array[Dictionary] = []
 
-const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "start_look", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "fallen_pillar", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin", "closer", "furniture", "night", "drinking_deer", "wall_carving"]
+const KNOWN_FIELDS := ["title", "time_of_day", "grants_sword", "start_scene", "intro_from", "start_look", "arrivals", "exits", "npcs", "triggers", "carvings", "altar", "rubble", "hidden_areas", "grey_ground", "stairs_hole", "buildings", "crowd", "crop_areas", "worn", "ground", "look", "water_grey", "green_rows", "checkpoints", "enemies", "chests", "resting_places", "ambience", "herds", "shrine_door", "fallen_pillar", "writing", "examine", "watching_hall", "guardian", "seal", "scale_basin", "closer", "furniture", "night", "drinking_deer", "wall_carving", "music"]
 const EXAMINE_KINDS := ["toys", "struggle", "drawings"]
 
 
@@ -214,6 +218,11 @@ func chest_at(cell: Vector2i) -> Dictionary:
 func preset_for(story: RefCounted) -> String:
 	var entry := _last_passing(times_of_day, story)
 	return entry.get("preset", time_of_day)
+
+
+## The piece of music for this story, by the same rule, or "" for none.
+func music_for(story: RefCounted) -> String:
+	return _last_passing(music, story).get("piece", "")
 
 
 ## How grey the water is for this story (0 to 1), by the same rule.
@@ -282,6 +291,7 @@ func _parse(json_text: String, grid: RefCounted) -> void:
 	if look != "" and not look in LOOKS:
 		messages.append("%s: \"look\" must be one of %s" % [source, ", ".join(LOOKS)])
 		look = ""
+	_read_music(data.get("music", ""))
 	_read_water_grey(data.get("water_grey", 0.0))
 	_read_green_rows(data.get("green_rows", []), grid)
 	_read_checkpoints(data.get("checkpoints", []), grid)
@@ -386,6 +396,18 @@ func _read_times_of_day(value: Variant) -> void:
 	if not found.is_empty():
 		time_of_day = found[0]["preset"]
 		times_of_day = found
+
+
+## One piece name, or a list of { "piece": name, "when": [...], "unless": [...] }.
+func _read_music(value: Variant) -> void:
+	if value is String and value == "":
+		return
+	for entry in _entries([{"piece": value}] if value is String else value, "music"):
+		var piece := _text(entry, "piece")
+		if not Music.exists(piece):
+			messages.append("%s: \"music\" names \"%s\", which is not in assets/audio/music (ignored)" % [source, piece])
+			continue
+		music.append({"piece": piece, "when": _flags(entry, "when", "music"), "unless": _flags(entry, "unless", "music")})
 
 
 ## One number from 0 to 1, or a list of { "value": number, "when": [...], "unless": [...] }.
@@ -594,6 +616,11 @@ func _read_guardian(value: Variant, grid: RefCounted) -> void:
 		if found[field] == "":
 			messages.append("%s: the guardian needs a \"%s\"" % [source, field])
 			return
+	# The piece played while it fights, when it has one of its own.
+	found["music"] = _text(value, "music")
+	if found["music"] != "" and not Music.exists(found["music"]):
+		messages.append("%s: the guardian's \"music\" names \"%s\", which is not in assets/audio/music (ignored)" % [source, found["music"]])
+		found["music"] = ""
 	guardian = found
 
 

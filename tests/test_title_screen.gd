@@ -144,3 +144,14 @@ func test_new_game_never_writes_over_a_damaged_save_that_stayed() -> void:
 	assert_eq(FileAccess.get_file_as_string(FILE), "not a save")
 	DirAccess.remove_absolute(aside)
 	await _stop(title)
+
+
+func test_settings_opens_and_returns_without_starting_a_game() -> void:
+	var title := await _title(null)
+	title.choose("settings")
+	assert_true(title.settings.visible if title.settings != null else false, "the screen shows")
+	_press(title, "pause")
+	await tree.process_frame
+	assert_eq(title.focused_item(), "settings", "back on the list")
+	assert_eq(_games.size(), 0, "no game started")
+	await _stop(title)
