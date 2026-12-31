@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Ulun's movement, measured with real physics frames in a small world built
 ## for each test: an isometric camera and, where needed, a wall or water.
 
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const ULUN_SCENE := "res://scenes/ulun.tscn"
 const PlayerConfig := preload("res://scripts/config/player_config.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
@@ -197,6 +198,17 @@ func test_walking_makes_footstep_noises_where_ulun_steps() -> void:
 		assert_true(noise[2] == ulun, "Ulun made it")
 	if noises.size() >= 2:
 		assert_true(noises[1][0].distance_to(noises[0][0]) > 1.0, "each step is where Ulun is at the time")
+	_cleanup()
+
+
+func test_walking_is_heard_and_stopping_is_silent() -> void:
+	var ulun := await _spawn(4.0)
+	ulun.deer_config.footstep_noise_interval = 0.4
+	var feet: AudioStreamPlayer = ulun.get_node("Feet")
+	assert_false(feet.playing, "quiet standing")
+	await _hold_action("move_right", 0.6)
+	assert_true(feet.stream == Sounds.stream("step_grass"), "his step sounds, on grass unless told")
+	assert_eq(feet.bus, &"Sounds", "under the Sounds slider")
 	_cleanup()
 
 

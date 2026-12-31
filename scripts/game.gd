@@ -16,6 +16,8 @@ const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
 const GridPath := preload("res://scripts/level/grid_path.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
+const FloorKind := preload("res://scripts/level/floor_kind.gd")
+const Ground := preload("res://scripts/props/ground.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
 const CrowdPlacement := preload("res://scripts/npc/crowd_placement.gd")
 const CrowdWalker := preload("res://scripts/npc/crowd_walker.gd")
@@ -916,6 +918,8 @@ func _open_carving(carving: Node, quietly: bool) -> void:
 	carving.timer.is_open = true
 	var seconds: float = 0.0 if quietly else ConfigStore.vision.door_open_seconds
 	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength, quietly)
+	if not quietly:
+		play_sound("eye_open")
 	if quietly:
 		for wall in carving.walls:
 			wall.open(0.0)
@@ -945,7 +949,8 @@ func _reveal_cue(carving: Node, done: Callable) -> void:
 		_refresh_controls()
 		done.call(), CONNECT_ONE_SHOT)
 	camera.look_at_point(wall.global_position * Vector3(1, 0, 1))
-	play_sound("rumble")
+	# After the carving's own sound, so the two don't cover each other.
+	get_tree().create_timer(ConfigStore.puzzle.carving_sound_seconds).timeout.connect(play_sound.bind("rumble"))
 	for each in carving.walls:
 		_add_rubble_puff(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
 	var seconds: float = ConfigStore.vision.door_open_seconds
@@ -1278,6 +1283,9 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_ambience.play(companion.ambience)
 	_ambience.set_water(grid.cells_with(Water.WET))
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
+	var patches := Ground.worn_patches(grid, _story_tiles, companion, ConfigStore.ground)
+	var here := [grid, _story_tiles, companion]
+	ulun.floor_under = func(point: Vector2) -> String: return FloorKind.at(point, here[0], here[1], here[2], patches)
 	_drop_prepared_levels()
 	_build_level()
 	_prepare_coming_levels()

@@ -111,8 +111,8 @@ The colors scene, up to "Now the stair", has no music.
 
 `text_tick` and `ulun_hurt` stay as they are, unless they bother you in the playtest.
 
-### For M6b (27 sounds)
-All 27 are in the game (2026-12-31). Files in `audio/ready/` win over the originals in `audio/`.
+### For M6b (31 sounds)
+All 31 are recorded and in the game (2026-12-31). The sun carvings use `eye_open` when they wake. Files in `audio/ready/` win over the originals in `audio/`.
 
 | File | Length | Prompt |
 |---|---|---|
@@ -143,6 +143,10 @@ All 27 are in the game (2026-12-31). Files in `audio/ready/` win over the origin
 | `eye_open.wav` (new after the first playtest) | 1.6 s | Recorded, in `audio/ready/`: an eye of the shrine door lights up |
 | `eye_shut.wav` (new) | 0.8 s | Recorded, in `audio/ready/`: an eye goes out |
 | `pillar_sink.wav` (new) | 2.2 s | Recorded, in `audio/ready/`: the fallen pillar sinks, with its thud at 1.55 s |
+| `step_grass.wav` (Ulun's steps on grass; three single steps cut into `audio/ready/step_grass_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on short grass. Close, dry, very short. No music, no voices.` |
+| `step_earth.wav` (Ulun's steps on paths, fields and grey ground; three single steps cut into `audio/ready/step_earth_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on dry packed earth. Close, dry, very short. No music, no voices.` |
+| `step_stone.wav` (Ulun's steps on the ruins, the shrine and stepping stones; three single steps cut into `audio/ready/step_stone_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on a flat stone floor in a large stone room. Close, dry, very short. No music, no voices.` |
+| `step_wood.wav` (Ulun's steps on the house floor; three single steps cut into `audio/ready/step_wood_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on an old wooden floor, a slight hollow knock. Close, dry, very short. No music, no voices.` |
 
 **Replaced after the first playtest** (the files in `audio/ready/` are the ones in the game, not the prompts above): `water_clears`, `statue_scrape`, `guardian_hit` (now two takes, `guardian_hit_1` and `guardian_hit_2`) and `wood_wind_loop` (almost no air, four distant branch creaks).
 

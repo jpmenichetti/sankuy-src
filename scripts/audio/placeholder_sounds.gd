@@ -8,7 +8,7 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "eye_open", "eye_shut", "pillar_sink", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "step_grass", "step_earth", "step_stone", "step_wood", "text_tick", "rumble", "stone_scrape", "eye_open", "eye_shut", "pillar_sink", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop"]
 ## The ones that play over and over as a place's background.
 const LOOPS := ["stream_loop", "wood_wind_loop", "guardian_turn"]
 
@@ -93,6 +93,19 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 	match sound_name:
 		"deer_hoof":
 			samples = _noise(rng, 0.07, 0.25, 40.0)
+		"step_grass":
+			# A short rustle.
+			samples = _noise(rng, 0.12, 0.55, 28.0)
+			_shape(samples, func(t: float) -> float: return 0.5 * minf(t / 0.02, 1.0))
+		"step_earth":
+			# A soft, dull thump.
+			samples = _mix(_tone(0.09, 110.0, 70.0, 45.0), _noise(rng, 0.09, 0.12, 40.0))
+		"step_stone":
+			# A short, hard tap.
+			samples = _mix(_tone(0.07, 340.0, 210.0, 70.0), _noise(rng, 0.05, 0.6, 80.0))
+		"step_wood":
+			# A hollow knock.
+			samples = _mix(_tone(0.11, 190.0, 150.0, 35.0), _noise(rng, 0.04, 0.2, 70.0))
 		"deer_snort":
 			samples = _noise(rng, 0.35, 0.12, 6.0)
 			_shape(samples, func(t: float) -> float: return minf(t / 0.04, 1.0))

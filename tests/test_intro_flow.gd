@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const GAME := "res://scenes/game.tscn"
 const Grid := preload("res://scripts/level/level_grid.gd")
 const Loader := preload("res://scripts/level/map_loader.gd")
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 
 var _saved_fade := 0.0
 var _tremors := 0
@@ -379,6 +380,12 @@ func _finish_the_way_out(game: Node) -> void:
 	var carving: Node = tree.get_nodes_in_group("carvings")[0]
 	assert_false(carving.timer.is_open, "the carving hasn't opened yet")
 	assert_true(carving.walls[0].collision_layer != 0, "and its wall blocks")
+	var heard := []
+	game.child_entered_tree.connect(func(node: Node) -> void:
+		if node is AudioStreamPlayer:
+			for sound: String in ["eye_open", "rumble"]:
+				if node.stream == Sounds.stream(sound):
+					heard.append(sound))
 	_stand_on(game, Vector2i(27, 6))
 	game.ulun.look.hold = Vector2.UP
 	await _wait(1.8)
@@ -388,6 +395,7 @@ func _finish_the_way_out(game: Node) -> void:
 	assert_false(area.revealed, "the corridor is still hidden")
 	await _wait(ConfigStore.camera.look_hold_seconds + 0.3)
 	assert_eq(game.runner.current_scene, "ruins_sun_carving", "its scene plays once the cue is over")
+	assert_eq(heard, ["eye_open", "rumble"], "the carving is heard waking, then the ground")
 	await _play_out(game)
 	assert_eq(carving.walls[0].collision_layer, 0, "the wall no longer blocks")
 	assert_true(area.revealed, "the corridor is uncovered")
