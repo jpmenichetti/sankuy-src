@@ -13,7 +13,8 @@ extends RefCounted
 ##   line_width   lines this wide
 ##   marker       where Ulun's marker sits while he is on one of its maps
 ##   place        an icon with a name: "term" (a name from dialog/terms.json)
-##                or "label" (plain text), "at" the spot, and "named_when"
+##                or "label" (plain text, with "icon" naming assets/ui/icon_<it>.png),
+##                "at" the spot, and "named_when"
 ##                flags that show it faintly before the area is visited
 
 const KNOWN_AREA_FIELDS := ["id", "maps", "lifts_when", "outline", "lines", "line_width", "marker", "place"]
@@ -99,7 +100,7 @@ func _read_place(id: String, raw: Variant) -> Dictionary:
 	if at.size() != 1:
 		errors.append("%s: area \"%s\": a place needs \"at\": [x, y]" % [source, id])
 		return {}
-	return {"term": str(raw.get("term", "")), "label": str(raw.get("label", "")), "at": at[0], "named_when": _strings(raw.get("named_when", []))}
+	return {"term": str(raw.get("term", "")), "label": str(raw.get("label", "")), "icon": str(raw.get("icon", "")), "at": at[0], "named_when": _strings(raw.get("named_when", []))}
 
 
 func _strings(raw: Variant) -> Array[String]:
@@ -166,7 +167,8 @@ func area_for_map(map_name: String) -> Dictionary:
 	return {}
 
 
-## The icons and names to draw: each {"area", "term", "label", "at", "visited": bool}.
+## The icons and names to draw: each {"area", "term", "label", "icon", "at",
+## "visited": bool}.
 ## A place shows fully once its area is lifted, faintly while it is only named,
 ## and not at all before that.
 func places(story: RefCounted) -> Array[Dictionary]:
@@ -177,5 +179,5 @@ func places(story: RefCounted) -> Array[Dictionary]:
 			continue
 		var visited := is_lifted(candidate, story)
 		if visited or story.has_any(place["named_when"]):
-			out.append({"area": candidate["id"], "term": place["term"], "label": place["label"], "at": place["at"], "visited": visited})
+			out.append({"area": candidate["id"], "term": place["term"], "label": place["label"], "icon": place["icon"], "at": place["at"], "visited": visited})
 	return out
