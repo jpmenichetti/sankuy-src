@@ -93,6 +93,8 @@ var _voice: AudioStreamPlayer
 
 ## True while he may look around with the stick although his controls are off.
 var aim_enabled := false
+## Seconds he still stands before a walk of his own starts.
+var _walk_wait := 0.0
 
 
 func _ready() -> void:
@@ -195,9 +197,11 @@ func stop_looking() -> void:
 	look.hold = null
 
 
-## Walks Ulun through `spots` in order by himself, then emits walk_finished.
-func walk_along(spots: Array[Vector3]) -> void:
+## Walks Ulun through `spots` in order by himself, after `wait` seconds of
+## standing, then emits walk_finished.
+func walk_along(spots: Array[Vector3], wait := 0.0) -> void:
 	_walk = spots.duplicate()
+	_walk_wait = wait
 	if _walk.is_empty():
 		walk_finished.emit()
 
@@ -222,6 +226,9 @@ func finish_walk() -> void:
 
 ## Drops spots he has reached. True while there is still somewhere to go.
 func _step_walk() -> bool:
+	if _walk_wait > 0.0 and not _walk.is_empty():
+		_walk_wait -= get_physics_process_delta_time()
+		return false
 	while not _walk.is_empty() and Vector2(_walk[0].x - global_position.x, _walk[0].z - global_position.z).length() < WALK_REACHED:
 		_walk.remove_at(0)
 		if _walk.is_empty():

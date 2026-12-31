@@ -111,13 +111,13 @@ static func exit_under(companion: RefCounted, cell: Vector2i, story: RefCounted)
 	return {}
 
 
-## The first trigger under a cell whose scene hasn't been seen and whose
-## conditions pass, or an empty dictionary.
+## The first trigger under a cell whose scene hasn't been seen (or repeats) and
+## whose conditions pass, or an empty dictionary.
 static func trigger_under(companion: RefCounted, cell: Vector2i, story: RefCounted) -> Dictionary:
 	for trigger in companion.triggers:
 		if cell.x < trigger["min"].x or cell.x > trigger["max"].x or cell.y < trigger["min"].y or cell.y > trigger["max"].y:
 			continue
-		if story.seen(trigger["scene"]) or not story.passes(trigger["when"], trigger["unless"]):
+		if (story.seen(trigger["scene"]) and not trigger.get("repeat", false)) or not story.passes(trigger["when"], trigger["unless"]):
 			continue
 		return trigger
 	return {}

@@ -12,7 +12,7 @@ const VARIATION_SELECTOR := "\ufe0f"
 
 ## Scenes that must be in dialog/ at this point of the milestone.
 const REQUIRED := [
-	"farm_nay_intro", "village_yalan_legend", "village_kalnal_before", "field_tremor",
+	"farm_ulun_morning", "farm_nay_call", "farm_nay_intro", "village_yalan_legend", "village_kalnal_before", "field_tremor",
 	"village_nay_after", "village_yalan_after", "village_kalnal_after",
 	"ruins_entrance", "ruins_statues", "ruins_find_sword", "ruins_find_sword_leave", "ruins_sword_wakes",
 	"ruins_collapse", "ruins_sun_seen", "ruins_sun_carving", "ruins_statues_after", "ruins_call_to_shrine", "ruins_passage_end",

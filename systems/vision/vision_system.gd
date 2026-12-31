@@ -37,6 +37,8 @@ var scales := 0
 var _shown_scales := 0.0
 ## 1 = the whole cone, 0 = closed like an eye: only the circle around the target.
 var openness := 1.0
+## 1 = the world outside the cone is black (the game's opening), 0 = as usual.
+var blackout := 0.0
 ## 0 = pale, 1 = gold.
 var _mix := 0.0
 var _caster: Object
@@ -153,9 +155,9 @@ func _push_uniforms() -> void:
 	m.set_shader_parameter("wall_bleed", visibility.wall_bleed)
 	m.set_shader_parameter("edge_softness", vision.edge_softness_tiles)
 	m.set_shader_parameter("angle_softness", deg_to_rad(vision.angle_softness_degrees))
-	m.set_shader_parameter("dimming", current_dimming())
+	m.set_shader_parameter("dimming", lerpf(current_dimming(), 1.0, blackout))
 	m.set_shader_parameter("desaturation", vision.desaturation)
-	m.set_shader_parameter("paleness", _paleness)
+	m.set_shader_parameter("paleness", _paleness * (1.0 - blackout))
 	m.set_shader_parameter("pale_tone", vision.pale_outside_color)
 	m.set_shader_parameter("blur_level", blur_level())
 	m.set_shader_parameter("blur_near_share", vision.blur_near_share)

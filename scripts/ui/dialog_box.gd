@@ -120,7 +120,9 @@ func is_finished() -> bool:
 
 ## Aims the bubble's pointer at a screen point (the top of a speaker's head).
 func point_at(screen_point: Vector2) -> void:
-	_anchor = screen_point
+	# A speaker off screen is heard from that edge.
+	var margin: Vector2 = Vector2.ONE * config.box_margin
+	_anchor = screen_point.clamp(margin, (get_viewport_rect().size - margin).max(margin))
 
 
 ## Keeps the bubble off this part of the screen: above it, or below when it

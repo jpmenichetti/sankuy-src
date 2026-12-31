@@ -1,5 +1,15 @@
-[farm_nay_intro]
+[farm_ulun_morning]
+ULUN: I washed my hands twice last night. Still grey under the nails.
+ULUN: It's only a patch. Things grow back.
+# Ñay calls from the fence, out of view
 ÑAY: {Ulun}! Over here, by the fence. You need to see this.
+ULUN: {Ñay} never calls anyone for help.
+
+[farm_nay_call]
+# she calls again when Ulun heads away before talking to her
+ÑAY: {Ulun}! Over here, by the fence. You need to see this.
+
+[farm_nay_intro]
 ULUN: Morning, {Ñay}. What happened?
 ÑAY: Look at my beans. Yesterday they were green. This morning, grey.
 ÑAY: Touch a leaf. Go on.

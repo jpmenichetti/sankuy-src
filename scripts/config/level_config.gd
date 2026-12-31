@@ -9,6 +9,19 @@ extends "res://scripts/config/config_base.gd"
 ## onto an exit.
 @export var map_fade_seconds: float = 0.4
 
+@export_group("The first minute")
+## A new game: seconds of black, then the cone opening like an eye, then the
+## world around it coming up.
+@export var opening_black_seconds: float = 0.6
+@export var opening_eye_seconds: float = 1.4
+@export var opening_light_seconds: float = 0.8
+## The first hints leave once Ulun has turned his look this many degrees and
+## walked this many tiles.
+@export var hint_look_degrees: float = 120.0
+@export var hint_move_tiles: float = 2.0
+@export var hint_text_size: int = 30
+@export var hint_fade_seconds: float = 0.3
+
 @export_group("Heights")
 ## Height of walls, in tiles.
 @export var wall_height: float = 1.0
@@ -383,4 +396,11 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "stone_width_min", 0.2, 1.2)
 	_clamp_field(report, "stone_width_max", 0.2, 1.2)
 	_clamp_field(report, "ring_rock_height", 0.3, 3.0)
+	_clamp_field(report, "opening_black_seconds", 0.0, 10.0)
+	_clamp_field(report, "opening_eye_seconds", 0.0, 10.0)
+	_clamp_field(report, "opening_light_seconds", 0.0, 10.0)
+	_clamp_field(report, "hint_look_degrees", 1.0, 1080.0)
+	_clamp_field(report, "hint_move_tiles", 0.1, 30.0)
+	_clamp_field(report, "hint_text_size", 8, 96)
+	_clamp_field(report, "hint_fade_seconds", 0.0, 5.0)
 	return report

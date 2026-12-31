@@ -6,6 +6,13 @@
 script = ExtResource("1_cfg")
 start_level = "farm"
 map_fade_seconds = 0.4
+opening_black_seconds = 0.6
+opening_eye_seconds = 1.4
+opening_light_seconds = 0.8
+hint_look_degrees = 120.0
+hint_move_tiles = 2.0
+hint_text_size = 30
+hint_fade_seconds = 0.3
 fence_height = 0.55
 well_height = 0.6
 well_radius = 0.42

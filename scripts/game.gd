@@ -49,6 +49,8 @@ const Rest := preload("res://scripts/player/rest.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
+const Opening := preload("res://scripts/story/opening.gd")
+const ControlHints := preload("res://scripts/ui/control_hints.gd")
 const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
@@ -112,6 +114,8 @@ var talk_prompt: Control
 var menu: Control
 ## The objective line and its red marker.
 var objective_hud: Control
+## The lessons of looking and moving after the opening.
+var hints: Control
 var _companions := {}
 
 @onready var ulun: CharacterBody3D = $Ulun
@@ -133,6 +137,10 @@ var _prepared := {}
 var _pending_start_scene := ""
 ## Spots Ulun walks through to reach the start before the opening scene.
 var _intro_walk: Array[Vector3] = []
+## The trigger Ulun stood in at the last step, or {}.
+var _under_trigger := {}
+## The black opening of a new game while it runs.
+var _opening: Node
 var _walking_in := false
 ## True while the camera shows a wall opening.
 var _cue_active := false
@@ -241,6 +249,13 @@ func _ready() -> void:
 	talk_prompt.name = "TalkPrompt"
 	$Hud.add_child(talk_prompt)
 	$Hud.move_child(talk_prompt, _fade.get_index())
+	hints = ControlHints.new()
+	hints.name = "ControlHints"
+	hints.story = story
+	hints.ulun = ulun
+	hints.busy = func() -> bool: return runner.is_playing() or menu.is_open() or _changing_map or _walking_in or world.is_held()
+	$Hud.add_child(hints)
+	$Hud.move_child(hints, _fade.get_index())
 	objective_hud = ObjectiveHud.new()
 	objective_hud.name = "ObjectiveHud"
 	$Hud.add_child(objective_hud)
@@ -311,7 +326,10 @@ func _physics_process(_delta: float) -> void:
 	if not checkpoint.is_empty():
 		_return_cell = checkpoint["back"]
 	var trigger := MapLoader.trigger_under(companion, cell, story)
-	if not trigger.is_empty():
+	# A repeating trigger speaks as he walks in, not for as long as he stays.
+	var stayed: bool = trigger == _under_trigger and trigger.get("repeat", false)
+	_under_trigger = trigger
+	if not trigger.is_empty() and not stayed:
 		if runner.play(trigger["scene"]) and trigger["look_at"] != null:
 			ulun.look_toward(Grid.world_position(trigger["look_at"]))
 		return
@@ -425,7 +443,7 @@ func _update_objective() -> void:
 	for target in router.live_targets(step, story):
 		if target["kind"] == "follow" and target["map"] == level_name:
 			people.followed_id = target["value"]
-	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or home_night.is_ending or step.is_empty()
+	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or _walking_in or home_night.is_ending or step.is_empty()
 	objective_hud.visible = not hidden
 	if hidden:
 		return
@@ -1036,6 +1054,8 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	map_root.add_child(deer_root)
 	_spawn_deer()
 	_walking_in = false
+	_under_trigger = {}
+	_end_opening()
 	ulun.cancel_walk()
 	var first_visit: bool = not story.has("visited:" + map_name)
 	_intro_walk.clear()
@@ -1074,7 +1094,16 @@ func _play_pending_start_scene() -> void:
 	_walking_in = true
 	_walk_scene = scene
 	_refresh_controls()
-	ulun.walk_along(_intro_walk.duplicate())
+	var wait := 0.0
+	if companion.start_look != null:
+		ulun.look.snap(_toward(companion.start_look))
+		_opening = Opening.new()
+		_opening.name = "Opening"
+		_opening.vision = vision
+		_opening.fade = _fade
+		add_child(_opening)
+		wait = Opening.seconds(ConfigStore.level)
+	ulun.walk_along(_intro_walk.duplicate(), wait)
 	_intro_walk.clear()
 
 
@@ -1082,12 +1111,32 @@ func _on_walk_finished() -> void:
 	if not _walking_in:
 		return
 	_walking_in = false
+	_end_opening()
 	_play_start_scene(_walk_scene)
 
 
-## Plays the map's opening scene, with Ulun and the nearest villager turned
-## toward each other.
+## The ground direction from Ulun to a cell.
+func _toward(cell: Vector2i) -> Vector2:
+	var offset := Grid.world_position(cell) - ulun.global_position
+	return Vector2(offset.x, offset.z).normalized()
+
+
+func _end_opening() -> void:
+	if is_instance_valid(_opening):
+		_opening.finish()
+	_opening = null
+
+
+## Plays the map's opening scene. With a "start_look" Ulun looks that way and
+## the first hints follow; otherwise he and the nearest villager turn toward
+## each other.
 func _play_start_scene(scene: String) -> void:
+	if companion.start_look != null:
+		if runner.play(scene):
+			ulun.look_toward(Grid.world_position(companion.start_look))
+		hints.active = true
+		_refresh_controls()
+		return
 	var nearest: Node = null
 	var best := INF
 	for villager in get_tree().get_nodes_in_group("npcs"):

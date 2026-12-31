@@ -26,6 +26,13 @@ func _init(player_config: Resource) -> void:
 	config = player_config
 
 
+## Looks along `world` at once, without turning there.
+func snap(world: Vector2) -> void:
+	_aim(world)
+	_angle = _target_angle
+	direction = Vector2.from_angle(_angle)
+
+
 ## Call for every mouse motion event with the length of its movement in pixels.
 func on_mouse_motion(pixels: float) -> void:
 	_mouse_moved += pixels

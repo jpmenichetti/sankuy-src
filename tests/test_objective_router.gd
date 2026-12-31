@@ -91,7 +91,7 @@ func test_in_the_ruins_the_altar_is_marked_after_the_statues_scene() -> void:
 
 func test_the_last_step_leads_from_the_farm_to_the_river_and_the_wood() -> void:
 	var router := _real()
-	var flags := ["ruins_collapsed", "seen:village_kalnal_after"]
+	var flags := ["seen:farm_nay_intro", "ruins_collapsed", "seen:village_kalnal_after"]
 	assert_eq(router.current_step(_story(flags))["id"], "follow_kalnal", "first he follows Kalnal")
 	assert_eq(router.current_step(_story(flags + ["seen:river_kalnal"]))["id"], "take_the_sword_to_siltikalun", "then on")
 	for seen in [[], ["seen:river_kalnal"]]:
