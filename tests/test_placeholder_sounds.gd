@@ -9,7 +9,9 @@ func test_every_named_sound_has_a_playable_clip() -> void:
 		var stream: AudioStream = Sounds.stream(sound_name)
 		assert_true(stream != null, "%s has a stream" % sound_name)
 		if stream != null:
-			assert_true(stream.get_length() > 0.0, "%s has a length" % sound_name)
+			# Several takes in turn have no length of their own.
+			var clip: AudioStream = stream.get_stream(0) if stream is AudioStreamRandomizer else stream
+			assert_true(clip.get_length() > 0.0, "%s has a length" % sound_name)
 
 
 func test_a_clip_is_built_once_and_reused() -> void:
@@ -40,3 +42,25 @@ func test_the_keep_awake_loop_is_silent_and_stays_inside_its_samples() -> void:
 	var samples := wav.data.size() / 2
 	assert_eq(wav.data.count(0), wav.data.size(), "all zeros")
 	assert_true(wav.loop_end < samples, "the loop ends on a real sample, so it does not click")
+
+
+func test_without_a_recording_there_is_none() -> void:
+	assert_true(Sounds.recorded("deer_hit", "user://nowhere/") == null)
+
+
+func test_a_recorded_sound_is_the_one_in_the_game() -> void:
+	# The deer's hit has been recorded; a sound not recorded is built in code.
+	assert_true(Sounds.stream("deer_hit").resource_path.begins_with("res://assets/audio/"), "the file")
+	assert_eq(Sounds.stream("rumble").resource_path, "", "the stand-in")
+
+
+func test_the_hoof_takes_are_all_played() -> void:
+	var stream: AudioStream = Sounds.stream("deer_hoof")
+	assert_true(stream is AudioStreamRandomizer, "several takes")
+	if stream is AudioStreamRandomizer:
+		assert_eq(stream.streams_count, 3)
+
+
+func test_a_recorded_loop_repeats() -> void:
+	var stream: AudioStream = Sounds.stream("guardian_turn")
+	assert_true(stream is AudioStreamWAV and stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "loops")

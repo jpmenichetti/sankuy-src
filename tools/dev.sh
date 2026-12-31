@@ -5,6 +5,7 @@
 #   test                run the automated tests headless
 #   run                 open the game window
 #   import [name]       process images in assets/incoming/ for one request (or all requests)
+#   sounds              put the recordings in ../audio/ into assets/audio/
 #   export              build build/Sankuy.app
 #   export-windows      build build/windows/Sankuy.exe (64-bit Windows, one file)
 #   screenshot <path> [--app]  run the game (or the exported app) windowed, save a PNG, quit
@@ -100,11 +101,17 @@ cmd_import() {
 	import_project
 }
 
+# Trims and evens the recorded sound effects and copies them into the game.
+cmd_sounds() {
+	python3 "$ROOT/tools/sounds.py" "$@" || die "sounds failed"
+	import_project
+}
+
 # Saves a PNG of the running game. Add --app to shoot the exported app instead
 # of the project.
 cmd_screenshot() {
 	local target="${1:-}"
-	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app] [--menu=main|map|library] [--story=flag,flag] [--play=scene[:lines]] [--map=name[@arrival]] [--at=column,row] [--look=x,z]"
+	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app] [--menu=main|map|library|settings] [--story=flag,flag] [--play=scene[:lines]] [--map=name[@arrival]] [--at=column,row] [--look=x,z]"
 	shift
 	local use_app=0
 	local extra=()
@@ -229,6 +236,7 @@ main() {
 	case "$cmd" in
 		check) cmd_check "$@" ;;
 		test) cmd_test "$@" ;;
+		sounds) cmd_sounds "$@" ;;
 		run) cmd_run "$@" ;;
 		import) cmd_import "$@" ;;
 		export) cmd_export "$@" ;;
@@ -239,7 +247,7 @@ main() {
 		eye-sheet) cmd_eye_sheet "$@" ;;
 		hitch) cmd_hitch "$@" ;;
 		install-templates) cmd_install_templates "$@" ;;
-		*) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
+		*) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 1; exit 0 ;;
 	esac
 }
 

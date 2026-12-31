@@ -2,6 +2,8 @@ extends RefCounted
 ## Short sounds for the fight, built in code until real recordings exist.
 ## A file named like the sound in assets/audio/ (for example
 ## assets/audio/deer_snort.wav or .ogg) is used instead, with no code change.
+## Numbered files (deer_hoof_1, deer_hoof_2...) play in turn, never the same
+## one twice. `tools/dev.sh sounds` puts the recordings there.
 ## Each clip is made once and reused.
 
 const AUDIO_DIR := "res://assets/audio/"
@@ -19,16 +21,45 @@ static func stream(sound_name: String) -> AudioStream:
 		return null
 	if _cache.has(sound_name):
 		return _cache[sound_name]
-	var result: AudioStream = null
-	for extension in [".wav", ".ogg"]:
-		var path: String = AUDIO_DIR + sound_name + extension
-		if ResourceLoader.exists(path):
-			result = load(path)
-			break
+	var result := recorded(sound_name, AUDIO_DIR)
 	if result == null:
 		result = _build(sound_name)
 	_cache[sound_name] = result
 	return result
+
+
+## The recording of `sound_name` in `dir`: one file, or its numbered takes, or
+## null when there is none. A sound that repeats is set to loop.
+static func recorded(sound_name: String, dir: String) -> AudioStream:
+	var single := _file(dir + sound_name)
+	if single != null:
+		return _looping(single) if sound_name in LOOPS else single
+	var takes: Array[AudioStream] = []
+	while _file("%s%s_%d" % [dir, sound_name, takes.size() + 1]) != null:
+		takes.append(_file("%s%s_%d" % [dir, sound_name, takes.size() + 1]))
+	if takes.is_empty():
+		return null
+	var turns := AudioStreamRandomizer.new()
+	for take in takes:
+		turns.add_stream(-1, take)
+	return turns
+
+
+static func _file(path: String) -> AudioStream:
+	for extension in [".wav", ".ogg"]:
+		if ResourceLoader.exists(path + extension):
+			return load(path + extension)
+	return null
+
+
+static func _looping(stream: AudioStream) -> AudioStream:
+	var copy: AudioStream = stream.duplicate()
+	if copy is AudioStreamOggVorbis:
+		copy.loop = true
+	elif copy is AudioStreamWAV:
+		copy.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		copy.loop_end = int(copy.get_length() * copy.mix_rate) - 1
+	return copy
 
 
 ## The volume to play a sound at, in decibels, from the sound config.
