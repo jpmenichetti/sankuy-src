@@ -200,10 +200,37 @@ func test_far_sight_shows_whoever_he_looks_toward_and_sharp_only_up_close() -> v
 	assert_eq(ahead.share, 1.0, "24 tiles ahead is there")
 	assert_eq(behind.share, 1.0, "10 tiles behind, as before")
 	var values: Dictionary = VisionSystem.cone_values(seen, ConfigStore.vision)
-	assert_eq(values["cone_range"], ConfigStore.vision.recognize_tiles, "made out only up close")
+	assert_eq(values["cone_range"], ConfigStore.vision.recognize_tiles, "people and things made out only up close")
 	assert_eq(values["ground_range"], 40.0, "the ground is clear far off")
 	assert_false(seen.is_point_visible(Vector2(34.5, 0.5)), "the story and enemies still end at the reach")
 	_free([ahead, behind] + made)
+
+
+func test_with_memory_on_a_talker_and_a_followed_person_are_there_unseen() -> void:
+	var made := _setup()
+	made[0].config.people_memory_seconds = 3.0
+	var talker := _person(Vector2(5.5, 0.5))
+	var followed := _person(Vector2(4.5, 0.5))
+	var other := _person(Vector2(6.5, 0.5))
+	talker.talking = true
+	followed.id = "kalnal"
+	made[0].followed_id = "kalnal"
+	made[0].apply(0.0)
+	assert_eq(talker.share, 1.0, "talking behind him")
+	assert_eq(followed.share, 1.0, "the one he follows")
+	assert_eq(other.share, 0.0, "anyone else behind him is not")
+	_free([talker, followed, other] + made)
+
+
+func test_with_memory_on_far_sight_shows_whoever_he_looks_toward() -> void:
+	var made := _setup()
+	made[0].config.people_memory_seconds = 3.0
+	var seen: RefCounted = made[1].visibility
+	RayFan.scan(seen.caster, seen, seen.origin, 0.0, ConfigStore.vision, 14.0, -1.0, 1.0, 40.0)
+	var ahead := _person(Vector2(34.5, 0.5))
+	made[0].apply(0.0)
+	assert_eq(ahead.share, 1.0, "24 tiles ahead is there")
+	_free([ahead] + made)
 
 
 func test_someone_he_loses_sight_of_leaves_a_shape_that_fades() -> void:

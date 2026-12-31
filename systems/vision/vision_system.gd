@@ -167,7 +167,8 @@ static func cone_values(seen: RefCounted, config: Resource) -> Dictionary:
 		"player_position": seen.origin,
 		"facing": seen.facing,
 		"half_angle": seen.half_angle,
-		# How far a picture is made out, and how far the ground is clear.
+		# How far anything standing there is made out, and how far the ground is
+		# clear: in daylight's far sight only the ground, trees and walls go on.
 		"cone_range": minf(seen.range_tiles, config.recognize_tiles) if seen.far_sight() else seen.range_tiles,
 		"ground_range": seen.drawn_range if seen.far_sight() else seen.range_tiles,
 		"near_radius": seen.near_radius,

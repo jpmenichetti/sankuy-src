@@ -15,8 +15,6 @@ const KEY_COPY_ROWS := 256
 
 static var _copies := {}
 static var _shapes := {}
-## The height a picture is shrunk to for a shape with no detail.
-const SHAPE_ROWS := 32
 
 var sprite: SpriteBase3D
 var sharp := ShaderMaterial.new()
@@ -47,11 +45,7 @@ func _init(of: SpriteBase3D) -> void:
 
 ## Follows the sprite's picture of this frame and sets `values` on both.
 func update(values: Dictionary) -> void:
-	var texture: Texture2D
-	if sprite is Sprite3D:
-		texture = sprite.texture
-	elif sprite is AnimatedSprite3D and sprite.sprite_frames:
-		texture = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	var texture := current_texture(sprite)
 	if texture == null:
 		return
 	sharp.set_shader_parameter("texture_albedo", texture)
@@ -68,6 +62,15 @@ func update(values: Dictionary) -> void:
 	for key in values:
 		sharp.set_shader_parameter(key, values[key])
 		soft.set_shader_parameter(key, values[key])
+
+
+## The picture a sprite shows this frame, or null.
+static func current_texture(of: SpriteBase3D) -> Texture2D:
+	if of is Sprite3D:
+		return of.texture
+	if of is AnimatedSprite3D and of.sprite_frames:
+		return of.sprite_frames.get_frame_texture(of.animation, of.frame)
+	return null
 
 
 ## A small copy of a picture for the soft shader, made once.
@@ -88,14 +91,15 @@ static func soft_copy(texture: Texture2D, keyed := false) -> Texture2D:
 
 
 ## The picture blurred past any detail, for the shape left where someone was.
-static func shape_copy(texture: Texture2D) -> Texture2D:
-	if _shapes.has(texture):
-		return _shapes[texture]
+static func shape_copy(texture: Texture2D, detail_rows: int) -> Texture2D:
+	var key := [texture, detail_rows]
+	if _shapes.has(key):
+		return _shapes[key]
 	var image := soft_copy(texture).get_image()
 	var size := image.get_size()
-	var rows := mini(SHAPE_ROWS, size.y)
+	var rows := clampi(detail_rows, 1, size.y)
 	image.resize(maxi(roundi(float(size.x) * rows / size.y), 1), rows, Image.INTERPOLATE_BILINEAR)
 	image.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
 	var copy := ImageTexture.create_from_image(image)
-	_shapes[texture] = copy
+	_shapes[key] = copy
 	return copy

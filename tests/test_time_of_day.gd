@@ -115,6 +115,23 @@ func test_the_chapters_presets_have_the_specs_dimming_and_reach() -> void:
 		assert_true(ConfigStore.reload_all()["files"]["time_of_day/" + row[0]]["ok"], row[0] + " loads")
 
 
+func test_daylight_presets_see_to_the_horizon_and_the_key_switches_it_off() -> void:
+	for row in [["morning", true], ["overcast", true], ["dusk", true], ["night", false], ["interior_dark", false]]:
+		assert_eq(ConfigStore.time_of_day[row[0]].far_sight, row[1], row[0])
+	var game := await _game("farm")
+	game.companion.time_of_day = "morning"
+	game._apply_time_of_day()
+	game.vision.refresh()
+	assert_true(game.vision.visibility.far_sight(), "morning")
+	game._toggle_far_sight()
+	game.vision.refresh()
+	assert_false(game.vision.visibility.far_sight(), "switched off")
+	game._toggle_far_sight()
+	game.vision.refresh()
+	assert_true(game.vision.visibility.far_sight(), "and on again")
+	await _stop(game)
+
+
 func test_the_story_widens_the_cone_and_turns_it_pale() -> void:
 	var game := await _game("farm")
 	game.story.set_flag("has_sword")

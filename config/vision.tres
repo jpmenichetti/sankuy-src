@@ -55,6 +55,7 @@ people_blur_share = 0.045
 notice_range_tiles = 8.0
 people_memory_seconds = 3.0
 people_memory_opacity = 0.4
+people_memory_shape_rows = 32
 horizon_tiles = 40.0
 recognize_tiles = 8.0
 people_soft_opacity = 0.9

@@ -83,14 +83,19 @@ extends "res://scripts/config/config_base.gd"
 @export var reveal_fade_seconds: float = 0.2
 
 @export_group("People")
-## Outside the cone a person is a soft, pale copy of their picture: drawn
-## fully up to this many tiles from Ulun, fading to nothing at the second.
+## How near a person must be to be there at all: all of them up to the first
+## distance or the cone's reach, whichever is farther, fading out over the
+## difference between the two. With memory on, this only limits whom a talker
+## brings into sight; otherwise it is how far the soft picture shows.
 @export var people_full_tiles: float = 10.0
 @export var people_gone_tiles: float = 12.0
 ## With far sight, how far the ground is scanned: past the screen's edge.
 @export var horizon_tiles: float = 40.0
 ## With far sight, how near a person must be to be seen sharp.
 @export var recognize_tiles: float = 8.0
+## The height in pixels a picture is shrunk to for that shape: fewer rows, less
+## detail.
+@export var people_memory_shape_rows: int = 32
 ## How long the shape of someone Ulun has lost sight of stays where he saw them.
 ## 0: nearby people stay visible as blurry shapes outside the cone instead.
 @export var people_memory_seconds: float = 3.0

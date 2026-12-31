@@ -126,17 +126,13 @@ func _in_view(visibility: RefCounted, ground: Vector2, half: float, right: Vecto
 
 
 func _remember(key: int, sprite: SpriteBase3D) -> void:
-	var texture: Texture2D
-	if sprite is Sprite3D:
-		texture = sprite.texture
-	elif sprite is AnimatedSprite3D and sprite.sprite_frames:
-		texture = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	var texture := PersonPicture.current_texture(sprite)
 	if texture == null:
 		return
 	_forget(key)
 	var shape := Sprite3D.new()
 	shape.name = "Memory"
-	shape.texture = PersonPicture.shape_copy(texture)
+	shape.texture = PersonPicture.shape_copy(texture, config.people_memory_shape_rows)
 	var shrunk: float = float(shape.texture.get_height()) / texture.get_height()
 	shape.pixel_size = sprite.pixel_size / shrunk
 	shape.offset = sprite.offset * shrunk
