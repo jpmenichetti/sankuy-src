@@ -1,9 +1,9 @@
 extends RefCounted
 ## The village well: a round stone ring with grey stains at the waterline, two
 ## posts holding a small thatched roof, a rope and a bucket. Only the ring is
-## solid (the builder's cylinder collider); the roof fades like any roof.
+## solid (the builder's cylinder collider); the roof stays solid to the eye, like
+## the houses' roofs.
 
-const Fade := preload("res://scripts/props/fadeable.gd")
 const Thatch := preload("res://scripts/props/thatch_roof.gd")
 const Wall := preload("res://scripts/props/ancient_wall.gd")
 const WOOD_TEXTURE := Thatch.WOOD_TEXTURE
@@ -98,4 +98,3 @@ static func decorate(body: Node3D, at: Vector3, level: Resource, stone: Material
 	bucket_node.material_override = wood
 	bucket_node.position = Vector3(0, top + post_height - 0.56, 0)
 	body.add_child(bucket_node)
-	Fade.register(roof, AABB(at + Vector3(-r - 0.2, top + post_height, -r - 0.2), Vector3(r * 2.0 + 0.4, 0.5, r * 2.0 + 0.4)))
