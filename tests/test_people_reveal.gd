@@ -52,6 +52,9 @@ func _setup() -> Array:
 	RayFan.scan(GridCaster.new(grid), sight.visibility, Vector2(10.5, 0.5), 0.0, ConfigStore.vision)
 	var reveal: Node = PeopleReveal.new()
 	reveal.vision_system = sight
+	# Most tests are about the soft pictures, with nothing remembered.
+	reveal.config = ConfigStore.vision.duplicate()
+	reveal.config.people_memory_seconds = 0.0
 	reveal.set_process(false)
 	tree.root.add_child(sight)
 	tree.root.add_child(reveal)
@@ -201,3 +204,53 @@ func test_far_sight_shows_whoever_he_looks_toward_and_sharp_only_up_close() -> v
 	assert_eq(values["ground_range"], 40.0, "the ground is clear far off")
 	assert_false(seen.is_point_visible(Vector2(34.5, 0.5)), "the story and enemies still end at the reach")
 	_free([ahead, behind] + made)
+
+
+func test_someone_he_loses_sight_of_leaves_a_shape_that_fades() -> void:
+	var made := _setup()
+	made[0].config.people_memory_seconds = 3.0
+	var seen: RefCounted = made[1].visibility
+	var person := _person(Vector2(15.5, 0.5))
+	var sprite := Sprite3D.new()
+	var image := Image.create_empty(64, 128, false, Image.FORMAT_RGBA8)
+	image.fill(Color.RED)
+	sprite.texture = ImageTexture.create_from_image(image)
+	person.add_child(sprite)
+	person.sprite = sprite
+	var never := _person(Vector2(5.5, 0.5))
+	made[0].apply(0.0)
+	assert_eq(person.share, 1.0, "in the cone")
+	assert_eq(never.share, 0.0, "nobody behind him")
+	assert_true(made[0].memory_of(person) == null, "no shape while he looks")
+	seen.facing = PI
+	made[0].apply(1.0)
+	var shape: Sprite3D = made[0].memory_of(person)
+	assert_true(shape != null, "a shape is left")
+	assert_eq(person.share, 0.0, "and the person is gone")
+	person.position = Vector3(12.5, 0.0, 0.5)
+	made[0].apply(1.0)
+	assert_almost(shape.global_position.x, 15.5, 0.01, "it stays where he saw them")
+	assert_true(shape.modulate.a < ConfigStore.vision.people_memory_opacity, "fading")
+	made[0].apply(1.5)
+	assert_true(made[0].memory_of(person) == null, "then gone")
+	_free([person, never] + made)
+
+
+func test_looking_at_an_empty_spot_ends_the_shape() -> void:
+	var made := _setup()
+	made[0].config.people_memory_seconds = 3.0
+	var seen: RefCounted = made[1].visibility
+	var person := _person(Vector2(15.5, 0.5))
+	var sprite := Sprite3D.new()
+	sprite.texture = ImageTexture.create_from_image(Image.create_empty(64, 128, false, Image.FORMAT_RGBA8))
+	person.add_child(sprite)
+	person.sprite = sprite
+	made[0].apply(0.0)
+	seen.facing = PI
+	made[0].apply(0.1)
+	assert_true(made[0].memory_of(person) != null, "a shape")
+	person.position = Vector3(30.5, 0.0, 5.0)
+	seen.facing = 0.0
+	made[0].apply(0.1)
+	assert_true(made[0].memory_of(person) == null, "he looks and finds it empty")
+	_free([person] + made)

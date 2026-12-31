@@ -91,6 +91,11 @@ extends "res://scripts/config/config_base.gd"
 @export var horizon_tiles: float = 40.0
 ## With far sight, how near a person must be to be seen sharp.
 @export var recognize_tiles: float = 8.0
+## How long the shape of someone Ulun has lost sight of stays where he saw them.
+## 0: nearby people stay visible as blurry shapes outside the cone instead.
+@export var people_memory_seconds: float = 3.0
+## How solid that shape is when it appears (it then fades).
+@export var people_memory_opacity: float = 0.4
 ## How near a chest or a carving must be for Ulun to remark on it.
 @export var notice_range_tiles: float = 8.0
 ## The blur of a soft picture: its radius as a share of the picture's height.
@@ -177,6 +182,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "people_gone_tiles", 0.0, 60.0)
 	_clamp_field(report, "people_blur_share", 0.0, 0.1)
 	_clamp_field(report, "notice_range_tiles", 1.0, 40.0)
+	_clamp_field(report, "people_memory_seconds", 0.0, 20.0)
+	_clamp_field(report, "people_memory_opacity", 0.0, 1.0)
 	_clamp_field(report, "horizon_tiles", 10.0, 80.0)
 	_clamp_field(report, "recognize_tiles", 1.0, 40.0)
 	_clamp_field(report, "people_soft_opacity", 0.0, 1.0)

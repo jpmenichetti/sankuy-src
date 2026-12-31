@@ -55,7 +55,7 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 - **Enemies outside the visible area are not drawn.**
   - Enemies that are moving show as **faint, blurry shapes in the fog** (silhouette, low opacity, no detail).
   - Enemies make **positional sounds** (footsteps, growls) that can be heard in any direction.
-- **People** (villagers, and healed or drinking deer) outside the cone are **blurry shapes** that keep their clothes' colors, fade out between 10 and 12 tiles (farther where the cone reaches farther), and are not seen through walls. Whoever is talking stays clear if they are near enough to be seen. A villager Ulun has to follow never disappears. (Decided 2026-12-30, replaces 2026-12-21.)
+- **People** (villagers, and healed or drinking deer) are seen where Ulun looks. When he loses sight of someone, a faint shape stays **where he last saw them** and fades over 3 seconds: he remembers the spot, not where they are now. It goes at once if he looks there and finds it empty. People are not seen through walls. Whoever is talking stays clear if they are near enough to be seen, and a villager Ulun has to follow never disappears. (Trial 2026-12-31; replaces the blurry shapes of 2026-12-30, which return if `people_memory_seconds` is 0.)
 - Items and chests are not hidden; they get the same look as the terrain.
 
 ### Cone color (tied to the sword)
