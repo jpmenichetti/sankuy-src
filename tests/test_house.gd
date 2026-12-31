@@ -171,14 +171,15 @@ func test_the_last_image_turns_the_eye_and_starts_the_game_again_once() -> void:
 			var line := [game.runner.current_speaker, game.ulun.lying, game.story.has(game.EYE_AWAY_FLAG)]
 			if said.is_empty() or said[-1] != line:
 				said.append(line)
-		if game.ulun.lying:
+		if game.ulun.lying and not game.story.has(game.EYE_AWAY_FLAG):
 			lay = true
 			assert_true(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "the light falls across the bed")
 			assert_true(game.vision.is_gold(), "gold")
 		game.runner.interact()
 		await tree.physics_frame
 	assert_true(lay, "he lay down")
-	assert_eq(said, [["Kalunuyki", false, false], ["Ulun", false, false], ["Kalunuyki", true, false], ["Ulun", false, false], ["Kalunuyki", false, true]], "lying under its watch, up to answer, then the voice in the dark")
+	assert_eq(said, [["Kalunuyki", false, false], ["Ulun", false, false], ["Kalunuyki", true, false], ["Ulun", false, false], ["Kalunuyki", true, true]], "lying under its watch, up to answer, then asleep while the voice calls")
+	assert_true(game.ulun.lying, "the last image is him asleep")
 	assert_true(game.story.has(game.EYE_AWAY_FLAG), "the eye is turned away")
 	assert_false(game.vision.is_gold(), "the light is pale")
 	assert_false(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "and the bed is in the dark")
@@ -199,7 +200,8 @@ func test_skipping_the_last_image_ends_the_same_way() -> void:
 		game.runner.skip()
 		assert_true(await _wait_until(func() -> bool: return not game.runner.is_playing(), 20), "over at once")
 		assert_true(game.story.has(game.EYE_AWAY_FLAG), "the eye is turned away")
-		assert_false(game.ulun.lying, "he is up")
+		assert_true(game.ulun.lying, "he is in bed")
+		assert_almost(game.ulun.ground_position().distance_to(Vector2(game.companion.night["bedside"]) + Vector2(0.5, 0.5)), 0.0, 0.3, "at its side")
 		await _frames(2)
 		assert_true(game.home_night.sword != null and game.home_night.sword._sword.showing_back, "its back to the room")
 		assert_false(game.vision.is_gold(), "and the cone pale")
@@ -217,6 +219,7 @@ func test_opening_another_map_puts_everything_back() -> void:
 	game.load_map("farm", "from_house")
 	await _frames(3)
 	assert_eq(game.vision.target, game.ulun, "the light is his again")
+	assert_false(game.ulun.lying, "standing")
 	assert_true(game.ulun.held_sword.visible, "the sword in his hand")
 	assert_almost(game.camera.size, ConfigStore.camera.orthographic_size, 0.001, "the camera as far as ever")
 	await _stop(game)

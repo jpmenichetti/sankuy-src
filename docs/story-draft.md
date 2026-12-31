@@ -292,6 +292,7 @@ A hint only, with no required puzzle: the third shrine turns "moves when unseen"
 🌱 ULUN: No. You won't.
 # he turns the sword until its eye faces the wall
 # the cone fades from gold to pale white; the room goes dark
+# he walks back to the bed and lies down to sleep; a short silence
 👁️ KALUNUYKI: ...Farmer? I can't see. Farmer?
 ```
 *Once the sword turns, 👁️ Kalunuyki's silence is the point: he has told Ulun that he is in the dark when Ulun looks away. This is Ulun's small doubt, and it prepares the ending (winning by not looking, and the cone turning pale again). The cone fade is a suggestion to confirm in playtest.*
