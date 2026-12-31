@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "dark_shade.gdshaderinc"
 // The sun carving's medallion. The pictures are grey stone; the game adds the
 // gold. `fill` (0 to 1) spreads gold from the middle outward over the rays,
 // and `eye_open` (0 to 1) swaps in the open-eye picture and lets the eye glow.
@@ -16,6 +17,8 @@ uniform float glow = 2.5;
 // keeps in the dark.
 uniform float shade : hint_range(0.0, 1.0) = 1.0;
 uniform float eye_keep : hint_range(0.0, 1.0) = 0.35;
+// The brightness of a picture Ulun's light does not reach.
+uniform float dim : hint_range(0.0, 1.0) = 0.06;
 
 vec4 stand_in(vec2 uv, float open) {
 	float d = length(uv - vec2(0.5));
@@ -47,8 +50,10 @@ void fragment() {
 	vec3 color = mix(art.rgb, lit, gold_mask * step(0.001, fill));
 	float eye_zone = 1.0 - smoothstep(0.12, 0.26, d);
 	color += gold * glow * 0.25 * eye_zone * eye_open * smoothstep(0.7, 1.0, fill);
-	color *= shade;
-	color += gold * eye_keep * (1.0 - shade) * eye_zone * eye_open * smoothstep(0.7, 1.0, fill);
+	float room = raw_light(shade);
+	color *= room;
+	// The faint eye is seen only as far as Ulun's light reaches.
+	color += gold * raw_light(eye_keep) * within_reach(shade, dim) * (1.0 - room) * eye_zone * eye_open * smoothstep(0.7, 1.0, fill);
 	ALBEDO = color;
 	ALPHA = art.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

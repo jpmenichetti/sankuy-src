@@ -158,6 +158,7 @@ func _build_picture(height: float) -> void:
 		_material.set_shader_parameter("closed_tex", load(CLOSED_ART))
 		_material.set_shader_parameter("open_tex", load(OPEN_ART))
 	_material.set_shader_parameter("eye_keep", ConfigStore.vision.dark_picture_eye_glow)
+	_material.set_shader_parameter("dim", ConfigStore.vision.dark_picture_dim)
 	mesh.material = _material
 	_picture = MeshInstance3D.new()
 	_picture.name = "Picture"

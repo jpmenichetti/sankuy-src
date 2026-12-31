@@ -2,6 +2,7 @@ shader_type spatial;
 // The scale in its basin: the grey burns off in uneven patches from the middle,
 // with a bright edge, and the clean scale shows behind it.
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "dark_shade.gdshaderinc"
 
 uniform sampler2D clouded : source_color, filter_linear_mipmap;
 uniform sampler2D bright : source_color, filter_linear_mipmap;
@@ -26,7 +27,7 @@ void fragment() {
 	float gone = smoothstep(0.0, 0.03, burnt);
 	vec4 color = mix(grey, jade, clean >= 1.0 ? 1.0 : gone);
 	float edge = clean > 0.0 && clean < 1.0 ? smoothstep(0.07, 0.0, abs(burnt)) : 0.0;
-	ALBEDO = mix(color.rgb * shade, edge_color.rgb, edge);
+	ALBEDO = mix(color.rgb * raw_light(shade), edge_color.rgb, edge);
 	ALPHA = color.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
