@@ -1,5 +1,5 @@
 # Asset request: map_clouds
-Status: requested           # requested / received / done
+Status: done               # requested / received / done
 Kind: texture               # character / texture / ui / illustration
 Used in: M5d (the clouds over the undiscovered places on the map)
 Files to save in assets/incoming/:

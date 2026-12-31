@@ -1,5 +1,5 @@
 # Asset request: name_icons
-Status: requested           # requested / received / done
+Status: done               # requested / received / done
 Kind: ui                    # character / texture / ui / illustration
 Used in: M6c (the icons before each name, in the dialog, the library and the map)
 Files to save in assets/incoming/:
