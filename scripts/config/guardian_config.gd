@@ -15,12 +15,13 @@ extends "res://scripts/config/config_base.gd"
 @export var strikes_to_heal: int = 3
 ## A strike counts from this far round from where it faces.
 @export var behind_degrees: float = 100.0
-## It looks at the lit spot once it is this close to facing it, and turns again
-## when the spot has moved this far.
+## It looks at the lit spot once it is this close to facing it.
 @export var facing_slack_degrees: float = 3.0
-@export var spot_moved_degrees: float = 18.0
 ## How long the light must be off it before it turns to the lit spot.
 @export var lose_seconds: float = 0.12
+## The spot it turns to is where the light lands this long after leaving it.
+## From then on the light can move and it stays.
+@export var choose_spot_seconds: float = 0.3
 ## It raises the blade when Ulun is this near, and the blow reaches this far,
 ## this wide in front of it.
 @export var attack_tiles: float = 1.9

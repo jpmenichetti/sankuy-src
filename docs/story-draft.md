@@ -221,7 +221,7 @@ A hint only, with no required puzzle: the third shrine turns "moves when unseen"
 👁️ KALUNUYKI: It is already waking, farmer. Would you leave it to rot?
 # the gold cone rests on the carving; the seal breaks open
 ```
-*The fight: the guardian follows the gold light. While Ulun looks at it, it faces him behind a stone shield and can't be hurt. When he shines the cone on a wall, it turns toward the lit spot and shows the glowing crack in its back; he has to hear it turn, look back and strike before it turns again. Three strikes, faster each time. It rehearses the ending: Ulun wins by looking away.*
+*The fight: the guardian follows the gold light. While Ulun looks at it, it faces him behind a stone shield and can't be hurt. When he shines the cone on a wall, it turns toward the lit spot, shows the glowing crack in its back and stays that way; he has to hear it turn, get behind it and strike before his light touches it again. Three strikes, faster each time. It rehearses the ending: Ulun wins by looking away.*
 
 *The open hand asks for the sword. Ulun doesn't understand it until Act 3.*
 

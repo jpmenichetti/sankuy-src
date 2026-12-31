@@ -1,8 +1,9 @@
 extends RefCounted
 ## The stone guardian's rules. It turns toward whatever the gold cone lights:
 ## while the light is on it, it faces Ulun behind its shield and comes for him;
-## with the light on a wall it turns to the lit spot, and the crack in its back
-## opens once it has finished turning. A strike counts only on the open crack,
+## when the light leaves it, it turns once to where the light landed, the crack
+## in its back opens once it has finished turning, and it holds that way until
+## the light touches it again. A strike counts only on the open crack,
 ## from behind. Pure logic: it is told where everyone is and what is lit, and
 ## says where it faces, how it moves and what happens.
 
@@ -29,6 +30,9 @@ var since_strike := 0.0
 var time := 0.0
 
 var _unlit := 0.0
+## Where it turns once the light has left, and whether that is settled.
+var _spot := Vector2.ZERO
+var _spot_chosen := false
 var _rest := 0.0
 var _step := 0.0
 var _events: Array[String] = []
@@ -116,6 +120,11 @@ func tick(delta: float) -> Vector2:
 	since_strike += delta
 	_rest = maxf(_rest - delta, 0.0)
 	_unlit = 0.0 if lit else _unlit + delta
+	if lit:
+		_spot_chosen = false
+	elif not _spot_chosen:
+		_spot = lit_spot
+		_spot_chosen = _unlit >= config.choose_spot_seconds
 	var left: bool = _unlit >= config.lose_seconds
 	match state:
 		State.WATCHING:
@@ -145,17 +154,15 @@ func tick(delta: float) -> Vector2:
 		State.TURNING_AWAY:
 			if lit:
 				_enter(State.TURNING_BACK)
-			elif _turn_to(lit_spot, delta):
+			elif _turn_to(_spot, delta) and _spot_chosen:
 				_enter(State.CRACK_OPEN)
 				_events.append("crack")
 		State.CRACK_OPEN:
 			if lit:
 				_enter(State.NOTICING)
-			elif _degrees_to(lit_spot) > config.spot_moved_degrees:
-				_enter(State.TURNING_AWAY)
 		State.NOTICING:
 			if left:
-				_enter(State.CRACK_OPEN)
+				_enter(State.TURNING_AWAY)
 			elif time >= config.at_stage("reaction_seconds", strikes):
 				_enter(State.TURNING_BACK)
 		State.TURNING_BACK:
