@@ -49,7 +49,7 @@ extends "res://scripts/config/config_base.gd"
 ## Gold flares from the sword's eye, laughter is heard over it, the picture comes
 ## into focus, stays, is lost in pale light and fades.
 @export var memory_flare_seconds: float = 0.8
-@export var memory_laughter_seconds: float = 1.8
+@export var memory_laughter_seconds: float = 3.0
 @export var memory_focus_seconds: float = 2.5
 @export var memory_hold_seconds: float = 7.0
 @export var memory_pale_seconds: float = 1.8

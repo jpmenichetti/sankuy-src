@@ -8,7 +8,7 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "eye_open", "eye_shut", "pillar_sink", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop"]
 ## The ones that play over and over as a place's background.
 const LOOPS := ["stream_loop", "wood_wind_loop", "guardian_turn"]
 
@@ -139,6 +139,16 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 		"water_clears":
 			samples = _mix(_tone(1.8, 523.0, 523.0, 1.6), _mix(_tone(1.8, 784.0, 784.0, 1.8), _tone(1.8, 1047.0, 1047.0, 2.2)))
 			_shape(samples, func(t: float) -> float: return minf(t / 0.4, 1.0))
+		"eye_open":
+			samples = _mix(_tone(1.2, 180.0, 360.0, 2.0), _noise(rng, 1.2, 0.3, 3.0))
+			_shape(samples, func(t: float) -> float: return minf(t / 0.05, 1.0))
+		"eye_shut":
+			samples = _mix(_tone(0.6, 300.0, 120.0, 5.0), _noise(rng, 0.6, 0.2, 7.0))
+		"pillar_sink":
+			# Grinding down, then the thud as it lands.
+			samples = _mix(_noise(rng, 2.0, 0.08, 0.0), _tone(2.0, 70.0, 45.0, 0.3))
+			_shape(samples, func(t: float) -> float:
+				return 0.5 * minf(t / 0.1, 1.0) if t < 1.55 else exp(-(t - 1.55) * 12.0))
 		"laughter":
 			samples.resize(int(MIX_RATE * 1.8))
 			for i in 16:

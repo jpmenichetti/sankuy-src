@@ -218,7 +218,7 @@ func test_settings_works_with_the_controller_alone() -> void:
 	var screen: Control = game.menu._screen
 	assert_true(screen.sliders["music"].has_focus(), "Music is highlighted")
 	_button(JOY_BUTTON_DPAD_LEFT)
-	assert_eq(AudioSettings.level("music"), 9, "left lowers it")
+	assert_eq(AudioSettings.level("music"), ConfigStore.music.starting_music_step - 1, "left lowers it")
 	_button(JOY_BUTTON_DPAD_DOWN)
 	assert_true(screen.sliders["sounds"].has_focus(), "down moves on")
 	_button(JOY_BUTTON_B)

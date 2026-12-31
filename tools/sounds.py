@@ -17,7 +17,7 @@ SR = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ONCE = """deer_hoof deer_snort deer_crash deer_hit deer_heal sword_swing rumble stone_scrape
     guardian_step guardian_hit shield_ring guardian_raise guardian_blow seal_break water_clears
-    bucket chest_open laughter statue_scrape heart_chime heart_tick""".split()
+    bucket chest_open laughter statue_scrape heart_chime heart_tick eye_open eye_shut pillar_sink""".split()
 LOOPS = ["guardian_turn", "stream_loop", "wood_wind_loop"]
 PEAK_DB = -2.0      # the loudest moment of a one-shot
 LOOP_RMS_DB = -23.0  # the average level of a repeating sound

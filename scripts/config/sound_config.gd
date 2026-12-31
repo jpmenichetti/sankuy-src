@@ -27,6 +27,11 @@ extends "res://scripts/config/config_base.gd"
 @export var laughter_volume_db: float = -9.0
 @export var bucket_volume_db: float = -8.0
 @export var stone_scrape_volume_db: float = -6.0
+## The shrine door: an eye lighting, an eye going out, the fallen pillar
+## sinking with its thud.
+@export var eye_open_volume_db: float = -6.0
+@export var eye_shut_volume_db: float = -6.0
+@export var pillar_sink_volume_db: float = -6.0
 ## A heart chest: opening, the heart coming out, each heart filling.
 @export var chest_open_volume_db: float = -5.0
 @export var heart_chime_volume_db: float = -8.0
@@ -63,7 +68,7 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	for field in ["master_volume_db", "deer_hoof_volume_db", "deer_snort_volume_db", "deer_crash_volume_db",
-			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db", "rumble_volume_db", "stone_scrape_volume_db", "statue_scrape_volume_db",
+			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db", "rumble_volume_db", "stone_scrape_volume_db", "eye_open_volume_db", "eye_shut_volume_db", "pillar_sink_volume_db", "laughter_volume_db", "guardian_hit_volume_db", "statue_scrape_volume_db",
 			"chest_open_volume_db", "heart_chime_volume_db", "heart_tick_volume_db", "stream_loop_volume_db", "wood_wind_loop_volume_db"]:
 		_clamp_field(report, field, -60.0, 12.0)
 	_clamp_field(report, "ambience_fade_seconds", 0.0, 10.0)

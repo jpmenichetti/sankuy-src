@@ -80,10 +80,10 @@ func tick(delta: float) -> void:
 	for i in eyes.size():
 		if i in logic.just_opened:
 			_light(eyes[i], false)
-			game.play_sound("stone_scrape")
+			game.play_sound("eye_open")
 		elif i in logic.just_shut:
 			eyes[i].shut()
-			game.play_sound("stone_scrape")
+			game.play_sound("eye_shut")
 		elif not logic.open[i]:
 			eyes[i].show_progress(logic.progress[i], 1.0)
 	if opened:
@@ -153,5 +153,5 @@ func _press() -> void:
 	var sinking := pillar
 	get_tree().create_timer(shake).timeout.connect(func() -> void:
 		if is_instance_valid(sinking):
-			game.play_sound("stone_scrape")
+			game.play_sound("pillar_sink")
 			sinking.lower(seconds))

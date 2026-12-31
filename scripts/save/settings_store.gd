@@ -14,8 +14,9 @@ func _init(file_path: String = DEFAULT_PATH) -> void:
 	path = file_path
 
 
-## {music: int, sounds: int}, the loudest step for whatever can't be read.
-func read() -> Dictionary:
+## {music: int, sounds: int}. Whatever can't be read takes its step from
+## `starting`, else the loudest.
+func read(starting := {}) -> Dictionary:
 	var data := _parsed(path)
 	if not FileAccess.file_exists(path):
 		# Windows removes the old file before moving the new one in.
@@ -23,7 +24,7 @@ func read() -> Dictionary:
 	var out := {}
 	for kind in KINDS:
 		var value: Variant = data.get(kind)
-		out[kind] = clampi(int(value), 0, MOST) if value is float else MOST
+		out[kind] = clampi(int(value), 0, MOST) if value is float else starting.get(kind, MOST)
 	return out
 
 

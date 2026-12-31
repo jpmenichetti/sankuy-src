@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_cfg")
 music_volume_db = 0.0
+starting_music_step = 5
 piece_fade_seconds = 2.0
 cue_fade_seconds = 0.5
 duck_fade_seconds = 0.5

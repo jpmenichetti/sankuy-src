@@ -111,8 +111,8 @@ The colors scene, up to "Now the stair", has no music.
 
 `text_tick` and `ulun_hurt` stay as they are, unless they bother you in the playtest.
 
-### For M6b (24 sounds)
-All 24 are ready (2026-12-31). Files in `audio/ready/` win over the originals in `audio/`.
+### For M6b (27 sounds)
+All 27 are in the game (2026-12-31). Files in `audio/ready/` win over the originals in `audio/`.
 
 | File | Length | Prompt |
 |---|---|---|
@@ -136,10 +136,15 @@ All 24 are ready (2026-12-31). Files in `audio/ready/` win over the originals in
 | `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
 | `stream_loop.wav` | 30 s | Made with code, like `water_clears`: a lively brook. Use `audio/ready/stream_loop.wav`, chosen by Juan Pablo |
 | `wood_wind_loop.wav` (its stand-in sounded like a second river; the wood plays the new one, listed in `ambience` in `levels/wood.json`) | 45 s | Made with code: very faint low air and three distant branch creaks. Use `audio/ready/wood_wind_loop.wav`, approved by Juan Pablo |
-| `laughter.wav` | 5 s | `Sound effect: a small group of about ten young children laughing together, happy and natural, close, in a stone room with a short echo. No words, no adults, no music.` |
+| `laughter.wav` (a longer take is coming: the one in the game is 2 s) | 5 s | `Sound effect: a group of about ten happy young children giggling and laughing out loud together, bright clear voices, continuous laughter from start to end, playful, close, in a stone room with a short echo. No words, no adults, no crying, no music.` |
 | `statue_scrape.wav` | 3 s | `Sound effect: several stone statues move slightly at the same time, one short dry scrape of stone on stone, then silence. Large stone room, behind the listener. No music, no voices.` |
 | `heart_chime.wav` | 3 s | `Sound effect: one small, warm, soft chime, like a tiny clay bell, with a gentle fade. Close and quiet. One single note, no melody, no music.` |
 | `heart_tick.wav` | 1 s | `Sound effect: one very short, soft, warm wooden tap with a faint clay ring. Close, dry. One single tap, no music.` |
+| `eye_open.wav` (new after the first playtest) | 1.6 s | Recorded, in `audio/ready/`: an eye of the shrine door lights up |
+| `eye_shut.wav` (new) | 0.8 s | Recorded, in `audio/ready/`: an eye goes out |
+| `pillar_sink.wav` (new) | 2.2 s | Recorded, in `audio/ready/`: the fallen pillar sinks, with its thud at 1.55 s |
+
+**Replaced after the first playtest** (the files in `audio/ready/` are the ones in the game, not the prompts above): `statue_scrape`, `guardian_hit` (now two takes, `guardian_hit_1` and `guardian_hit_2`) and `wood_wind_loop` (almost no air, four distant branch creaks).
 
 **Note for Claude Code:** `cue_heart_chest` and `cue_rest` cover the same moments as `heart_chime` and `heart_tick`. Don't play both on top of each other at full volume: try the cue with the quiet tick, and ask Juan Pablo. `heart_chime` is also heard when Ulun takes the 💠 scale.
 

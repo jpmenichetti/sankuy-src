@@ -38,11 +38,25 @@ func test_both_volumes_are_read_back() -> void:
 	_done()
 
 
-func test_no_file_or_a_broken_one_gives_full_volume() -> void:
+func test_no_file_or_a_broken_one_gives_the_starting_volumes() -> void:
 	_fresh()
-	assert_eq(Store.new(FILE).read(), {"music": 10, "sounds": 10}, "no file")
+	assert_eq(Store.new(FILE).read(), {"music": 10, "sounds": 10}, "the store alone knows no other number")
+	AudioSettings.use_file(FILE)
+	assert_eq([AudioSettings.level("music"), AudioSettings.level("sounds")], [5, 10], "no file")
 	_text(FILE, "{ not json")
-	assert_eq(Store.new(FILE).read(), {"music": 10, "sounds": 10}, "broken file")
+	AudioSettings.use_file(FILE)
+	assert_eq([AudioSettings.level("music"), AudioSettings.level("sounds")], [5, 10], "broken file")
+	_text(FILE, '{"sounds": 3}')
+	AudioSettings.use_file(FILE)
+	assert_eq([AudioSettings.level("music"), AudioSettings.level("sounds")], [5, 3], "only what is missing")
+	_done()
+
+
+func test_a_file_keeps_the_volumes_it_has() -> void:
+	_fresh()
+	_text(FILE, '{"music": 8, "sounds": 3}')
+	AudioSettings.use_file(FILE)
+	assert_eq([AudioSettings.level("music"), AudioSettings.level("sounds")], [8, 3])
 	_done()
 
 

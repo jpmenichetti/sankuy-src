@@ -6,6 +6,9 @@ extends "res://scripts/config/config_base.gd"
 @export_group("Volumes")
 ## Added to every piece and cue.
 @export var music_volume_db: float = 0.0
+## The Music slider's step (0 to 10) until the player moves it. Sounds starts
+## at 10.
+@export var starting_music_step: int = 5
 
 @export_group("Fades")
 ## From one piece to the next.
@@ -30,6 +33,7 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "music_volume_db", -60.0, 12.0)
+	_clamp_field(report, "starting_music_step", 0, 10)
 	for field in ["piece_fade_seconds", "cue_fade_seconds", "duck_fade_seconds"]:
 		_clamp_field(report, field, 0.0, 10.0)
 	for field in ["hunt_duck_db", "dialog_duck_db", "pause_duck_db"]:

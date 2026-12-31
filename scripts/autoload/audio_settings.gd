@@ -17,7 +17,7 @@ func _ready() -> void:
 ## at their own file.
 func use_file(path: String) -> void:
 	_store = Store.new(path)
-	_levels = _store.read()
+	_levels = _store.read({"music": ConfigStore.music.starting_music_step})
 	for kind in BUSES:
 		_apply(kind)
 

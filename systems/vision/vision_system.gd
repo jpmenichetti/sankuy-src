@@ -228,10 +228,23 @@ static func nearest_cards(cards: Array, origin: Vector2, limit: int) -> Array:
 	return sorted.slice(0, maxi(limit, 0))
 
 
+## The camera-facing picture to leave sharp and lit, or {} when there is none.
+func lit_billboard() -> Dictionary:
+	for node in get_tree().get_nodes_in_group(LightCard.BILLBOARD_GROUP):
+		var card: Dictionary = node.billboard_card()
+		if not card.is_empty():
+			return card
+	return {}
+
+
 ## Tells the shader where the drawn characters stand, so each is lit in part.
 func _push_cards() -> void:
 	if post_material == null or not is_inside_tree():
 		return
+	var billboard := lit_billboard()
+	post_material.set_shader_parameter("billboard_center", billboard.get("center", Vector3.ZERO))
+	post_material.set_shader_parameter("billboard_half", billboard.get("half", Vector2.ZERO))
+	post_material.set_shader_parameter("billboard_picture", billboard.get("picture"))
 	var cards: Array = []
 	for node in get_tree().get_nodes_in_group(LightCard.GROUP):
 		if not node.is_visible_in_tree():

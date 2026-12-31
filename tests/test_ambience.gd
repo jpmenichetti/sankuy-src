@@ -54,3 +54,14 @@ func test_leaving_the_river_never_makes_it_louder() -> void:
 		ambience.listen(Vector2(9, 0.5), 1.0 / 60.0)
 		assert_true(player.volume_db <= before + 0.001, "quieter all the way")
 	ambience.free()
+
+
+func test_the_river_plays_once_after_a_walk_into_the_wood_and_back() -> void:
+	var ambience := _new(["stream_loop"], [Vector2i(0, 0)])
+	_settle(ambience, Vector2(1, 0.5))
+	for names: Array[String] in [["stream_loop", "wood_wind_loop"] as Array[String], ["stream_loop"] as Array[String]]:
+		ambience.play(names)
+		ambience.listen(Vector2(1, 0.5), 0.1)
+		var rivers := ambience.get_children().filter(func(player: Node) -> bool: return player.get_meta("sound") == "stream_loop")
+		assert_eq(rivers.size(), 1, "one river going")
+	ambience.free()
