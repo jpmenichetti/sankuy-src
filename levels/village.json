@@ -1,5 +1,6 @@
 {
   "title": "Sankan",
+  "music": "sankan",
   "time_of_day": [{"preset": "morning"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}],
   "arrivals": {
     "from_farm": [

@@ -46,10 +46,9 @@ extends "res://scripts/config/config_base.gd"
 @export var river_turn_seconds: float = 0.6
 
 @export_group("The memory")
-## Gold flares from the sword's eye, laughter is heard over it, the picture comes
-## into focus, stays, is lost in pale light and fades.
+## Gold flares from the sword's eye, the picture comes into focus as the
+## laughter starts, stays, is lost in pale light and fades.
 @export var memory_flare_seconds: float = 0.8
-@export var memory_laughter_seconds: float = 1.8
 @export var memory_focus_seconds: float = 2.5
 @export var memory_hold_seconds: float = 7.0
 @export var memory_pale_seconds: float = 1.8
@@ -101,7 +100,7 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	for field in ["vision_grow_seconds", "vision_look_seconds", "vision_open_seconds", "vision_hold_seconds", "vision_close_seconds", "vision_sink_seconds",
-			"memory_flare_seconds", "memory_laughter_seconds", "memory_focus_seconds", "memory_hold_seconds", "memory_pale_seconds", "memory_fade_seconds"]:
+			"memory_flare_seconds", "memory_focus_seconds", "memory_hold_seconds", "memory_pale_seconds", "memory_fade_seconds"]:
 		_clamp_field(report, field, 0.0, 600.0)
 	_clamp_field(report, "eye_tighten", 0.0, 0.5)
 	_clamp_field(report, "eye_light", 0.0, 1.0)

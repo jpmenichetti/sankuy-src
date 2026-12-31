@@ -36,3 +36,4 @@ statue_shake_tiles = 0.012
 statue_half_width_tiles = 0.45
 hall_turn_seconds = 0.7
 hall_look_seconds = 1.3
+carving_sound_seconds = 0.9

@@ -16,6 +16,8 @@ const GroundDetails := preload("res://scripts/props/ground_details.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
 const GridPath := preload("res://scripts/level/grid_path.gd")
 const Builder := preload("res://scripts/level/level_builder.gd")
+const FloorKind := preload("res://scripts/level/floor_kind.gd")
+const Ground := preload("res://scripts/props/ground.gd")
 const MapLoader := preload("res://scripts/level/map_loader.gd")
 const CrowdPlacement := preload("res://scripts/npc/crowd_placement.gd")
 const CrowdWalker := preload("res://scripts/npc/crowd_walker.gd")
@@ -28,6 +30,7 @@ const WorldHold := preload("res://scripts/story/world_hold.gd")
 const DialogRunner := preload("res://scripts/dialog/dialog_runner.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Ambience := preload("res://scripts/audio/ambience.gd")
+const Music := preload("res://scripts/audio/music.gd")
 const Water := preload("res://scripts/props/water.gd")
 const ShrineRooms := preload("res://scripts/story/shrine_rooms.gd")
 const GuardianFight := preload("res://scripts/story/guardian_fight.gd")
@@ -177,6 +180,8 @@ var _story_tiles := {}
 ## How grey the water is, read when the map opened.
 var _water_grey := 0.0
 var _ambience: Node
+## The music and its short cues.
+var music: Node
 ## How much of each villager and calm deer is drawn.
 var people: Node
 ## The herds of the open map.
@@ -216,6 +221,9 @@ func _ready() -> void:
 	_keep_sound_awake()
 	_ambience = Ambience.new()
 	add_child(_ambience)
+	music = Music.new()
+	music.name = "Music"
+	add_child(music)
 	noise_bus = NoiseBus.new()
 	noise_bus.name = "Noises"
 	add_child(noise_bus)
@@ -453,6 +461,7 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if runner == null:
 		return
+	_update_music()
 	_update_eye_glow()
 	DarkPictures.light(self, _delta)
 	var gamepad: bool = ulun.look.device == LookInput.Device.GAMEPAD
@@ -770,6 +779,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif runner.is_playing() and event.is_action_pressed("pause"):
 		runner.skip()
+		music.end_cue("cue_sword_wakes")
 		get_viewport().set_input_as_handled()
 	elif runner.is_playing() and event.is_action_pressed("ui_accept"):
 		_end_icon_pop()
@@ -908,6 +918,8 @@ func _open_carving(carving: Node, quietly: bool) -> void:
 	carving.timer.is_open = true
 	var seconds: float = 0.0 if quietly else ConfigStore.vision.door_open_seconds
 	carving.light_up(ConfigStore.vision.carving_glow_color, ConfigStore.vision.carving_glow_strength, quietly)
+	if not quietly:
+		play_sound("eye_open")
 	if quietly:
 		for wall in carving.walls:
 			wall.open(0.0)
@@ -937,7 +949,8 @@ func _reveal_cue(carving: Node, done: Callable) -> void:
 		_refresh_controls()
 		done.call(), CONNECT_ONE_SHOT)
 	camera.look_at_point(wall.global_position * Vector3(1, 0, 1))
-	play_sound("rumble")
+	# After the carving's own sound, so the two don't cover each other.
+	get_tree().create_timer(ConfigStore.puzzle.carving_sound_seconds).timeout.connect(play_sound.bind("rumble"))
 	for each in carving.walls:
 		_add_rubble_puff(each.global_position * Vector3(1, 0, 1) + Vector3(0, 0.1, 0), 0.0)
 	var seconds: float = ConfigStore.vision.door_open_seconds
@@ -964,11 +977,35 @@ func _keep_sound_awake() -> void:
 
 func play_sound(sound_name: String) -> void:
 	var player := AudioStreamPlayer.new()
+	player.bus = &"Sounds"
 	player.stream = Sounds.stream(sound_name)
 	player.volume_db = Sounds.volume_db(sound_name, ConfigStore.sound)
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
+
+
+# --- the music ---
+
+## The piece for this place and moment, and how loud it may be. Cues are
+## started where their moment happens, never from a story flag, so loading a
+## save or jumping ahead plays none.
+func _update_music() -> void:
+	var fight: String = guardian_fight.music()
+	music.piece = fight if fight != "" else companion.music_for(story)
+	music.second = guardian_fight.guardian.brain.strikes >= ConfigStore.music.guardian_second_layer_strikes if fight != "" else vision.is_gold()
+	music.second_seconds = ConfigStore.vision.color_transition_seconds
+	var config: Resource = ConfigStore.music
+	var duck: float = config.dialog_duck_db if runner.is_playing() else 0.0
+	if get_tree().get_nodes_in_group("enemies").any(func(enemy: Node) -> bool: return "brain" in enemy and enemy.brain.has_method("is_hunting") and enemy.brain.is_hunting()):
+		duck = maxf(duck, config.hunt_duck_db)
+	music.duck_db = duck
+
+
+## A cue for a moment of a scene; none while the player is skipping it.
+func _scene_cue(cue: String) -> void:
+	if not runner.skipping:
+		music.cue(cue)
 
 
 # --- the light ---
@@ -1068,7 +1105,11 @@ func _open_chest(chest: Chest) -> void:
 	var opening := ChestOpening.new()
 	_using = opening
 	opening.setup(chest, hearts_hud, ulun.health, ConfigStore.chest)
-	opening.sound.connect(play_sound)
+	music.cue("cue_heart_chest")
+	# The cue has a chime of its own.
+	opening.sound.connect(func(sound_name: String) -> void:
+		if sound_name != "heart_chime" or music.cue_playing() != "cue_heart_chest":
+			play_sound(sound_name))
 	opening.lid_opened.connect(func() -> void: Effects.dust(map_root, chest.global_position + Vector3.UP * 0.4, 0.0, ConfigStore.level))
 	opening.landed.connect(func() -> void: story.set_flag(Chest.flag(chest.id)))
 	opening.finished.connect(func() -> void:
@@ -1124,6 +1165,7 @@ func _rest_at(place: RestingPlace) -> void:
 	var rest := Rest.new()
 	_using = rest
 	rest.setup(place, ulun, vision, ConfigStore.rest)
+	music.cue("cue_rest")
 	rest.sound.connect(play_sound)
 	rest.eyes_closed.connect(func() -> void:
 		if can_attack() and not story.seen(FIRST_REST_SCENE) and runner.play(FIRST_REST_SCENE):
@@ -1224,6 +1266,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	level_name = map_name
 	_companions.clear()
 	_stop_using()
+	music.stop_cue()
 	home_night.reset()
 	spirit.vanish()
 	if map_root:
@@ -1240,6 +1283,9 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	_ambience.play(companion.ambience)
 	_ambience.set_water(grid.cells_with(Water.WET))
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
+	var patches := Ground.worn_patches(grid, _story_tiles, companion, ConfigStore.ground)
+	var here := [grid, _story_tiles, companion]
+	ulun.floor_under = func(point: Vector2) -> String: return FloorKind.at(point, here[0], here[1], here[2], patches)
 	_drop_prepared_levels()
 	_build_level()
 	_prepare_coming_levels()
@@ -1594,6 +1640,7 @@ func _on_event(event_name: String, _args: Array, done: Callable) -> bool:
 		"fill_line":
 			shrine_rooms.fill_line(int(_args[0]) if not _args.is_empty() else 0, done)
 		"draw_sword":
+			_scene_cue("cue_sword_wakes")
 			story.set_flag("has_sword")
 			get_tree().create_timer(maxf(ConfigStore.vision.color_transition_seconds, 0.05)).timeout.connect(done)
 		"collapse":
@@ -1808,6 +1855,7 @@ func _add_deer(cell: Vector2i, entry: Dictionary) -> Node3D:
 	deer.look = entry.get("look", "")
 	var light: Resource = ConfigStore.time_of_day.get(companion.preset_for(story))
 	deer.fog_opacity = light.fog_shape_opacity if light != null else 0.0
+	deer.healed.connect(music.cue.bind("cue_healed"))
 	if id != "":
 		deer.healed.connect(func() -> void: story.set_flag(healed_flag(id)))
 	deer.position = Grid.world_position(cell)
@@ -1895,7 +1943,7 @@ func _try_next_blur() -> void:
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M6a: %s" % title
+	var text := "Sankuy M6b: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
 		text += "   [F3 far, F4 blur, F5 reload, F6 map, F7 sword, F8 part, F9 shrine, G gold]"
 	return text

@@ -4,6 +4,7 @@ extends "res://tests/chapter_case.gd"
 
 const Statue := preload("res://scripts/props/watching_statue.gd")
 const DoorPuzzle := preload("res://scripts/story/door_puzzle.gd")
+const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
 const Chest := preload("res://scripts/props/chest.gd")
 const Pose := Statue.Pose
 
@@ -28,6 +29,17 @@ func _wait_for_scene(game: Node, frames: int) -> String:
 			return game.runner.current_scene
 		await tree.physics_frame
 	return ""
+
+
+## The names of the sounds the game plays from now on, in order.
+func _hear(game: Node) -> Array:
+	var heard := []
+	game.child_entered_tree.connect(func(node: Node) -> void:
+		if node is AudioStreamPlayer:
+			for sound: String in Sounds.NAMES:
+				if node.stream == Sounds.stream(sound):
+					heard.append(sound))
+	return heard
 
 
 func _statues(game: Node) -> Array:
@@ -82,6 +94,7 @@ func test_the_pillar_hides_an_eye_and_pushing_it_does_nothing() -> void:
 
 func test_the_button_lowers_the_pillar_once_and_for_good() -> void:
 	var game := await _game("wood", AT_THE_DOOR)
+	var heard := _hear(game)
 	_stand_on(game, BUTTON)
 	await _frames(3)
 	assert_true(game.door_puzzle.button.pressed, "pressed")
@@ -89,6 +102,7 @@ func test_the_button_lowers_the_pillar_once_and_for_good() -> void:
 	assert_true(game.camera.is_looking() and not game.ulun.controls_enabled, "the view shows the pillar")
 	var seconds: float = ConfigStore.camera.look_shake_seconds + ConfigStore.puzzle.pillar_sink_seconds + 2.0
 	await _frames(ceili(seconds * 60.0))
+	assert_eq(heard.slice(0, 2), ["stone_scrape", "pillar_sink"], "the button, then the pillar (an eye in the light may follow)")
 	assert_false(game.door_puzzle.pillar.visible, "gone into the ground")
 	assert_true(game.grid.is_open_floor(PILLAR), "its cell is free")
 	game.load_map("wood", "from_shrine")
@@ -107,7 +121,10 @@ func test_the_door_opens_with_both_eyes_lit_and_leads_in() -> void:
 	_lower_pillar(game)
 	_stand_on(game, SEES_BOTH)
 	_look(game, Vector2.UP)
+	var heard := _hear(game)
 	assert_eq(await _wait_for_scene(game, 600), "shrine_door_opens", "it opens")
+	assert_eq(heard.count("eye_open"), 2, "each eye is heard opening")
+	assert_false(heard.has("eye_shut"))
 	assert_true(game.story.has("door:wood:eyes"), "for good")
 	assert_false(game.story.seen("shrine_door_one_eye"), "with nothing said about one eye")
 	await _read(game)
@@ -136,11 +153,13 @@ func test_one_eye_shuts_again_and_the_hint_comes_later_only_once() -> void:
 	ConfigStore.puzzle.hint_after_seconds = 1.0
 	var game := await _game("wood", AT_THE_DOOR)
 	_stand_on(game, Vector2i(44, 9))
+	var heard := _hear(game)
 	_look_at(game, game.door_puzzle.eyes[0].sight_point())
 	await _frames(150) # the sword's light turns gold first
 	assert_eq(game.door_puzzle.logic.open.count(true), 1, "one eye is open")
 	_look(game, Vector2.DOWN)
 	assert_eq(await _wait_for_scene(game, 120), "shrine_door_one_eye", "it closed again")
+	assert_eq(heard, ["eye_open", "eye_shut"], "heard opening, then going out")
 	await _read(game)
 	assert_eq(await _wait_for_scene(game, 200), "shrine_door_hint", "stuck")
 	await _read(game)
@@ -409,7 +428,9 @@ func test_the_sword_on_the_altar_brightens_under_the_cone_and_goes_dark_again() 
 	await _frames(60)
 	assert_true(altar.brightness() < 0.2, "dark with the cone gone: %s" % altar.brightness())
 	game.carried_light.visible = false
-	await _frames(2)
+	# The light on pictures is set in _process, which physics frames can outrun.
+	await tree.process_frame
+	await tree.process_frame
 	assert_eq(altar.brightness(), 1.0, "as drawn outside a dark room")
 	await _stop(game)
 

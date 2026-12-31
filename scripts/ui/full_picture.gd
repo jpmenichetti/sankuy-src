@@ -14,7 +14,7 @@ const KINDS := {
 }
 const PHASES := {
 	"vision": ["grow", "look", "open", "hold", "close", "sink"],
-	"memory": ["flare", "laughter", "focus", "hold", "pale", "fade"],
+	"memory": ["flare", "focus", "hold", "pale", "fade"],
 }
 const RIVER_MASK := "vision_river_mask"
 ## The serpent's eye the vision opens through; without it, plain green light.
@@ -126,8 +126,8 @@ func _show(at: String, share: float) -> void:
 		modulate.a = 1.0
 	else:
 		look["cover"] = eased if at == "flare" else 1.0
-		look["veil"] = 1.0 if at in ["flare", "laughter"] else 1.0 - smoothstep(0.0, 0.6, share) if at == "focus" else 0.0
-		look["focus"] = 0.0 if at in ["flare", "laughter"] else eased if at == "focus" else 1.0
+		look["veil"] = 1.0 if at == "flare" else 1.0 - smoothstep(0.0, 0.6, share) if at == "focus" else 0.0
+		look["focus"] = 0.0 if at == "flare" else eased if at == "focus" else 1.0
 		look["pale"] = eased if at == "pale" else 1.0 if at == "fade" else 0.0
 		look["seconds"] = time
 		modulate.a = 1.0 - eased if at == "fade" else 1.0

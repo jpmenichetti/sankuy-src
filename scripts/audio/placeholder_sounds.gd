@@ -2,11 +2,13 @@ extends RefCounted
 ## Short sounds for the fight, built in code until real recordings exist.
 ## A file named like the sound in assets/audio/ (for example
 ## assets/audio/deer_snort.wav or .ogg) is used instead, with no code change.
+## Numbered files (deer_hoof_1, deer_hoof_2...) play in turn, never the same
+## one twice. `tools/dev.sh sounds` puts the recordings there.
 ## Each clip is made once and reused.
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "text_tick", "rumble", "stone_scrape", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "step_grass", "step_earth", "step_stone", "step_wood", "text_tick", "rumble", "stone_scrape", "eye_open", "eye_shut", "pillar_sink", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop"]
 ## The ones that play over and over as a place's background.
 const LOOPS := ["stream_loop", "wood_wind_loop", "guardian_turn"]
 
@@ -19,16 +21,45 @@ static func stream(sound_name: String) -> AudioStream:
 		return null
 	if _cache.has(sound_name):
 		return _cache[sound_name]
-	var result: AudioStream = null
-	for extension in [".wav", ".ogg"]:
-		var path: String = AUDIO_DIR + sound_name + extension
-		if ResourceLoader.exists(path):
-			result = load(path)
-			break
+	var result := recorded(sound_name, AUDIO_DIR)
 	if result == null:
 		result = _build(sound_name)
 	_cache[sound_name] = result
 	return result
+
+
+## The recording of `sound_name` in `dir`: one file, or its numbered takes, or
+## null when there is none. A sound that repeats is set to loop.
+static func recorded(sound_name: String, dir: String) -> AudioStream:
+	var single := _file(dir + sound_name)
+	if single != null:
+		return _looping(single) if sound_name in LOOPS else single
+	var takes: Array[AudioStream] = []
+	while _file("%s%s_%d" % [dir, sound_name, takes.size() + 1]) != null:
+		takes.append(_file("%s%s_%d" % [dir, sound_name, takes.size() + 1]))
+	if takes.is_empty():
+		return null
+	var turns := AudioStreamRandomizer.new()
+	for take in takes:
+		turns.add_stream(-1, take)
+	return turns
+
+
+static func _file(path: String) -> AudioStream:
+	for extension in [".wav", ".ogg"]:
+		if ResourceLoader.exists(path + extension):
+			return load(path + extension)
+	return null
+
+
+static func _looping(stream: AudioStream) -> AudioStream:
+	var copy: AudioStream = stream.duplicate()
+	if copy is AudioStreamOggVorbis:
+		copy.loop = true
+	elif copy is AudioStreamWAV:
+		copy.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		copy.loop_end = int(copy.get_length() * copy.mix_rate) - 1
+	return copy
 
 
 ## The volume to play a sound at, in decibels, from the sound config.
@@ -62,6 +93,19 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 	match sound_name:
 		"deer_hoof":
 			samples = _noise(rng, 0.07, 0.25, 40.0)
+		"step_grass":
+			# A short rustle.
+			samples = _noise(rng, 0.12, 0.55, 28.0)
+			_shape(samples, func(t: float) -> float: return 0.5 * minf(t / 0.02, 1.0))
+		"step_earth":
+			# A soft, dull thump.
+			samples = _mix(_tone(0.09, 110.0, 70.0, 45.0), _noise(rng, 0.09, 0.12, 40.0))
+		"step_stone":
+			# A short, hard tap.
+			samples = _mix(_tone(0.07, 340.0, 210.0, 70.0), _noise(rng, 0.05, 0.6, 80.0))
+		"step_wood":
+			# A hollow knock.
+			samples = _mix(_tone(0.11, 190.0, 150.0, 35.0), _noise(rng, 0.04, 0.2, 70.0))
 		"deer_snort":
 			samples = _noise(rng, 0.35, 0.12, 6.0)
 			_shape(samples, func(t: float) -> float: return minf(t / 0.04, 1.0))
@@ -108,6 +152,16 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 		"water_clears":
 			samples = _mix(_tone(1.8, 523.0, 523.0, 1.6), _mix(_tone(1.8, 784.0, 784.0, 1.8), _tone(1.8, 1047.0, 1047.0, 2.2)))
 			_shape(samples, func(t: float) -> float: return minf(t / 0.4, 1.0))
+		"eye_open":
+			samples = _mix(_tone(1.2, 180.0, 360.0, 2.0), _noise(rng, 1.2, 0.3, 3.0))
+			_shape(samples, func(t: float) -> float: return minf(t / 0.05, 1.0))
+		"eye_shut":
+			samples = _mix(_tone(0.6, 300.0, 120.0, 5.0), _noise(rng, 0.6, 0.2, 7.0))
+		"pillar_sink":
+			# Grinding down, then the thud as it lands.
+			samples = _mix(_noise(rng, 2.0, 0.08, 0.0), _tone(2.0, 70.0, 45.0, 0.3))
+			_shape(samples, func(t: float) -> float:
+				return 0.5 * minf(t / 0.1, 1.0) if t < 1.55 else exp(-(t - 1.55) * 12.0))
 		"laughter":
 			samples.resize(int(MIX_RATE * 1.8))
 			for i in 16:

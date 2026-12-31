@@ -1,5 +1,5 @@
 extends Control
-## The pause menu: Resume, Map, Library, Quit. Opening freezes the game
+## The pause menu: Resume, Map, Library, Settings, Quit. Opening freezes the game
 ## (get_tree().paused); this node keeps running because its process mode is
 ## "always". It is the only thing that reads input while it is open.
 ##
@@ -12,10 +12,11 @@ signal quit_requested
 signal opened
 
 const MenuList := preload("res://scripts/ui/menu_list.gd")
+const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 
 enum State { MAIN, SCREEN, CONFIRM }
 
-const ITEMS := [["resume", "Resume"], ["map", "Map"], ["library", "Library"], ["quit", "Quit"]]
+const ITEMS := [["resume", "Resume"], ["map", "Map"], ["library", "Library"], ["settings", "Settings"], ["quit", "Quit"]]
 
 ## The story flags the screens read. Set by the game.
 var story: RefCounted
@@ -56,7 +57,7 @@ func is_open() -> bool:
 	return visible
 
 
-## "main", "map", "library" or "confirm".
+## "main", "map", "library", "settings" or "confirm".
 func state_name() -> String:
 	match _state:
 		State.SCREEN:
@@ -95,7 +96,7 @@ func choose(id: String) -> void:
 	match id:
 		"resume":
 			close()
-		"map", "library":
+		"map", "library", "settings":
 			_open_screen(id)
 		"quit":
 			_state = State.CONFIRM
@@ -146,7 +147,9 @@ func _open_screen(id: String) -> void:
 	_state = State.SCREEN
 	_main_box.visible = false
 	_screen_host.visible = true
-	if screen_factory.is_valid():
+	if id == "settings":
+		_screen = SettingsScreen.new()
+	elif screen_factory.is_valid():
 		_screen = screen_factory.call(id)
 	if _screen == null:
 		_screen = _placeholder(id)

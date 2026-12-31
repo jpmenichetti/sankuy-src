@@ -4,6 +4,7 @@ extends StaticBody3D
 ## walking, not sight. This is only the thing itself; the rest is in player/rest.gd.
 
 const Chest := preload("res://scripts/props/chest.gd")
+const LightCard := preload("res://systems/vision/light_card.gd")
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 ## How high it stops Ulun and the deer, whatever it looks like.
 const SOLID_HEIGHT := 0.6
@@ -85,6 +86,14 @@ func set_sleeper(on: bool) -> void:
 		_sleeper.visible = on
 
 
+## The sleeping picture, which the dimming leaves sharp like Ulun on his feet.
+func billboard_card() -> Dictionary:
+	var asleep: Sprite3D = _sleeper.get_node_or_null("Asleep") if _sleeper != null else null
+	if asleep == null or not asleep.is_visible_in_tree():
+		return {}
+	return {"center": asleep.global_position, "half": asleep.texture.get_size() * asleep.pixel_size / 2.0, "picture": asleep.texture}
+
+
 ## Him asleep; while that picture is missing, his head on the pillow and the
 ## blanket raised over the rest of him.
 func _build_sleeper(config: Resource) -> void:
@@ -103,6 +112,7 @@ func _build_sleeper(config: Resource) -> void:
 		var toward: Vector3 = Vector3.ONE.normalized() * config.sleeper_lift_tiles
 		asleep.position = Vector3(BED_SHIFT - BED_TILES * 0.18, seat + 0.12, 0) + toward
 		_sleeper.add_child(asleep)
+		add_to_group(LightCard.BILLBOARD_GROUP)
 		return
 	var hump := CapsuleMesh.new()
 	hump.radius = 0.2

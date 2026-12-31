@@ -32,6 +32,7 @@ Run everything through `tools/dev.sh` (set `GODOT` to use a different Godot bina
 - `tools/dev.sh test`: runs every `test_*` method in `tests/test_*.gd` headless. Test files extend `res://tests/test_case.gd`.
 - `tools/dev.sh run`: opens the game window. In it, F8 jumps to the next part of the chapter (`config/chapter_parts.json`) and F9 starts inside the shrine; both work only while `dev_tools_enabled` is on in `config/debug.tres`.
 - `tools/dev.sh import [name]`: processes the images listed in `assets/requests/<name>.md` (or every request) from `assets/incoming/` into `assets/characters/`, `assets/textures/` or `assets/ui/`. Settings in `config/import.tres`.
+- `tools/dev.sh sounds`: puts the recorded sound effects from `../audio/` (trimmed files in `../audio/ready/` win) into `assets/audio/` and lists the sounds still built in. The music in `assets/audio/music/` comes from `tools/music/compose.py`. Volumes are in `config/sound.tres` and `config/music.tres`.
 - `tools/dev.sh screenshot <path.png> [--app]`: runs the game in a window (or the exported app with `--app`), saves a PNG and quits. Use it to see the game.
 - `tools/dev.sh widths <path.png>`: draws every character's front picture before and after the narrowing in `config/character_widths.tres`, next to the diagonal it should match. Run it after changing a width.
 - `tools/dev.sh arm-sheet <path.png>`: draws the stone guardian with its sword arm in every pose of `config/guardian.tres`. Run it after changing a shoulder point or an angle.

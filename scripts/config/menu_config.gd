@@ -31,6 +31,9 @@ extends "res://scripts/config/config_base.gd"
 @export var name_icon_scale: float = 1.3
 ## Space kept between a screen and the window's edges, in pixels.
 @export var screen_margin: float = 48.0
+## Width of the Settings panel and of its names, in pixels.
+@export var settings_width: float = 640.0
+@export var settings_label_width: float = 180.0
 
 @export_group("Map")
 ## Size of the mask of the open areas, in pixels along its long side.
@@ -98,6 +101,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "text_size", 10, 64)
 	_clamp_field(report, "name_icon_scale", 0.5, 3.0)
 	_clamp_field(report, "screen_margin", 0.0, 300.0)
+	_clamp_field(report, "settings_width", 320.0, 1600.0)
+	_clamp_field(report, "settings_label_width", 60.0, 500.0)
 	_clamp_field(report, "fog_mask_size", 16, 1024)
 	_clamp_field(report, "fog_edge_softness", 0.01, 0.5)
 	_clamp_field(report, "cloud_ragged", 0.001, 0.05)

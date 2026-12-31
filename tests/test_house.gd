@@ -173,6 +173,7 @@ func test_the_last_image_turns_the_eye_and_starts_the_game_again_once() -> void:
 				said.append(line)
 		if game.ulun.lying and not game.story.has(game.EYE_AWAY_FLAG):
 			lay = true
+			assert_false(game.vision.lit_billboard().is_empty(), "he is kept sharp asleep")
 			assert_true(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "the light falls across the bed")
 			assert_true(game.vision.is_gold(), "gold")
 		game.runner.interact()
@@ -183,6 +184,7 @@ func test_the_last_image_turns_the_eye_and_starts_the_game_again_once() -> void:
 	assert_true(game.story.has(game.EYE_AWAY_FLAG), "the eye is turned away")
 	assert_false(game.vision.is_gold(), "the light is pale")
 	assert_false(game.vision.visibility.is_point_visible(_bed(game).ground_position()), "and the bed is in the dark")
+	assert_false(game.vision.lit_billboard().is_empty(), "with him still sharp in it")
 	assert_almost(game._fade.color.a, 1.0, 0.001, "black")
 	await _frames(60)
 	Engine.time_scale = 1.0
@@ -300,6 +302,11 @@ func test_lying_down_shows_him_asleep_in_the_bed_with_or_without_the_picture() -
 		bed.set_sleeper(true)
 		assert_true(sleeper.visible)
 		assert_eq(sleeper.has_node("Asleep"), path == RestingPlace.ASLEEP, "the picture, or the stand-in")
+		if path == RestingPlace.ASLEEP:
+			var card: Dictionary = bed.billboard_card()
+			assert_eq(card["center"], (sleeper.get_node("Asleep") as Node3D).global_position, "sharp where he is drawn")
+			assert_almost(card["half"].x * 2.0, ConfigStore.rest.sleeper_tiles, 0.001, "as wide as the picture")
 		bed.set_sleeper(false)
 		assert_false(sleeper.visible, "and empty again")
+		assert_eq(bed.billboard_card(), {}, "nothing to keep sharp")
 		bed.queue_free()

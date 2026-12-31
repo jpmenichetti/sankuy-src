@@ -195,3 +195,37 @@ func test_real_cross_and_circle_presses_steer_the_menu() -> void:
 	game.menu._unhandled_input(_pad_button(JOY_BUTTON_B))
 	assert_false(game.menu.is_open(), "circle goes back again and resumes")
 	await _stop(game)
+
+
+func _button(index: JoyButton) -> void:
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = index
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func test_settings_works_with_the_controller_alone() -> void:
+	const FILE := "user://test_settings.json"
+	DirAccess.remove_absolute(FILE)
+	AudioSettings.use_file(FILE)
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	game.menu.choose("settings")
+	await tree.process_frame
+	assert_eq(game.menu.state_name(), "settings")
+	var screen: Control = game.menu._screen
+	assert_true(screen.sliders["music"].has_focus(), "Music is highlighted")
+	_button(JOY_BUTTON_DPAD_LEFT)
+	assert_eq(AudioSettings.level("music"), ConfigStore.music.starting_music_step - 1, "left lowers it")
+	_button(JOY_BUTTON_DPAD_DOWN)
+	assert_true(screen.sliders["sounds"].has_focus(), "down moves on")
+	_button(JOY_BUTTON_B)
+	await tree.process_frame
+	assert_eq(game.menu.state_name(), "main", "Circle goes back")
+	assert_eq(game.menu.focused_item(), "settings")
+	assert_true(FileAccess.file_exists(FILE), "written to the test's own file")
+	await _stop(game)
+	DirAccess.remove_absolute(FILE)
+	AudioSettings.use_file("user://settings.json")

@@ -364,6 +364,7 @@ func _build() -> void:
 	add_child(_pointer)
 	_tick = AudioStreamPlayer.new()
 	_tick.name = "Tick"
+	_tick.bus = &"Sounds"
 	add_child(_tick)
 
 

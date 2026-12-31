@@ -1,9 +1,10 @@
 extends Control
-## The first screen: Continue, New game, Quit. It is the only thing that starts
+## The first screen: Continue, New game, Settings, Quit. It is the only thing that starts
 ## a game that saves: it hands the game scene the save file, and what is in it
 ## when Continue is chosen.
 
 const MenuList := preload("res://scripts/ui/menu_list.gd")
+const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const SaveStore := preload("res://scripts/save/save_store.gd")
 const Screenshot := preload("res://scripts/autoload/screenshot.gd")
 const Store := preload("res://scripts/autoload/config_store.gd")
@@ -26,6 +27,8 @@ var _store: SaveStore
 var _buttons := {}
 var _main_box: Control
 var _confirm_box: Control
+## The Settings screen while it is open, or null.
+var settings: SettingsScreen
 var _leaving := false
 
 
@@ -60,7 +63,7 @@ func _ready() -> void:
 	heading.anchor_top = _cfg.game_name_height
 	heading.anchor_bottom = _cfg.game_name_height
 	add_child(heading)
-	_main_box = MenuList.build(self, _cfg, "", [["continue", "Continue"], ["new", "New game"], ["quit", "Quit"]], choose, _buttons)
+	_main_box = MenuList.build(self, _cfg, "", [["continue", "Continue"], ["new", "New game"], ["settings", "Settings"], ["quit", "Quit"]], choose, _buttons)
 	_confirm_box = MenuList.build(self, _cfg, "Start over? Your saved game will be lost.", [["keep", "Keep my game"], ["over", "Start over"]], choose, _buttons)
 	for box: Control in [_main_box, _confirm_box]:
 		box.anchor_top = _cfg.title_list_height
@@ -112,6 +115,8 @@ func choose(id: String) -> void:
 			_start(_store, {})
 		"keep":
 			_show_main("new")
+		"settings":
+			_open_settings()
 		"quit":
 			quit.call()
 
@@ -119,11 +124,29 @@ func choose(id: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _leaving:
 		return
-	if _confirm_box.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back")):
+	var back := event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back")
+	if back and settings != null:
+		_close_settings()
+		get_viewport().set_input_as_handled()
+	elif back and _confirm_box.visible:
 		_show_main("new")
 		get_viewport().set_input_as_handled()
 	elif MenuList.stand_in(event):
 		get_viewport().set_input_as_handled()
+
+
+func _open_settings() -> void:
+	_main_box.visible = false
+	settings = SettingsScreen.new()
+	settings.back_requested.connect(_close_settings)
+	add_child(settings)
+	settings.focus_first()
+
+
+func _close_settings() -> void:
+	settings.queue_free()
+	settings = null
+	_show_main("settings")
 
 
 func _show_main(focus_id: String) -> void:

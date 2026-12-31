@@ -11,6 +11,8 @@ extends "res://scripts/config/config_base.gd"
 ## Where the middle of an eye is, and how big it is.
 @export var eye_height_tiles: float = 1.55
 @export var eye_size_tiles: float = 1.3
+## A sun carving is heard waking for this long before the ground rumbles.
+@export var carving_sound_seconds: float = 0.9
 ## How long the jaws take to open.
 @export var mouth_open_seconds: float = 1.6
 ## The hint comes after this long near the closed door, counted from the first
@@ -75,6 +77,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "eye_height_tiles", 0.2, 5.0)
 	_clamp_field(report, "eye_size_tiles", 0.2, 4.0)
 	_clamp_field(report, "mouth_open_seconds", 0.0, 10.0)
+	_clamp_field(report, "carving_sound_seconds", 0.0, 5.0)
 	_clamp_field(report, "hint_after_seconds", 1.0, 600.0)
 	_clamp_field(report, "hint_near_tiles", 1.0, 50.0)
 	# Lower than what the cone sees over, it would hide nothing.

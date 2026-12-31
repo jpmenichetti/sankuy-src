@@ -123,9 +123,13 @@ func show_picture(kind: String, done: Callable) -> bool:
 		picture.free()
 		return false
 	picture.skipped = func() -> bool: return game.runner.skipping
-	picture.finished.connect(done)
+	picture.finished.connect(func() -> void:
+		game.music.end_cue("cue_" + kind)
+		done.call())
+	game._scene_cue("cue_" + kind)
 	picture.phase_started.connect(func(phase: String) -> void:
-		if phase == "laughter":
+		# The laughter comes with the picture.
+		if kind == "memory" and phase == "focus":
 			game.play_sound("laughter"))
 	picture.origin = _on_screen(basin.global_position + Vector3.UP if kind == "vision" and basin != null else game.ulun.held_sword.global_position)
 	var hud: Node = game.get_node("Hud")

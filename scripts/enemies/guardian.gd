@@ -259,6 +259,7 @@ func _handle_events() -> void:
 func _player(player_name: String) -> AudioStreamPlayer3D:
 	var player := AudioStreamPlayer3D.new()
 	player.name = player_name
+	player.bus = &"Sounds"
 	add_child(player)
 	return player
 

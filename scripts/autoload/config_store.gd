@@ -15,6 +15,7 @@ const DebugConfig := preload("res://scripts/config/debug_config.gd")
 const DeerConfig := preload("res://scripts/config/deer_config.gd")
 const CombatConfig := preload("res://scripts/config/combat_config.gd")
 const SoundConfig := preload("res://scripts/config/sound_config.gd")
+const MusicConfig := preload("res://scripts/config/music_config.gd")
 const DialogConfig := preload("res://scripts/config/dialog_config.gd")
 const NpcConfig := preload("res://scripts/config/npc_config.gd")
 const SwordLookConfig := preload("res://scripts/config/sword_look_config.gd")
@@ -51,6 +52,7 @@ var debug := DebugConfig.new()
 var deer := DeerConfig.new()
 var combat := CombatConfig.new()
 var sound := SoundConfig.new()
+var music := MusicConfig.new()
 var dialog := DialogConfig.new()
 var npc := NpcConfig.new()
 var sword_look := SwordLookConfig.new()
@@ -87,6 +89,7 @@ var _kinds := {
 	"deer": DeerConfig,
 	"combat": CombatConfig,
 	"sound": SoundConfig,
+	"music": MusicConfig,
 	"dialog": DialogConfig,
 	"npc": NpcConfig,
 	"sword_look": SwordLookConfig,

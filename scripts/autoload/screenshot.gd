@@ -29,14 +29,14 @@ static func parse_target(args: PackedStringArray) -> Dictionary:
 
 
 ## For screenshots of the menu screens (developer tools only):
-##   --menu=main|map|library   opens the pause menu on that screen
+##   --menu=main|map|library|settings   opens the pause menu on that screen
 ##   --story=a,b          sets these story flags first (has_sword, visited:farm, seen:river_kalnal)
 ## Returns "" when no screen was asked for or the name is unknown.
 static func parse_menu(args: PackedStringArray) -> String:
 	for arg in args:
 		if arg.begins_with("--menu="):
 			var name := arg.trim_prefix("--menu=").strip_edges()
-			return name if name in ["main", "map", "library"] else ""
+			return name if name in ["main", "map", "library", "settings"] else ""
 	return ""
 
 

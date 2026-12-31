@@ -107,12 +107,12 @@ The colors scene, up to "Now the stair", has no music.
 
 ## 5. Sound effects to generate (M6b and M7)
 
-**Juan Pablo's part.** Paste each prompt into Stable Audio with the length shown, and save the best result in the `audio` folder next to the repo, with the exact name. Claude Code trims it, evens the volume and copies it to `assets/audio/`. The game already prefers a file there over its built-in sound.
+**Juan Pablo's part.** Paste each prompt into Stable Audio and save the best result in the `audio` folder next to the repo, with the exact name. Stable Audio has no length setting: files come out at 3 or 30 s, and the lengths below are only a guide for cutting. The best parts are cut into `audio/ready/` (several takes: `name_1.wav`, `name_2.wav`), and the originals stay untouched. If the content filter blocks a prompt, describe the sound with a tool instead of a weapon. Claude Code trims it, evens the volume and copies it to `assets/audio/`. The game already prefers a file there over its built-in sound.
 
 `text_tick` and `ulun_hurt` stay as they are, unless they bother you in the playtest.
 
-### For M6b (24 sounds)
-The deer's hoof is already recorded (`audio/ready/`).
+### For M6b (31 sounds)
+All 31 are recorded and in the game (2026-12-31). The sun carvings use `eye_open` when they wake. Files in `audio/ready/` win over the originals in `audio/`.
 
 | File | Length | Prompt |
 |---|---|---|
@@ -122,26 +122,40 @@ The deer's hoof is already recorded (`audio/ready/`).
 | `deer_hit.wav` | 2 s | `Sound effect: one soft, dull impact on thick fur with a faint metallic ring. Short, not violent, no blood. No music, no voices.` |
 | `deer_heal.wav` | 4 s | `Sound effect: dry ash blows away in a soft breath of air, with a faint warm shimmer. Gentle, short. No music, no melody.` |
 | `sword_swing.wav` | 2 s | `Sound effect: one quick swing of an old bronze sword through the air, soft whoosh with a very faint ring. Dry, close. No impact, no music.` |
-| `rumble.wav` | 6 s | `Sound effect: a deep, short earth tremor heard from the surface, low rumble, small stones rattle, then it settles. No music, no explosion.` |
-| `stone_scrape.wav` | 5 s | `Sound effect: a heavy stone slab slides slowly over stone and stops with a dull thud. Underground, dry, close. No music.` |
-| `guardian_turn.wav` | 4 s | `Sound effect: a huge stone statue slowly turns its body, stone grinding on stone, small grit falling, then it stops. Close, heavy. No music, no voice.` |
+| `rumble.wav` | 6 s | `Sound effect: a deep, short earth tremor heard from the surface, low rumble, small stones rattle, then it settles into silence. No music, no explosion.` |
+| `stone_scrape.wav` | 5 s | `Sound effect: a heavy stone slab slides slowly over stone and stops with a dull thud, then silence. Underground, dry, close. No music.` |
+| `guardian_turn.wav` | 4 s | `Sound effect: a huge stone statue turning slowly, continuous stone grinding on stone with small grit falling, steady level from start to end, no pause, no stop, suitable for looping. Close, heavy. No music, no voice.` |
 | `guardian_step.wav` | 3 s | `Sound effect: one very heavy stone footstep in shallow water, deep thud and a small splash. Large stone room. No music.` |
-| `guardian_hit.wav` | 3 s | `Sound effect: a bronze blade strikes a crack in thick stone, sharp clink and small fragments falling. Dry, close. No music.` |
-| `shield_ring.wav` | 2 s | `Sound effect: a bronze blade glances off hard solid stone, dull ring, no damage. Dry, close. No music.` |
-| `guardian_raise.wav` | 2 s | `Sound effect: a huge stone arm lifts slowly, stone grinding upward in pitch, tense, then stops. Close, heavy. No music, no voice.` |
-| `guardian_blow.wav` | 2 s | `Sound effect: a huge stone blade slams into a stone floor once, deep crack, small chips falling. Large stone room. No music.` |
+| `guardian_hit.wav` | 3 s | `Sound effect: a bronze chisel taps a cracked block of thick stone, sharp metallic clink and small pebbles falling. Single taps, repeated a few times with long silences between. Dry, close. No music.` |
+| `shield_ring.wav` | 2 s | `Sound effect: a bronze bar taps hard solid stone and bounces off, dull metallic ring. Single taps, repeated a few times with long silences between. Dry, close. No music.` |
+| `guardian_raise.wav` | 2 s | `Sound effect: one short, tense stone scrape rising quickly in pitch and loudness for one second, then a sudden stop. Repeated a few times with long silences between. Close, dry. No continuous grinding, no low rumble, no music, no voice.` |
+| `guardian_blow.wav` | 2 s | `Sound effect: a huge heavy stone slab drops onto a stone floor, deep crack, small chips scattering. Single drops, repeated a few times with long silences between. Large stone room. No music.` |
 | `seal_break.wav` | 6 s | `Sound effect: a large round stone seal cracks and breaks open, then water rushes out and calms down. Underground stone room. No music, no explosion.` |
-| `water_clears.wav` | 4 s | `Sound effect: thick slow water turns light and starts to run clear, a soft rising shimmer of small ripples. Quiet stone room. No music, no chime.` |
+| `water_clears.wav` | 2 s | Three rising notes of `heart_chime`, chosen by Juan Pablo after the first playtest. Use `audio/ready/water_clears.wav` (the earlier bubbles are kept as `audio/listen/scale_old_bubbles.wav`) |
 | `bucket.wav` | 3 s | `Sound effect: a wooden bucket dips into a small river, fills, and is lifted out dripping. Outdoors, close. No music.` |
 | `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
-| `stream_loop.wav` | 30 s | `Ambient recording: a small slow stream running through a quiet wood, steady, no birds, no wind. No music, constant level, suitable for looping.` |
-| `wood_wind_loop.wav` (its stand-in sounded like a second river, so the wood doesn't play it; once the recording exists, add it to `ambience` in `levels/wood.json`) | 45 s | `Ambient recording: a dead, windless grey forest, very faint low air, an occasional distant creak of a dry branch. No birds, no music, constant level, suitable for looping.` |
-| `laughter.wav` | 5 s | `Sound effect: a small group of about ten young children laughing together, happy and natural, close, in a stone room with a short echo. No words, no adults, no music.` |
-| `statue_scrape.wav` | 3 s | `Sound effect: several stone statues move slightly at the same time, short dry scrape of stone on stone, then silence. Large stone room, behind the listener. No music, no voices.` |
+| `stream_loop.wav` | 30 s | Made with code: a lively brook. Use `audio/ready/stream_loop.wav`, chosen by Juan Pablo |
+| `wood_wind_loop.wav` (its stand-in sounded like a second river; the wood plays the new one, listed in `ambience` in `levels/wood.json`) | 45 s | Made with code: very faint low air and three distant branch creaks. Use `audio/ready/wood_wind_loop.wav`, approved by Juan Pablo |
+| `laughter.wav` (the longer take is in: 3.3 s, starting as the picture appears) | 5 s | `Sound effect: a group of about ten happy young children giggling and laughing out loud together, bright clear voices, continuous laughter from start to end, playful, close, in a stone room with a short echo. No words, no adults, no crying, no music.` |
+| `statue_scrape.wav` | 3 s | `Sound effect: several stone statues move slightly at the same time, one short dry scrape of stone on stone, then silence. Large stone room, behind the listener. No music, no voices.` |
 | `heart_chime.wav` | 3 s | `Sound effect: one small, warm, soft chime, like a tiny clay bell, with a gentle fade. Close and quiet. One single note, no melody, no music.` |
 | `heart_tick.wav` | 1 s | `Sound effect: one very short, soft, warm wooden tap with a faint clay ring. Close, dry. One single tap, no music.` |
+| `eye_open.wav` (new after the first playtest) | 1.6 s | Recorded, in `audio/ready/`: an eye of the shrine door lights up |
+| `eye_shut.wav` (new) | 0.8 s | Recorded, in `audio/ready/`: an eye goes out |
+| `pillar_sink.wav` (new) | 2.2 s | Recorded, in `audio/ready/`: the fallen pillar sinks, with its thud at 1.55 s |
+| `step_grass.wav` (Ulun's steps on grass; three single steps cut into `audio/ready/step_grass_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on short grass. Close, dry, very short. No music, no voices.` |
+| `step_earth.wav` (Ulun's steps on paths, fields and grey ground; three single steps cut into `audio/ready/step_earth_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on dry packed earth. Close, dry, very short. No music, no voices.` |
+| `step_stone.wav` (Ulun's steps on the ruins, the shrine and stepping stones; three single steps cut into `audio/ready/step_stone_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on a flat stone floor in a large stone room. Close, dry, very short. No music, no voices.` |
+| `step_wood.wav` (Ulun's steps on the house floor; three single steps cut into `audio/ready/step_wood_1.wav` to `_3` alternate) | 2 s | `Sound effect: one single soft footstep of a light young person in cloth shoes on an old wooden floor, a slight hollow knock. Close, dry, very short. No music, no voices.` |
+
+**Replaced after the first playtest** (the files in `audio/ready/` are the ones in the game, not the prompts above): `water_clears`, `statue_scrape`, `guardian_hit` (now two takes, `guardian_hit_1` and `guardian_hit_2`) and `wood_wind_loop` (almost no air, four distant branch creaks).
 
 **Note for Claude Code:** `cue_heart_chest` and `cue_rest` cover the same moments as `heart_chime` and `heart_tick`. Don't play both on top of each other at full volume: try the cue with the quiet tick, and ask Juan Pablo. `heart_chime` is also heard when Ulun takes the 💠 scale.
+
+**Notes for the M6b plan:**
+- **Looping:** the game turns looping on only for its built-in sounds. The recorded `guardian_turn`, `stream_loop` and `wood_wind_loop` need it too, and so do the music pieces that repeat. `guardian_turn` repeats for as long as the guardian turns, and its silence tells the player when to strike, so the recording must have no pause.
+- **Takes:** some sounds have several numbered takes in `audio/ready/`. The game alternates between them.
+- **Volumes:** the levels in `config/sound.tres` were set for the built-in sounds. Adjust them as the recordings arrive.
 
 ### For M7
 | File | Length | Prompt |

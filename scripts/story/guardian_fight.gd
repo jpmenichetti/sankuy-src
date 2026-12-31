@@ -59,6 +59,13 @@ func reset() -> void:
 		guardian.start_over(Grid.world_position(_entry["cell"]), _out_of_the_wall())
 
 
+## Its own piece of music while it fights, else "".
+func music() -> String:
+	if guardian == null or not guardian.brain.is_fighting():
+		return ""
+	return _entry.get("music", "")
+
+
 ## The guardian while one of its scenes plays, so the bubble stays off it.
 func shown_in(scene: String) -> Node3D:
 	return guardian if guardian != null and scene in [_entry["wakes_scene"], _entry["falls_scene"]] else null

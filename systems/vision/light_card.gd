@@ -7,6 +7,12 @@ extends RefCounted
 ## or {} when they have no picture.
 
 const GROUP := "light_cards"
+## A picture tilted to face the camera (Ulun asleep), which the upright test of
+## a card would miss. Nodes join this group and answer billboard_card() with
+## {"center": Vector3, "half": Vector2, "picture": Texture2D}, or {} while it is
+## not drawn. It is
+## always lit, and there is room for one.
+const BILLBOARD_GROUP := "lit_billboards"
 
 static var _used := {}
 

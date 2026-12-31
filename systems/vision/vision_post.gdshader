@@ -51,9 +51,15 @@ uniform float distances[256];
 uniform int card_count = 0;
 uniform vec4 card_feet[32];
 uniform vec4 card_walls[32];
+// A picture that faces the camera (Ulun asleep): its middle, half its width
+// and height (zero: none), and the picture, whose drawn pixels are always lit.
+uniform vec3 billboard_center = vec3(0.0);
+uniform vec2 billboard_half = vec2(0.0);
+uniform sampler2D billboard_picture : filter_nearest, repeat_disable;
 // How far off its upright plane a pixel may be and still belong to a card.
 const float CARD_THICKNESS = 0.08;
 const float CARD_FLOOR = 0.02;
+const float BILLBOARD_THICKNESS = 0.02;
 
 void vertex() {
 	// Cover the whole screen at the near plane (reverse-Z).
@@ -107,6 +113,18 @@ float card_amount(int i, vec3 world, vec3 view_dir, vec2 right) {
 	return picture_amount(card_feet[i].xz, card_feet[i].w, card_walls[i].xyz, world, view_dir, right, cone_range);
 }
 
+// Whether the surface at `view` (view space) is the camera-facing picture
+// centred at `center` (view space). Its plane is square to the view, and the
+// clear parts of its picture show what is behind.
+bool on_billboard(vec3 view, vec3 center) {
+	vec3 off = view - center;
+	if (billboard_half.x <= 0.0 || abs(off.z) >= BILLBOARD_THICKNESS || any(greaterThan(abs(off.xy), billboard_half))) {
+		return false;
+	}
+	vec2 uv = off.xy / (2.0 * billboard_half) * vec2(1.0, -1.0) + 0.5;
+	return textureLod(billboard_picture, uv, 0.0).a >= 0.5;
+}
+
 // The screen at a mip level, with four taps around the pixel so the low
 // levels don't show as blocks.
 vec3 blurred(vec2 uv, vec2 pixel, float level) {
@@ -158,6 +176,10 @@ void fragment() {
 		} else {
 			visible = card_amount(card, world, forward, right);
 			focus = visible;
+		}
+		if (on_billboard(view.xyz, (VIEW_MATRIX * vec4(billboard_center, 1.0)).xyz)) {
+			visible = 1.0;
+			focus = 1.0;
 		}
 		away = smoothstep(near_radius, near_radius + blur_near_tiles + 0.0001, length(ground - player_position));
 	}

@@ -89,8 +89,12 @@ var _swing_left := 0.0
 var _blink_time := 0.0
 var _arc: MeshInstance3D
 var _voice: AudioStreamPlayer
+## His steps, apart from the voice so they don't cut a swing or a cry short.
+var _feet: AudioStreamPlayer
 
 
+## Asked at each step what is underfoot (see level/floor_kind.gd); unset, grass.
+var floor_under: Callable
 ## True while he may look around with the stick although his controls are off.
 var aim_enabled := false
 ## Seconds he still stands before a walk of his own starts.
@@ -111,7 +115,12 @@ func _ready() -> void:
 	sword = Sword.new(combat_config)
 	_voice = AudioStreamPlayer.new()
 	_voice.name = "Voice"
+	_voice.bus = &"Sounds"
 	add_child(_voice)
+	_feet = AudioStreamPlayer.new()
+	_feet.name = "Feet"
+	_feet.bus = &"Sounds"
+	add_child(_feet)
 	_build_arc()
 	held_sword = HeldSword.new()
 	add_child(held_sword)
@@ -381,7 +390,8 @@ func _show_arc(progress := 1.0) -> void:
 	_arc.visible = true
 
 
-## A footstep noise every interval while walking; standing still is silent.
+## A footstep every interval while walking, heard by the player and by enemies;
+## standing still is silent.
 func _update_footsteps(delta: float) -> void:
 	if not _moving:
 		_step_time = 0.0
@@ -389,6 +399,10 @@ func _update_footsteps(delta: float) -> void:
 	_step_time += delta
 	if _step_time >= deer_config.footstep_noise_interval:
 		_step_time -= deer_config.footstep_noise_interval
+		var sound: String = "step_" + (floor_under.call(ground_position()) if floor_under.is_valid() else "grass")
+		_feet.stream = Sounds.stream(sound)
+		_feet.volume_db = Sounds.volume_db(sound, ConfigStore.sound)
+		_feet.play()
 		if noise_bus:
 			noise_bus.make_noise(ground_position(), deer_config.footstep_loudness, self)
 
