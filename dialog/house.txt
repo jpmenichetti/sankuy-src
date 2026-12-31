@@ -8,4 +8,5 @@ KALUNUYKI: Sleep, farmer. I'll watch. @spirit voice
 ULUN: No. You won't.
 # [night turn] he turns the sword until its eye faces the wall
 # the cone fades from gold to pale white; the room goes dark
+# [night sleep] he walks back to the bed and lies down to sleep; a short silence
 KALUNUYKI: ...Farmer? I can't see. Farmer? @spirit voice

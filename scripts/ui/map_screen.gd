@@ -1,5 +1,5 @@
 extends Control
-## The valley map: the picture, a grey fog over everything the story hasn't
+## The valley map: the picture, drifting clouds over everything the story hasn't
 ## lifted, the places Ulun knows by name, and a marker where he is. All of it
 ## is worked out from the story flags when the screen is built.
 
@@ -43,7 +43,7 @@ func setup(cfg: Resource, valley: RefCounted, story: RefCounted, terms: RefCount
 	var fog := FogLayer.new()
 	fog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.add_child(fog)
-	fog.show_fog(valley.clear_patches(story), cfg.fog_mask_size, _aspect, cfg.fog_color, cfg.fog_edge_softness)
+	fog.show_fog(valley.clear_patches(story), _aspect, cfg)
 	for place in valley.places(story):
 		_add_place(place, terms)
 	var area: Dictionary = valley.area_for_map(current_map)
@@ -88,7 +88,7 @@ func _add_picture(picture: String) -> void:
 
 func _add_place(place: Dictionary, terms: RefCounted) -> void:
 	var name_text: String = place["label"]
-	var icon_id := ""
+	var icon_id: String = place["icon"]
 	var emoji := "📍"
 	if place["term"] != "" and terms.terms.has(place["term"]):
 		var term: Dictionary = terms.terms[place["term"]]
@@ -153,5 +153,6 @@ func _layout() -> void:
 	for pin in _pins:
 		var node: Control = pin["node"]
 		var own := node.get_combined_minimum_size().max(node.size)
-		node.position = Vector2(pin["at"].x * fitted.x, pin["at"].y * fitted.y) - own * 0.5
+		var spot := Vector2(pin["at"].x * fitted.x, pin["at"].y * fitted.y) - own * 0.5
+		node.position = spot.clamp(Vector2.ZERO, (fitted - own).max(Vector2.ZERO))
 	_back.position = Vector2(margin, size.y - margin * 0.5 - _cfg.item_size - 12.0)

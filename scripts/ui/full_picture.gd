@@ -13,10 +13,12 @@ const KINDS := {
 	"memory": [MEMORY, "memory_children", ""],
 }
 const PHASES := {
-	"vision": ["grow", "open", "hold", "close", "sink"],
+	"vision": ["grow", "look", "open", "hold", "close", "sink"],
 	"memory": ["flare", "laughter", "focus", "hold", "pale", "fade"],
 }
 const RIVER_MASK := "vision_river_mask"
+## The serpent's eye the vision opens through; without it, plain green light.
+const EYE := "vision_eye"
 const MOST_POINTS := 16
 const RIVER_POINTS := 32
 const STREAM_POINTS := 32
@@ -66,6 +68,7 @@ func setup(kind: String, config: Resource) -> bool:
 		look.set_shader_parameter("green", config.scale_color)
 		_set_vision(look, shape)
 		_set_river(look, shape)
+		_set_eye(look)
 	else:
 		look.set_shader_parameter("has_picture", picture != null)
 		look.set_shader_parameter("faces", _padded(config.memory_faces))
@@ -117,7 +120,9 @@ func _show(at: String, share: float) -> void:
 	if _kind == "vision":
 		look["grow"] = eased if at == "grow" else 1.0 - eased if at == "sink" else 1.0
 		look["open"] = eased if at == "open" else 1.0 - eased if at == "close" else 1.0 if at == "hold" else 0.0
-		look["seconds"] = maxf(time - _seconds("grow") - _seconds("open") * 0.5, 0.0)
+		look["tight"] = 0.0 if at == "grow" else eased if at == "look" else 1.0
+		look["seconds"] = maxf(time - _seconds("grow") - _seconds("look") - _seconds("open") * 0.5, 0.0)
+		look["clock"] = time
 		modulate.a = 1.0
 	else:
 		look["cover"] = eased if at == "flare" else 1.0
@@ -168,6 +173,17 @@ static func river(config: Resource, shape: float) -> Dictionary:
 		joins.append(join)
 		arrivals.append(s * config.stream_stagger_seconds + config.stream_seconds)
 	return {"line": line, "joins": joins, "arrivals": arrivals, "speed": length / config.river_seconds}
+
+
+func _set_eye(look: ShaderMaterial) -> void:
+	var eye := _load(EYE)
+	look.set_shader_parameter("has_eye", eye != null)
+	if eye == null:
+		return
+	look.set_shader_parameter("eye", eye)
+	look.set_shader_parameter("eye_shape", eye.get_width() / float(eye.get_height()))
+	for field in ["eye_pupil", "eye_tighten", "eye_light"]:
+		look.set_shader_parameter(field, _config.get(field))
 
 
 ## Without the mask of its water the river stays as painted.

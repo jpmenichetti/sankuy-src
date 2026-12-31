@@ -48,6 +48,10 @@ extends "res://scripts/config/config_base.gd"
 @export var pale_open_seconds: float = 1.4
 ## With its eye to the wall, before the picture goes black.
 @export var dark_seconds: float = 3.0
+## Asleep in the dark, before the last line.
+@export var asleep_seconds: float = 1.5
+## After the last line, before the picture starts to go black.
+@export var unanswered_seconds: float = 2.0
 @export var black_fade_seconds: float = 2.5
 ## Black, before the game starts again.
 @export var black_seconds: float = 2.5
@@ -69,7 +73,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "bucket_reach_tiles", 0.0, 2.0)
 	_clamp_field(report, "drink_seconds", 0.1, 60.0)
 	_clamp_field(report, "drink_squash", 0.0, 0.5)
-	for field in ["pause_seconds", "lean_seconds", "lie_down_seconds", "turn_seconds", "gold_out_seconds", "pale_open_seconds", "dark_seconds", "black_fade_seconds", "black_seconds"]:
+	for field in ["pause_seconds", "lean_seconds", "lie_down_seconds", "turn_seconds", "gold_out_seconds", "pale_open_seconds", "dark_seconds", "asleep_seconds", "unanswered_seconds", "black_fade_seconds", "black_seconds"]:
 		_clamp_field(report, field, 0.0, 60.0)
 	_clamp_field(report, "thin_cone_share", 0.0, 1.0)
 	_clamp_field(report, "sword_lean_degrees", 0.0, 80.0)

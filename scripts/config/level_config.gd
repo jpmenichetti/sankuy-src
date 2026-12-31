@@ -282,9 +282,8 @@ extends "res://scripts/config/config_base.gd"
 ## The pale light in its crack.
 @export var seal_glow_color: Color = Color(0.7, 0.85, 0.8)
 @export var seal_glow_strength: float = 0.5
-## The light it throws into the room.
-@export var seal_light_energy: float = 2.5
-@export var seal_light_tiles: float = 9.0
+## The crack's line, as a share of its picture's width.
+@export var seal_glow_width: float = 0.03
 
 
 func clamp_values() -> Array[String]:

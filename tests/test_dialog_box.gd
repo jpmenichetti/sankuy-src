@@ -7,6 +7,7 @@ const Terms := preload("res://scripts/dialog/terms.gd")
 const TERMS := '{"terms": [' \
 	+ '{"id": "Ulun", "name": "Ulun", "icon": "🌱", "speaks": true},' \
 	+ '{"id": "Ñay", "name": "Ñay", "icon": "🌸", "speaks": true},' \
+	+ '{"id": "Nalmuy", "name": "Nalmuy", "icon": "🌾", "speaks": true},' \
 	+ '{"id": "Nilpauyki", "name": "Nilpauyki", "icon": "🗡️", "speaks": false}]}'
 
 
@@ -28,10 +29,10 @@ func _speaker(id: String) -> Dictionary:
 
 func test_a_line_shows_the_speaker_name_and_the_name_inside_the_text_after_its_icon() -> void:
 	var box := _box()
-	box.show_line(_speaker("ULUN"), _pieces("Morning, {Ñay}."))
+	box.show_line(_speaker("ULUN"), _pieces("Morning, {Nalmuy}."))
 	box.finish()
 	assert_eq(box.speaker_text(), "Ulun", "speaker name")
-	assert_eq(box.plain_text(), "Morning, 🌸 Ñay.", "icon before the name inside the text")
+	assert_eq(box.plain_text(), "Morning, 🌾 Nalmuy.", "icon before the name inside the text")
 	box.queue_free()
 
 
@@ -40,9 +41,9 @@ func test_a_speaker_with_a_picture_shows_it_and_one_without_shows_its_emoji() ->
 	box.show_line(_speaker("ULUN"), _pieces("Hi."))
 	assert_true(FileAccess.file_exists("res://assets/ui/icon_ulun.png"), "setup: the Ulun icon exists")
 	assert_true(box.speaker_icon_is_image(), "Ulun's icon is a picture")
-	box.show_line(_speaker("ÑAY"), _pieces("Hi."))
-	assert_false(box.speaker_icon_is_image(), "Ñay has no picture")
-	assert_eq(box.speaker_icon_emoji(), "🌸", "her emoji")
+	box.show_line(_speaker("NALMUY"), _pieces("Hi."))
+	assert_false(box.speaker_icon_is_image(), "Nalmuy has no picture")
+	assert_eq(box.speaker_icon_emoji(), "🌾", "the emoji")
 	box.queue_free()
 
 

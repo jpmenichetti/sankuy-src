@@ -231,3 +231,15 @@ func test_it_cannot_strike_or_be_struck_until_it_stands() -> void:
 	await _frames(ceili(ConfigStore.guardian.rise_step_seconds * 3.0 * 60.0))
 	assert_true(guardian.visuals.is_up(), "up")
 	await _stop(game)
+
+
+func test_the_seal_gives_no_light_and_shows_only_its_crack() -> void:
+	var game := await _in_the_room(HEALED)
+	var seal: Node = game.level_root.find_child("GreatSeal", true, false)
+	assert_eq(seal.find_children("*", "Light3D", true, false).size(), 0, "no lamp of its own")
+	var crack: MeshInstance3D = seal.get_node("Crack")
+	assert_true(crack.visible, "the crack is seen")
+	assert_eq(crack.material_override.get_shader_parameter("halo"), 0.0, "with no halo on the stone")
+	seal.open(0.0)
+	assert_false(crack.visible, "and gone once it opens")
+	await _stop(game)

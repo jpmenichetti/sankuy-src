@@ -31,11 +31,19 @@ extends "res://scripts/config/config_base.gd"
 @export var screen_margin: float = 48.0
 
 @export_group("Map")
-## Size of the fog mask picture, in pixels along its long side. Smaller is
-## softer and cheaper.
-@export var fog_mask_size: int = 192
+## Size of the mask of the open areas, in pixels along its long side.
+@export var fog_mask_size: int = 768
 ## How soft the fog's edge is (0.01 = hard, 0.5 = very soft).
 @export var fog_edge_softness: float = 0.25
+## How far the puffs of cloud reach into an open area, as a share of the map's
+## width. Keep it under half the streams' line_width in library/valley.json.
+@export var cloud_ragged: float = 0.012
+## The two layers of the cloud picture: each one's width as a share of the
+## map's, and how fast it drifts, in map widths a second.
+@export var cloud_size: float = 0.6
+@export var cloud_size_second: float = 0.43
+@export var cloud_speed: float = 0.004
+@export var cloud_speed_second: float = 0.007
 ## Size of the place icons, in pixels.
 @export var place_icon_size: int = 34
 ## Size of the marker showing where Ulun is, in pixels.
@@ -79,6 +87,11 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "screen_margin", 0.0, 300.0)
 	_clamp_field(report, "fog_mask_size", 16, 1024)
 	_clamp_field(report, "fog_edge_softness", 0.01, 0.5)
+	_clamp_field(report, "cloud_ragged", 0.001, 0.05)
+	_clamp_field(report, "cloud_size", 0.05, 4.0)
+	_clamp_field(report, "cloud_size_second", 0.05, 4.0)
+	_clamp_field(report, "cloud_speed", 0.0, 0.5)
+	_clamp_field(report, "cloud_speed_second", 0.0, 0.5)
 	_clamp_field(report, "place_icon_size", 8, 128)
 	_clamp_field(report, "marker_size", 8, 128)
 	_clamp_field(report, "list_share", 0.1, 0.6)

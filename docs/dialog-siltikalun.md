@@ -286,6 +286,7 @@ Three things to examine; the layout leads to the drawings last.
 🌱 ULUN: No. You won't.
 # he turns the sword until its eye faces the wall
 # the cone fades from gold to pale white; the room goes dark
+# he walks back to the bed and lies down to sleep; a short silence
 👁️ KALUNUYKI: ...Farmer? I can't see. Farmer?
 ```
 

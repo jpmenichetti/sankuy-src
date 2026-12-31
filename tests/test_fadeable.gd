@@ -117,3 +117,15 @@ func test_a_map_with_no_buildings_builds_as_before() -> void:
 	var root := Builder.build(grid, holder, ConfigStore.level, ConfigStore.vision, {}, companion)
 	assert_false(root.has_node("House"), "no house")
 	holder.queue_free()
+
+
+func test_the_wells_roof_never_fades_but_a_tree_crown_does() -> void:
+	var holder := Node3D.new()
+	tree.root.add_child(holder)
+	var grid := Grid.parse("....\n.O..\n..T.\n....", "w.txt")
+	var root := Builder.build(grid, holder, ConfigStore.level, ConfigStore.vision, {}, Companion.parse("{}", grid, "w.json"))
+	var fading := holder.get_tree().get_nodes_in_group(Fade.GROUP).filter(func(node: Node) -> bool: return root.is_ancestor_of(node))
+	assert_true(root.get_node("Well").get_node("Roof") != null, "the well has its roof")
+	assert_false(root.get_node("Well").get_node("Roof").is_in_group(Fade.GROUP), "which stays solid")
+	assert_true(not fading.is_empty(), "the crown still fades")
+	holder.queue_free()

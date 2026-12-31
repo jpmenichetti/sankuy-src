@@ -142,12 +142,60 @@ func test_a_strike_from_the_front_or_the_side_glances_off_the_open_crack() -> vo
 	assert_eq(brain.strikes, 1)
 
 
-func test_moving_the_lit_spot_shuts_the_crack_and_makes_it_turn() -> void:
+func _tick(seconds: float) -> void:
+	for i in ceili(seconds / FRAME):
+		brain.tick(FRAME)
+
+
+func test_once_turned_it_stays_wherever_the_light_goes() -> void:
 	_opened()
+	var held: Vector2 = brain.facing
+	for spot in [Vector2(6.5, 11), Vector2(0, 5), Vector2(6.5, 0)]:
+		brain.lit_spot = spot
+		_tick(1.0)
+		assert_true(brain.is_crack_open(), "open with the light at %s" % spot)
+		assert_eq(brain.facing, held)
+		assert_false(brain.is_grinding())
+
+
+func test_ulun_walking_all_around_it_does_not_turn_it() -> void:
+	_opened()
+	var held: Vector2 = brain.facing
+	for i in 120:
+		brain.prey = brain.position + Vector2.from_angle(TAU * i / 120.0) * 1.5
+		brain.tick(FRAME)
+	assert_eq(brain.facing, held)
+	assert_true(brain.is_crack_open())
+
+
+## Seconds after the light leaves at which the spot moves from east to south;
+## returns where it ends up facing.
+func _faces_after_the_spot_moves_at(moment: float) -> Vector2:
+	_start()
+	brain.lit = false
+	brain.lit_spot = Vector2(13, 5)
+	brain.prey = ulun
+	_tick(moment)
 	brain.lit_spot = Vector2(6.5, 11)
-	brain.tick(FRAME)
-	assert_false(brain.is_crack_open())
-	assert_true(brain.is_grinding(), "and it can be heard")
+	_tick(3.0)
+	assert_eq(brain.state, S.CRACK_OPEN)
+	return brain.facing
+
+
+func test_it_picks_the_spot_a_moment_after_the_light_leaves() -> void:
+	assert_true(_faces_after_the_spot_moves_at(0.2).angle_to(Vector2.DOWN) < 0.1, "still choosing")
+	assert_true(absf(_faces_after_the_spot_moves_at(0.5).angle_to(Vector2.RIGHT)) < 0.1, "already chosen")
+
+
+func test_light_that_comes_and_goes_makes_it_turn_once_to_the_new_spot() -> void:
+	_opened()
+	brain.lit = true
+	_tick(0.2)
+	brain.lit = false
+	brain.lit_spot = Vector2(0, 5)
+	_tick(3.0)
+	assert_eq(brain.state, S.CRACK_OPEN)
+	assert_true(absf(brain.facing.angle_to(Vector2.LEFT)) < 0.1, "faces %s" % brain.facing)
 
 
 func test_it_notices_the_light_after_its_reaction_time() -> void:

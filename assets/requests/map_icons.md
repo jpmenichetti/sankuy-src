@@ -1,5 +1,5 @@
 # Asset request: map_icons
-Status: requested           # requested / received / done
+Status: done               # requested / received / done
 Kind: ui                    # character / texture / ui / illustration
 Used in: M5d (the places on the map; three of them also show in the dialog)
 Files to save in assets/incoming/:

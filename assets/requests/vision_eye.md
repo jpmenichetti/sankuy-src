@@ -1,5 +1,5 @@
 # Asset request: vision_eye
-Status: requested           # requested / received / done
+Status: done               # requested / received / done
 Kind: illustration          # character / texture / ui / illustration
 Used in: M5d (the serpent's eye that opens onto the valley in the vision)
 Files to save in assets/incoming/:

@@ -1,8 +1,9 @@
 extends Node
 ## The last image of the chapter, in Ulun's house at night. Runs the scene's
-## `[night lean]`, `[night lie_down]`, `[night get_up]` and `[night turn]`: he
-## leans the sword by the door, lies down in its light, gets up again and turns
-## its eye to the wall. After the scene the picture goes black and the game starts again.
+## `[night lean]`, `[night lie_down]`, `[night get_up]`, `[night turn]` and
+## `[night sleep]`: he leans the sword by the door, lies down in its light, gets
+## up again, turns its eye to the wall and goes back to sleep. After the scene
+## the picture goes black and the game starts again.
 ## Times are in config/home.tres.
 
 const LeaningSword := preload("res://scripts/props/leaning_sword.gd")
@@ -93,6 +94,11 @@ func act(part: String, done: Callable) -> bool:
 			_do(home.pale_open_seconds, func(share: float) -> void:
 				game.vision.width_share = smoothstep(0.0, 1.0, share))
 			_do(home.dark_seconds, Callable())
+		"sleep":
+			_walk([_entry["bedside"]])
+			_do(0.0, func(_share: float) -> void: _set_lying(true))
+			_do(home.lie_down_seconds, Callable())
+			_do(home.asleep_seconds, Callable())
 		_:
 			return false
 	_done = done
@@ -168,6 +174,8 @@ func _on_scene_finished(scene: String) -> void:
 	game._hold("night", true)
 	var home: Resource = ConfigStore.home
 	_fade = create_tween()
+	# Nobody answers the last line.
+	_fade.tween_interval(home.unanswered_seconds)
 	_fade.tween_property(game._fade, "color:a", 1.0, home.black_fade_seconds)
 	_fade.tween_interval(home.black_seconds)
 	_fade.tween_callback(func() -> void:

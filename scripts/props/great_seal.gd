@@ -6,7 +6,8 @@ extends StaticBody3D
 
 const STONE_TEXTURE := "res://assets/textures/stone_wall.png"
 const CRACK_SHADER := preload("res://scripts/props/crack_glow.gdshader")
-## Its crack is drawn after the dimming, so it shows from across the room.
+## Its crack is drawn after the dimming, so it shows from across the room. It
+## lights nothing.
 const GLOW_PRIORITY := 9
 ## Down the middle of the disc, as [height share, how far to the side].
 const CRACK := [Vector2(1.0, 0.03), Vector2(0.74, -0.07), Vector2(0.5, 0.06), Vector2(0.22, -0.05), Vector2(-0.1, 0.08), Vector2(-0.45, -0.04), Vector2(-0.8, 0.05), Vector2(-1.0, 0.0)]
@@ -21,7 +22,6 @@ var carving: Node3D
 
 var _halves: Array[Node3D] = []
 var _glow: MeshInstance3D
-var _light: OmniLight3D
 var _tall := 1.0
 
 
@@ -54,20 +54,15 @@ func setup(low: Vector2i, high: Vector2i, level: Resource, layers: int, wall_hei
 	var light := ShaderMaterial.new()
 	light.shader = CRACK_SHADER
 	light.render_priority = GLOW_PRIORITY
-	light.set_shader_parameter("line_width", 0.05)
+	light.set_shader_parameter("line_width", level.seal_glow_width)
+	light.set_shader_parameter("halo", 0.0)
 	light.set_shader_parameter("glow_color", level.seal_glow_color)
 	light.set_shader_parameter("strength", level.seal_glow_strength)
 	_glow.material_override = light
 	_glow.position = Vector3(0.35, _tall / 2.0, 0.0)
 	_glow.rotation.y = PI / 2.0
+	_glow.name = "Crack"
 	add_child(_glow)
-	_light = OmniLight3D.new()
-	_light.light_color = level.seal_glow_color
-	_light.light_energy = level.seal_light_energy
-	_light.omni_range = level.seal_light_tiles
-	_light.shadow_enabled = false
-	_light.position = Vector3(1.6, 1.4, 0.0)
-	add_child(_light)
 
 
 ## How high the middle of the disc is, for the carving on it.
@@ -92,7 +87,6 @@ func open(seconds: float) -> void:
 		return
 	is_open = true
 	_glow.visible = false
-	_light.visible = false
 	if seconds <= 0.0 or not is_inside_tree():
 		_finish()
 		return
