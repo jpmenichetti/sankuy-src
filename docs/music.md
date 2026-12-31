@@ -3,7 +3,7 @@
 *Started 2026-12-27 · Status: the palette, the 🏡 Sankan theme and the flute sound are approved by Juan Pablo (2026-12-26 and 27). He listened to the first version on 2026-12-27: the sounds are good, but the strings' short arpeggios still felt oriental, so they are now strummed (rule 4), which he approved the same day. The Act 3 music is a proposal.*
 
 **For Claude Code**
-- This file is the reference for music and sound. M6 builds the music system, the first chapter's music and the sound effects. M7 adds the landing screen and the comic. Act 2 and Act 3 pieces wait for their milestones.
+- This file is the reference for music and sound. M6b builds the music system, the first chapter's music and the sound effects. M7 adds the landing screen and the comic. Act 2 and Act 3 pieces wait for their milestones.
 - The music is ready in `assets/audio/music/`. Don't compose or replace pieces: ask for changes, or change the score (section 6).
 - Volumes, fade times and which piece plays where live in `config/` or a data file, never in code.
 
@@ -37,7 +37,7 @@
 
 "Second" is a separate layer with the same length as the main one. Both always play together, and the game fades the second in and out.
 
-### First chapter (M6)
+### First chapter (M6b)
 | Piece | Where | Second layer |
 |---|---|---|
 | `sankan` | Farm, 🏡 Sankan, the river, the way home | 👁️ Kalunuyki's pipe: gold cone only |
@@ -87,7 +87,7 @@ The later guardians reuse `guardian` until their own milestones.
 
 The colors scene, up to "Now the stair", has no music.
 
-## 4. How the game plays it (M6)
+## 4. How the game plays it (M6b)
 
 - Layers of one piece start together and stay in step (in Godot, `AudioStreamSynchronized`). Only their volume changes.
 - The second layer fades with the cone's color, over the same time.
@@ -105,13 +105,15 @@ The colors scene, up to "Now the stair", has no music.
 - [ ] A deer behind the player can be located by ear with music on.
 - [ ] Music and sounds have separate volumes, and the settings are remembered.
 
-## 5. Sound effects to generate (M6 and M7)
+## 5. Sound effects to generate (M6b and M7)
 
 **Juan Pablo's part.** Paste each prompt into Stable Audio with the length shown, and save the best result in the `audio` folder next to the repo, with the exact name. Claude Code trims it, evens the volume and copies it to `assets/audio/`. The game already prefers a file there over its built-in sound.
 
 `text_tick` and `ulun_hurt` stay as they are, unless they bother you in the playtest.
 
-### For M6
+### For M6b (24 sounds)
+The deer's hoof is already recorded (`audio/ready/`).
+
 | File | Length | Prompt |
 |---|---|---|
 | `deer_hoof.wav` | 2 s | `Sound effect: one single deer hoof step on dry forest soil and dead leaves. Close, dry, natural recording. No music, no voices.` |
@@ -134,6 +136,12 @@ The colors scene, up to "Now the stair", has no music.
 | `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
 | `stream_loop.wav` | 30 s | `Ambient recording: a small slow stream running through a quiet wood, steady, no birds, no wind. No music, constant level, suitable for looping.` |
 | `wood_wind_loop.wav` (its stand-in sounded like a second river, so the wood doesn't play it; once the recording exists, add it to `ambience` in `levels/wood.json`) | 45 s | `Ambient recording: a dead, windless grey forest, very faint low air, an occasional distant creak of a dry branch. No birds, no music, constant level, suitable for looping.` |
+| `laughter.wav` | 5 s | `Sound effect: a small group of about ten young children laughing together, happy and natural, close, in a stone room with a short echo. No words, no adults, no music.` |
+| `statue_scrape.wav` | 3 s | `Sound effect: several stone statues move slightly at the same time, short dry scrape of stone on stone, then silence. Large stone room, behind the listener. No music, no voices.` |
+| `heart_chime.wav` | 3 s | `Sound effect: one small, warm, soft chime, like a tiny clay bell, with a gentle fade. Close and quiet. One single note, no melody, no music.` |
+| `heart_tick.wav` | 1 s | `Sound effect: one very short, soft, warm wooden tap with a faint clay ring. Close, dry. One single tap, no music.` |
+
+**Note for Claude Code:** `cue_heart_chest` and `cue_rest` cover the same moments as `heart_chime` and `heart_tick`. Don't play both on top of each other at full volume: try the cue with the quiet tick, and ask Juan Pablo. `heart_chime` is also heard when Ulun takes the 💠 scale.
 
 ### For M7
 | File | Length | Prompt |
