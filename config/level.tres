@@ -144,5 +144,4 @@ seal_color = Color(0.62, 0.62, 0.58, 1)
 seal_carving_tiles = 1.0
 seal_glow_color = Color(0.7, 0.85, 0.8, 1)
 seal_glow_strength = 0.5
-seal_light_energy = 2.5
-seal_light_tiles = 9.0
+seal_glow_width = 0.03
