@@ -52,10 +52,7 @@ func _process(delta: float) -> void:
 
 
 func card() -> Dictionary:
-	var out: Dictionary = _visuals.card()
-	if not out.is_empty() and has_meta(PeopleReveal.LIT_META):
-		out["lit"] = true
-	return out
+	return _visuals.card()
 
 
 func ground_position() -> Vector2:

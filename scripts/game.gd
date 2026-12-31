@@ -1185,6 +1185,8 @@ func _play_pending_start_scene() -> void:
 	var wait := 0.0
 	if companion.start_look != null:
 		ulun.look.snap(_toward(companion.start_look))
+		# Held, so a resting mouse pointer can't turn him during the wait.
+		ulun.look_toward(Grid.world_position(companion.start_look))
 		_opening = Opening.new()
 		_opening.name = "Opening"
 		_opening.vision = vision
@@ -1200,6 +1202,7 @@ func _on_walk_finished() -> void:
 		return
 	_walking_in = false
 	_end_opening()
+	ulun.stop_looking()
 	_play_start_scene(_walk_scene)
 
 

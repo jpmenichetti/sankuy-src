@@ -73,7 +73,6 @@ static func soft_copy(texture: Texture2D, pixels: int) -> Texture2D:
 	if image.is_compressed():
 		image.decompress()
 	image.convert(Image.FORMAT_RGBA8)
-	image.fix_alpha_edges()
 	var rows := mini(pixels, image.get_height())
 	var columns := maxi(roundi(float(image.get_width()) * rows / image.get_height()), 1)
 	image.resize(columns, rows, Image.INTERPOLATE_TRILINEAR)

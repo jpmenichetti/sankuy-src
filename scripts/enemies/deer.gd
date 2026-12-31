@@ -107,10 +107,7 @@ func sight_points(from: Vector2) -> Array[Vector2]:
 
 ## The picture as the dimming and the reveal pass see it.
 func card() -> Dictionary:
-	var out: Dictionary = visuals.card()
-	if not out.is_empty() and has_meta(PeopleReveal.LIT_META):
-		out["lit"] = true
-	return out
+	return visuals.card()
 
 
 func person_sprite() -> SpriteBase3D:

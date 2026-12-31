@@ -4,6 +4,10 @@ extends "res://tests/test_case.gd"
 
 const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const PersonPicture := preload("res://systems/vision/person_picture.gd")
+const VisionSystem := preload("res://systems/vision/vision_system.gd")
+const DrinkingDeer := preload("res://scripts/props/drinking_deer.gd")
+const DeerScene := preload("res://scenes/deer.tscn")
+const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const Visibility := preload("res://systems/vision/visibility.gd")
 const RayFan := preload("res://systems/vision/ray_fan.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
@@ -30,7 +34,10 @@ class Sight extends Node:
 	var visibility: RefCounted
 	var vision: Resource
 
-	func current_dimming() -> float:
+	func cone_values(seen: RefCounted, config: Resource) -> Dictionary:
+		return VisionSystem.cone_values(seen, config)
+
+	func outside_dimming() -> float:
 		return 0.25
 
 
@@ -138,7 +145,7 @@ func test_villagers_are_people_left_clear_by_the_dimming() -> void:
 	assert_true(villagers.size() > 0, "the village has people")
 	for villager in villagers:
 		assert_false(villager.is_in_group("enemies"), "never an enemy")
-		var card: Dictionary = villager.card()
+		var card: Dictionary = VisionSystem.card_of(villager)
 		if card.is_empty():
 			continue
 		assert_eq(card.get("lit"), true, "the dimming leaves %s to their own picture" % villager.name)
@@ -146,3 +153,23 @@ func test_villagers_are_people_left_clear_by_the_dimming() -> void:
 	game.queue_free()
 	MessageOverlay.clear_all()
 	await tree.process_frame
+
+
+func test_a_healed_deer_is_a_person_until_its_herd_leaves() -> void:
+	var deer: Node = DeerScene.instantiate()
+	tree.root.add_child(deer)
+	assert_false(deer.is_in_group(PeopleReveal.GROUP), "a poisoned deer is an enemy")
+	deer.show_healed()
+	assert_true(deer.is_in_group(PeopleReveal.GROUP), "healed, it is a person")
+	deer.set_presence(0.0)
+	assert_eq(deer.visuals.reveal_state, EnemyReveal.HIDDEN, "not there")
+	deer.set_presence(1.0)
+	assert_eq(deer.visuals.reveal_state, EnemyReveal.SHOWN, "there")
+	deer.set_reveal(EnemyReveal.HIDDEN)
+	assert_false(deer.is_in_group(PeopleReveal.GROUP), "a herd that left is not brought back")
+	deer.free()
+	var drinking := DrinkingDeer.new()
+	drinking.setup({"cell": Vector2i(1, 1), "faces": Vector2i(2, 1), "look": ""}, 0)
+	tree.root.add_child(drinking)
+	assert_true(drinking.is_in_group(PeopleReveal.GROUP), "the deer at the water is one too")
+	drinking.free()

@@ -9,6 +9,7 @@ const Visibility := preload("res://systems/vision/visibility.gd")
 const RayFan := preload("res://systems/vision/ray_fan.gd")
 const PhysicsCaster := preload("res://systems/vision/physics_caster.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
+const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 
 ## Emitted after every scan with the new Visibility.
 signal visibility_updated(visibility: RefCounted)
@@ -143,19 +144,46 @@ func refresh(caster: Object = null) -> void:
 	visibility_updated.emit(visibility)
 
 
+## The dimming the world outside the cone is drawn with, the opening's black included.
+func outside_dimming() -> float:
+	return lerpf(current_dimming(), 1.0, blackout)
+
+
+## The cone as every shader that draws its edge takes it, so the world and the
+## people stay in step.
+static func cone_values(seen: RefCounted, config: Resource) -> Dictionary:
+	return {
+		"player_position": seen.origin,
+		"facing": seen.facing,
+		"half_angle": seen.half_angle,
+		"cone_range": seen.range_tiles,
+		"near_radius": seen.near_radius,
+		"edge_softness": config.edge_softness_tiles,
+		"angle_softness": deg_to_rad(config.angle_softness_degrees),
+		"card_angle_softness": deg_to_rad(config.card_angle_softness_degrees),
+		"card_edge_softness": config.card_edge_softness_tiles,
+		"card_edge_curve": config.card_edge_curve,
+	}
+
+
+## A node's card. A person's own shaders draw the cone's edge, so the dimming
+## leaves it clear.
+static func card_of(node: Node) -> Dictionary:
+	var card: Dictionary = node.card()
+	if not card.is_empty() and node.has_meta(PeopleReveal.LIT_META):
+		card["lit"] = true
+	return card
+
+
 func _push_uniforms() -> void:
 	if post_material == null:
 		return
 	var m := post_material
-	m.set_shader_parameter("player_position", visibility.origin)
-	m.set_shader_parameter("facing", visibility.facing)
-	m.set_shader_parameter("half_angle", visibility.half_angle)
-	m.set_shader_parameter("cone_range", visibility.range_tiles)
-	m.set_shader_parameter("near_radius", visibility.near_radius)
+	var cone := cone_values(visibility, vision)
+	for key in cone:
+		m.set_shader_parameter(key, cone[key])
 	m.set_shader_parameter("wall_bleed", visibility.wall_bleed)
-	m.set_shader_parameter("edge_softness", vision.edge_softness_tiles)
-	m.set_shader_parameter("angle_softness", deg_to_rad(vision.angle_softness_degrees))
-	m.set_shader_parameter("dimming", lerpf(current_dimming(), 1.0, blackout))
+	m.set_shader_parameter("dimming", outside_dimming())
 	m.set_shader_parameter("desaturation", vision.desaturation)
 	m.set_shader_parameter("paleness", _paleness * (1.0 - blackout))
 	m.set_shader_parameter("pale_tone", vision.pale_outside_color)
@@ -192,7 +220,7 @@ func _push_cards() -> void:
 	for node in get_tree().get_nodes_in_group(LightCard.GROUP):
 		if not node.is_visible_in_tree():
 			continue
-		var card: Dictionary = node.card()
+		var card := card_of(node)
 		if card.is_empty() or not card.get("drawn", true):
 			continue
 		if card.has("sprite"):
@@ -216,9 +244,6 @@ func _push_cards() -> void:
 	m.set_shader_parameter("card_count", kept.size())
 	m.set_shader_parameter("card_feet", _card_feet)
 	m.set_shader_parameter("card_walls", _card_walls)
-	m.set_shader_parameter("card_angle_softness", deg_to_rad(vision.card_angle_softness_degrees))
-	m.set_shader_parameter("card_edge_softness", vision.card_edge_softness_tiles)
-	m.set_shader_parameter("card_edge_curve", vision.card_edge_curve)
 
 
 ## Cards follow the drawn frame, not the physics tick: a fast character is

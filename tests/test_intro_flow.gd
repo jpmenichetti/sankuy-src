@@ -96,6 +96,10 @@ func test_the_game_opens_at_his_door_looking_away_from_nay() -> void:
 	assert_true(game.vision.openness < 0.5 and game.vision.blackout > 0.5, "the screen is black and the eye shut")
 	assert_false(game.ulun.controls_enabled, "he can't be steered meanwhile")
 	assert_false(game.runner.is_playing(), "no line yet")
+	await _wait(0.3)
+	var held: Vector3 = Grid.world_position(game.companion.start_look) - game.ulun.global_position
+	var looking := Vector2(game.ulun.look_direction().x, game.ulun.look_direction().z)
+	assert_true(looking.dot(Vector2(held.x, held.z).normalized()) > 0.95, "toward start_look, whatever the pointer does")
 	for i in 600:
 		if game.runner.is_playing():
 			break
@@ -109,7 +113,9 @@ func test_the_game_opens_at_his_door_looking_away_from_nay() -> void:
 	var look := Vector2(game.ulun.look_direction().x, game.ulun.look_direction().z)
 	assert_true(look.dot(toward) < 0.5, "he looks away from Ñay")
 	assert_eq(game.people.presence_of(nay), 0.0, "and she is only heard")
-	_read_through(game)
+	while game.runner.is_playing():
+		assert_false(game.story.has("met:Ñay"), "so no icon flies in from her")
+		game.runner.interact()
 	assert_false(game.runner.is_playing(), "the scene ended")
 	await tree.physics_frame
 	assert_false(game.runner.is_playing(), "no talk starts by itself after it")

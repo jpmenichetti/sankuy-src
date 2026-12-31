@@ -8,7 +8,7 @@ extends Node
 ## set_presence(share). `talking` and `id` are read when they have them.
 
 const GROUP := "people"
-## A card that carries this meta is left clear by the dimming, because the
+## The dimming leaves the card of a node with this meta clear, because the
 ## person's own shaders draw the cone's edge across it.
 const LIT_META := "people_lit"
 
@@ -93,18 +93,8 @@ func _in_reach(visibility: RefCounted, ground: Vector2, half: float, right: Vect
 
 
 func _values(visibility: RefCounted, ground: Vector2, half: float, right: Vector2, presence: float, forced: bool) -> Dictionary:
-	var vision: Resource = vision_system.vision
-	return {
-		"player_position": visibility.origin,
-		"facing": visibility.facing,
-		"half_angle": visibility.half_angle,
-		"cone_range": visibility.range_tiles,
-		"near_radius": visibility.near_radius,
-		"edge_softness": vision.edge_softness_tiles,
-		"angle_softness": deg_to_rad(vision.angle_softness_degrees),
-		"card_angle_softness": deg_to_rad(vision.card_angle_softness_degrees),
-		"card_edge_softness": vision.card_edge_softness_tiles,
-		"card_edge_curve": vision.card_edge_curve,
+	var values: Dictionary = vision_system.cone_values(visibility, vision_system.vision)
+	values.merge({
 		"feet": ground,
 		"half_width": half,
 		"walls": visibility.card_walls(ground, half, right),
@@ -113,5 +103,6 @@ func _values(visibility: RefCounted, ground: Vector2, half: float, right: Vector
 		"opacity": config.people_soft_opacity,
 		"paleness": config.people_paleness,
 		"pale_tone": config.pale_outside_color,
-		"dimming": vision_system.current_dimming(),
-	}
+		"dimming": vision_system.outside_dimming(),
+	})
+	return values

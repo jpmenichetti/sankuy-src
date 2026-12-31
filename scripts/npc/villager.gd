@@ -167,8 +167,7 @@ func _process(delta: float) -> void:
 ## The picture as the dimming sees it, or {} for the stand-in.
 func card() -> Dictionary:
 	var out := LightCard.from_sprite(_sprite) if _sprite else {}
-	if not out.is_empty() and has_meta(PeopleReveal.LIT_META):
-		out["lit"] = true
+	if not out.is_empty():
 		out["drawn"] = _sprite.visible
 	return out
 

@@ -92,5 +92,38 @@ func test_each_speaker_pops_once_and_not_while_unseen() -> void:
 	await _stop(game)
 
 
+func test_kalunuykis_icon_starts_at_the_swords_eye() -> void:
+	var game := await _game()
+	game.story.set_flag("has_sword")
+	game.runner.play("ruins_guide")
+	for i in 20:
+		if game.runner.current_speaker == "Kalunuyki":
+			break
+		game.runner.interact()
+	assert_eq(game.runner.current_speaker, "Kalunuyki", "the guardian speaks")
+	var pop: Node = game.get_node("Hud/IconPop")
+	assert_almost(pop.from.call().distance_to(game.camera.unproject_position(game.ulun.eye_spot())), 0.0, 0.1, "from the eye")
+	await _stop(game)
+
+
+func test_the_game_keeps_the_one_he_follows_there() -> void:
+	MessageOverlay.clear_all()
+	var game: Node = load("res://scenes/game.tscn").instantiate()
+	game.level_name = "river"
+	tree.root.add_child(game)
+	await tree.physics_frame
+	# He is only placed at the river when it loads with the flag set.
+	game.story.set_flag("seen:village_kalnal_after")
+	game.load_map("river")
+	await _wait(0.2)
+	assert_eq(game.people.followed_id, "Kalnal", "the one the objective follows")
+	var kalnal := _villager("Kalnal")
+	game.runner.skip()
+	game.ulun.teleport(kalnal.global_position + Vector3(-30.0, 0.0, 0.0))
+	await _wait(0.5)
+	assert_eq(game.people.presence_of(kalnal), 1.0, "never vanishes while followed")
+	await _stop(game)
+
+
 func test_the_speakers_icon_is_larger_than_the_icons_in_the_text() -> void:
 	assert_true(ConfigStore.dialog.speaker_icon_size >= ConfigStore.dialog.icon_size * 1.4, "about one and a half times")
