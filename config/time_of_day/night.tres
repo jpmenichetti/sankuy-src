@@ -15,6 +15,7 @@ sun_energy = 0.12
 sun_height_degrees = 50.0
 sun_direction_degrees = 30.0
 dimming = 0.85
+paleness = 0.0
 cone_range_tiles = 6.0
 carried_light_energy = 1.2
 carried_light_color = Color(0.95, 0.9, 0.8, 1)

@@ -1,6 +1,7 @@
 extends Node
 ## Test-only keys for playtests, on only while dev_tools_enabled is true in
 ## config/debug.tres:
+##   F4 (debug_blur)              tries the next blur strength outside the cone
 ##   F5 (debug_reload)            reloads the config and dialog files while the game runs
 ##   F6 (debug_next_map)          jumps to the next map in dev_maps
 ##   F7 (debug_toggle_sword)      gives or takes away the sword
@@ -18,6 +19,8 @@ signal sword_toggled
 signal next_part_requested
 ## F9 was pressed: the game opens the shrine.
 signal shrine_requested
+## F4 was pressed: the game tries the next blur strength.
+signal blur_requested
 
 var gold_preview := false
 ## Where configs come from and where messages go. Tests swap these.
@@ -46,6 +49,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		next_part()
 	elif event.is_action_pressed("debug_shrine"):
 		start_in_shrine()
+	elif event.is_action_pressed("debug_blur"):
+		next_blur()
 
 
 ## Reloads the configs and the dialog files and shows the report. Does
@@ -96,6 +101,14 @@ func start_in_shrine() -> bool:
 	if not store.debug.dev_tools_enabled:
 		return false
 	shrine_requested.emit()
+	return true
+
+
+## Asks the game for the next blur strength. Does nothing with dev tools off.
+func next_blur() -> bool:
+	if not store.debug.dev_tools_enabled:
+		return false
+	blur_requested.emit()
 	return true
 
 

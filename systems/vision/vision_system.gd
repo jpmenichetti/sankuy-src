@@ -26,6 +26,9 @@ var _gold := false
 ## Below zero means "use vision.tres".
 var _dimming_override := -1.0
 var _range_override := -1.0
+var _paleness := 0.0
+## A blur strength tried with the dev key; below zero uses the config's.
+var _blur_preview := -1
 ## Narrows the cone below its width, down to nothing at 0.
 var width_share := 1.0
 ## How many scales widen the cone (each by the config's step).
@@ -62,15 +65,18 @@ func is_gold() -> bool:
 	return _gold and _mix >= 0.999
 
 
-## Replaces the dimming and the cone's reach until clear_overrides().
-func set_overrides(dimming: float, cone_range: float) -> void:
+## Replaces the dimming and the cone's reach, and pales the unseen world,
+## until clear_overrides().
+func set_overrides(dimming: float, cone_range: float, paleness := 0.0) -> void:
 	_dimming_override = dimming
 	_range_override = cone_range
+	_paleness = paleness
 
 
 func clear_overrides() -> void:
 	_dimming_override = -1.0
 	_range_override = -1.0
+	_paleness = 0.0
 
 
 ## How wide the cone is when fully open, in degrees.
@@ -91,6 +97,26 @@ func shown_angle() -> float:
 ## The dimming outside the cone right now.
 func current_dimming() -> float:
 	return vision.dimming if _dimming_override < 0.0 else _dimming_override
+
+
+const BLUR_NAMES: Array[String] = ["soft", "medium", "strong"]
+
+
+## The blur strength in use: 0 soft, 1 medium, 2 strong.
+func blur_strength() -> int:
+	return vision.blur_strength if _blur_preview < 0 else _blur_preview
+
+
+## Tries the next blur strength and returns its name.
+func cycle_blur() -> String:
+	_blur_preview = (blur_strength() + 1) % BLUR_NAMES.size()
+	_push_uniforms()
+	return BLUR_NAMES[_blur_preview]
+
+
+## The screen mip level the unseen world is blurred to.
+func blur_level() -> float:
+	return [vision.blur_soft_level, vision.blur_medium_level, vision.blur_strong_level][blur_strength()]
 
 
 ## Moves the cone color toward its goal. Called every physics frame.
@@ -129,6 +155,13 @@ func _push_uniforms() -> void:
 	m.set_shader_parameter("angle_softness", deg_to_rad(vision.angle_softness_degrees))
 	m.set_shader_parameter("dimming", current_dimming())
 	m.set_shader_parameter("desaturation", vision.desaturation)
+	m.set_shader_parameter("paleness", _paleness)
+	m.set_shader_parameter("pale_tone", vision.pale_outside_color)
+	m.set_shader_parameter("blur_level", blur_level())
+	m.set_shader_parameter("blur_near_share", vision.blur_near_share)
+	m.set_shader_parameter("blur_near_tiles", vision.blur_near_tiles)
+	m.set_shader_parameter("blur_edge_tiles", vision.blur_edge_tiles)
+	m.set_shader_parameter("blur_edge_angle", deg_to_rad(vision.blur_edge_degrees))
 	m.set_shader_parameter("cone_color", Vector3(cone_color.r, cone_color.g, cone_color.b))
 	m.set_shader_parameter("tint_strength", vision.tint_strength)
 	m.set_shader_parameter("ray_count", visibility.ray_count())

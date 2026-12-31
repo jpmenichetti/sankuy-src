@@ -4,10 +4,10 @@ render_mode unshaded, fog_disabled;
 // each pixel the shader finds its spot on the ground from the depth texture
 // and decides whether that spot is inside the clear area (the cone cut by
 // obstacles, plus a small circle around the player). Inside it tints the
-// scene; outside it dims and drains the color. All values are pushed in by
+// scene; outside it blurs, dims, pales and drains the color. All values are pushed in by
 // vision_system.gd from config/vision.tres; the defaults here are fallbacks.
 
-uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;
+uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 
 uniform vec2 player_position = vec2(0.0);
@@ -20,6 +20,18 @@ uniform float edge_softness = 0.3;
 uniform float angle_softness = 0.07;
 uniform float dimming = 0.6;
 uniform float desaturation = 0.6;
+// How far out of focus the unseen world is, as a mip level of the screen (0 =
+// sharp). Close to Ulun it is a share of that, so no bright halo forms around
+// him, and it grows to the full level over blur_near_tiles.
+uniform float blur_level = 2.0;
+uniform float blur_near_share = 0.35;
+uniform float blur_near_tiles = 3.0;
+// Focus is lost over a wider band than the tint's edge.
+uniform float blur_edge_tiles = 1.5;
+uniform float blur_edge_angle = 0.21;
+// How far the unseen world is lifted toward a pale tone.
+uniform float paleness = 0.0;
+uniform vec3 pale_tone : source_color = vec3(0.78, 0.8, 0.84);
 uniform vec3 cone_color = vec3(0.85, 0.92, 1.0);
 uniform float tint_strength = 0.25;
 uniform int ray_count = 3;
@@ -52,13 +64,15 @@ void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
 
-float visible_amount(vec2 ground) {
+// How much of the ground point is seen. `extra_tiles` and `extra_angle` move
+// the edges outward and soften them by as much.
+float visible_amount(vec2 ground, float extra_tiles, float extra_angle) {
 	vec2 rel = ground - player_position;
 	float d = length(rel);
-	float near_visible = 1.0 - smoothstep(max(near_radius - edge_softness, 0.0), near_radius, d);
+	float near_visible = 1.0 - smoothstep(max(near_radius - edge_softness, 0.0), near_radius + extra_tiles + 0.0001, d);
 	float a = atan(rel.y, rel.x) - facing;
 	a = mod(a + PI, TAU) - PI;
-	float in_angle = 1.0 - smoothstep(max(half_angle - angle_softness, 0.0), half_angle, abs(a));
+	float in_angle = 1.0 - smoothstep(max(half_angle - angle_softness, 0.0), half_angle + extra_angle + 0.0001, abs(a));
 	float t = clamp((a + half_angle) / (2.0 * half_angle), 0.0, 1.0) * float(ray_count - 1);
 	int i0 = int(floor(t));
 	int i1 = min(i0 + 1, ray_count - 1);
@@ -67,7 +81,7 @@ float visible_amount(vec2 ground) {
 		ray_distance += wall_bleed;
 	}
 	float edge = min(ray_distance, cone_range + wall_bleed);
-	float in_range = 1.0 - smoothstep(max(edge - edge_softness, 0.0), edge, d);
+	float in_range = 1.0 - smoothstep(max(edge - edge_softness, 0.0), edge + extra_tiles + 0.0001, d);
 	return max(in_angle * in_range, near_visible);
 }
 
@@ -103,10 +117,26 @@ float card_amount(int i, vec3 world, vec3 view_dir, vec2 right) {
 	return max(pow(in_angle * in_range, card_edge_curve) * wall, near_visible);
 }
 
+// The screen at a mip level, with four taps around the pixel so the low
+// levels don't show as blocks.
+vec3 blurred(vec2 uv, vec2 pixel, float level) {
+	if (level <= 0.0) {
+		return textureLod(screen_texture, uv, 0.0).rgb;
+	}
+	vec2 reach = pixel * exp2(level) * 0.5;
+	vec3 sum = textureLod(screen_texture, uv, level).rgb * 2.0;
+	sum += textureLod(screen_texture, uv + reach, level).rgb;
+	sum += textureLod(screen_texture, uv - reach, level).rgb;
+	sum += textureLod(screen_texture, uv + vec2(reach.x, -reach.y), level).rgb;
+	sum += textureLod(screen_texture, uv + vec2(-reach.x, reach.y), level).rgb;
+	return sum / 6.0;
+}
+
 void fragment() {
 	float depth = texture(depth_texture, SCREEN_UV).x;
-	vec3 color = texture(screen_texture, SCREEN_UV).rgb;
 	float visible = 0.0;
+	float focus = 0.0;
+	float away = 1.0;
 	// The camera looks along its own -z.
 	vec3 forward = -normalize(INV_VIEW_MATRIX[2].xyz);
 	if (depth > 0.0) {
@@ -129,10 +159,21 @@ void fragment() {
 			}
 			ground = snap_solids ? floor(inside) + 0.5 : inside;
 		}
-		visible = card < 0 ? visible_amount(ground) : card_amount(card, world, forward, right);
+		if (card < 0) {
+			visible = visible_amount(ground, 0.0, 0.0);
+			focus = visible_amount(ground, blur_edge_tiles, blur_edge_angle);
+		} else {
+			visible = card_amount(card, world, forward, right);
+			focus = visible;
+		}
+		away = smoothstep(near_radius, near_radius + blur_near_tiles + 0.0001, length(ground - player_position));
 	}
+	float level = blur_level * (1.0 - focus) * mix(blur_near_share, 1.0, away);
+	vec3 color = blurred(SCREEN_UV, 1.0 / VIEWPORT_SIZE, level);
+	vec3 sharp = textureLod(screen_texture, SCREEN_UV, 0.0).rgb;
 	float luminance = dot(color, vec3(0.299, 0.587, 0.114));
 	vec3 outside = mix(color, vec3(luminance), desaturation) * (1.0 - dimming);
-	vec3 inside = color * mix(vec3(1.0), cone_color, tint_strength);
+	outside = mix(outside, pale_tone, paleness);
+	vec3 inside = sharp * mix(vec3(1.0), cone_color, tint_strength);
 	ALBEDO = mix(outside, inside, visible);
 }

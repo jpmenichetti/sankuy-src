@@ -52,6 +52,24 @@ extends "res://scripts/config/config_base.gd"
 ## so the walls Ulun looks at read as seen.
 @export var wall_bleed_tiles: float = 0.75
 
+@export_group("Focus")
+## How far out of focus the world outside the cone is at each strength, as a
+## mip level of the screen (0 = sharp; each step of 1 doubles the blur).
+@export var blur_soft_level: float = 1.2
+@export var blur_medium_level: float = 2.0
+@export var blur_strong_level: float = 3.0
+## Which strength the game uses: 0 soft, 1 medium, 2 strong. F4 tries the others.
+@export var blur_strength: int = 1
+## The share of the blur used right next to Ulun, so no bright halo forms
+## around him, and how many tiles past his circle the full blur is reached.
+@export var blur_near_share: float = 0.35
+@export var blur_near_tiles: float = 3.0
+## How far past the cone's edge focus is fully lost, in tiles and degrees.
+@export var blur_edge_tiles: float = 1.5
+@export var blur_edge_degrees: float = 12.0
+## The tone the unseen world pales toward, by each time of day's paleness.
+@export var pale_outside_color: Color = Color(0.78, 0.8, 0.84)
+
 @export_group("Light on characters")
 ## Softness of the cone's sides where they cross a character, in degrees.
 @export var card_angle_softness_degrees: float = 12.0
@@ -137,6 +155,14 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "card_limit", 0, MAX_CARDS)
 	_clamp_field(report, "reveal_fade_seconds", 0.0, 2.0)
 	_clamp_field(report, "tint_strength", 0.0, 1.0)
+	_clamp_field(report, "blur_soft_level", 0.0, 5.0)
+	_clamp_field(report, "blur_medium_level", 0.0, 5.0)
+	_clamp_field(report, "blur_strong_level", 0.0, 5.0)
+	_clamp_field(report, "blur_strength", 0, 2)
+	_clamp_field(report, "blur_near_share", 0.0, 1.0)
+	_clamp_field(report, "blur_near_tiles", 0.0, 10.0)
+	_clamp_field(report, "blur_edge_tiles", 0.0, 6.0)
+	_clamp_field(report, "blur_edge_degrees", 0.0, 45.0)
 	_clamp_field(report, "color_transition_seconds", 0.0, 10.0)
 	_clamp_field(report, "fog_shape_opacity", 0.0, 1.0)
 	_clamp_field(report, "fog_shape_min_speed", 0.0, 5.0)
