@@ -1,6 +1,6 @@
-# Sankuy: The Eye of the Serpent — Game Spec (v0.15)
+# Sankuy: The Eye of the Serpent — Game Spec (v0.16)
 
-*Project: Game 101 · Last updated: 2026-12-27*
+*Project: Game 101 · Last updated: 2026-12-30*
 
 A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a mythical sword and sets out to find a sacred serpent that has been corrupted. The signature mechanic is a **field of view**: the farmer sees clearly only where he looks, and enemies outside his sight are hidden.
 
@@ -253,7 +253,7 @@ Decided 2026-12-24.
 - **Every chapter has exactly 2 heart chests.** A chapter is one shrine and the region around it. Each chest can be outside or inside the shrine. The farm and ☀️ Nilpaumpa have none.
 - Ulun starts with **3 hearts**. Each chest adds **1 heart to his maximum** and refills all his hearts. That makes 5 hearts after 🏛️ Siltikalun and 11 after all four shrines (8 chests).
 - Chests open with the Interact button and use the `C` tile. Each has a unique ID in the map's companion file.
-- An opened chest stays open and can't be collected twice. Dying doesn't undo it, and the save file (M6) keeps it.
+- An opened chest stays open and can't be collected twice. Dying doesn't undo it, and the save file (M6a) keeps it.
 - Chests are optional: the game must be beatable with 3 hearts, and no puzzle needs a chest.
 - Like other items, chests outside the view are dimmed, not hidden.
 - Starting hearts and hearts per chest live in `config/`.
@@ -271,7 +271,7 @@ Decided 2026-12-24.
 | 1.8–2.2 s | It flies to the hearts row on screen |
 | 2.2–2.5 s | The new heart pops in, all hearts refill from left to right, and control returns |
 
-- Placeholder sounds until M6: stone scrape, lid thud, soft chime, one tick per heart.
+- Placeholder sounds until M6b: stone scrape, lid thud, soft chime, one tick per heart.
 - All timings and distances live in `config/`.
 - A chest that was already opened shows frame 4 with no animation.
 
@@ -289,7 +289,7 @@ Decided 2026-12-27. To rest, Ulun closes his eyes.
 - No limit on use. Healed animals stay healed.
 - It doesn't work with enemies nearby.
 - If Ulun falls, he returns to the start of that room or fight, with full hearts. An unfinished fight starts again from the beginning: every animal in it is poisoned again. Fights he already won stay won.
-- From M6, resting also saves the game.
+- From M6a, resting also saves the game.
 - **Where:** in every chapter, one after the main fight outside and one before the guardian. Ulun's bed at home works as one too.
 - The first rest plays `[first_rest]` (`dialog-siltikalun.md`), once only.
 - Image: one full pose, `farmer_rest.png` (sitting, eyes closed), used for every rest. Until it arrives, his front picture lowered a little stands in. Only the last image of M5 shows him lying down, with `farmer_sleep.png` (M5b).
@@ -304,7 +304,7 @@ Approved 2026-12-24. Built in M4b.
 ### Menu
 - Opened with Pause (Start / Esc). The game freezes completely while it is open.
 - Can't be opened during dialog, a map change or a respawn.
-- Options: **Resume, Map, Library, Quit**. Settings joins in M6.
+- Options: **Resume, Map, Library, Quit**. Settings joins in M6b (volumes) and M6c (list of controls).
 - Works with gamepad and with keyboard + mouse. Gamepad B or Esc goes back one step.
 
 ### Map
@@ -332,7 +332,7 @@ Approved 2026-12-24. Built in M4b.
 - 👁️ Kalunuyki's picture is the spirit the player sees, in plain robes, never his armored portrait. 🗡️ Nilpauyki has its own entry with the sword.
 - Approved texts and the moment each one appears: `library.md`. In the game they live in `library/`, never in code.
 - Pictures: `assets/requests/library_portraits.md`. Map: `assets/requests/valley_map.md`. Until they arrive, the characters' front views and a plain drawn map stand in.
-- Like all progress, discoveries are lost on quitting until M6 adds saving.
+- Like all progress, discoveries are lost on quitting until M6a adds saving.
 
 ---
 
@@ -551,11 +551,11 @@ Juan Pablo's 13 observations from the M4 playtest. **`m4c-first-scenes.md` is th
 - **Watching hall:** statues move only while outside the cone, stop halfway when it touches them, and never attack.
 - **Mini-boss, the stone guardian:** it turns toward whatever the gold cone lights. Looked at, it is shielded and can't be hurt. With the cone on a wall, it turns to the lit spot and shows the crack in its back; its stone sounds tell the player when. Three strikes, faster each time.
 - The first 💠 scale (wider cone), the vision and the memory, the way home, and the Overcast, Dusk and Night presets.
-- **After the last image** (the sword's eye turned to the wall) the picture goes black and the game starts again from the beginning. Nothing is saved before M6.
+- **After the last image** (the sword's eye turned to the wall) the picture goes black and the game starts again from the beginning. Nothing is saved before M6a, which changes this: the game then goes to the title screen.
 - **Two heart chests:** one in the grey wood, one behind a sun carving in the watching hall (section 5, Hearts and chests).
 - **Two resting places:** one outside the shrine's door, after the herd, and one just before the guardian's room. Ulun's bed works as one too (section 5, Resting places).
 - **Map and library updates:** the river, the grey wood and 🏛️ Siltikalun on the map; the hills and the three grey streams after the vision; the M5 paragraphs of `library.md`.
-- **Sound:** placeholders only, but the guardian's stone sounds must already tell the player when to strike. The music for these places is ready and joins in M6 (`music.md`).
+- **Sound:** placeholders only, but the guardian's stone sounds must already tell the player when to strike. The music for these places is ready and joins in M6b (`music.md`).
 
 **Dialog:** `dialog-siltikalun.md` (reviewed 2026-12-23).
 **Done when:**
@@ -586,29 +586,71 @@ Juan Pablo's observations from the M5 playtest. **`m5b-first-dungeon-fixes.md` i
 **Your part:** generate 3 images for round 2, 3 test images for round 3, and 12 more once the test is approved; playtest after each round.
 **Start with:** `/ce-plan M5b — First dungeon fixes (docs/m5b-first-dungeon-fixes.md), in three rounds`
 
-### M6 — Vertical slice polish
-**Build:** saving and a plain title screen (below), music and sound effects (below), real art swapped in for placeholders (the pictures of Ulun with the sword are made in M5b), settings (volume, controls) in the pause menu, final Mac .app with its own icon (`assets/requests/app_icon.md`).
-- **Saving:** one automatic save, made at each map change and after key scenes. From M6, resting also saves. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
+### M5c, M5d and M5e — Fixes from the playtests
+Built after M5b and before M6a, in this order. Each has its own reference with details and checks:
+- **M5c:** `m5c-fixes.md`
+- **M5d:** `m5d-fixes.md`
+- **M5e, the cone is what Ulun sees:** `m5e-sight.md`. It also moves Ulun's first scene forward from M7. Repeat the playtest with a new player when it is done.
+
+### M6 — First chapter polish, in three parts
+Divided on 2026-12-30, because it was too much for one milestone. Finish and playtest each part before starting the next.
+
+### M6a — Saving and title screen
+**Build:**
+- **Saving:** one automatic save, made at each map change and after key scenes. Resting also saves. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
+- **Made for the whole game:** the save holds a version number, and later chapters must be able to read saves from this one.
+- **A damaged or missing save** never stops the game: Continue is dimmed, and the damaged file is kept aside, not erased.
 - **Plain title screen:** Continue, New game, Quit. With no save, Continue is dimmed. New game asks before replacing a save. The illustrated version comes in M7.
-- **Music:** `music.md` is the reference. The pieces are ready in `assets/audio/music/`. Build the player: layers that stay in step, 👁️ Kalunuyki's pipe following the gold cone, fades between places, quieter while an enemy hunts Ulun.
-- **Sound effects:** 16 sounds, generated by Juan Pablo in Stable Audio with the prompts in `music.md`, section 5. They replace the placeholders. Settings has separate volumes for music and sounds.
+- **Quit closes the game**, in the pause menu and on the title screen. *(detail: the pause menu's question no longer warns about losing progress)*
+- **After the last image** (Ulun asleep, the sword turned to the wall) the picture goes black and the game **goes to the title screen**. Credits may join there later; don't build them now.
+- *(detail)* After the ending, Continue returns to the evening in 🏡 Sankan, just before the last scene, so the player can walk around or see it again. The last scene itself doesn't save.
+- *(detail)* The save made by a test jump (F8) must not replace the player's own.
 
 **Done when:**
 - [ ] Continue returns to the last automatic save, and New game never erases it without asking.
-- [ ] A new player can go from title screen through farm, intro and dungeon in ~15 minutes.
 - [ ] Quitting and reloading keeps progress, including opened chests, maximum hearts, the map and the library.
+- [ ] After the last image, the title screen appears, and Continue works from there.
+- [ ] Deleting or damaging the save file doesn't stop the game from opening.
+- [ ] It works in the exported Mac app, not only in the project.
+
+**Your part:** playtest; quit and continue at different moments.
+**Start with:** `/ce-plan M6a — Saving and title screen (docs/spec.md, section 9)`
+
+### M6b — Music and sound
+**Build:**
+- **Music:** `music.md` is the reference. The pieces are ready in `assets/audio/music/`. Build the player: layers that stay in step, 👁️ Kalunuyki's pipe following the gold cone, fades between places, quieter while an enemy hunts Ulun.
+- **Sound effects:** 24 sounds, generated by Juan Pablo in Stable Audio with the prompts in `music.md`, section 5. They replace the placeholders one by one, as they arrive. The work never waits for them.
+- **Settings** in the pause menu and the title screen, with two volumes, **Music** and **Sounds**, that are remembered. *(detail: kept apart from the save, so New game doesn't reset them)*
+
+**Done when:**
 - [ ] Every check in section 4 of `music.md` passes.
-- [ ] No placeholder art or sound remains in the slice (or a known list is accepted).
+- [ ] No placeholder sound remains in the first chapter (or a known list is accepted).
+
+**Your part:** the 24 sounds; playtest with headphones and with speakers.
+**Start with:** `/ce-plan M6b — Music and sound (docs/music.md)`
+
+### M6c — Finish
+**Build:**
+- **Name icons:** the ones still missing (`assets/requests/name_icons.md`), in the dialog, the library and the map.
+- **Any other placeholder art** left in the first chapter. Start with a list of what is missing.
+- **Controls in Settings:** a page that only **shows** the controls, for gamepad and for keyboard + mouse. They can't be changed.
+- **The app's own icon** (`assets/requests/app_icon.md`), and the final Mac .app.
+- Last fixes from a complete playtest.
+
+**Done when:**
+- [ ] A new player can go from the title screen through farm, intro and dungeon without help. Note how long it takes: the goal was about 15 minutes.
+- [ ] No placeholder art remains in the first chapter (or a known list is accepted).
 - [ ] The .app shows the sword icon in Finder and in the Dock.
-**Your part:** generate any remaining art from the prompts in `assets/requests/`, and the 16 sounds from `music.md`; final playtest.
-**Start with:** `/ce-plan M6 — Vertical slice polish`
+
+**Your part:** the 6 name icons; a complete playtest, and one with someone new.
+**Start with:** `/ce-plan M6c — Finish (docs/spec.md, section 9)`
 
 ### M7 — The opening
-**`m7-opening.md` is the reference:** full design, approved dialog, checks and image prompts. Built after M6.
+**`m7-opening.md` is the reference:** full design, approved dialog, checks and image prompts. Built after M6c.
 **Build:**
 - **Landing screen:** a painted dawn view of 🏡 Sankan in layers. Ulun's cone lights the selected option. It follows the save: pale cone before the sword, gold after it, and the hills breathe after the first scale.
 - **Comic intro, "The night the grey came":** three comic pages, 12 frames that appear one by one, no words, about 60 seconds. Skippable. The last frame opens into the game.
-- **Ulun's first scene** (`farm_ulun_morning`): he starts outside his house, and the player walks to 🌸 Ñay, with two small hints for moving and looking.
+- **Ulun's first scene** (`farm_ulun_morning`) is built earlier, in M5e. Here the comic's last frame opens onto it.
 - **Music and sound:** the landing screen's piece and one short piece per comic page are ready; 4 sounds to generate (`music.md`).
 
 **Done when:** every check in section 4 of `m7-opening.md` passes.
@@ -618,6 +660,18 @@ Juan Pablo's observations from the M5 playtest. **`m5b-first-dungeon-fixes.md` i
 ---
 
 ## 10. Later (open-ended backlog)
+
+**Order (decided 2026-12-30): finish and polish the first chapter before starting the next shrine.** After M7:
+
+| Milestone | Content |
+|---|---|
+| M8 | Second shrine, 💧 Nalliuyki |
+| M9 | Third shrine, 🌲 Yawalumpa |
+| M10 | Fourth shrine, 🌙 Yampumpa |
+| M11 | The ending (Act 3). It needs the comic system from M7 |
+
+Each one goes in three steps: a **prototype** of its new idea with simple shapes, then the **full chapter**, then **fixes** from the playtest. The prototypes use the look of M5e outside the cone.
+
 - Larger overworld connecting several regions
 - Items that are also puzzle tools (one per dungeon)
 - Cone upgrades: each serpent scale widens the cone (lantern and sword power are alternatives)
@@ -642,7 +696,15 @@ Juan Pablo's observations from the M5 playtest. **`m5b-first-dungeon-fixes.md` i
 
 ## 11. Open questions
 
-- None right now. Everything needed before M5 is decided.
+- None right now.
+
+### Decided (2026-12-30)
+- M6 is divided into M6a (saving and title screen), M6b (music and sound) and M6c (finish)
+- After the last image the game goes to the title screen. Credits may be added later
+- Quit in the pause menu closes the game, for now
+- The controls are shown in Settings but can't be changed
+- The first chapter is finished and polished before the next shrine. The shrines and the ending become M8 to M11
+- The cone must read as what Ulun sees: `m5e-sight.md`
 
 ### Decided (2026-12-27)
 - New milestone M5b, after M5 and before M6: fixes from the M5 playtest (`m5b-first-dungeon-fixes.md`)
