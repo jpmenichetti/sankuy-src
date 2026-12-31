@@ -131,10 +131,10 @@ All 27 are in the game (2026-12-31). Files in `audio/ready/` win over the origin
 | `guardian_raise.wav` | 2 s | `Sound effect: one short, tense stone scrape rising quickly in pitch and loudness for one second, then a sudden stop. Repeated a few times with long silences between. Close, dry. No continuous grinding, no low rumble, no music, no voice.` |
 | `guardian_blow.wav` | 2 s | `Sound effect: a huge heavy stone slab drops onto a stone floor, deep crack, small chips scattering. Single drops, repeated a few times with long silences between. Large stone room. No music.` |
 | `seal_break.wav` | 6 s | `Sound effect: a large round stone seal cracks and breaks open, then water rushes out and calms down. Underground stone room. No music, no explosion.` |
-| `water_clears.wav` | 4 s | Made with code, not with Stable Audio, whose tries didn't sound right: a light trickle of small bubbles that builds and calms down. Use `audio/ready/water_clears.wav`, chosen by Juan Pablo |
+| `water_clears.wav` | 2 s | Three rising notes of `heart_chime`, chosen by Juan Pablo after the first playtest. Use `audio/ready/water_clears.wav` (the earlier bubbles are kept as `audio/listen/scale_old_bubbles.wav`) |
 | `bucket.wav` | 3 s | `Sound effect: a wooden bucket dips into a small river, fills, and is lifted out dripping. Outdoors, close. No music.` |
 | `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
-| `stream_loop.wav` | 30 s | Made with code, like `water_clears`: a lively brook. Use `audio/ready/stream_loop.wav`, chosen by Juan Pablo |
+| `stream_loop.wav` | 30 s | Made with code: a lively brook. Use `audio/ready/stream_loop.wav`, chosen by Juan Pablo |
 | `wood_wind_loop.wav` (its stand-in sounded like a second river; the wood plays the new one, listed in `ambience` in `levels/wood.json`) | 45 s | Made with code: very faint low air and three distant branch creaks. Use `audio/ready/wood_wind_loop.wav`, approved by Juan Pablo |
 | `laughter.wav` (the longer take is in: 3.3 s, starting as the picture appears) | 5 s | `Sound effect: a group of about ten happy young children giggling and laughing out loud together, bright clear voices, continuous laughter from start to end, playful, close, in a stone room with a short echo. No words, no adults, no crying, no music.` |
 | `statue_scrape.wav` | 3 s | `Sound effect: several stone statues move slightly at the same time, one short dry scrape of stone on stone, then silence. Large stone room, behind the listener. No music, no voices.` |
@@ -144,7 +144,7 @@ All 27 are in the game (2026-12-31). Files in `audio/ready/` win over the origin
 | `eye_shut.wav` (new) | 0.8 s | Recorded, in `audio/ready/`: an eye goes out |
 | `pillar_sink.wav` (new) | 2.2 s | Recorded, in `audio/ready/`: the fallen pillar sinks, with its thud at 1.55 s |
 
-**Replaced after the first playtest** (the files in `audio/ready/` are the ones in the game, not the prompts above): `statue_scrape`, `guardian_hit` (now two takes, `guardian_hit_1` and `guardian_hit_2`) and `wood_wind_loop` (almost no air, four distant branch creaks).
+**Replaced after the first playtest** (the files in `audio/ready/` are the ones in the game, not the prompts above): `water_clears`, `statue_scrape`, `guardian_hit` (now two takes, `guardian_hit_1` and `guardian_hit_2`) and `wood_wind_loop` (almost no air, four distant branch creaks).
 
 **Note for Claude Code:** `cue_heart_chest` and `cue_rest` cover the same moments as `heart_chime` and `heart_tick`. Don't play both on top of each other at full volume: try the cue with the quiet tick, and ask Juan Pablo. `heart_chime` is also heard when Ulun takes the 💠 scale.
 
