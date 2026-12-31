@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const TITLE := "res://scenes/title.tscn"
 const SaveStore := preload("res://scripts/save/save_store.gd")
+const HomeNight := preload("res://scripts/story/home_night.gd")
 const FILE := "user://test_title.json"
 const SAVE := {"map": "village", "spot": Vector2i(7, 13), "hearts": 3, "flags": ["has_sword", "seen:village_kalnal_after", "visited:farm", "visited:village"]}
 
@@ -125,3 +126,21 @@ func test_screenshot_arguments_skip_the_title() -> void:
 
 func test_the_main_scene_is_the_title() -> void:
 	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), TITLE)
+
+
+func test_the_ending_leaves_for_the_title() -> void:
+	assert_eq(HomeNight.TITLE_SCENE, ProjectSettings.get_setting("application/run/main_scene"))
+
+
+func test_new_game_never_writes_over_a_damaged_save_that_stayed() -> void:
+	# A folder where the damaged file would go, so it cannot be moved aside.
+	var aside := "user://test_title.damaged.json"
+	DirAccess.make_dir_absolute(aside)
+	var title := await _title("not a save")
+	title.choose("new")
+	await _frames(10)
+	for i in 2:
+		await tree.process_frame
+	assert_eq(FileAccess.get_file_as_string(FILE), "not a save")
+	DirAccess.remove_absolute(aside)
+	await _stop(title)

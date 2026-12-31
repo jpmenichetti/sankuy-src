@@ -1,6 +1,7 @@
 extends RefCounted
 ## The one save file. It holds {version, map, spot, hearts, flags}: the story
-## flags are the progress, and loading is opening that map with them.
+## flags are the progress, and loading is opening that map with them. `back`,
+## when there, is where he returns after falling.
 ##
 ## A file that can't be used is renamed out of the way, never erased. From
 ## version 1 on, later chapters must read old saves: raise VERSION and convert
@@ -28,14 +29,11 @@ func _init(save_path: String = DEFAULT_PATH, levels: String = "") -> void:
 ## usable save. A damaged one is set aside on the way.
 func read() -> Dictionary:
 	if not FileAccess.file_exists(path):
-		return {}
-	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(path)) == OK:
-		var save := _checked(json.data)
-		if not save.is_empty():
-			return save
-	_set_aside()
-	return {}
+		return _recover()
+	var save := _parsed(path)
+	if save.is_empty():
+		_set_aside()
+	return save
 
 
 ## Writes to a second file and renames it over the save, so a crash leaves
@@ -49,13 +47,35 @@ func write(save: Dictionary) -> bool:
 	if file == null:
 		return false
 	var spot: Vector2i = save["spot"]
-	file.store_string(JSON.stringify({
+	var data := {
 		"version": VERSION, "map": save["map"], "spot": [spot.x, spot.y],
 		"hearts": save["hearts"], "flags": save["flags"],
-	}, "\t"))
+	}
+	if save.has("back"):
+		data["back"] = [save["back"].x, save["back"].y]
+	file.store_string(JSON.stringify(data, "\t"))
 	var failed := file.get_error() != OK
 	file.close()
 	return not failed and DirAccess.rename_absolute(temporary, path) == OK
+
+
+## Windows removes the old save before moving the new one in. A crash in
+## between leaves only the second file, which is then the save.
+func _recover() -> Dictionary:
+	var temporary := path + ".tmp"
+	if not FileAccess.file_exists(temporary):
+		return {}
+	var save := _parsed(temporary)
+	if not save.is_empty():
+		DirAccess.rename_absolute(temporary, path)
+	return save
+
+
+func _parsed(file_path: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(file_path)) != OK:
+		return {}
+	return _checked(json.data)
 
 
 ## The save in `data`, or {} when it isn't one this game can read.
@@ -72,11 +92,19 @@ func _checked(data: Variant) -> Dictionary:
 	var flags: Variant = data.get("flags")
 	if not (map is String and map.is_valid_identifier() and MapLoader.exists(map, levels_dir)):
 		return {}
-	if not (spot is Array and spot.size() == 2 and spot[0] is float and spot[1] is float):
+	if not _is_cell(spot):
 		return {}
 	if not (hearts is float and flags is Array and flags.all(func(flag: Variant) -> bool: return flag is String)):
 		return {}
-	return {"map": map, "spot": Vector2i(int(spot[0]), int(spot[1])), "hearts": int(hearts), "flags": flags}
+	var save := {"map": map, "spot": Vector2i(int(spot[0]), int(spot[1])), "hearts": int(hearts), "flags": flags}
+	var back: Variant = data.get("back")
+	if _is_cell(back):
+		save["back"] = Vector2i(int(back[0]), int(back[1]))
+	return save
+
+
+static func _is_cell(value: Variant) -> bool:
+	return value is Array and value.size() == 2 and value[0] is float and value[1] is float
 
 
 ## Turns an older version's data into this one's. Nothing to do yet.

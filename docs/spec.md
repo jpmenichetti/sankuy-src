@@ -600,7 +600,7 @@ Built after M5b and before M6a, in this order. Each has its own reference with d
 Divided on 2026-12-30, because it was too much for one milestone. Finish and playtest each part before starting the next.
 
 ### M6a — Saving and title screen
-Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Application Support/Sankuy/save.json` (on Windows, `%APPDATA%\Sankuy\save.json`); the project run and the exported app share it. After any test key (F6 to F9) nothing more is saved until the game is started again from the title screen.
+Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Application Support/Sankuy/save.json` (on Windows, `%APPDATA%\Sankuy\save.json`); the project run and the exported app share it. After any test key (F6 to F9, or G) nothing more is saved until the game is started again from the title screen.
 
 **Build:**
 - **Saving:** one automatic save, made at each map change and after key scenes. Resting also saves. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.

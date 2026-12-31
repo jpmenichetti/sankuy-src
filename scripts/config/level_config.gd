@@ -8,6 +8,8 @@ extends "res://scripts/config/config_base.gd"
 ## Seconds the screen takes to fade out, and again to fade in, when Ulun walks
 ## onto an exit.
 @export var map_fade_seconds: float = 0.4
+## Wait before trying again when the game could not be saved, in seconds.
+@export var save_retry_seconds: float = 5.0
 
 @export_group("The first minute")
 ## A new game: seconds of black, then the cone opening like an eye, then the
@@ -333,6 +335,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "trunk_height_share", 0.2, 0.9)
 	_clamp_field(report, "texture_tiling", 0.05, 4.0)
 	_clamp_field(report, "map_fade_seconds", 0.0, 5.0)
+	_clamp_field(report, "save_retry_seconds", 0.05, 60.0)
 	_clamp_field(report, "crop_plant_size", 0.1, 1.2)
 	_clamp_field(report, "crop_plants_min", 1, 6)
 	_clamp_field(report, "crop_plants_max", 1, 6)

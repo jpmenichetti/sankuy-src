@@ -20,6 +20,9 @@ var quit: Callable = func() -> void: get_tree().quit()
 
 var _cfg: Resource
 var _save := {}
+## One store for the whole screen: if reading couldn't set a damaged save
+## aside, the game it starts must not write over it either.
+var _store: SaveStore
 var _buttons := {}
 var _main_box: Control
 var _confirm_box: Control
@@ -39,7 +42,8 @@ func _ready() -> void:
 		asked = Screenshot.parse_title(args)
 		if asked["save"] != "":
 			save_path = asked["save"]
-	_save = _store().read()
+	_store = SaveStore.new(save_path, Store.exported_app_levels_dir())
+	_save = _store.read()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	TextTheme.apply_to_layer_control(self, ConfigStore.text)
 	var back := ColorRect.new()
@@ -94,18 +98,18 @@ func choose(id: String) -> void:
 		"continue":
 			if not _save.is_empty():
 				_leaving = true
-				_start(_store(), _save)
+				_start(_store, _save)
 		"new":
 			if _save.is_empty():
 				_leaving = true
-				_start(_store(), {})
+				_start(_store, {})
 			else:
 				_main_box.visible = false
 				_confirm_box.visible = true
 				_buttons["keep"].grab_focus()
 		"over":
 			_leaving = true
-			_start(_store(), {})
+			_start(_store, {})
 		"keep":
 			_show_main("new")
 		"quit":
@@ -126,10 +130,6 @@ func _show_main(focus_id: String) -> void:
 	_confirm_box.visible = false
 	_main_box.visible = true
 	_buttons[focus_id].grab_focus()
-
-
-func _store() -> SaveStore:
-	return SaveStore.new(save_path, Store.exported_app_levels_dir())
 
 
 ## Builds the game and makes it the current scene, so the ending can replace it

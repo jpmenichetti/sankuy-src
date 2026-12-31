@@ -197,10 +197,12 @@ var _bucket: Node3D
 var _part := -1
 ## Where Continue would put him: the last map entrance or resting place.
 var _spot := Vector2i.ZERO
-## Map, spot and flags as last written, so an unchanged game isn't written again.
+## Map, spot, restart point and flags as last written, so an unchanged game isn't written again.
 var _saved := ""
 ## Set by a rest, which can change his hearts and nothing else.
 var _save_due := false
+## After a failed write, when to try again (engine milliseconds).
+var _retry_save_at := 0
 
 
 func _ready() -> void:
@@ -258,6 +260,7 @@ func _ready() -> void:
 	guardian_fight.game = self
 	add_child(guardian_fight)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
+	DevKeys.gold_preview_changed.connect(_on_gold_preview)
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
 	DevKeys.next_part_requested.connect(open_next_part)
@@ -331,6 +334,8 @@ func _return_to_save() -> void:
 	if not grid.is_open_floor(cell):
 		cell = grid.start_cell()
 	_spot = cell
+	if resume.has("back") and grid.is_open_floor(resume["back"]):
+		_return_cell = resume["back"]
 	ulun.teleport(Grid.world_position(cell))
 	camera.snap()
 	_apply_hearts()
@@ -345,14 +350,17 @@ func _return_to_save() -> void:
 func _autosave() -> void:
 	if save_store == null or not _is_quiet() or _ending_is_ready():
 		return
+	if Time.get_ticks_msec() < _retry_save_at:
+		return
 	var flags := _flags_to_save()
-	var key := str([level_name, _spot, flags])
+	var key := str([level_name, _spot, _return_cell, flags])
 	if key == _saved and not _save_due:
 		return
-	# Remembered even when it fails, so the message doesn't repeat every frame.
-	_saved = key
-	_save_due = false
-	if not save_store.write({"map": level_name, "spot": _spot, "hearts": ulun.health.hearts, "flags": flags}):
+	if save_store.write({"map": level_name, "spot": _spot, "back": _return_cell, "hearts": ulun.health.hearts, "flags": flags}):
+		_saved = key
+		_save_due = false
+	else:
+		_retry_save_at = Time.get_ticks_msec() + int(ConfigStore.level.save_retry_seconds * 1000.0)
 		MessageOverlay.add_persistent("The game could not be saved (%s)" % save_store.path)
 
 
@@ -374,11 +382,15 @@ func _ending_is_ready() -> bool:
 func _flags_to_save() -> Array:
 	var flags: Array = story.all_flags()
 	for herd in companion.herds:
-		var healed: Array = _herd_deer(herd).map(func(entry: Dictionary) -> String: return healed_flag(entry["id"]))
-		if not healed.all(story.has):
-			for flag in healed:
-				flags.erase(flag)
+		for flag in _unfinished_flags(herd):
+			flags.erase(flag)
 	return flags
+
+
+## The gold preview can open what only the sword should.
+func _on_gold_preview(on: bool) -> void:
+	if on:
+		_stop_saving()
 
 
 ## A test key changes the story, so from then on the player's save is left alone.
@@ -634,18 +646,10 @@ func _villager_spot(id: String) -> Variant:
 	return null
 
 
-## The goal line's BBCode: names with their drawn icon, or the emoji until
-## one exists.
+## The goal line's BBCode: names with their icons, as in the dialog.
 func _goal_markup(text: String) -> String:
-	var out := ""
-	for piece in dialog_store.terms.split(text, "objective", [] as Array[String]):
-		if piece["kind"] == "text":
-			out += piece["text"].replace("[", "[lb]")
-			continue
-		var path: String = dialog_box.icon_path(piece["id"])
-		var size: int = ConfigStore.objective.icon_size
-		out += "%s %s" % ["[img=%dx%d]%s[/img]" % [size, size, path] if path != "" else piece["icon"], piece["name"]]
-	return out
+	var pieces: Array[Dictionary] = dialog_store.terms.split(text, "objective", [] as Array[String])
+	return dialog_box.markup(pieces, ConfigStore.objective.icon_size)
 
 
 ## Text with its {Name} tags written as "icon Name".
@@ -1741,14 +1745,20 @@ func restart_room() -> void:
 	_spawn_deer()
 	ulun.restart_at(Grid.world_position(_return_cell))
 	camera.snap()
+	# His hearts are full again, which nothing else in the save would show.
+	_save_due = true
 	room_restarted.emit()
 
 
 ## A herd's fight starts again from the beginning unless all of it was healed.
 func _forget_unfinished(herd: Dictionary) -> void:
+	_unfinished_flags(herd).map(story.clear_flag)
+
+
+## The healed flags of a herd that isn't all healed yet, else none.
+func _unfinished_flags(herd: Dictionary) -> Array:
 	var flags: Array = _herd_deer(herd).map(func(entry: Dictionary) -> String: return healed_flag(entry["id"]))
-	if not flags.all(story.has):
-		flags.map(story.clear_flag)
+	return [] if flags.all(story.has) else flags
 
 
 ## The entries of a herd's deer, in the order of the companion file.

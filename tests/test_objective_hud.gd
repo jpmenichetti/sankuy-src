@@ -59,6 +59,7 @@ func test_the_line_and_marker_hide_during_a_scene_and_in_the_menu() -> void:
 	game.menu.open()
 	await tree.process_frame
 	assert_false(game.objective_hud.visible, "hidden in the menu")
+	game.menu.close()
 	await _stop(game)
 
 

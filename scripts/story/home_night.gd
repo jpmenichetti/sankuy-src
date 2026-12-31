@@ -9,10 +9,11 @@ extends Node
 const LeaningSword := preload("res://scripts/props/leaning_sword.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
+const TITLE_SCENE := "res://scenes/title.tscn"
 
 var game: Node
 ## Leaves for the title screen. Tests put their own step here.
-var start_again: Callable = func() -> void: get_tree().change_scene_to_file("res://scenes/title.tscn")
+var start_again: Callable = func() -> void: get_tree().change_scene_to_file(TITLE_SCENE)
 var sword: Node3D
 ## True from the end of the scene until the title screen.
 var is_ending := false

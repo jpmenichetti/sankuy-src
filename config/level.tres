@@ -6,6 +6,7 @@
 script = ExtResource("1_cfg")
 start_level = "farm"
 map_fade_seconds = 0.4
+save_retry_seconds = 5.0
 opening_black_seconds = 0.6
 opening_eye_seconds = 1.4
 opening_light_seconds = 0.8

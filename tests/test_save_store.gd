@@ -68,3 +68,26 @@ func test_a_second_damaged_save_does_not_replace_the_first() -> void:
 	store.read()
 	assert_eq(_files(), ["save.damaged.json", "save.damaged2.json"])
 	assert_eq(FileAccess.get_file_as_string(FOLDER + "/save.damaged.json"), "one")
+
+
+func test_a_save_left_in_the_second_file_is_recovered() -> void:
+	var store := _fresh()
+	store.write(SAVE)
+	DirAccess.rename_absolute(FILE, FILE + ".tmp")
+	assert_eq(store.read(), SAVE)
+	assert_eq(_files(), ["save.json"])
+
+
+func test_a_half_written_second_file_is_no_save() -> void:
+	var store := _fresh()
+	var file := FileAccess.open(FILE + ".tmp", FileAccess.WRITE)
+	file.store_string("{\"version\": 1, \"ma")
+	file.close()
+	assert_eq(store.read(), {})
+
+
+func test_the_restart_point_reads_back() -> void:
+	var save := SAVE.duplicate()
+	save["back"] = Vector2i(3, 9)
+	_fresh().write(save)
+	assert_eq(SaveStore.new(FILE).read(), save)

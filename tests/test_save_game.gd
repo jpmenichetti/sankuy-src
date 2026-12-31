@@ -15,6 +15,8 @@ const LAST_NIGHT := ["has_sword", "ruins_collapsed", "seen:village_kalnal_after"
 
 func _saving(map_name: String, flags: Array) -> Node:
 	DirAccess.remove_absolute(FILE)
+	# Left behind only if the failed-write test stopped half way.
+	DirAccess.remove_absolute(FILE + ".tmp")
 	var game := await _game(map_name, flags)
 	game.save_store = SaveStore.new(FILE)
 	await _settle()
@@ -180,15 +182,61 @@ func test_fallen_slabs_are_still_there() -> void:
 
 
 func test_a_test_key_stops_saving() -> void:
+	var keys := {"F8": DevKeys.next_part, "F7": DevKeys.toggle_sword, "F6": DevKeys.next_map, "G": DevKeys.toggle_gold}
+	for key: String in keys:
+		var game := await _saving("village@from_farm", AFTER_INTRO)
+		var before := FileAccess.get_file_as_string(FILE)
+		keys[key].call()
+		await _frames(10)
+		await _settle()
+		game.story.set_flag("test:after")
+		await _settle()
+		assert_eq(game.save_store, null, key)
+		assert_eq(FileAccess.get_file_as_string(FILE), before, key)
+		if DevKeys.gold_preview:
+			DevKeys.toggle_gold()
+		await _stop(game)
+
+
+func test_full_hearts_after_a_fall_are_saved() -> void:
 	var game := await _saving("village@from_farm", AFTER_INTRO)
-	var before := FileAccess.get_file_as_string(FILE)
-	DevKeys.next_part()
-	await _frames(10)
-	await _settle()
+	game.ulun.health.take(2)
 	game.travel("river", "from_village")
 	await _frames(30)
 	await _settle()
-	assert_eq(FileAccess.get_file_as_string(FILE), before)
+	assert_true(_save()["hearts"] < game.ulun.health.max_hearts, "saved hurt")
+	game.restart_room()
+	await _settle()
+	assert_eq(_save()["hearts"], game.ulun.health.max_hearts)
+	await _stop(game)
+
+
+func test_continue_keeps_where_he_returns_after_a_fall() -> void:
+	var game := await _saving("wood@from_river", BEFORE_HERD)
+	var back: Vector2i = game.companion.arrivals["before_clearing"]
+	game._return_cell = back
+	await _settle()
+	await _stop(game)
+	game = await _continue()
+	game.restart_room()
+	assert_eq(_cell(game), back)
+	await _stop(game)
+
+
+func test_a_failed_write_is_tried_again() -> void:
+	var wait: float = ConfigStore.level.save_retry_seconds
+	ConfigStore.level.save_retry_seconds = 0.05
+	var game := await _saving("village@from_farm", AFTER_INTRO)
+	# A folder where the second file goes makes every write fail.
+	DirAccess.make_dir_absolute(FILE + ".tmp")
+	game.story.set_flag("test:late")
+	await _settle()
+	assert_false("test:late" in _save()["flags"], "could not be written")
+	DirAccess.remove_absolute(FILE + ".tmp")
+	await tree.create_timer(0.1).timeout
+	await _settle()
+	assert_true("test:late" in _save()["flags"], "written on the next try")
+	ConfigStore.level.save_retry_seconds = wait
 	await _stop(game)
 
 
