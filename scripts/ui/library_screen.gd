@@ -10,6 +10,7 @@ extends Control
 signal back_requested
 
 const Terms := preload("res://scripts/dialog/terms.gd")
+const DialogBox := preload("res://scripts/ui/dialog_box.gd")
 const PICTURE_DIR := "res://assets/illustrations/"
 const CHARACTER_DIR := "res://assets/characters/"
 
@@ -20,6 +21,7 @@ var _list: VBoxContainer
 var _portrait: TextureRect
 var _plain_portrait: ColorRect
 var _title: Label
+var _title_icon: TextureRect
 var _meaning: Label
 var _text: RichTextLabel
 var _empty: Label
@@ -90,7 +92,14 @@ func _build_list() -> Control:
 	holder.add_child(scroll)
 	for i in _entries.size():
 		var button := Button.new()
-		button.text = "%s  %s" % [_entries[i]["icon"], _entries[i]["name"]]
+		var icon := _name_icon(_entries[i]["id"])
+		if icon != null:
+			button.text = _entries[i]["name"]
+			button.icon = icon
+			button.expand_icon = false
+			button.add_theme_constant_override("icon_max_width", _icon_size(_cfg.item_size))
+		else:
+			button.text = "%s  %s" % [_entries[i]["icon"], _entries[i]["name"]]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.flat = true
 		button.focus_mode = Control.FOCUS_ALL
@@ -147,10 +156,17 @@ func _build_page() -> Control:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(names)
+	var title_row := HBoxContainer.new()
+	names.add_child(title_row)
+	_title_icon = TextureRect.new()
+	_title_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_title_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_title_icon.custom_minimum_size = Vector2.ONE * _icon_size(_cfg.title_size + 8)
+	title_row.add_child(_title_icon)
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", _cfg.title_size + 8)
 	_title.add_theme_color_override("font_color", _cfg.highlight_color)
-	names.add_child(_title)
+	title_row.add_child(_title)
 	_meaning = Label.new()
 	_meaning.add_theme_font_size_override("font_size", _cfg.text_size)
 	_meaning.add_theme_color_override("font_color", _cfg.text_color)
@@ -178,7 +194,9 @@ func _select(index: int) -> void:
 		return
 	_selected = index
 	var entry: Dictionary = _entries[index]
-	_title.text = "%s %s" % [entry["icon"], entry["name"]]
+	_title_icon.texture = _name_icon(entry["id"])
+	_title_icon.visible = _title_icon.texture != null
+	_title.text = entry["name"] if _title_icon.visible else "%s %s" % [entry["icon"], entry["name"]]
 	_meaning.text = "“%s”" % entry["meaning"] if entry["meaning"] != "" else ""
 	_set_portrait(entry)
 	_text.clear()
@@ -192,12 +210,28 @@ func _select(index: int) -> void:
 			if piece["kind"] == "name":
 				_text.push_bold()
 				_text.push_color(_cfg.highlight_color)
-				_text.add_text("%s %s" % [piece["icon"], piece["name"]])
+				var icon := _name_icon(piece["id"])
+				if icon != null:
+					var size := _icon_size(_cfg.text_size)
+					_text.add_image(icon, size, size)
+					_text.add_text(" " + piece["name"])
+				else:
+					_text.add_text("%s %s" % [piece["icon"], piece["name"]])
 				_text.pop()
 				_text.pop()
 			else:
 				_text.add_text(piece["text"])
 	_text.scroll_to_line(0)
+
+
+## The drawn icon of a name, or null while only its emoji exists.
+func _name_icon(id: String) -> Texture2D:
+	var path: String = DialogBox.icon_path(id)
+	return load(path) if path != "" else null
+
+
+func _icon_size(font_size: int) -> int:
+	return roundi(font_size * _cfg.name_icon_scale)
 
 
 func _set_portrait(entry: Dictionary) -> void:

@@ -7,6 +7,8 @@ extends "res://scripts/config/config_base.gd"
 ## Size of the objective text, in pixels, and the space between it and the
 ## screen's top and right edges.
 @export var text_size: int = 30
+## Size of a name's icon inside the line, in pixels.
+@export var icon_size: int = 40
 @export var text_margin: int = 16
 ## Space between the screen's top and the line, in pixels (clear of the map name).
 @export var text_top: int = 64
@@ -41,6 +43,7 @@ extends "res://scripts/config/config_base.gd"
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	_clamp_field(report, "text_size", 8, 96)
+	_clamp_field(report, "icon_size", 8, 128)
 	_clamp_field(report, "text_margin", 0, 200)
 	_clamp_field(report, "text_top", 0, 400)
 	_clamp_field(report, "text_width", 100, 1200)

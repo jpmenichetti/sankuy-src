@@ -33,7 +33,8 @@ func test_the_line_writes_the_tag_with_its_icon_and_a_red_marker_floats_over_the
 	await tree.process_frame
 	var hud: Control = game.objective_hud
 	assert_true(hud.visible, "shown")
-	assert_eq(hud.shown_text(), "Ask about the grey in 🏡 Sankan", "the tag became icon and name")
+	assert_true(hud.shown_text().begins_with("Ask about the grey in") and hud.shown_text().ends_with(" Sankan"), "the tag became the name")
+	assert_true(hud.shown_markup().contains("icon_sankan.png[/img] Sankan"), "with the drawn icon, not the emoji")
 	assert_eq(hud.marker_count(), 1, "one marker, on the village exit")
 	assert_eq((hud.get_node("Heading/Words") as Label).text, "Next goal", "the heading from the file")
 	assert_true((hud.get_node("Heading") as Control).visible, "with the goal")

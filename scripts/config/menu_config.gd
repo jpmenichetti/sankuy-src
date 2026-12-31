@@ -27,6 +27,8 @@ extends "res://scripts/config/config_base.gd"
 @export var title_size: int = 36
 ## Size of reading text (library paragraphs, map labels).
 @export var text_size: int = 22
+## A name's drawn icon, as a multiple of the text size beside it.
+@export var name_icon_scale: float = 1.3
 ## Space kept between a screen and the window's edges, in pixels.
 @export var screen_margin: float = 48.0
 
@@ -94,6 +96,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "item_size", 10, 72)
 	_clamp_field(report, "title_size", 10, 96)
 	_clamp_field(report, "text_size", 10, 64)
+	_clamp_field(report, "name_icon_scale", 0.5, 3.0)
 	_clamp_field(report, "screen_margin", 0.0, 300.0)
 	_clamp_field(report, "fog_mask_size", 16, 1024)
 	_clamp_field(report, "fog_edge_softness", 0.01, 0.5)

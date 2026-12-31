@@ -615,7 +615,7 @@ func _update_objective() -> void:
 	if hidden:
 		return
 	objective_hud.set_heading(_plain_text(router.heading))
-	objective_hud.set_text(_plain_text(step["text"]))
+	objective_hud.set_text(_goal_markup(step["text"]))
 	var points: Array[Vector2] = []
 	for cell in router.marker_points(step, story, level_name, _companion_of, _villager_spot):
 		var world := Vector3(cell.x, ConfigStore.objective.height_tiles, cell.y)
@@ -632,6 +632,20 @@ func _villager_spot(id: String) -> Variant:
 		if villager.id == id and not villager.is_queued_for_deletion():
 			return villager.ground_position()
 	return null
+
+
+## The goal line's BBCode: names with their drawn icon, or the emoji until
+## one exists.
+func _goal_markup(text: String) -> String:
+	var out := ""
+	for piece in dialog_store.terms.split(text, "objective", [] as Array[String]):
+		if piece["kind"] == "text":
+			out += piece["text"].replace("[", "[lb]")
+			continue
+		var path: String = dialog_box.icon_path(piece["id"])
+		var size: int = ConfigStore.objective.icon_size
+		out += "%s %s" % ["[img=%dx%d]%s[/img]" % [size, size, path] if path != "" else piece["icon"], piece["name"]]
+	return out
 
 
 ## Text with its {Name} tags written as "icon Name".
