@@ -335,7 +335,7 @@ Approved 2026-12-24. Built in M4b.
 - 👁️ Kalunuyki's picture is the spirit the player sees, in plain robes, never his armored portrait. 🗡️ Nilpauyki has its own entry with the sword.
 - Approved texts and the moment each one appears: `library.md`. In the game they live in `library/`, never in code.
 - Pictures: `assets/requests/library_portraits.md`. Map: `assets/requests/valley_map.md`. Until they arrive, the characters' front views and a plain drawn map stand in.
-- Like all progress, discoveries are lost on quitting until M6a adds saving.
+- Discoveries are part of the saved game (M6a).
 
 ---
 
@@ -600,6 +600,8 @@ Built after M5b and before M6a, in this order. Each has its own reference with d
 Divided on 2026-12-30, because it was too much for one milestone. Finish and playtest each part before starting the next.
 
 ### M6a — Saving and title screen
+Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Application Support/Sankuy/save.json` (on Windows, `%APPDATA%\Sankuy\save.json`); the project run and the exported app share it. After any test key (F6 to F9) nothing more is saved until the game is started again from the title screen.
+
 **Build:**
 - **Saving:** one automatic save, made at each map change and after key scenes. Resting also saves. It keeps the map, the story progress, hearts, opened chests, the map's fog and the library.
 - **Made for the whole game:** the save holds a version number, and later chapters must be able to read saves from this one.
@@ -609,6 +611,7 @@ Divided on 2026-12-30, because it was too much for one milestone. Finish and pla
 - **After the last image** (Ulun asleep, the sword turned to the wall) the picture goes black and the game **goes to the title screen**. Credits may join there later; don't build them now.
 - *(detail)* After the ending, Continue returns to the evening in 🏡 Sankan, just before the last scene, so the player can walk around or see it again. The last scene itself doesn't save.
 - *(detail)* The save made by a test jump (F8) must not replace the player's own.
+- **The app's own icon** (`assets/requests/app_icon.md`), moved here from M6c on 2026-12-31.
 
 **Done when:**
 - [ ] Continue returns to the last automatic save, and New game never erases it without asking.
@@ -616,6 +619,7 @@ Divided on 2026-12-30, because it was too much for one milestone. Finish and pla
 - [ ] After the last image, the title screen appears, and Continue works from there.
 - [ ] Deleting or damaging the save file doesn't stop the game from opening.
 - [ ] It works in the exported Mac app, not only in the project.
+- [ ] The .app shows the sword icon in Finder and in the Dock.
 
 **Your part:** playtest; quit and continue at different moments.
 **Start with:** `/ce-plan M6a — Saving and title screen (docs/spec.md, section 9)`
@@ -638,13 +642,12 @@ Divided on 2026-12-30, because it was too much for one milestone. Finish and pla
 - **Name icons:** the ones still missing (`assets/requests/name_icons.md`), in the dialog, the library and the map.
 - **Any other placeholder art** left in the first chapter. Start with a list of what is missing.
 - **Controls in Settings:** a page that only **shows** the controls, for gamepad and for keyboard + mouse. They can't be changed.
-- **The app's own icon** (`assets/requests/app_icon.md`), and the final Mac .app.
+- The final Mac .app.
 - Last fixes from a complete playtest.
 
 **Done when:**
 - [ ] A new player can go from the title screen through farm, intro and dungeon without help. Note how long it takes: the goal was about 15 minutes.
 - [ ] No placeholder art remains in the first chapter (or a known list is accepted).
-- [ ] The .app shows the sword icon in Finder and in the Dock.
 
 **Your part:** the 6 name icons; a complete playtest, and one with someone new.
 **Start with:** `/ce-plan M6c — Finish (docs/spec.md, section 9)`
