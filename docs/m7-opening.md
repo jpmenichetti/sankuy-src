@@ -1,9 +1,9 @@
 # Sankuy — The opening (M7) · v1
 
-*Last updated: 2026-12-27 (music added) · Status: **design and dialog approved by Juan Pablo** (2026-12-25). This file is the reference for M7: the illustrated landing screen, the comic intro and 🌱 Ulun's first scene. Built after M6.*
+*Last updated: 2026-12-31 (landing screen moved to M6d) · Status: **design and dialog approved by Juan Pablo** (2026-12-25). This file is the reference for M7: the comic intro, and the 🌱 Ulun scene it opens onto (built in M5e). Built after M6.*
 
 **For Claude Code**
-- M6 comes first and builds saving and a plain title screen (Continue, New game, Quit). M7 replaces that screen's look, not its logic.
+- M6 comes first. It builds saving, the title screen (M6a) and its illustrated version (M6d).
 - Where this file and an older doc disagree about the opening, this file wins.
 - `tests/test_dialog_matches_approved.gd` compares `docs/dialog-intro.md` with `dialog/`. Move the lines from section 3 into both together.
 - New numbers go in `config/`, page layouts and positions in data files, and text in `dialog/` or data files. Placeholders stand in until the art arrives.
@@ -13,39 +13,9 @@
 
 ## 1. Landing screen
 
-**Picture.** A painted dawn view of 🏡 Sankan: 🌱 Ulun, small and seen from behind, stands on a grassy rise and looks at the village and the long hills on the horizon. It is a painting in layers, not a game scene, because the game camera looks down and can't show a horizon.
-
-| Layer (back to front) | Made from |
-|---|---|
-| Sky | `landing_sky.png` |
-| Hills | `landing_hills.png` |
-| Village and fields | `landing_village.png` |
-| Grassy rise | `landing_foreground.png` |
-| 🌱 Ulun | The existing processed `farmer_back.png`, placed by the game |
-
-- The layers drift very slightly at different speeds.
-- The title is drawn by the game in Macondo: **Sankuy** large, *The Eye of the Serpent* below it.
-- 🌱 Ulun's cone reaches from him to the selected option and turns when the selection changes. Every option stays readable outside the cone.
-
-**The picture follows the save**
-
-| Story so far | Cone | Hills | Fields |
-|---|---|---|---|
-| No save, or before the sword | Pale white | Still | A little grey |
-| After the sword (`has_sword`) | Warm gold | Still | A little grey |
-| After the first scale (`shrine_scale`) | Warm gold | **Breathe, very slowly** | A little grey |
-
-- Breathing: the hills layer rises and sinks by about 1.5% over about 8 seconds *(detail)*. It should be easy to miss.
-- **Before `shrine_scale` the hills never move,** and nothing on this screen may suggest that they are 🐍 Sanki. They are ordinary hills: no ring, no head, no scales.
-
-**Options: Continue, New game, Quit**
-- **No save:** Continue is dimmed and can't be chosen. New game is selected.
-- **With a save:** Continue comes first, is selected, and shows the place name (for example, Continue · 🏡 Sankan).
-- **New game with a save** asks first: *"Start over? Your saved game will be lost."* with **Keep my game** (selected) and **Start over** *(detail: wording)*.
-- Works with gamepad and with keyboard + mouse, like the pause menu.
+**Moved to M6d on 2026-12-31.** `m6d-title-screen.md` is the reference, and its image prompts are in `assets/requests/landing.md`. Here only two things matter:
+- **New game** closes the cone like an eye until the screen is black. The comic starts from that black.
 - Continue goes straight to the game. The comic plays only on New game.
-
-**Music:** `landing`, in three layers that follow the save like the picture does. 👁️ Kalunuyki's pipe joins after the sword, and the slow drum joins only after `shrine_scale`, when the hills start to breathe. See `music.md`.
 
 ---
 
@@ -111,7 +81,7 @@ Layout: frame 9 across the top; 10, 11 and 12 below.
 
 ## 3. Ulun's first scene and the walk to 🌸 Ñay
 
-**Built in M5e** (`m5e-sight.md`, section 3), with one change: the hints teach looking first, then moving. M7 keeps the landing screen and the comic, whose frame 12 opens onto this scene.
+**Built in M5e** (`m5e-sight.md`, section 3), with one change: the hints teach looking first, then moving. M7 keeps the comic, whose frame 12 opens onto this scene.
 
 **Today:** Ulun walks in by himself, and `farm_nay_intro` starts automatically.
 **New:** he starts outside his farmhouse, says a few lines, and the player walks to 🌸 Ñay.
@@ -144,10 +114,7 @@ The rest doesn't change.
 
 ## 4. Done when
 
-- [ ] The landing screen works with gamepad and with keyboard + mouse, with and without a save.
-- [ ] New game never erases a save without asking.
-- [ ] The cone on the landing screen is pale before the sword and gold after it.
-- [ ] The hills never move before the first scale, and breathe after it.
+- [ ] New game goes from the title screen to the comic through black, with no visible jump or pause.
 - [ ] The comic tells its story without words to someone who hasn't read this file.
 - [ ] A button brings the next frame early, and holding it skips to Ulun's first scene.
 - [ ] On page 3 the grey crosses the frames and drains the color from the beans.
@@ -162,9 +129,9 @@ The rest doesn't change.
 
 ---
 
-## 5. Image prompts (15)
+## 5. Image prompts (10)
 
-10 comic pictures, plus 5 for the landing screen. Save each one in `assets/incoming/` with the exact name shown.
+10 comic pictures. Save each one in `assets/incoming/` with the exact name shown.
 
 **Tips**
 - **Start with `intro_01_stones.png`.** Once you like it, attach it to every other prompt as the style reference.
@@ -174,9 +141,6 @@ The rest doesn't change.
 
 **Notes for Claude Code**
 - `Kind: illustration`. Comic pictures fill the whole image, with nothing transparent.
-- **The four landing layers must keep their full canvas and position.** Today `Canvas.illustration()` in `tools/import/canvas.gd` trims pictures that have transparency, so they wouldn't line up. Add a way to import a picture without trimming it.
-- The landing screen is full screen, so the 1536 px limit in `config/import.tres` may look soft on the Mac's display. Allow a larger size for these pictures.
-- `landing_full.png` is only a reference and isn't used in the game.
 
 ### Page 1
 
@@ -260,43 +224,4 @@ Scene: close-up of one single healthy bean leaf on its stem, in the center of th
 Attach `intro_10_leaf.png`, then paste:
 ```
 Same picture as the reference image, with identical leaf position, size, stem, background and style. Change only the leaf and its stem: they are now dry and completely ash-grey, with thin cracks, and the tip of the leaf is crumbling into fine grey flakes that drift down. There is no drop of water. No green in the leaf. The background stays dark blue. No border, no frame, no text, no logo, no watermark. Image in 4:3 ratio.
-```
-
-### Landing screen
-
-#### 11. `landing_full.png` (reference only)
-Attach `intro_01_stones.png` for the style, then paste:
-```
-Use the attached image only as a reference for the art style. Do not draw the farmer or the standing stones.
-Storybook-style illustration for a video game title screen. Cute stylized look: chunky simple rounded shapes, clean flat colors with soft two-tone cel shading, very little texture, clean dark outlines. Quiet, hopeful mood. The picture fills the whole image to all four edges. No border, no frame, no text, no letters, no logo, no watermark.
-Scene: a small farming valley at dawn, seen at eye level from a low grassy rise. Four clear layers, from back to front:
-1. A wide, calm dawn sky, pale blue and soft lilac, with a few thin clouds. It fills the upper half of the picture.
-2. One long, smooth line of low, rounded, grassy green hills along the whole horizon. Ordinary hills: no face, no eyes, no scales, no animal shape.
-3. In the middle distance, a tiny village of about six houses with thatched roofs around a stone well, and small ploughed fields with a few patches of grey plants.
-4. In front, a dark green grassy rise along the bottom edge, higher on the left, empty, with tall grass.
-No people, no animals, no river. Wide image, 16:9 ratio.
-```
-
-#### 12. `landing_sky.png`
-Attach `landing_full.png`, then paste:
-```
-Same picture as the reference image, with identical style and colors, but only the sky. Remove the hills, the village, the fields and the grass, and continue the sky and its soft dawn colors down to the bottom edge. No text, no border, no logo, no watermark. Wide image, 16:9 ratio, same framing as the reference.
-```
-
-#### 13. `landing_hills.png`
-Attach `landing_full.png`, then paste:
-```
-Same picture as the reference image, with identical style, colors, size and position, but only the long line of grassy hills. Continue the hills down to the bottom edge, behind where the village and fields were. Everything above the hills is transparent, or if transparency is not possible, plain flat pure magenta (#FF00FF). No sky, no village, no fields, no foreground grass. No face, no eyes, no scales, no animal shape. No text, no border, no logo, no watermark. Wide image, 16:9 ratio, same framing as the reference.
-```
-
-#### 14. `landing_village.png`
-Attach `landing_full.png`, then paste:
-```
-Same picture as the reference image, with identical style, colors, size and position, but only the village, the well, the fields and the flat ground they stand on. Continue the ground down to the bottom edge, behind where the front grass was. Everything above them is transparent, or if transparency is not possible, plain flat pure magenta (#FF00FF). No sky, no hills, no foreground rise. No text, no border, no logo, no watermark. Wide image, 16:9 ratio, same framing as the reference.
-```
-
-#### 15. `landing_foreground.png`
-Attach `landing_full.png`, then paste:
-```
-Same picture as the reference image, with identical style, colors, size and position, but only the dark green grassy rise along the bottom edge, higher on the left, with tall grass. Everything above it is transparent, or if transparency is not possible, plain flat pure magenta (#FF00FF). No sky, no hills, no village, no people. No text, no border, no logo, no watermark. Wide image, 16:9 ratio, same framing as the reference.
 ```
