@@ -185,6 +185,7 @@ func test_walking_pictures_step_and_leave_the_arm_and_shield_where_they_were() -
 	guardian.refresh()
 	assert_true(guardian._body.texture == still, "standing again")
 	guardian.set_walk("side", [])
+	guardian.set_walk("front", [])
 	brain.facing = Vector2(1, 1).normalized()
 	guardian.follow(brain, 1.0, ConfigStore.guardian.step_seconds * 0.5)
 	assert_false(guardian.walks(), "a view without pictures")

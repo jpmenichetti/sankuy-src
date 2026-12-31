@@ -1,5 +1,5 @@
 # Asset request: daze_marks
-Status: requested            # requested / received / done
+Status: received            # requested / received / done
 Kind: ui                     # character / texture / ui
 Used in: M3 (stars and little clouds circling over a dazed deer's head)
 Files to save in assets/incoming/:
