@@ -1,6 +1,6 @@
 # Sankuy — M5e: the cone is what Ulun sees · v1
 
-*Last updated: 2026-12-30 · Status: the three changes were **chosen by Juan Pablo** (2026-12-30) after a small playtest with friends. The dialog is the one already approved for M7. No images needed. Built after M5d and before M6.*
+*Last updated: 2026-12-30 · Status: the four changes were **chosen by Juan Pablo** (2026-12-30) after small playtests with friends. The dialog is the one already approved for M7. No images needed. Built after M5d and before M6.*
 
 **For Claude Code**
 - New numbers go in `config/`.
@@ -91,14 +91,42 @@ ULUN: {Ñay} never calls anyone for help.
 - `field_too_early`, which sends him to the village, also waits for that talk.
 - *(detail)* If he heads for the exit or the old stones before that, Ñay repeats her shout. No new line is needed.
 
-## 4. Documents to update when it is built
+## 4. Icons above people
 
-- `spec.md`: section 3 (people and the look outside the cone), any other place that says characters are only dimmed, the table of times of day, and a new M5e entry before M6.
+A player said it wasn't clear that each icon belongs to one character. Chosen by Juan Pablo (2026-12-30): the first meeting teaches the link, and looking at the person reminds you of it.
+
+**When Ulun looks at someone**
+- The person's icon and name appear above their head when they are **close and inside the cone**. They fade when he looks away or walks off.
+- *(detail)* Close means about 4 tiles, with a fade of about 0.2 s.
+- **Never above a blurry or hidden person.** An icon must not reveal someone Ulun can't see.
+- When he is close enough to talk, it becomes one label with the talk prompt, such as "🌸 Ñay · Talk" plus the button. The two never overlap.
+- If the red marker is on that person, it moves up, above the label.
+- It isn't shown during dialog, where the bubble already has the icon and the name.
+
+**The first time someone speaks**
+- Their icon pops up above their head, a little larger, and moves into the bubble, next to their name. *(detail: about 0.8 s. The line can start meanwhile, and pressing the button skips it.)*
+- Once per character. The game remembers it like the rest of the story, so M6a will save it.
+- 🌸 Ñay: not on her first shout, because she can't be seen. It plays when `farm_nay_intro` starts.
+- 🌱 Ulun: his sprout pops up on his first line. He never has an icon above him again.
+- 👁️ Kalunuyki: his icon comes out of the sword's eye, not out of a person. After that it shows only in the bubble.
+
+**Who has none**
+- The unnamed villagers. They keep the plain talk prompt, which also shows who matters in the story.
+- Animals, guardians and things.
+
+**In the bubble**
+- *(detail)* The speaker's icon is larger than now, about one and a half times. The icons inside the text stay the same size.
+
+No new images: the painted icons were added during M5d.
+
+## 5. Documents to update when it is built
+
+- `spec.md`: section 3 (people and the look outside the cone), section 6 (the icons above people), any other place that says characters are only dimmed, the table of times of day, and a new M5e entry before M6.
 - `m7-opening.md`: section 3 is built in M5e; frame 12 opens onto it.
 - `dialog-intro.md` and `dialog/farm.txt`, together: the new scene, and the line that moves.
 - `levels/README.md`, if the map files get new fields.
 
-## 5. Done when
+## 6. Done when
 
 - [ ] Outside the cone, a villager nearby is a blurry shape and one far away can't be seen.
 - [ ] Turning toward a villager makes them clear, and turning away blurs them again, with no pop.
@@ -112,13 +140,19 @@ ULUN: {Ñay} never calls anyone for help.
 - [ ] A new game starts at Ulun's door, with the cone opening like an eye.
 - [ ] Ñay's shout is heard before she is seen.
 - [ ] He can't reach the village before talking to her.
+- [ ] Looking at a named person nearby shows their icon and name, and looking away hides them.
+- [ ] No icon ever appears above a blurry or hidden person, or an unnamed villager.
+- [ ] The first time each character speaks, their icon goes from them to the bubble, once only.
+- [ ] The label, the talk prompt and the red marker never overlap.
 - [ ] The game runs as smoothly as before.
 - [ ] All tests pass.
 
-## 6. Juan Pablo's part
+## 7. Juan Pablo's part
 
 1. Choose the blur strength.
 2. **Repeat the playtest with someone who hasn't seen the game.** Explain nothing. After talking to Ñay, and again after finding the sword, ask: *"What is that shape in front of him?"* It worked if they say it is what he sees or where he is looking.
+
+3. In the same playtest, show the icons and ask *"Who is this?"*. It worked if they can match 🌸 Ñay, 🌧️ Yalan and 🪣 Kalnal.
 
 **If they still say it is a light:** the next thing to try is the color inside the cone, which is strongly tinted (blue-white before the sword, gold after it). More natural colors inside were discussed and left out of M5e for now. Don't change them without asking him.
 
