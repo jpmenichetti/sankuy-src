@@ -68,12 +68,7 @@ Seen: at first it wasn't heard. It plays now, but it is short and hard to recogn
 - The recording lasts about 2 s, and so does its phase (`memory_laughter_seconds`, 1.8). Its volume is still the old stand-in's (-9 dB).
 - **Raise it** by about 5 dB *(detail)*. It must be heard clearly over `cue_memory`.
 - **Give it more time:** `memory_laughter_seconds` to about 3 *(detail)*. The laughter may go on, fading, while the picture comes into focus.
-- Juan Pablo will generate a longer recording with the prompt below. This point is finished when it arrives. The rest doesn't wait for it.
-
-`laughter.wav`
-```
-Sound effect: a group of about ten happy young children giggling and laughing out loud together, bright clear voices, continuous laughter from start to end, playful, close, in a stone room with a short echo. No words, no adults, no crying, no music.
-```
+- **The new recording is ready:** `../audio/ready/laughter.wav`, 3.4 s, two of Juan Pablo's recordings joined. He approved it (2026-12-31). Import it again and check its volume.
 
 ## 8. Ulun looks blurry when he goes back to sleep
 
