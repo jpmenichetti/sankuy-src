@@ -2,7 +2,7 @@
   "title": "The grey wood",
   "music": [{"piece": "grey_wood"}, {"piece": "sankan", "when": ["seen:shrine_first_memory"]}],
   "time_of_day": [{"preset": "overcast"}, {"preset": "dusk", "when": ["seen:shrine_first_memory"]}],
-  "ambience": ["stream_loop"],
+  "ambience": ["stream_loop", "wood_wind_loop"],
   "water_grey": [{"value": 1}, {"value": 0.3, "when": ["seen:shrine_first_memory"]}],
   "ground": {"dryness": 1.0, "greenness": 0.0, "flowers": 0},
   "grey_ground": {"cells": [[1, 1], [26, 52]], "radius": 4, "falloff": 1},

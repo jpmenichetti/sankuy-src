@@ -112,7 +112,7 @@ The colors scene, up to "Now the stair", has no music.
 `text_tick` and `ulun_hurt` stay as they are, unless they bother you in the playtest.
 
 ### For M6b (24 sounds)
-Recorded so far (2026-12-31): the five deer sounds, `sword_swing`, and the six guardian sounds, `shield_ring` included.
+All 24 are ready (2026-12-31). Files in `audio/ready/` win over the originals in `audio/`.
 
 | File | Length | Prompt |
 |---|---|---|
@@ -131,11 +131,11 @@ Recorded so far (2026-12-31): the five deer sounds, `sword_swing`, and the six g
 | `guardian_raise.wav` | 2 s | `Sound effect: one short, tense stone scrape rising quickly in pitch and loudness for one second, then a sudden stop. Repeated a few times with long silences between. Close, dry. No continuous grinding, no low rumble, no music, no voice.` |
 | `guardian_blow.wav` | 2 s | `Sound effect: a huge heavy stone slab drops onto a stone floor, deep crack, small chips scattering. Single drops, repeated a few times with long silences between. Large stone room. No music.` |
 | `seal_break.wav` | 6 s | `Sound effect: a large round stone seal cracks and breaks open, then water rushes out and calms down. Underground stone room. No music, no explosion.` |
-| `water_clears.wav` | 4 s | `Sound effect: thick slow water turns light and starts to run clear, a soft rising shimmer of small ripples. Quiet stone room. No music, no chime.` |
+| `water_clears.wav` | 4 s | Made with code, not with Stable Audio, whose tries didn't sound right: a light trickle of small bubbles that builds and calms down. Use `audio/ready/water_clears.wav`, chosen by Juan Pablo |
 | `bucket.wav` | 3 s | `Sound effect: a wooden bucket dips into a small river, fills, and is lifted out dripping. Outdoors, close. No music.` |
 | `chest_open.wav` | 4 s | `Sound effect: an old wooden chest rattles twice, then the lid creaks open and lands softly. Dry, close. No music, no chime.` |
-| `stream_loop.wav` | 30 s | `Ambient recording: a small slow stream running through a quiet wood, steady, no birds, no wind. No music, constant level, suitable for looping.` |
-| `wood_wind_loop.wav` (its stand-in sounded like a second river, so the wood doesn't play it; once the recording exists, add it to `ambience` in `levels/wood.json`) | 45 s | `Ambient recording: a dead, windless grey forest, very faint low air, an occasional distant creak of a dry branch. No birds, no music, constant level, suitable for looping.` |
+| `stream_loop.wav` | 30 s | Made with code, like `water_clears`: a lively brook. Use `audio/ready/stream_loop.wav`, chosen by Juan Pablo |
+| `wood_wind_loop.wav` (its stand-in sounded like a second river; the wood plays the new one, listed in `ambience` in `levels/wood.json`) | 45 s | Made with code: very faint low air and three distant branch creaks. Use `audio/ready/wood_wind_loop.wav`, approved by Juan Pablo |
 | `laughter.wav` | 5 s | `Sound effect: a small group of about ten young children laughing together, happy and natural, close, in a stone room with a short echo. No words, no adults, no music.` |
 | `statue_scrape.wav` | 3 s | `Sound effect: several stone statues move slightly at the same time, one short dry scrape of stone on stone, then silence. Large stone room, behind the listener. No music, no voices.` |
 | `heart_chime.wav` | 3 s | `Sound effect: one small, warm, soft chime, like a tiny clay bell, with a gentle fade. Close and quiet. One single note, no melody, no music.` |

@@ -51,7 +51,7 @@ func test_without_a_recording_there_is_none() -> void:
 func test_a_recorded_sound_is_the_one_in_the_game() -> void:
 	# The deer's hit has been recorded; a sound not recorded is built in code.
 	assert_true(Sounds.stream("deer_hit").resource_path.begins_with("res://assets/audio/"), "the file")
-	assert_eq(Sounds.stream("rumble").resource_path, "", "the stand-in")
+	assert_eq(Sounds.stream("text_tick").resource_path, "", "the stand-in")
 
 
 func test_the_hoof_takes_are_all_played() -> void:
