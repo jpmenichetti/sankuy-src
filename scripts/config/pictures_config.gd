@@ -4,13 +4,21 @@ extends "res://scripts/config/config_base.gd"
 ## after it. Edit config/pictures.tres.
 
 @export_group("The vision of the valley")
-## Green light grows from the scale, a slit opens onto the valley, it stays,
-## the slit closes and the green sinks back.
+## A serpent's eye grows out of the scale, looks, its pupil opens onto the
+## valley, the valley stays, the pupil closes and the eye sinks back.
 @export var vision_grow_seconds: float = 1.2
+@export var vision_look_seconds: float = 0.8
 @export var vision_open_seconds: float = 1.6
 @export var vision_hold_seconds: float = 9.0
 @export var vision_close_seconds: float = 1.4
 @export var vision_sink_seconds: float = 0.9
+## The painted pupil's half width and half height, in shares of the eye
+## picture's height (assets/illustrations/vision_eye.png).
+@export var eye_pupil: Vector2 = Vector2(0.035, 0.376)
+## How far the iris draws in before the pupil opens.
+@export var eye_tighten: float = 0.06
+## The soft light that moves over the eye.
+@export var eye_light: float = 0.14
 ## The line of the hills that breathe, in shares of the picture's width and height.
 @export var vision_ridge: PackedVector2Array = PackedVector2Array([Vector2(0.6464, 0.3845), Vector2(0.5714, 0.3376), Vector2(0.4643, 0.3173), Vector2(0.3571, 0.3236), Vector2(0.2643, 0.3617), Vector2(0.1786, 0.4315), Vector2(0.1071, 0.5330), Vector2(0.0750, 0.6409), Vector2(0.1286, 0.7297), Vector2(0.2286, 0.7805), Vector2(0.3429, 0.7931), Vector2(0.4643, 0.7766), Vector2(0.5714, 0.7297), Vector2(0.6464, 0.6561)])
 ## How far from that line the hills move, in shares of the height.
@@ -92,9 +100,11 @@ extends "res://scripts/config/config_base.gd"
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
-	for field in ["vision_grow_seconds", "vision_open_seconds", "vision_hold_seconds", "vision_close_seconds", "vision_sink_seconds",
+	for field in ["vision_grow_seconds", "vision_look_seconds", "vision_open_seconds", "vision_hold_seconds", "vision_close_seconds", "vision_sink_seconds",
 			"memory_flare_seconds", "memory_laughter_seconds", "memory_focus_seconds", "memory_hold_seconds", "memory_pale_seconds", "memory_fade_seconds"]:
 		_clamp_field(report, field, 0.0, 600.0)
+	_clamp_field(report, "eye_tighten", 0.0, 0.5)
+	_clamp_field(report, "eye_light", 0.0, 1.0)
 	_clamp_field(report, "river_reach", 0.0, 1.0)
 	_clamp_field(report, "river_seconds", 0.05, 600.0)
 	_clamp_field(report, "river_turn_seconds", 0.01, 600.0)

@@ -1,7 +1,8 @@
 shader_type canvas_item;
-// The valley from above, seen with the sight of the scale. Green light grows
-// from the scale until it fills the screen, a slit like a serpent's pupil opens
-// onto the valley, and at the end it closes and the green sinks back. The long
+// The valley from above, seen with the sight of the scale. A serpent's eye
+// grows out of the scale until it fills the screen, its pupil opens onto the
+// valley, and at the end it closes and the eye sinks back. Without the picture
+// of the eye it is green light with a slit in it. The long
 // ridge of hills swells and sinks, threads of grey water run down into the
 // valley, and the river turns grey downstream from where they reach it. Lines
 // are in shares of the picture (config/pictures.tres).
@@ -13,6 +14,14 @@ uniform vec2 screen_size = vec2(1600.0, 900.0);
 uniform vec2 origin = vec2(0.5); // where the scale is on the screen
 uniform float grow = 1.0; // the green light
 uniform float open = 1.0; // the slit
+uniform bool has_eye = false;
+uniform sampler2D eye : source_color, filter_linear_mipmap, repeat_disable;
+uniform float eye_shape = 1.777; // width / height
+uniform vec2 eye_pupil = vec2(0.035, 0.376); // half width and height, in shares of its height
+uniform float eye_tighten = 0.06; // how far the iris draws in
+uniform float eye_light = 0.14; // the soft light that moves over it
+uniform float tight = 0.0;
+uniform float clock = 0.0; // since it appeared
 uniform vec4 green : source_color = vec4(0.35, 0.95, 0.6, 1.0);
 uniform vec2 ridge[MOST];
 uniform int ridge_count = 0;
@@ -130,13 +139,35 @@ void fragment() {
 	vec2 from_scale = (UV - origin) * vec2(shape, 1.0);
 	float radius = grow * (shape + 1.0);
 	float lit = grow <= 0.0 ? 0.0 : smoothstep(radius, radius - 0.12, length(from_scale));
+	vec3 glow = green.rgb * (0.75 + 0.2 * exp(-dot(from_scale, from_scale)));
+	// The opening, measured from the middle of the screen or of the eye.
 	vec2 p = (UV - 0.5) * vec2(shape, 1.0);
-	float half_high = mix(0.42, 3.0, open * open * open);
-	float half_wide = 3.0 * open * open * max(1.0 - pow(p.y / half_high, 2.0), 0.0);
+	vec2 narrow = vec2(0.0, 0.42); // half width and height when shut
+	vec3 cover = glow;
+	if (has_eye) {
+		vec2 e = UV - 0.5;
+		if (shape > eye_shape) { e.y *= eye_shape / shape; } else { e.x *= shape / eye_shape; }
+		p = e * vec2(eye_shape, 1.0);
+		narrow = eye_pupil;
+		// Drawing in: sample from farther out, most of all near the pupil.
+		float draw = 1.0 + eye_tighten * tight * exp(-dot(p, p) * 9.0);
+		cover = texture(eye, e * draw + 0.5).rgb;
+		vec2 lamp = vec2(cos(clock * 1.3), sin(clock * 0.9)) * vec2(0.22, 0.14);
+		cover *= 1.0 + eye_light * exp(-dot(p - lamp, p - lamp) * 14.0);
+		// The front of the light as it spreads from the scale.
+		if (grow < 1.0) {
+			cover = mix(cover, glow, smoothstep(radius - 0.45, radius - 0.1, length(from_scale)));
+		}
+	}
+	float half_high = mix(narrow.y, 3.0, open * open * open);
+	float tall_share = max(1.0 - pow(p.y / half_high, 2.0), 0.0);
+	float half_wide = mix(narrow.x, 3.0, open * open) * tall_share;
 	float inside = half_wide - abs(p.x);
 	float seen = open <= 0.0 ? 0.0 : smoothstep(0.0, 0.015, inside);
-	float rim = open <= 0.0 || open >= 1.0 ? 0.0 : exp(-abs(inside) * 40.0) * step(abs(p.y), half_high);
-	vec3 glow = green.rgb * (0.75 + 0.2 * exp(-dot(from_scale, from_scale)));
-	color = mix(glow, color, seen) + vec3(0.5) * rim;
+	if (has_eye) {
+		seen *= smoothstep(0.0, 0.3, open); // the valley surfaces out of the black
+	}
+	float rim = open <= 0.0 || open >= 1.0 ? 0.0 : exp(-abs(inside) * 40.0) * smoothstep(0.0, 0.3, tall_share);
+	color = mix(cover, color, seen) + (has_eye ? green.rgb * 0.35 : vec3(0.5)) * rim;
 	COLOR = vec4(color, COLOR.a * lit);
 }

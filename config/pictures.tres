@@ -5,6 +5,10 @@
 [resource]
 script = ExtResource("1_cfg")
 vision_grow_seconds = 1.2
+vision_look_seconds = 0.8
+eye_pupil = Vector2(0.035, 0.376)
+eye_tighten = 0.06
+eye_light = 0.14
 vision_open_seconds = 1.6
 vision_hold_seconds = 9.0
 vision_close_seconds = 1.4

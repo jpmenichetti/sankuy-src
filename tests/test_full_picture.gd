@@ -114,3 +114,21 @@ func test_a_smoothed_stream_keeps_its_ends() -> void:
 	assert_eq(smooth.size(), FullPicture.STREAM_POINTS)
 	assert_true(smooth[0].is_equal_approx(line[0]), "starts where it did")
 	assert_true(smooth[-1].is_equal_approx(line[-1]), "ends where it did")
+
+
+func test_the_vision_opens_through_the_eye_and_goes_without_it() -> void:
+	var picture := FullPicture.new()
+	picture.setup("vision", _config())
+	assert_true(picture.material.get_shader_parameter("has_eye"), "the eye picture is in")
+	tree.root.add_child(picture)
+	picture.set_process(false)
+	picture._process(0.15)
+	assert_eq(picture.phase(), "look")
+	assert_eq(picture.material.get_shader_parameter("open"), 0.0, "shut while it looks")
+	picture.queue_free()
+	await tree.process_frame
+	var bare := FullPicture.new()
+	bare.picture_dir = "res://assets/none/"
+	bare.setup("vision", _config())
+	assert_false(bare.material.get_shader_parameter("has_eye"), "green light stands in")
+	bare.free()
