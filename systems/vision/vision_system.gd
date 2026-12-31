@@ -208,6 +208,8 @@ func _push_uniforms() -> void:
 	m.set_shader_parameter("cone_color", Vector3(cone_color.r, cone_color.g, cone_color.b))
 	m.set_shader_parameter("tint_strength", vision.tint_strength)
 	m.set_shader_parameter("ray_count", visibility.ray_count())
+	m.set_shader_parameter("ray_step", visibility.ray_step)
+	m.set_shader_parameter("ray_first", visibility.ray_angle(0) - visibility.facing)
 	m.set_shader_parameter("solid_height", vision.solid_height)
 	m.set_shader_parameter("face_nudge", vision.face_nudge)
 	m.set_shader_parameter("snap_solids", vision.snap_solids)

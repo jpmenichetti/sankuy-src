@@ -33,6 +33,8 @@ static func scan(caster: Object, visibility: RefCounted, origin: Vector2, facing
 	visibility.half_angle = deg_to_rad(angle) / 2.0 * clampf(openness, CLOSED, 1.0)
 	visibility.range_tiles = cone_range
 	visibility.drawn_range = drawn
+	# Two rays spare: the fixed angles overhang the cone at both ends.
+	visibility.ray_step = 2.0 * visibility.half_angle / float(n - 2) if drawn > cone_range else 0.0
 	visibility.near_radius = config.near_radius_tiles
 	visibility.wall_bleed = config.wall_bleed_tiles
 	var out: PackedFloat32Array = visibility.distances

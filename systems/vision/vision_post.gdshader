@@ -30,6 +30,10 @@ uniform vec3 pale_tone : source_color = vec3(0.78, 0.8, 0.84);
 uniform vec3 cone_color = vec3(0.85, 0.92, 1.0);
 uniform float tint_strength = 0.25;
 uniform int ray_count = 3;
+// In far sight the rays sit on fixed world angles: the first one's angle off
+// the cone's centre, and the gap between two. A zero gap spreads them evenly.
+uniform float ray_first = 0.0;
+uniform float ray_step = 0.0;
 // Anything higher than this above the floor is a solid (wall, rock, tree).
 // Its visibility is decided once per tile so a whole face is lit or dimmed
 // together instead of splitting at the cone's edge.
@@ -57,8 +61,9 @@ void vertex() {
 }
 
 // How much of the ground point is seen. `extra_tiles` and `extra_angle` move
-// the edges outward and soften them by as much.
-float visible_amount(vec2 ground, float extra_tiles, float extra_angle) {
+// the edges outward and soften them by as much. `over_walls` ignores what
+// stands in the way, for the tops of tall things.
+float visible_amount(vec2 ground, float extra_tiles, float extra_angle, bool over_walls) {
 	vec2 rel = ground - player_position;
 	float d = length(rel);
 	float near_visible = 1.0 - smoothstep(max(near_radius - edge_softness, 0.0), near_radius + extra_tiles + 0.0001, d);
@@ -66,6 +71,9 @@ float visible_amount(vec2 ground, float extra_tiles, float extra_angle) {
 	a = mod(a + PI, TAU) - PI;
 	float in_angle = 1.0 - smoothstep(max(half_angle - angle_softness, 0.0), half_angle + extra_angle + 0.0001, abs(a));
 	float t = clamp((a + half_angle) / (2.0 * half_angle), 0.0, 1.0) * float(ray_count - 1);
+	if (ray_step > 0.0) {
+		t = clamp((a - ray_first) / ray_step, 0.0, float(ray_count - 1));
+	}
 	int i0 = int(floor(t));
 	int i1 = min(i0 + 1, ray_count - 1);
 	float ray_distance = mix(distances[i0], distances[i1], t - float(i0));
@@ -73,6 +81,9 @@ float visible_amount(vec2 ground, float extra_tiles, float extra_angle) {
 		ray_distance += wall_bleed;
 	}
 	float edge = min(ray_distance, ground_range + wall_bleed);
+	if (over_walls) {
+		edge = ground_range + wall_bleed;
+	}
 	float in_range = 1.0 - smoothstep(max(edge - edge_softness, 0.0), edge + extra_tiles + 0.0001, d);
 	return max(in_angle * in_range, near_visible);
 }
@@ -126,6 +137,9 @@ void fragment() {
 		vec2 ground = world.xz;
 		vec2 right = normalize(INV_VIEW_MATRIX[0].xz);
 		int card = world.y > CARD_FLOOR ? card_at(world, right, -normalize(forward.xz)) : -1;
+		// By day a tree's crown or a roof in view is seen over whatever stands
+		// before it; judged ray by ray it would be cut to shreds.
+		bool tall = card < 0 && world.y > solid_height && ground_range > cone_range + 0.01;
 		if (card < 0 && world.y > solid_height) {
 			// The surface's direction, from how the position changes across the screen.
 			vec3 normal = normalize(cross(dFdx(world), dFdy(world)));
@@ -139,8 +153,8 @@ void fragment() {
 			ground = snap_solids ? floor(inside) + 0.5 : inside;
 		}
 		if (card < 0) {
-			visible = visible_amount(ground, 0.0, 0.0);
-			focus = visible_amount(ground, blur_edge_tiles, blur_edge_angle);
+			visible = visible_amount(ground, 0.0, 0.0, tall);
+			focus = visible_amount(ground, blur_edge_tiles, blur_edge_angle, tall);
 		} else {
 			visible = card_amount(card, world, forward, right);
 			focus = visible;
