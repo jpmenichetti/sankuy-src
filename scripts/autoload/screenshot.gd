@@ -94,6 +94,28 @@ static func parse_story(args: PackedStringArray) -> Array[String]:
 	return flags
 
 
+## True when an argument asks for a place or a moment in the game itself, so
+## the title screen gets out of the way.
+static func wants_game(args: PackedStringArray) -> bool:
+	return parse_map(args) != "" or parse_menu(args) != "" or not parse_play(args).is_empty() \
+		or not parse_story(args).is_empty() or parse_at(args).x >= 0 or parse_look(args) != Vector2.ZERO
+
+
+## For trying the title screen (developer tools only): --save=path uses another
+## save file, --continue and --new-game press those. Returns {"save": String,
+## "choose": String}, each "" when not asked for.
+static func parse_title(args: PackedStringArray) -> Dictionary:
+	var out := {"save": "", "choose": ""}
+	for arg in args:
+		if arg.begins_with("--save="):
+			out["save"] = arg.trim_prefix("--save=").strip_edges()
+		elif arg == "--continue":
+			out["choose"] = "continue"
+		elif arg == "--new-game":
+			out["choose"] = "new"
+	return out
+
+
 func _take(path: String) -> void:
 	# The game starts full screen; a set window size keeps pictures and frame
 	# times comparable.
