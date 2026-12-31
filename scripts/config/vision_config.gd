@@ -82,6 +82,19 @@ extends "res://scripts/config/config_base.gd"
 ## Seconds a deer takes to fade in or out of sight.
 @export var reveal_fade_seconds: float = 0.2
 
+@export_group("People")
+## Outside the cone a person is a soft, pale copy of their picture: drawn
+## fully up to this many tiles from Ulun, fading to nothing at the second.
+@export var people_full_tiles: float = 10.0
+@export var people_gone_tiles: float = 12.0
+## The height of the soft copy in pixels before it is scaled up (lower is
+## blurrier), how opaque it is, and how far it is lifted toward the pale tone.
+@export var people_soft_pixels: int = 14
+@export var people_soft_opacity: float = 0.9
+@export var people_paleness: float = 0.25
+## Half the width of a person, for the cone's edge and walls across them.
+@export var people_half_width_tiles: float = 0.4
+
 @export_group("Color")
 ## Tint inside the cone while it is pale.
 @export var pale_color: Color = Color(0.85, 0.92, 1.0)
@@ -155,6 +168,12 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "card_limit", 0, MAX_CARDS)
 	_clamp_field(report, "reveal_fade_seconds", 0.0, 2.0)
 	_clamp_field(report, "tint_strength", 0.0, 1.0)
+	_clamp_field(report, "people_full_tiles", 0.0, 60.0)
+	_clamp_field(report, "people_gone_tiles", 0.0, 60.0)
+	_clamp_field(report, "people_soft_pixels", 4, 256)
+	_clamp_field(report, "people_soft_opacity", 0.0, 1.0)
+	_clamp_field(report, "people_paleness", 0.0, 1.0)
+	_clamp_field(report, "people_half_width_tiles", 0.05, 2.0)
 	_clamp_field(report, "blur_soft_level", 0.0, 5.0)
 	_clamp_field(report, "blur_medium_level", 0.0, 5.0)
 	_clamp_field(report, "blur_strong_level", 0.0, 5.0)

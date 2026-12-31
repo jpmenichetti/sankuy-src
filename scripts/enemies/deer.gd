@@ -5,6 +5,7 @@ extends CharacterBody3D
 
 const Brain := preload("res://scripts/enemies/deer_brain.gd")
 const Sounds := preload("res://scripts/audio/placeholder_sounds.gd")
+const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const EnemyReveal := preload("res://systems/vision/enemy_reveal.gd")
 const LightCard := preload("res://systems/vision/light_card.gd")
 
@@ -85,6 +86,7 @@ func show_healed() -> void:
 	remove_from_group("enemies")
 	visuals.heal()
 	set_reveal(EnemyReveal.SHOWN)
+	add_to_group(PeopleReveal.GROUP)
 
 
 ## One scrape of a hoof, for finding it by ear.
@@ -105,11 +107,25 @@ func sight_points(from: Vector2) -> Array[Vector2]:
 
 ## The picture as the dimming and the reveal pass see it.
 func card() -> Dictionary:
-	return visuals.card()
+	var out: Dictionary = visuals.card()
+	if not out.is_empty() and has_meta(PeopleReveal.LIT_META):
+		out["lit"] = true
+	return out
+
+
+func person_sprite() -> SpriteBase3D:
+	return visuals.picture_sprite()
+
+
+func set_presence(share: float) -> void:
+	visuals.reveal_state = EnemyReveal.SHOWN if share > 0.0 else EnemyReveal.HIDDEN
 
 
 ## Called by the reveal pass: shown, fog shape or hidden.
 func set_reveal(state: int) -> void:
+	# A herd that has left is hidden for good: the people pass lets go of it.
+	if state == EnemyReveal.HIDDEN and is_in_group(PeopleReveal.GROUP):
+		remove_from_group(PeopleReveal.GROUP)
 	visuals.set_reveal(state, fog_opacity if fog_opacity > 0.0 else ConfigStore.vision.fog_shape_opacity)
 
 
@@ -194,6 +210,7 @@ func _handle_events() -> void:
 				remove_from_group("enemies")
 				visuals.heal()
 				set_reveal(EnemyReveal.SHOWN)
+				add_to_group(PeopleReveal.GROUP)
 				_play(_voice, "deer_heal")
 				healed.emit()
 			"done":

@@ -48,6 +48,7 @@ const RestingPlace := preload("res://scripts/props/resting_place.gd")
 const Rest := preload("res://scripts/player/rest.gd")
 const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
+const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const ObjectiveHud := preload("res://scripts/ui/objective_hud.gd")
 const TalkPrompt := preload("res://scripts/ui/talk_prompt.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
@@ -156,6 +157,8 @@ var _story_tiles := {}
 ## How grey the water is, read when the map opened.
 var _water_grey := 0.0
 var _ambience: Node
+## How much of each villager and calm deer is drawn.
+var people: Node
 ## The herds of the open map.
 var herds: Node
 ## The two-eyed door of the open map, with its pillar and floor button.
@@ -204,7 +207,12 @@ func _ready() -> void:
 	var reveal: Node = EnemyReveal.new()
 	reveal.name = "EnemyReveal"
 	reveal.vision_system = vision
+	people = PeopleReveal.new()
+	people.name = "PeopleReveal"
+	people.vision_system = vision
+	people.speaker_of = func() -> Node: return _speaker_node(runner.current_speaker) if runner.is_playing() else null
 	add_child(reveal)
+	add_child(people)
 	herds = Herds.new()
 	herds.world = world
 	herds.ulun = ulun
@@ -413,6 +421,10 @@ func _companion_of(map_name: String) -> Variant:
 func _update_objective() -> void:
 	var router: RefCounted = dialog_store.objectives
 	var step: Dictionary = router.current_step(story)
+	people.followed_id = ""
+	for target in router.live_targets(step, story):
+		if target["kind"] == "follow" and target["map"] == level_name:
+			people.followed_id = target["value"]
 	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or home_night.is_ending or step.is_empty()
 	objective_hud.visible = not hidden
 	if hidden:
