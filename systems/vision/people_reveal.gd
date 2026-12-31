@@ -74,16 +74,24 @@ func apply(delta: float) -> void:
 		if picture == null or picture.sprite != sprite:
 			picture = PersonPicture.new(sprite)
 			_pictures[key] = picture
-		picture.update(_values(visibility, ground, half, right, presence, forced), config.people_soft_pixels)
+		picture.update(_values(visibility, ground, half, right, presence, forced))
 	for key in _presence.keys():
 		if not seen.has(key):
 			_presence.erase(key)
 			_pictures.erase(key)
 
 
+## How near a person is fully there: never less than the cone reaches, so
+## nobody inside it fades out.
+static func full_tiles(settings: Resource, visibility: RefCounted) -> float:
+	return maxf(settings.people_full_tiles, visibility.range_tiles)
+
+
 func _in_reach(visibility: RefCounted, ground: Vector2, half: float, right: Vector2) -> float:
 	var away: float = visibility.origin.distance_to(ground)
-	var share := 1.0 - smoothstep(config.people_full_tiles, maxf(config.people_gone_tiles, config.people_full_tiles + 0.001), away)
+	var full := full_tiles(config, visibility)
+	var fade: float = maxf(config.people_gone_tiles - config.people_full_tiles, 0.001)
+	var share := 1.0 - smoothstep(full, full + fade, away)
 	if share <= 0.0:
 		return 0.0
 	for side in [0.0, -1.0, 1.0]:
@@ -103,6 +111,7 @@ func _values(visibility: RefCounted, ground: Vector2, half: float, right: Vector
 		"opacity": config.people_soft_opacity,
 		"paleness": config.people_paleness,
 		"pale_tone": config.pale_outside_color,
+		"blur_share": config.people_blur_share,
 		"dimming": vision_system.outside_dimming(),
 	})
 	return values

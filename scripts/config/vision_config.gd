@@ -87,9 +87,10 @@ extends "res://scripts/config/config_base.gd"
 ## fully up to this many tiles from Ulun, fading to nothing at the second.
 @export var people_full_tiles: float = 10.0
 @export var people_gone_tiles: float = 12.0
-## The height of the soft copy in pixels before it is scaled up (lower is
-## blurrier), how opaque it is, and how far it is lifted toward the pale tone.
-@export var people_soft_pixels: int = 14
+## How near a chest or a carving must be for Ulun to remark on it.
+@export var notice_range_tiles: float = 8.0
+## The blur of a soft picture: its radius as a share of the picture's height.
+@export var people_blur_share: float = 0.045
 @export var people_soft_opacity: float = 0.9
 @export var people_paleness: float = 0.25
 ## Half the width of a person, for the cone's edge and walls across them.
@@ -170,7 +171,8 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "tint_strength", 0.0, 1.0)
 	_clamp_field(report, "people_full_tiles", 0.0, 60.0)
 	_clamp_field(report, "people_gone_tiles", 0.0, 60.0)
-	_clamp_field(report, "people_soft_pixels", 4, 256)
+	_clamp_field(report, "people_blur_share", 0.0, 0.1)
+	_clamp_field(report, "notice_range_tiles", 1.0, 40.0)
 	_clamp_field(report, "people_soft_opacity", 0.0, 1.0)
 	_clamp_field(report, "people_paleness", 0.0, 1.0)
 	_clamp_field(report, "people_half_width_tiles", 0.05, 2.0)

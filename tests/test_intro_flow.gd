@@ -144,9 +144,10 @@ func test_nay_is_hidden_then_blurry_then_clear_as_he_walks_to_her() -> void:
 	var nay: Node = _villager("Ñay")
 	assert_eq(game.people.presence_of(nay), 0.0, "hidden from the door")
 	game.ulun.teleport(nay.global_position + Vector3(-9.5, 0.0, 0.0))
+	game.ulun.look.hold = Vector2.LEFT
 	await _wait(0.5)
-	assert_eq(game.people.presence_of(nay), 1.0, "there from 9 tiles, past the cone's reach")
-	assert_true(game.vision.visibility.origin.distance_to(nay.ground_position()) > game.vision.visibility.range_tiles, "so only a blurry shape")
+	assert_eq(game.people.presence_of(nay), 1.0, "there from 9 tiles, behind his back")
+	assert_false(game.vision.visibility.is_point_visible(nay.ground_position()), "so only a blurry shape")
 	await _stop(game)
 
 

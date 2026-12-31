@@ -3,7 +3,7 @@
 #include "res://systems/vision/cone_math.gdshaderinc"
 #include "res://scripts/npc/villager_palette.gdshaderinc"
 
-uniform sampler2D texture_albedo : source_color, filter_linear_mipmap;
+uniform sampler2D texture_albedo : source_color, filter_linear_mipmap, repeat_disable;
 // The same picture read without blending, so key colors don't mix with others.
 uniform sampler2D texture_keys : source_color, filter_nearest;
 uniform bool recolor = false;

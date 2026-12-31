@@ -55,7 +55,7 @@ A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a 
 - **Enemies outside the visible area are not drawn.**
   - Enemies that are moving show as **faint, blurry shapes in the fog** (silhouette, low opacity, no detail).
   - Enemies make **positional sounds** (footsteps, growls) that can be heard in any direction.
-- **People** (villagers, and healed or drinking deer) outside the cone are **blurry shapes** that keep their clothes' colors, fade out between 10 and 12 tiles, and are not seen through walls. Whoever is talking stays clear if they are near enough to be seen. A villager Ulun has to follow never disappears. (Decided 2026-12-30, replaces 2026-12-21.)
+- **People** (villagers, and healed or drinking deer) outside the cone are **blurry shapes** that keep their clothes' colors, fade out between 10 and 12 tiles (farther where the cone reaches farther), and are not seen through walls. Whoever is talking stays clear if they are near enough to be seen. A villager Ulun has to follow never disappears. (Decided 2026-12-30, replaces 2026-12-21.)
 - Items and chests are not hidden; they get the same look as the terrain.
 
 ### Cone color (tied to the sword)
@@ -80,15 +80,16 @@ Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Eac
 
 | Preset | Where | Light | Dimming outside the cone | Cone range | Built in |
 |---|---|---|---|---|---|
-| Morning | Farm (intro), river | Soft, warm, long shadows | 25% | 8 tiles | M4 |
+| Morning | Farm (intro), river | Soft, warm, long shadows | 25% | 14 tiles | M4 |
 | Interior dark | ☀️ Nilpaumpa, 🏛️ Siltikalun | No sun; only the cone and glowing things | 80% | 8 tiles | M4 |
-| Overcast | Grey wood | Flat, cold, foggy | 35% | 8 tiles | M5 |
-| Dusk | Way home, village | Violet and pink, low sun | 35% | 8 tiles | M5 |
+| Overcast | Grey wood | Flat, cold, foggy | 35% | 14 tiles | M5 |
+| Dusk | Way home, village | Violet and pink, low sun | 35% | 12 tiles | M5 |
 | Night | Ulun's house | Dark blue; the sword is the main light | 85% | 6 tiles | M5 |
 
 - All numbers are starting points, to be tuned in playtests.
 - **Dusk is violet, never orange,** so the gold cone stays easy to read.
 - **At night the cone gets shorter, not narrower,** so it doesn't undo the wider cone earned from a 💠 scale.
+- **In daylight the cone reaches far** (decided 2026-12-31): Ulun sees across the meadow by day, and much less in the dark. He only remarks on a chest or a carving within 8 tiles.
 - When the sword is turned to the wall at night, its light leaves the room and only the short pale cone remains.
 - The preset's dimming replaces the default value in the table below.
 
@@ -96,7 +97,7 @@ Decided 2026-12-23: **fixed moments set by the story**, not a running clock. Eac
 | Value | Starting point |
 |---|---|
 | Cone angle | 90° |
-| Cone range | 8 tiles |
+| Cone range | 8 tiles (each time-of-day preset sets its own) |
 | Dimming strength outside view | 60% |
 | Fog shape opacity | 25% |
 | Fog shape shows only if enemy is moving | yes |

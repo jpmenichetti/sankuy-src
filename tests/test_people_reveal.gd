@@ -128,7 +128,8 @@ func test_a_person_has_a_sharp_and_a_soft_picture() -> void:
 	assert_eq(sharp.get_shader_parameter("forced"), true, "a talker is sharp")
 	assert_eq((soft.material_override as ShaderMaterial).render_priority, PersonPicture.SOFT_PRIORITY, "over the dimming")
 	assert_true(soft.flip_h, "it turns with the picture")
-	assert_eq(soft.texture.get_height(), ConfigStore.vision.people_soft_pixels * PersonPicture.UPSCALE, "blurred")
+	assert_eq(soft.texture.get_height(), 128, "a small copy")
+	assert_almost((soft.material_override as ShaderMaterial).get_shader_parameter("blur_share"), ConfigStore.vision.people_blur_share, 0.0001, "blurred")
 	assert_almost(soft.pixel_size * soft.texture.get_height(), sprite.pixel_size * 128.0, 0.001, "the same height")
 	_free([person] + made)
 
@@ -173,3 +174,12 @@ func test_a_healed_deer_is_a_person_until_its_herd_leaves() -> void:
 	tree.root.add_child(drinking)
 	assert_true(drinking.is_in_group(PeopleReveal.GROUP), "the deer at the water is one too")
 	drinking.free()
+
+
+func test_nobody_inside_a_long_cone_fades_out() -> void:
+	var made := _setup()
+	made[1].visibility.range_tiles = 14.0
+	var person := _person(Vector2(23.5, 0.5))
+	made[0].apply(0.0)
+	assert_eq(person.share, 1.0, "13 tiles away, within the cone's reach")
+	_free([person] + made)

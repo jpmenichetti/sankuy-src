@@ -41,7 +41,7 @@ func test_morning_dims_less_than_vision_tres_and_no_preset_keeps_it() -> void:
 	assert_almost(game.vision.current_dimming(), 0.25, 0.001, "Morning dims to 25%")
 	assert_true(ConfigStore.vision.dimming != 0.25, "vision.tres says something else")
 	game.vision.refresh(GridCaster.new(Grid_for("P....")))
-	assert_almost(game.vision.visibility.range_tiles, 8.0, 0.001, "Morning's range")
+	assert_almost(game.vision.visibility.range_tiles, 14.0, 0.001, "Morning's range")
 	game.load_map("test_clearing")
 	assert_eq(game.time_of_day, "", "the deer clearing has no preset")
 	assert_almost(game.vision.current_dimming(), ConfigStore.vision.dimming, 0.001, "vision.tres again")
@@ -108,7 +108,7 @@ func test_presets_are_clamped_and_reloaded_like_other_configs() -> void:
 
 
 func test_the_chapters_presets_have_the_specs_dimming_and_reach() -> void:
-	for row in [["overcast", 0.35, 8.0], ["dusk", 0.35, 8.0], ["night", 0.85, 6.0]]:
+	for row in [["overcast", 0.35, 14.0], ["dusk", 0.35, 12.0], ["night", 0.85, 6.0]]:
 		var preset: Resource = ConfigStore.time_of_day[row[0]]
 		assert_almost(preset.dimming, row[1], 0.001, row[0] + " dimming")
 		assert_almost(preset.cone_range_tiles, row[2], 0.001, row[0] + " reach")

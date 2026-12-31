@@ -421,7 +421,7 @@ func _on_line_icon(speaker_id: String, _mark: String) -> void:
 	if speaker_id == "Kalunuyki":
 		from = func() -> Vector2: return camera.unproject_position(ulun.eye_spot())
 	elif speaker_id != "Ulun":
-		if node == ulun or node.global_position.distance_to(ulun.global_position) > ConfigStore.vision.people_full_tiles or not vision.visibility.reaches(node.ground_position()):
+		if node == ulun or node.global_position.distance_to(ulun.global_position) > PeopleReveal.full_tiles(ConfigStore.vision, vision.visibility) or not vision.visibility.reaches(node.ground_position()):
 			return
 	story.set_flag(flag)
 	_icon_pop = IconPop.new()
@@ -976,6 +976,12 @@ func _open_chest(chest: Chest) -> void:
 	$Hud.move_child(opening, _fade.get_index())
 
 
+## True when the cone rests on something near enough for Ulun to remark on it.
+## He sees farther than that by day.
+func _is_noticed(at: Vector2) -> bool:
+	return vision.visibility.origin.distance_to(at) <= ConfigStore.vision.notice_range_tiles and vision.visibility.is_point_visible(at)
+
+
 ## Plays a chest's scene the first time the cone finds it closed, unless an
 ## enemy is near. True when a scene started.
 func _notice_chest() -> bool:
@@ -983,7 +989,7 @@ func _notice_chest() -> bool:
 		if not chest is Chest or chest.opened:
 			continue
 		var scene: String = companion.chest_at(Vector2i(chest.ground_position().floor())).get("seen_scene", "")
-		if scene == "" or story.seen(scene) or not vision.visibility.is_point_visible(chest.ground_position()) or not _no_enemy_near():
+		if scene == "" or story.seen(scene) or not _is_noticed(chest.ground_position()) or not _no_enemy_near():
 			continue
 		if runner.play(scene):
 			ulun.look_toward(chest.global_position)
@@ -998,7 +1004,7 @@ func _notice_carving() -> bool:
 			continue
 		var entry: Dictionary = carving.get_meta("entry", {})
 		var scene: String = entry.get("seen_scene", "")
-		if scene == "" or story.seen(scene) or not story.passes([], entry["seen_unless"]) or not vision.visibility.is_point_visible(carving.sight_point()):
+		if scene == "" or story.seen(scene) or not story.passes([], entry["seen_unless"]) or not _is_noticed(carving.sight_point()):
 			continue
 		if runner.play(scene):
 			ulun.look_toward(carving.global_position)

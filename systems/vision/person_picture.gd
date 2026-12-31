@@ -7,9 +7,11 @@ const SHARP := preload("res://systems/vision/person_sharp.gdshader")
 const SOFT := preload("res://systems/vision/person_soft.gdshader")
 ## Drawn after the dimming (0) and before fog shapes, arcs and the spirit.
 const SOFT_PRIORITY := 5
-## The soft copy is made this many times its own blurred height, so its
-## outline upscales smoothly.
-const UPSCALE := 4
+## The height of the soft picture's copy. The shader blurs it, so it only has to
+## be small enough to sample smoothly.
+const COPY_ROWS := 128
+## A recolored picture keeps more, without blending, so its key colors stay pure.
+const KEY_COPY_ROWS := 256
 
 static var _copies := {}
 
@@ -41,7 +43,7 @@ func _init(of: SpriteBase3D) -> void:
 
 
 ## Follows the sprite's picture of this frame and sets `values` on both.
-func update(values: Dictionary, pixels: int) -> void:
+func update(values: Dictionary) -> void:
 	var texture: Texture2D
 	if sprite is Sprite3D:
 		texture = sprite.texture
@@ -51,7 +53,7 @@ func update(values: Dictionary, pixels: int) -> void:
 		return
 	sharp.set_shader_parameter("texture_albedo", texture)
 	sharp.set_shader_parameter("texture_keys", texture)
-	var copy := soft_copy(texture, pixels)
+	var copy := soft_copy(texture, soft.get_shader_parameter("recolor") == true)
 	var grow := float(texture.get_height()) / float(copy.get_height())
 	soft_sprite.texture = copy
 	soft_sprite.pixel_size = sprite.pixel_size * grow
@@ -59,24 +61,24 @@ func update(values: Dictionary, pixels: int) -> void:
 	soft_sprite.flip_h = sprite.flip_h
 	soft_sprite.modulate = sprite.modulate
 	soft.set_shader_parameter("texture_albedo", copy)
+	soft.set_shader_parameter("texture_keys", copy)
 	for key in values:
 		sharp.set_shader_parameter(key, values[key])
 		soft.set_shader_parameter(key, values[key])
 
 
-## A picture blurred by shrinking it to `pixels` rows, made once.
-static func soft_copy(texture: Texture2D, pixels: int) -> Texture2D:
-	var key := [texture, pixels]
+## A small copy of a picture for the soft shader, made once.
+static func soft_copy(texture: Texture2D, keyed := false) -> Texture2D:
+	var key := [texture, keyed]
 	if _copies.has(key):
 		return _copies[key]
 	var image := texture.get_image()
 	if image.is_compressed():
 		image.decompress()
 	image.convert(Image.FORMAT_RGBA8)
-	var rows := mini(pixels, image.get_height())
+	var rows := mini(KEY_COPY_ROWS if keyed else COPY_ROWS, image.get_height())
 	var columns := maxi(roundi(float(image.get_width()) * rows / image.get_height()), 1)
-	image.resize(columns, rows, Image.INTERPOLATE_TRILINEAR)
-	image.resize(columns * UPSCALE, rows * UPSCALE, Image.INTERPOLATE_CUBIC)
+	image.resize(columns, rows, Image.INTERPOLATE_NEAREST if keyed else Image.INTERPOLATE_TRILINEAR)
 	var copy := ImageTexture.create_from_image(image)
 	_copies[key] = copy
 	return copy
