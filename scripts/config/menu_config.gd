@@ -27,6 +27,8 @@ extends "res://scripts/config/config_base.gd"
 @export var title_size: int = 36
 ## Size of reading text (library paragraphs, map labels).
 @export var text_size: int = 22
+## A name's drawn icon, as a multiple of the text size beside it.
+@export var name_icon_scale: float = 1.3
 ## Space kept between a screen and the window's edges, in pixels.
 @export var screen_margin: float = 48.0
 
@@ -68,6 +70,16 @@ extends "res://scripts/config/config_base.gd"
 @export var map_fallback_color: Color = Color(0.78, 0.72, 0.58, 1.0)
 ## Shown in place of a portrait when there is none.
 @export var plain_portrait_color: Color = Color(0.2, 0.18, 0.24, 1.0)
+## A choice that can't be made, such as Continue with no save.
+@export var disabled_color: Color = Color(0.45, 0.43, 0.42, 1.0)
+
+@export_group("Title screen")
+@export var title_background: Color = Color(0.05, 0.07, 0.06, 1.0)
+## Size of the game's name, in pixels.
+@export var game_name_size: int = 64
+## How far down the screen the name and the list sit, as shares of its height.
+@export var game_name_height: float = 0.22
+@export var title_list_height: float = 0.62
 
 
 func clamp_values() -> Array[String]:
@@ -84,6 +96,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "item_size", 10, 72)
 	_clamp_field(report, "title_size", 10, 96)
 	_clamp_field(report, "text_size", 10, 64)
+	_clamp_field(report, "name_icon_scale", 0.5, 3.0)
 	_clamp_field(report, "screen_margin", 0.0, 300.0)
 	_clamp_field(report, "fog_mask_size", 16, 1024)
 	_clamp_field(report, "fog_edge_softness", 0.01, 0.5)
@@ -96,4 +109,7 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "marker_size", 8, 128)
 	_clamp_field(report, "list_share", 0.1, 0.6)
 	_clamp_field(report, "portrait_share", 0.2, 0.9)
+	_clamp_field(report, "game_name_size", 16, 160)
+	_clamp_field(report, "game_name_height", 0.05, 0.5)
+	_clamp_field(report, "title_list_height", 0.4, 0.85)
 	return report

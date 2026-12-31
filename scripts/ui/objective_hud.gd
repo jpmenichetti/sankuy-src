@@ -5,7 +5,7 @@ extends Control
 ## target; when the target is off screen it sits at the screen's edge
 ## nearest the target, still pointing down. Both hide while a scene plays or the menu is open.
 
-var _label: Label
+var _label: RichTextLabel
 var _heading_row: HBoxContainer
 var _heading: Label
 ## Seconds since the goal last changed.
@@ -20,12 +20,15 @@ const TEXTURE_PATH := "res://assets/ui/objective_marker.png"
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_label = Label.new()
+	_label = RichTextLabel.new()
+	_label.bbcode_enabled = true
+	_label.fit_content = true
+	_label.scroll_active = false
 	_label.name = "Line"
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.7))
+	_label.add_theme_color_override("default_color", Color(1.0, 0.93, 0.7))
 	_label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
 	_label.add_theme_constant_override("outline_size", 8)
 	_label.anchor_left = 1.0
@@ -60,7 +63,7 @@ func _heading_arrow() -> Control:
 
 
 func apply_config(config: Resource) -> void:
-	_label.add_theme_font_size_override("font_size", config.text_size)
+	_label.add_theme_font_size_override("normal_font_size", config.text_size)
 	_label.custom_minimum_size.x = config.text_width
 	_label.size.x = config.text_width
 	_label.offset_left = -config.text_width - config.text_margin
@@ -78,7 +81,7 @@ func apply_config(config: Resource) -> void:
 	marker.scale = _marker_scale(marker) * share
 
 
-## Sets the line's text (names already turned into "icon Name").
+## Sets the line's text, as BBCode (names already carry their icons).
 func set_text(text: String) -> void:
 	if text != _text and text != "":
 		_since_change = 0.0
@@ -123,6 +126,11 @@ static func _marker_scale(marker: Node2D) -> Vector2:
 
 
 func shown_text() -> String:
+	return _label.get_parsed_text()
+
+
+## The line with its markup, for tests.
+func shown_markup() -> String:
 	return _text
 
 

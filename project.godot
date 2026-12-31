@@ -11,8 +11,11 @@ config_version=5
 [application]
 
 config/name="Sankuy: The Eye of the Serpent"
+config/icon="res://assets/ui/app_icon.png"
 config/description="A Zelda-like adventure where you only see what you face."
-run/main_scene="res://scenes/game.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Sankuy"
+run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]

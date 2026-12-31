@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_cfg")
 text_size = 30
+icon_size = 40
 text_margin = 16
 text_top = 64
 text_width = 520

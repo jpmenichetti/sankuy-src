@@ -1,5 +1,5 @@
 # Asset request: app_icon
-Status: received            # requested / received / done
+Status: done               # requested / received / done
 Kind: ui                     # character / texture / ui
 Used in: M6 (icon of the final Mac .app)
 Files to save in assets/incoming/:
@@ -11,6 +11,7 @@ Notes for Claude Code:
 
 - Don't use the import tool's output for the icon. `Kind: ui` is only there because the tool has no icon kind: it shrinks images to 256 px and adds padding, which is right for UI icons but not for this one. Work from a copy of `assets/incoming/app_icon.png`.
 - The image is a full square, 1254×1254, with square corners. The Mac icon needs the rounded shape: on a 1024×1024 transparent canvas, center the art at 824×824 with rounded corners (radius about 185).
+- `tools/make_icon.gd` does this and writes `assets/ui/app_icon.png`. Run it again if the art changes.
 - Then set it as `application/icon` in `export_presets.cfg` (macOS) and as `config/icon` in `project.godot`.
 - The background was brightened from dark green to jade after generating, so the icon keeps its shape on a dark Dock. The prompt below already asks for the brighter color.
 

@@ -97,6 +97,13 @@ opens, so nothing changes in front of the player.
 A villager's `id` is a name from `dialog/terms.json`. Its pictures are found
 from it: `Ñay` uses `assets/characters/nay_front.png` and `nay_side.png`.
 
+## Changing a map that saved games know
+
+A saved game remembers the map by its file name, and remembers opened walls,
+carvings and chests by map name and cell. Renaming a map, or moving a carving
+or a chest, breaks games saved before the change: that needs a higher save
+version and a conversion in `scripts/save/save_store.gd`.
+
 ## Which way is up?
 
 The top-left character of the file is the world's corner. Columns run toward

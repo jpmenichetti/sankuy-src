@@ -50,6 +50,7 @@ const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const Opening := preload("res://scripts/story/opening.gd")
+const SaveStore := preload("res://scripts/save/save_store.gd")
 const ControlHints := preload("res://scripts/ui/control_hints.gd")
 const NameLabels := preload("res://scripts/ui/name_labels.gd")
 const IconPop := preload("res://scripts/ui/icon_pop.gd")
@@ -81,6 +82,12 @@ var levels_dir := ""
 ## The dialog files. Tests point this at their own store.
 var dialog_store: Node
 
+## Where the game saves itself. The title screen sets it; without one (tests,
+## screenshots, after a test key) nothing is ever written.
+var save_store: SaveStore
+## The save to start from, set before adding the scene to the tree, or {}.
+var resume := {}
+
 ## Emitted after a death, once the room has been set back to its start.
 signal room_restarted
 ## Emitted once a map is built and Ulun stands on his arrival spot.
@@ -100,7 +107,7 @@ var deer_root: Node3D
 var npc_root: Node3D
 ## What the deer know about this level's ground, shared by all of them.
 var deer_terrain: RefCounted
-## How far the story has gone, in memory only.
+## How far the story has gone. The save keeps its flags.
 var story: RefCounted = StoryFlags.new()
 ## Stops the enemies and protects Ulun during scenes, chests, rests, map
 ## changes and camera cues.
@@ -188,9 +195,20 @@ var home_night: Node
 var _bucket: Node3D
 ## The part of the chapter F8 or F9 opened last.
 var _part := -1
+## Where Continue would put him: the last map entrance or resting place.
+var _spot := Vector2i.ZERO
+## Map, spot, restart point and flags as last written, so an unchanged game isn't written again.
+var _saved := ""
+## Set by a rest, which can change his hearts and nothing else.
+var _save_due := false
+## After a failed write, when to try again (engine milliseconds).
+var _retry_save_at := 0
 
 
 func _ready() -> void:
+	if not resume.is_empty():
+		story.start_from(resume["flags"])
+		level_name = resume["map"]
 	if dialog_store == null:
 		dialog_store = Dialog
 	for line in dialog_store.errors:
@@ -242,6 +260,7 @@ func _ready() -> void:
 	guardian_fight.game = self
 	add_child(guardian_fight)
 	DevKeys.gold_preview_changed.connect(vision.set_gold)
+	DevKeys.gold_preview_changed.connect(_on_gold_preview)
 	DevKeys.next_map_requested.connect(open_next_dev_map)
 	DevKeys.sword_toggled.connect(toggle_sword)
 	DevKeys.next_part_requested.connect(open_next_part)
@@ -291,7 +310,7 @@ func _ready() -> void:
 	add_child(home_night)
 	story.flag_changed.connect(_on_flag_changed)
 	_add_spirit()
-	if ConfigStore.debug.dev_tools_enabled:
+	if ConfigStore.debug.dev_tools_enabled and resume.is_empty():
 		var asked := Screenshot.parse_map(OS.get_cmdline_user_args())
 		if asked != "":
 			level_name = asked
@@ -299,10 +318,87 @@ func _ready() -> void:
 		level_name = ConfigStore.level.start_level
 	var spec := MapLoader.split_spec(level_name)
 	load_map(spec[0], spec[1])
+	if not resume.is_empty():
+		_return_to_save()
 	_play_pending_start_scene()
 	_apply_text_theme()
 	ConfigStore.reloaded.connect(func(_report: Dictionary) -> void: _apply_text_theme())
 	_apply_screenshot_arguments()
+
+
+# --- saving ---
+
+## Puts him where the save left him, with its hearts.
+func _return_to_save() -> void:
+	var cell: Vector2i = resume["spot"]
+	if not grid.is_open_floor(cell):
+		cell = grid.start_cell()
+	_spot = cell
+	if resume.has("back") and grid.is_open_floor(resume["back"]):
+		_return_cell = resume["back"]
+	ulun.teleport(Grid.world_position(cell))
+	camera.snap()
+	_apply_hearts()
+	ulun.health.restore(resume["hearts"])
+	# The lessons he hasn't learned show again.
+	hints.active = true
+
+
+## Writes the save once nothing is going on, if anything changed. Never in the
+## middle of a scene, a fall or a map change, so a save is always a place to
+## start from.
+func _autosave() -> void:
+	if save_store == null or not _is_quiet() or _ending_is_ready():
+		return
+	if Time.get_ticks_msec() < _retry_save_at:
+		return
+	var flags := _flags_to_save()
+	var key := str([level_name, _spot, _return_cell, flags])
+	if key == _saved and not _save_due:
+		return
+	if save_store.write({"map": level_name, "spot": _spot, "back": _return_cell, "hearts": ulun.health.hearts, "flags": flags}):
+		_saved = key
+		_save_due = false
+	else:
+		_retry_save_at = Time.get_ticks_msec() + int(ConfigStore.level.save_retry_seconds * 1000.0)
+		MessageOverlay.add_persistent("The game could not be saved (%s)" % save_store.path)
+
+
+func _is_quiet() -> bool:
+	return not (runner.is_playing() or world.is_held() or _changing_map or _restarting or _walking_in or ulun.health.is_dead())
+
+
+## True while the chapter's last scene is waiting in this map. Saving stops
+## then, so Continue returns to before he walked in.
+func _ending_is_ready() -> bool:
+	if companion.night.is_empty():
+		return false
+	return companion.triggers.any(func(trigger: Dictionary) -> bool:
+		return trigger["scene"] == companion.night["scene"] and story.passes(trigger["when"], trigger["unless"]))
+
+
+## The story's flags, without the deer healed in a fight that isn't won yet:
+## like after a fall, that fight starts again.
+func _flags_to_save() -> Array:
+	var flags: Array = story.all_flags()
+	for herd in companion.herds:
+		for flag in _unfinished_flags(herd):
+			flags.erase(flag)
+	return flags
+
+
+## The gold preview can open what only the sword should.
+func _on_gold_preview(on: bool) -> void:
+	if on:
+		_stop_saving()
+
+
+## A test key changes the story, so from then on the player's save is left alone.
+func _stop_saving() -> void:
+	if save_store == null:
+		return
+	save_store = null
+	MessageOverlay.add_transient("Test key used: nothing more is saved until you restart the game")
 
 
 func _physics_process(_delta: float) -> void:
@@ -369,6 +465,7 @@ func _process(_delta: float) -> void:
 	else:
 		talk_prompt.hide_prompt()
 	_update_name_labels(_delta)
+	_autosave()
 	# Last, so the marker can stay above this frame's labels.
 	_update_objective()
 
@@ -530,7 +627,7 @@ func _update_objective() -> void:
 	if hidden:
 		return
 	objective_hud.set_heading(_plain_text(router.heading))
-	objective_hud.set_text(_plain_text(step["text"]))
+	objective_hud.set_text(_goal_markup(step["text"]))
 	var points: Array[Vector2] = []
 	for cell in router.marker_points(step, story, level_name, _companion_of, _villager_spot):
 		var world := Vector3(cell.x, ConfigStore.objective.height_tiles, cell.y)
@@ -547,6 +644,12 @@ func _villager_spot(id: String) -> Variant:
 		if villager.id == id and not villager.is_queued_for_deletion():
 			return villager.ground_position()
 	return null
+
+
+## The goal line's BBCode: names with their icons, as in the dialog.
+func _goal_markup(text: String) -> String:
+	var pieces: Array[Dictionary] = dialog_store.terms.split(text, "objective", [] as Array[String])
+	return dialog_box.markup(pieces, ConfigStore.objective.icon_size)
 
 
 ## Text with its {Name} tags written as "icon Name".
@@ -926,6 +1029,7 @@ func can_attack() -> bool:
 
 ## F7: gives or takes away the sword.
 func toggle_sword() -> void:
+	_stop_saving()
 	if story.has("has_sword"):
 		story.clear_flag("has_sword")
 	else:
@@ -1024,7 +1128,10 @@ func _rest_at(place: RestingPlace) -> void:
 	rest.eyes_closed.connect(func() -> void:
 		if can_attack() and not story.seen(FIRST_REST_SCENE) and runner.play(FIRST_REST_SCENE):
 			rest.waiting = true)
-	rest.finished.connect(_hold.bind("rest", false))
+	rest.finished.connect(func() -> void:
+		_spot = Vector2i(ulun.ground_position().floor())
+		_save_due = true
+		_hold("rest", false))
 	add_child(rest)
 
 
@@ -1063,6 +1170,7 @@ func open_next_dev_map() -> void:
 	var at := maps.find(level_name)
 	var next := maps[(at + 1) % maps.size()]
 	var spec := MapLoader.split_spec(next)
+	_stop_saving()
 	load_map(spec[0], spec[1])
 	_play_pending_start_scene()
 
@@ -1091,6 +1199,7 @@ func _open_part(choose: Callable) -> void:
 	if number < 0:
 		MessageOverlay.add_transient("No part of the chapter is called \"%s\" (config/debug.tres)" % ConfigStore.debug.shrine_part)
 		return
+	_stop_saving()
 	_part = number
 	var part: Dictionary = chapter.parts[_part]
 	runner.stop()
@@ -1163,6 +1272,9 @@ func load_map(map_name: String, arrival: String = "") -> void:
 				_intro_walk.append(Grid.world_position(cell))
 	ulun.teleport(Grid.world_position(arrival_at))
 	camera.snap()
+	# A walk-in ends on the start, which is where he would come back to.
+	_spot = arrival_at if _intro_walk.is_empty() else grid.start_cell()
+	_restore_rubble()
 	for line in messages:
 		MessageOverlay.add_persistent(line)
 	_broken_exit = {}
@@ -1529,28 +1641,13 @@ func _shake_then(done: Callable) -> void:
 ## after another onto the companion's `rubble` cells and stay there, blocking
 ## walking and sight.
 func _drop_rubble() -> void:
-	var solid_bit: int = 1 << (ConfigStore.level.solid_layer - 1)
-	var sight_bit: int = 1 << (ConfigStore.level.blocks_sight_layer - 1)
+	var height := _slab_height()
 	var crack: float = ConfigStore.level.ceiling_crack_seconds
 	play_sound("rumble")
 	var index := 0
 	for cell in companion.rubble:
-		var height := maxf(ConfigStore.level.rock_height, ConfigStore.vision.sight_height + 0.1)
-		var body := StaticBody3D.new()
-		body.name = "Rubble"
-		body.add_to_group("rubble")
-		body.collision_layer = solid_bit | sight_bit
-		body.collision_mask = 0
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(ConfigStore.level.rock_size, height, ConfigStore.level.rock_size)
-		shape.shape = box
-		body.add_child(shape)
-		var look := StairsBlockage.make_visual(cell, height, ConfigStore.level)
-		look.position.y = -height / 2.0
-		body.add_child(look)
-		body.position = Vector3(cell.x + 0.5, height / 2.0 + ConfigStore.level.rubble_drop_tiles, cell.y + 0.5)
-		map_root.add_child(body)
+		var body := _add_slab(cell)
+		body.position.y += ConfigStore.level.rubble_drop_tiles
 		var wait: float = crack + ConfigStore.level.rubble_stagger_seconds * index
 		var tween := create_tween()
 		tween.tween_interval(wait)
@@ -1559,6 +1656,38 @@ func _drop_rubble() -> void:
 		Effects.dust(map_root, Vector3(cell.x + 0.5, height, cell.y + 0.5), 0.0, ConfigStore.level)
 		_add_rubble_puff(Vector3(cell.x + 0.5, 0.1, cell.y + 0.5), wait + ConfigStore.level.rubble_fall_seconds)
 		index += 1
+
+
+## The slabs that fell before this map was opened lie where they landed.
+func _restore_rubble() -> void:
+	if story.has("ruins_collapsed"):
+		for cell in companion.rubble:
+			_add_slab(cell)
+
+
+func _slab_height() -> float:
+	return maxf(ConfigStore.level.rock_height, ConfigStore.vision.sight_height + 0.1)
+
+
+## One fallen slab standing on `cell`, blocking walking and sight.
+func _add_slab(cell: Vector2i) -> StaticBody3D:
+	var height := _slab_height()
+	var body := StaticBody3D.new()
+	body.name = "Rubble"
+	body.add_to_group("rubble")
+	body.collision_layer = 1 << (ConfigStore.level.solid_layer - 1) | 1 << (ConfigStore.level.blocks_sight_layer - 1)
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(ConfigStore.level.rock_size, height, ConfigStore.level.rock_size)
+	shape.shape = box
+	body.add_child(shape)
+	var look := StairsBlockage.make_visual(cell, height, ConfigStore.level)
+	look.position.y = -height / 2.0
+	body.add_child(look)
+	body.position = Vector3(cell.x + 0.5, height / 2.0, cell.y + 0.5)
+	map_root.add_child(body)
+	return body
 
 
 ## Dust and a few chips of stone, where something heavy moves or lands.
@@ -1616,14 +1745,20 @@ func restart_room() -> void:
 	_spawn_deer()
 	ulun.restart_at(Grid.world_position(_return_cell))
 	camera.snap()
+	# His hearts are full again, which nothing else in the save would show.
+	_save_due = true
 	room_restarted.emit()
 
 
 ## A herd's fight starts again from the beginning unless all of it was healed.
 func _forget_unfinished(herd: Dictionary) -> void:
+	_unfinished_flags(herd).map(story.clear_flag)
+
+
+## The healed flags of a herd that isn't all healed yet, else none.
+func _unfinished_flags(herd: Dictionary) -> Array:
 	var flags: Array = _herd_deer(herd).map(func(entry: Dictionary) -> String: return healed_flag(entry["id"]))
-	if not flags.all(story.has):
-		flags.map(story.clear_flag)
+	return [] if flags.all(story.has) else flags
 
 
 ## The entries of a herd's deer, in the order of the companion file.
@@ -1760,7 +1895,7 @@ func _try_next_blur() -> void:
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M5e: %s" % title
+	var text := "Sankuy M6a: %s" % title
 	if ConfigStore.debug.dev_tools_enabled:
 		text += "   [F3 far, F4 blur, F5 reload, F6 map, F7 sword, F8 part, F9 shrine, G gold]"
 	return text

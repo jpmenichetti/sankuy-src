@@ -82,7 +82,7 @@ func show_line(speaker: Dictionary, pieces: Array[Dictionary]) -> void:
 	_clear_options()
 	_set_speaker(speaker)
 	_text.visible = true
-	_text.text = _markup(pieces)
+	_text.text = markup(pieces, config.icon_size)
 	_text.visible_characters = 0
 	_total = _text.get_total_character_count()
 	_typed = 0.0
@@ -218,7 +218,7 @@ func _set_speaker(speaker: Dictionary) -> void:
 
 ## BBCode for the pieces: names get their icon (a picture or the emoji) in
 ## front, and the plain text is escaped.
-func _markup(pieces: Array[Dictionary]) -> String:
+static func markup(pieces: Array[Dictionary], icon_size: int) -> String:
 	var out := ""
 	for piece in pieces:
 		if piece["kind"] == "text":
@@ -226,8 +226,7 @@ func _markup(pieces: Array[Dictionary]) -> String:
 		else:
 			var path := icon_path(piece["id"])
 			if path != "":
-				var size: int = config.icon_size
-				out += "[img=%dx%d]%s[/img] " % [size, size, path]
+				out += "[img=%dx%d]%s[/img] " % [icon_size, icon_size, path]
 			elif piece["icon"] != "":
 				out += piece["icon"] + " "
 			out += _escape(piece["name"])
@@ -254,7 +253,7 @@ func show_choice(labels: Array[Array]) -> void:
 		label.scroll_active = false
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		label.mouse_filter = Control.MOUSE_FILTER_STOP
-		label.text = _markup(pieces)
+		label.text = markup(pieces, config.icon_size)
 		_options_box.add_child(label)
 	_highlight = 0
 	_restyle_options()

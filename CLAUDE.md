@@ -22,6 +22,7 @@ A Zelda-like adventure for Mac, built in Godot 4 (GDScript). The full spec is `d
 - The repo root is the Godot project (`project.godot`).
 - Godot 4.8 lives at `/Applications/Godot.app/Contents/MacOS/Godot`.
 - `assets/incoming/` has a `.gdignore`, so Godot never writes `.import` files next to the originals. Keep it.
+- The game saves to `~/Library/Application Support/Sankuy/save.json`, shared by the project run and the exported app. To try saving without touching it, pass `--save=<path>` with `--new-game` or `--continue`.
 
 ## Project commands
 

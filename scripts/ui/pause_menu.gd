@@ -11,6 +11,8 @@ signal quit_requested
 ## Emitted when the menu opens.
 signal opened
 
+const MenuList := preload("res://scripts/ui/menu_list.gd")
+
 enum State { MAIN, SCREEN, CONFIRM }
 
 const ITEMS := [["resume", "Resume"], ["map", "Map"], ["library", "Library"], ["quit", "Quit"]]
@@ -119,19 +121,6 @@ func go_back() -> void:
 			_enter_main("quit")
 
 
-## The game's own controls and the menu actions they also stand for. Godot's
-## built-in menu controls have no gamepad face buttons on this Mac build (only
-## the d-pad and left stick), so interact (cross) accepts, and menu_back
-## (circle) goes back. Events the built-in controls already answer are left to them.
-const STAND_INS := {
-	"move_up": "ui_up",
-	"move_down": "ui_down",
-	"move_left": "ui_left",
-	"move_right": "ui_right",
-	"interact": "ui_accept",
-}
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -139,22 +128,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_back()
 		get_viewport().set_input_as_handled()
 		return
-	for game_action in STAND_INS:
-		var menu_action: String = STAND_INS[game_action]
-		if event.is_action_pressed(game_action) and not event.is_action(menu_action):
-			_send(menu_action, true)
-			_send(menu_action, false)
-			get_viewport().set_input_as_handled()
-			return
-
-
-## Feeds a menu action into the normal focus handling, as if it was pressed
-## and let go.
-func _send(action: String, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	Input.parse_input_event(event)
+	if MenuList.stand_in(event):
+		get_viewport().set_input_as_handled()
 
 
 func _enter_main(focus_id: String) -> void:
@@ -196,39 +171,4 @@ func _placeholder(id: String) -> Control:
 
 
 func _build_list(title: String, items: Array) -> Control:
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size.x = _cfg.list_width
-	var style := StyleBoxFlat.new()
-	style.bg_color = _cfg.panel_color
-	style.border_color = _cfg.border_color
-	style.set_border_width_all(_cfg.panel_border_width)
-	style.set_corner_radius_all(_cfg.panel_corner_radius)
-	style.set_content_margin_all(_cfg.panel_padding)
-	panel.add_theme_stylebox_override("panel", style)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", _cfg.row_spacing)
-	panel.add_child(column)
-	var heading := Label.new()
-	heading.text = title
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", _cfg.title_size)
-	heading.add_theme_color_override("font_color", _cfg.highlight_color)
-	column.add_child(heading)
-	for item in items:
-		var button := Button.new()
-		button.text = item[1]
-		button.flat = true
-		button.add_theme_font_size_override("font_size", _cfg.item_size)
-		button.add_theme_color_override("font_color", _cfg.text_color)
-		button.add_theme_color_override("font_focus_color", _cfg.highlight_color)
-		button.add_theme_color_override("font_hover_color", _cfg.highlight_color)
-		button.pressed.connect(choose.bind(item[0]))
-		button.mouse_entered.connect(button.grab_focus)
-		column.add_child(button)
-		_buttons[item[0]] = button
-	add_child(panel)
-	panel.visible = false
-	return panel
+	return MenuList.build(self, _cfg, title, items, choose, _buttons)

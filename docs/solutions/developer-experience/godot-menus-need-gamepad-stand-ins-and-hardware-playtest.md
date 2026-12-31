@@ -2,7 +2,7 @@
 title: Godot's ui_accept and ui_cancel have no gamepad buttons on this Mac build, so every menu needs stand-ins
 date: 2026-12-25
 category: developer-experience
-module: scripts/ui/pause_menu.gd
+module: scripts/ui/menu_list.gd
 problem_type: developer_experience
 component: tooling
 severity: high
@@ -35,9 +35,9 @@ The tests missed it because they send synthetic `InputEventAction` events. Those
 
 ## Guidance
 
-- Give each menu stand-ins for the missing bindings rather than editing the built-in `ui_*` actions. `PauseMenu.STAND_INS` forwards `interact` to `ui_accept`, and the game's move actions to the matching `ui_*` action, but only when the event doesn't already match the `ui_*` action. It does this by sending a pressed event and then a released event through `Input.parse_input_event`.
+- Give each menu stand-ins for the missing bindings rather than editing the built-in `ui_*` actions. `MenuList.STAND_INS` forwards `interact` to `ui_accept`, and the game's move actions to the matching `ui_*` action, but only when the event doesn't already match the `ui_*` action. It does this by sending a pressed event and then a released event through `Input.parse_input_event`.
 - Going back uses its own action, `menu_back`, bound to joypad button 1 (Circle) in `project.godot`, next to `pause`.
-- Reuse `PauseMenu.STAND_INS` and `menu_back` for any new screen (inventory, dialog choices, save slots) instead of listening for `ui_accept` or `ui_cancel` alone.
+- Reuse `MenuList.STAND_INS` and `menu_back` for any new screen (inventory, dialog choices, save slots) instead of listening for `ui_accept` or `ui_cancel` alone.
 - Test gamepad behaviour with real button events (`InputEventJoypadButton`), not `InputEventAction`. See `test_real_cross_and_circle_presses_steer_the_menu` and `test_circle_is_bound_to_back` in `tests/test_pause_menu.gd`.
 - A milestone that adds or changes a menu still needs a hardware playtest with the controller. Tests can't stand in for it.
 
@@ -54,5 +54,5 @@ A new menu written from the keyboard side and checked with synthetic events will
 
 ## Related
 
-- `scripts/ui/pause_menu.gd` (`STAND_INS`, `_unhandled_input`), `project.godot` (`menu_back`), `tests/test_pause_menu.gd`.
+- `scripts/ui/menu_list.gd` (`STAND_INS`, `_unhandled_input`), `project.godot` (`menu_back`), `tests/test_pause_menu.gd`.
 - Merged in PR #19 (M4b).
