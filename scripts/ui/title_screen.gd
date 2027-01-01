@@ -165,13 +165,13 @@ func choose(id: String) -> void:
 				_leave(_cfg.continue_seconds, false, _start.bind(_store, _save))
 		"new":
 			if _save.is_empty():
-				_leave(_cfg.close_seconds, true, _start.bind(_store, {}))
+				_leave(_cfg.close_seconds, true, _start.bind(_store, {}, true))
 			else:
 				_main_box.visible = false
 				_confirm_box.visible = true
 				_buttons["keep"].grab_focus()
 		"over":
-			_leave(_cfg.close_seconds, true, _start.bind(_store, {}))
+			_leave(_cfg.close_seconds, true, _start.bind(_store, {}, true))
 		"keep":
 			_show_main("new")
 		"settings":
@@ -340,10 +340,11 @@ func _show_main(focus_id: String) -> void:
 
 ## Builds the game and makes it the current scene, so the ending can replace it
 ## with this screen again.
-func _start(store: SaveStore, resume: Dictionary) -> void:
+func _start(store: SaveStore, resume: Dictionary, with_comic := false) -> void:
 	var game: Node = load(GAME).instantiate()
 	game.save_store = store
 	game.resume = resume
+	game.with_comic = with_comic
 	var tree := get_tree()
 	tree.root.add_child(game)
 	tree.current_scene = game

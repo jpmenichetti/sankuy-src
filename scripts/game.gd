@@ -53,6 +53,7 @@ const Villager := preload("res://scripts/npc/villager.gd")
 const LookInput := preload("res://scripts/player/look_input.gd")
 const PeopleReveal := preload("res://systems/vision/people_reveal.gd")
 const Opening := preload("res://scripts/story/opening.gd")
+const Comic := preload("res://scripts/ui/comic.gd")
 const SaveStore := preload("res://scripts/save/save_store.gd")
 const ControlHints := preload("res://scripts/ui/control_hints.gd")
 const NameLabels := preload("res://scripts/ui/name_labels.gd")
@@ -90,6 +91,16 @@ var dialog_store: Node
 var save_store: SaveStore
 ## The save to start from, set before adding the scene to the tree, or {}.
 var resume := {}
+## Set before adding the scene to the tree, on New game: the comic plays first,
+## over the farm already loaded behind it.
+var with_comic := false
+## The comic while it is on screen, or null.
+var comic: Comic
+## From the comic's morning until Ulun has control: birds, and no music.
+var _morning := false
+var _comic_fade := -1.0
+## What the comic hid on the HUD, to show again.
+var _hidden_hud: Array[CanvasItem] = []
 
 ## Emitted after a death, once the room has been set back to its start.
 signal room_restarted
@@ -308,6 +319,7 @@ func _ready() -> void:
 	runner = DialogRunner.new(dialog_store, dialog_box, story, _on_event)
 	runner.scene_started.connect(func(_id: String) -> void: _refresh_controls())
 	runner.scene_finished.connect(_on_scene_finished)
+	runner.scene_finished.connect(func(_id: String) -> void: _end_morning())
 	runner.line_shown.connect(_on_line_icon)
 	runner.scene_finished.connect(func(_id: String) -> void: _end_icon_pop())
 	first_scale = FirstScale.new()
@@ -328,10 +340,84 @@ func _ready() -> void:
 	load_map(spec[0], spec[1])
 	if not resume.is_empty():
 		_return_to_save()
-	_play_pending_start_scene()
+	var ahead := Screenshot.parse_comic(OS.get_cmdline_user_args()) if ConfigStore.debug.dev_tools_enabled else -1.0
+	if resume.is_empty() and (with_comic or ahead >= 0.0):
+		_start_comic()
+	else:
+		_play_pending_start_scene()
 	_apply_text_theme()
 	ConfigStore.reloaded.connect(func(_report: Dictionary) -> void: _apply_text_theme())
 	_apply_screenshot_arguments()
+	if comic != null and ahead > 0.0:
+		comic.fast_forward(ahead)
+
+
+# --- the comic ---
+
+## The comic covers the farm, which waits: the opening and its first scene are
+## not started until the comic's morning.
+func _start_comic() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "ComicLayer"
+	layer.layer = $Hud.layer + 1
+	add_child(layer)
+	comic = Comic.new()
+	comic.name = "Comic"
+	comic.grow_seconds = Opening.seconds(ConfigStore.level)
+	comic.morning.connect(_on_comic_morning)
+	comic.finished.connect(_on_comic_finished)
+	# The black the opening starts from. The rest of the HUD waits.
+	_fade.color.a = 1.0
+	for child: Node in $Hud.get_children():
+		if child is CanvasItem and child != _fade and child.visible:
+			child.visible = false
+			_hidden_hud.append(child)
+	# The farm is silent under the comic, which has its own sounds.
+	var none: Array[String] = []
+	_ambience.play(none)
+	# Built now, while the screen is black, so the morning doesn't stall on it.
+	Sounds.stream("morning_birds")
+	layer.add_child(comic)
+	_comic_fade = comic.timeline.number("music_fade_seconds", 0.5)
+	_refresh_controls()
+
+
+func _on_comic_morning() -> void:
+	_morning = true
+	var loops: Array[String] = []
+	loops.assign(companion.ambience)
+	loops.append("morning_birds")
+	_ambience.play(loops)
+	_play_pending_start_scene()
+	# Only the opening lifts the black, and only a walk or a scene ends the
+	# morning. A farm with a broken file has neither.
+	if _opening == null:
+		_fade.color.a = 0.0
+	if not _walking_in and not runner.is_playing():
+		_end_morning()
+	_refresh_controls()
+
+
+func _on_comic_finished() -> void:
+	comic.get_parent().queue_free()
+	comic = null
+	for item in _hidden_hud:
+		item.visible = true
+	_hidden_hud.clear()
+	_refresh_controls()
+
+
+## True while the comic hides the farm; false once its eye opens.
+func _comic_covers() -> bool:
+	return comic != null and not comic.timeline.is_over()
+
+
+## The first scene is over: the birds leave and the place's music starts.
+func _end_morning() -> void:
+	if not _morning:
+		return
+	_morning = false
+	_ambience.play(companion.ambience)
 
 
 # --- saving ---
@@ -373,7 +459,7 @@ func _autosave() -> void:
 
 
 func _is_quiet() -> bool:
-	return not (runner.is_playing() or world.is_held() or _changing_map or _restarting or _walking_in or ulun.health.is_dead())
+	return not (comic != null or runner.is_playing() or world.is_held() or _changing_map or _restarting or _walking_in or ulun.health.is_dead())
 
 
 ## True while the chapter's last scene is waiting in this map. Saving stops
@@ -411,7 +497,8 @@ func _stop_saving() -> void:
 
 func _physics_process(_delta: float) -> void:
 	_ambience.listen(ulun.ground_position(), _delta)
-	if _changing_map or _restarting:
+	# Until the morning he stands where the comic found him.
+	if _changing_map or _restarting or _comic_covers():
 		return
 	if runner.is_playing():
 		_clear_talk_target()
@@ -631,7 +718,7 @@ func _update_objective() -> void:
 	for target in router.live_targets(step, story):
 		if target["kind"] == "follow" and target["map"] == level_name:
 			people.followed_id = target["value"]
-	var hidden: bool = runner.is_playing() or menu.is_open() or _changing_map or _walking_in or home_night.is_ending or step.is_empty()
+	var hidden: bool = comic != null or runner.is_playing() or menu.is_open() or _changing_map or _walking_in or home_night.is_ending or step.is_empty()
 	objective_hud.visible = not hidden
 	if hidden:
 		return
@@ -770,10 +857,13 @@ func _quit() -> void:
 ## respawn or walk-in. (Timers keep running while the game is paused, so
 ## these gates are what keep those from finishing behind the menu.)
 func _can_open_menu() -> bool:
-	return not (runner.is_playing() or world.is_held() or _changing_map or _restarting or _walking_in or menu.is_open())
+	return not (comic != null or runner.is_playing() or world.is_held() or _changing_map or _restarting or _walking_in or menu.is_open())
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Not even Pause: it would skip the walk and the scene behind the comic.
+	if comic != null:
+		return
 	if _walking_in and event.is_action_pressed("pause"):
 		ulun.finish_walk()
 		get_viewport().set_input_as_handled()
@@ -976,13 +1066,7 @@ func _keep_sound_awake() -> void:
 
 
 func play_sound(sound_name: String) -> void:
-	var player := AudioStreamPlayer.new()
-	player.bus = &"Sounds"
-	player.stream = Sounds.stream(sound_name)
-	player.volume_db = Sounds.volume_db(sound_name, ConfigStore.sound)
-	add_child(player)
-	player.finished.connect(player.queue_free)
-	player.play()
+	Sounds.play_once(self, sound_name)
 
 
 # --- the music ---
@@ -993,6 +1077,13 @@ func play_sound(sound_name: String) -> void:
 func _update_music() -> void:
 	var fight: String = guardian_fight.music()
 	music.piece = fight if fight != "" else companion.music_for(story)
+	# The comic has its own pieces, once each; the morning after has none.
+	music.loop = not _comic_covers()
+	music.fade_seconds = _comic_fade if comic != null or _morning else -1.0
+	if _comic_covers():
+		music.piece = comic.music_piece()
+	elif _morning:
+		music.piece = ""
 	music.second = guardian_fight.guardian.brain.strikes >= ConfigStore.music.guardian_second_layer_strikes if fight != "" else vision.is_gold()
 	music.second_seconds = ConfigStore.vision.color_transition_seconds
 	var config: Resource = ConfigStore.music
@@ -1280,6 +1371,7 @@ func load_map(map_name: String, arrival: String = "") -> void:
 	for cell in companion.green_row_cells(grid, story):
 		_story_tiles[cell] = Grid.CROP
 	_water_grey = companion.grey_water_for(story)
+	_morning = false
 	_ambience.play(companion.ambience)
 	_ambience.set_water(grid.cells_with(Water.WET))
 	_exit_overrides = MapLoader.exit_overrides(companion, story)
@@ -1759,6 +1851,7 @@ func _refresh_controls() -> void:
 	world.set_held("scene", runner.is_playing())
 	world.set_held("map", _changing_map)
 	world.set_held("cue", _cue_active)
+	world.set_held("comic", _comic_covers())
 	ulun.controls_enabled = not (world.is_held() or _restarting or _walking_in)
 
 

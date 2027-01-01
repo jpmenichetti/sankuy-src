@@ -62,3 +62,8 @@ func test_look_argument_gives_a_direction_on_the_ground() -> void:
 func test_a_bad_look_argument_is_ignored() -> void:
 	for bad in ["--look=", "--look=north", "--look=0,0", "--look=1", "--look=1,2,3", "--look=a,b"]:
 		assert_eq(Screenshot.parse_look(PackedStringArray([bad])), Vector2.ZERO, bad)
+
+
+func test_reads_how_far_into_the_comic() -> void:
+	for case: Array in [[[], -1.0], [["--comic=12.5"], 12.5], [["--comic=-3"], 0.0], [["--comic=abc"], -1.0]]:
+		assert_eq(Screenshot.parse_comic(PackedStringArray(case[0])), case[1], str(case[0]))

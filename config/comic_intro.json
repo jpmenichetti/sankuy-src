@@ -1,0 +1,59 @@
+{
+  "page": [1600, 900],
+  "background": "#0b0a10",
+  "ink": "#05040a",
+  "border": 5.0,
+  "wobble": 3.0,
+  "zoom": 1.06,
+  "drift_seconds": 14.0,
+  "drip_fall_seconds": 0.9,
+  "drip_period_seconds": 4.0,
+  "lamp_fade_seconds": 0.25,
+  "ash_fall_speed": 18.0,
+  "ash_fall_spread": 6.0,
+  "frame_seconds": 4.0,
+  "frame_fade_seconds": 0.6,
+  "page_hold_seconds": 1.5,
+  "page_fade_seconds": 0.6,
+  "skip_hold_seconds": 1.0,
+  "music_fade_seconds": 0.5,
+  "ash_pieces": 90,
+  "hint": "Hold to skip",
+  "hint_size": 26,
+  "pages": [
+    {
+      "music": "intro_1_dusk",
+      "ambience": "dusk_loop",
+      "frames": [
+        {"id": "stones", "picture": "intro_01_stones", "rect": [82, 24, 1436, 478], "drift": [0.01, 0.0]},
+        {"id": "hand", "picture": "intro_02_hand", "rect": [82, 522, 708, 354], "drift": [0.0, -0.01]},
+        {"id": "home", "picture": "intro_03_home", "rect": [810, 522, 708, 354], "drift": [0.012, 0.0]}
+      ]
+    },
+    {
+      "music": "intro_2_night",
+      "ambience": "",
+      "frames": [
+        {"id": "drip", "kind": "drip", "rect": [90, 24, 341, 852], "sound": "drip"},
+        {"id": "well", "picture": "intro_05_well", "rect": [451, 24, 624, 416], "drift": [-0.01, 0.0], "sound": "drip"},
+        {"id": "bucket", "picture": "intro_06_bucket", "rect": [1095, 24, 416, 416], "drift": [0.0, 0.01], "sound": "drip"},
+        {"id": "story", "picture": "intro_07_story", "rect": [451, 460, 624, 416], "drift": [0.01, 0.0], "sound": "drip"},
+        {"id": "eyes", "picture": "intro_08_eyes", "rect": [1095, 460, 416, 416], "drift": [-0.006, 0.0], "sound": "drip"}
+      ]
+    },
+    {
+      "music": "intro_3_grey",
+      "ambience": "",
+      "drain_seconds": 4.0,
+      "frames": [
+        {"id": "beans", "picture": "intro_09_beans", "rect": [24, 37, 1552, 443], "drift": [0.006, 0.0],
+          "lamp": {"rect": [0.8648, 0.4345, 0.8752, 0.4635], "after": 2.2},
+          "drain": {"from": [760, 680], "start": 0.35, "end": 1.0}},
+        {"id": "leaf", "picture": "intro_10_leaf", "rect": [24, 500, 484, 363],
+          "drain": {"from": [560, 690], "start": 0.0, "end": 0.55}},
+        {"id": "ash", "picture": "intro_11_ash", "rect": [528, 500, 484, 363], "seconds": 2.0, "sound": "leaf_ash", "drains": true},
+        {"id": "morning", "kind": "morning", "rect": [1032, 500, 544, 363]}
+      ]
+    }
+  ]
+}
