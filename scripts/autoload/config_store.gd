@@ -39,7 +39,7 @@ const TimeOfDayConfig := preload("res://scripts/config/time_of_day_config.gd")
 
 const PACKED_DIR := "res://config"
 const LEVELS_PACKED_DIR := "res://levels"
-## Read from the packed copy only, so a shipped build can turn dev tools off.
+## Read from the packed copy only, so an edited file next to the app can't turn dev tools on.
 const ALWAYS_PACKED := ["debug"]
 
 ## Emitted after every reload with the report from reload_all().
@@ -81,6 +81,8 @@ var time_of_day := {}
 ## "use res://config". In the exported app this is the repo's config folder
 ## next to the app bundle, when it exists.
 var override_dir := ""
+## True in an exported game, which has no test keys. Tests set it.
+var release_build := not OS.is_debug_build()
 
 var _kinds := {
 	"vision": VisionConfig,
@@ -165,6 +167,8 @@ func reload_all() -> Dictionary:
 	for preset in PRESETS:
 		var dir: String = report["source"]
 		report["files"]["time_of_day/" + preset] = _reload_one("time_of_day/" + preset, dir)
+	if release_build:
+		debug.dev_tools_enabled = false
 	reloaded.emit(report)
 	return report
 
