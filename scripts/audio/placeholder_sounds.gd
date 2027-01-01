@@ -8,9 +8,9 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const MIX_RATE := 22050
-const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "step_grass", "step_earth", "step_stone", "step_wood", "text_tick", "rumble", "stone_scrape", "eye_open", "eye_shut", "pillar_sink", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop"]
+const NAMES := ["deer_hoof", "deer_snort", "deer_crash", "deer_hit", "deer_heal", "sword_swing", "ulun_hurt", "step_grass", "step_earth", "step_stone", "step_wood", "text_tick", "rumble", "stone_scrape", "eye_open", "eye_shut", "pillar_sink", "chest_open", "heart_chime", "heart_tick", "statue_scrape", "guardian_turn", "guardian_step", "guardian_raise", "guardian_blow", "guardian_hit", "shield_ring", "seal_break", "water_clears", "laughter", "bucket", "stream_loop", "wood_wind_loop", "dusk_loop", "drip", "leaf_ash", "morning_birds"]
 ## The ones that play over and over as a place's background.
-const LOOPS := ["stream_loop", "wood_wind_loop", "guardian_turn"]
+const LOOPS := ["stream_loop", "wood_wind_loop", "guardian_turn", "dusk_loop", "morning_birds"]
 
 static var _cache := {}
 
@@ -192,11 +192,42 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 		"wood_wind_loop":
 			samples = _endless(_noise(rng, 8.5, 0.02, 0.0), 0.5)
 			_shape(samples, func(t: float) -> float: return 1.6 + 0.6 * sin(TAU * t / 8.0))
+		"dusk_loop":
+			# A low wind, with a cricket now and then.
+			samples = _endless(_noise(rng, 8.5, 0.025, 0.0), 0.5)
+			_shape(samples, func(t: float) -> float: return 1.2 + 0.4 * sin(TAU * t / 8.0))
+			for from: float in [0.9, 2.4, 2.65, 4.7, 6.3, 6.55]:
+				for chirp in 4:
+					_add(samples, _tone(0.025, 4300.0, 4300.0, 30.0), from + chirp * 0.045, 0.12)
+		"morning_birds":
+			samples = _endless(_noise(rng, 10.5, 0.015, 0.0), 0.5)
+			for from: float in [1.1, 1.35, 3.8, 6.9, 7.1, 7.3]:
+				_add(samples, _tone(0.11, rng.randf_range(2100.0, 2600.0), rng.randf_range(2900.0, 3500.0), 18.0), from, 0.18)
+		"drip":
+			# The plop, and its echo in the well.
+			samples.resize(int(MIX_RATE * 0.8))
+			_add(samples, _tone(0.16, 520.0, 1150.0, 22.0), 0.0, 1.0)
+			_add(samples, _tone(0.16, 520.0, 1150.0, 22.0), 0.22, 0.3)
+			_add(samples, _tone(0.16, 520.0, 1150.0, 22.0), 0.44, 0.1)
+		"leaf_ash":
+			# Dry little snaps, thinning out to nothing.
+			samples.resize(int(MIX_RATE * 3.0))
+			for i in 60:
+				var at := 2.7 * pow(rng.randf(), 1.6)
+				_add(samples, _noise(rng, 0.018, 0.8, 120.0), at, 0.5 * (1.0 - at / 3.0))
 	var wav := _to_wav(samples)
 	if sound_name in LOOPS:
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		wav.loop_end = samples.size() - 1
 	return wav
+
+
+## Adds `sound` into `samples` from `at` seconds on, at `share` of its loudness.
+static func _add(samples: PackedFloat32Array, sound: PackedFloat32Array, at: float, share: float) -> void:
+	var start := int(MIX_RATE * at)
+	for i in sound.size():
+		if start + i < samples.size():
+			samples[start + i] += sound[i] * share
 
 
 ## Blends the last `seconds` of a sound into its start, so it repeats with no gap.

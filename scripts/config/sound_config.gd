@@ -48,6 +48,16 @@ extends "res://scripts/config/config_base.gd"
 @export var wood_wind_loop_volume_db: float = -20.0
 @export var ambience_fade_seconds: float = 2.0
 
+@export_group("Comic and morning")
+## Evening wind and crickets, under page 1.
+@export var dusk_loop_volume_db: float = -20.0
+## Each frame of page 2.
+@export var drip_volume_db: float = -6.0
+## The leaf crumbling.
+@export var leaf_ash_volume_db: float = -8.0
+## Birds far away, from the morning until Ulun can move.
+@export var morning_birds_volume_db: float = -20.0
+
 @export_group("Distance")
 ## How a deer's sounds fade with distance beyond their full-volume range:
 ## 0 = gently (half as loud each time the distance doubles),
@@ -75,7 +85,8 @@ func clamp_values() -> Array[String]:
 	var report: Array[String] = []
 	for field in ["master_volume_db", "deer_hoof_volume_db", "deer_snort_volume_db", "deer_crash_volume_db",
 			"deer_hit_volume_db", "deer_heal_volume_db", "sword_swing_volume_db", "ulun_hurt_volume_db", "step_grass_volume_db", "step_earth_volume_db", "step_stone_volume_db", "step_wood_volume_db", "rumble_volume_db", "stone_scrape_volume_db", "eye_open_volume_db", "eye_shut_volume_db", "pillar_sink_volume_db", "laughter_volume_db", "guardian_hit_volume_db", "statue_scrape_volume_db",
-			"chest_open_volume_db", "heart_chime_volume_db", "heart_tick_volume_db", "stream_loop_volume_db", "wood_wind_loop_volume_db"]:
+			"chest_open_volume_db", "heart_chime_volume_db", "heart_tick_volume_db", "stream_loop_volume_db", "wood_wind_loop_volume_db",
+			"dusk_loop_volume_db", "drip_volume_db", "leaf_ash_volume_db", "morning_birds_volume_db"]:
 		_clamp_field(report, field, -60.0, 12.0)
 	_clamp_field(report, "ambience_fade_seconds", 0.0, 10.0)
 	_clamp_field(report, "fade_model", 0, 2)

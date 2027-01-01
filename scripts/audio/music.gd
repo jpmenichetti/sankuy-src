@@ -20,6 +20,10 @@ var second_seconds := 1.0
 var more: Array[String] = []
 ## How much quieter than usual the game wants the music, in decibels.
 var duck_db := 0.0
+## False for pieces that play once. Read when a piece starts.
+var loop := true
+## Seconds from one piece to the next; below zero uses the config's.
+var fade_seconds := -1.0
 ## The share of its loudness the place's music is heard at: 1 as usual.
 var level := 1.0
 
@@ -111,13 +115,14 @@ func advance(delta: float) -> void:
 		if _cue_share <= 0.0:
 			stop_cue()
 	_floor = move_toward(_floor, 0.0 if _cue != null and not _cue_ending else 1.0, _step(delta, config.cue_fade_seconds))
+	var piece_seconds: float = config.piece_fade_seconds if fade_seconds < 0.0 else fade_seconds
 	var wanted: float = maxf(duck_db, config.pause_duck_db if get_tree().paused else 0.0)
 	var most: float = maxf(maxf(config.hunt_duck_db, config.dialog_duck_db), maxf(config.pause_duck_db, 0.001))
 	_duck = move_toward(_duck, wanted, _step(delta, config.duck_fade_seconds) * most)
 	for name_of_piece: String in _players.keys():
 		var player: AudioStreamPlayer = _players[name_of_piece]
 		var on := name_of_piece == piece
-		var fade: float = move_toward(player.get_meta("fade"), 1.0 if on else 0.0, _step(delta, config.piece_fade_seconds))
+		var fade: float = move_toward(player.get_meta("fade"), 1.0 if on else 0.0, _step(delta, piece_seconds))
 		player.set_meta("fade", fade)
 		if not on and fade <= 0.0:
 			_players.erase(name_of_piece)
@@ -141,7 +146,7 @@ func _start(name_of_piece: String) -> AudioStreamPlayer:
 	stream.stream_count = layers.size()
 	for i in layers.size():
 		var layer: AudioStreamOggVorbis = load(DIR + layers[i] + ".ogg")
-		layer.loop = true
+		layer.loop = loop
 		stream.set_sync_stream(i, layer)
 	var has_second := exists(name_of_piece + SECOND)
 	if has_second:
