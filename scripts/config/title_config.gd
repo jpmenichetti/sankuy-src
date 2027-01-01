@@ -34,22 +34,6 @@ extends "res://scripts/config/config_base.gd"
 @export var breath_share: float = 0.015
 @export var breath_seconds: float = 8.0
 
-@export_group("Eye")
-## Whether the title has its eye.
-@export var eye_enabled: bool = true
-## Its width and line thickness, as shares of the name's size.
-@export var eye_size: float = 0.155
-@export var eye_line: float = 0.026
-## Its middle: how far across the letter (0 to 1), and how far above the
-## baseline as a share of the name's size.
-@export var eye_across: float = 0.5
-@export var eye_up: float = 0.29
-## How far the pupil looks, as a share of the eye's width.
-@export var eye_look: float = 0.09
-@export var blink_min_seconds: float = 8.0
-@export var blink_max_seconds: float = 20.0
-@export var blink_seconds: float = 0.22
-
 @export_group("Leaving")
 ## Seconds for the eye to close on Quit and New game, and for the plain fade
 ## of Continue. 0 acts at once.
@@ -180,14 +164,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "patch_unevenness", 0.0, 2.0)
 	_clamp_field(report, "breath_share", 0.0, 0.1)
 	_clamp_field(report, "breath_seconds", 1.0, 120.0)
-	_clamp_field(report, "eye_size", 0.05, 0.6)
-	_clamp_field(report, "eye_line", 0.01, 0.15)
-	_clamp_field(report, "eye_across", 0.0, 1.0)
-	_clamp_field(report, "eye_up", -0.5, 1.0)
-	_clamp_field(report, "eye_look", 0.0, 0.25)
-	_clamp_field(report, "blink_min_seconds", 0.5, 120.0)
-	_clamp_field(report, "blink_max_seconds", blink_min_seconds, 120.0)
-	_clamp_field(report, "blink_seconds", 0.05, 2.0)
 	_clamp_field(report, "close_seconds", 0.0, 5.0)
 	_clamp_field(report, "continue_seconds", 0.0, 5.0)
 	return report

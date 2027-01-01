@@ -11,7 +11,6 @@ const LandingLayout := preload("res://scripts/ui/landing_layout.gd")
 const LandingPicture := preload("res://scripts/ui/landing_picture.gd")
 const LandingSight := preload("res://scripts/ui/landing_sight.gd")
 const Music := preload("res://scripts/audio/music.gd")
-const TitleEye := preload("res://scripts/ui/title_eye.gd")
 const ClosingEye := preload("res://scripts/ui/closing_eye.gd")
 const FirstScale := preload("res://scripts/story/first_scale.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
@@ -49,8 +48,6 @@ var _layout: RefCounted
 var _picture: LandingPicture
 var _sight: LandingSight
 var _music: Music
-## The eye in the name, or null when config turns it off.
-var _eye: TitleEye
 ## The black taking the screen away, or null.
 var _closing: ClosingEye
 ## What to do once it is black.
@@ -255,8 +252,6 @@ func _aim(delta: float) -> void:
 		spot += _layout.targets[id] * size
 		_sight.apex = _picture.head()
 		_sight.follow(id, spot - global_position)
-		if _eye != null:
-			_eye.look_toward(_buttons[id].get_global_rect().get_center())
 	_sight.step(delta, _picture.head(), following)
 
 
@@ -289,10 +284,6 @@ func _build_heading() -> VBoxContainer:
 		line.add_theme_color_override("font_color", _cfg.name_color if i == 0 else _cfg.subtitle_color)
 		TitleList.Choice.shade(line, _cfg)
 		heading.add_child(line)
-		if i == 0 and _cfg.eye_enabled and "u" in line.text:
-			_eye = TitleEye.new()
-			_eye.config = _cfg
-			line.add_child(_eye)
 	add_child(heading)
 	return heading
 

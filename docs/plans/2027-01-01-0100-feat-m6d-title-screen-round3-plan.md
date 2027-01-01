@@ -42,6 +42,7 @@ The screen looks the same as the story moves on, apart from the cone's color and
 
 ### Scope Boundaries
 
+- The eye in the title (R2 to R4, U4) was built and then removed at the playtest.
 - No new images, no later shrines, no opening comic (M7).
 - The pause menu does not change.
 - Considered and not built: a fade into the game after the black. The spec ends at black; add it if the cut into the game bothers the playtest.

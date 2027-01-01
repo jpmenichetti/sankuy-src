@@ -80,6 +80,8 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 ## 3. Round 3: the screen that sees
 
 ### The eye in the title
+**Removed on 2027-01-01** after Juan Pablo saw it. The notes below are kept for the record.
+
 - The bowl of the "u" in **Sankuy** holds a half-open eye: one curved lid and a round iris. Drawn in code, in the title's color and line thickness, so the letter still reads as a "u".
 - **The pupil is round.** A slit would point to the serpent or the sword.
 - It blinks now and then *(detail: every 8 to 20 seconds)*, and looks toward the selected option.
@@ -97,7 +99,7 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 - The village is painted all green. The game drains the color from soft patches with uneven edges, listed in a data file, each with the story flag that heals it. Later shrines only add a flag.
 - This agrees with the story: after 🏛️ Siltikalun, two of 🌸 Ñay's rows sprout, and the rest is still grey.
 - Breathing: the hills layer rises and sinks by about 1.5% over about 8 seconds *(detail)*. It should be easy to miss.
-- **Before `shrine_scale` the hills never move,** and nothing on this screen may suggest that they are 🐍 Sanki: no ring, no head, no eyes, no scales.
+- **Before `shrine_scale` the hills never breathe** (they keep the slight sideways drift of every layer, decided on 2027-01-01), and nothing on this screen may suggest that they are 🐍 Sanki: no ring, no head, no eyes, no scales.
 - The patch turns green without a message. The player finds it alone.
 
 ### The eye that closes
@@ -126,7 +128,6 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 - [x] The music starts and repeats without a gap or a click.
 
 **Round 3**
-- [ ] Someone new reads "Sankuy" correctly at first sight.
 - [ ] The hills never move before the first scale, and breathe after it.
 - [ ] One patch is green after the first scale, and none before.
 - [ ] Quit closes the eye and the game, also in the exported .app.
