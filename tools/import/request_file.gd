@@ -10,6 +10,7 @@ extends RefCounted
 ##     - farmer_walk_side.png: frames=4
 ##     - farmer_sword_side.png: body=farmer_side   # sized and placed by that body
 ##     - farmer_sword_swing_side.png: body=farmer_side, feet   # lined up by the feet
+##     - landing_hills.png: layer   # an illustration kept whole, not trimmed
 ## Everything else (the prompts) is free text and is never changed.
 
 const KINDS := ["character", "texture", "ui", "illustration"]
@@ -17,7 +18,7 @@ const KINDS := ["character", "texture", "ui", "illustration"]
 
 ## The fixes of a file that has no Import line. Returns a fresh copy.
 static func no_fixes() -> Dictionary:
-	return {"mirror": false, "frames": 0, "body": "", "feet": false}
+	return {"mirror": false, "frames": 0, "body": "", "feet": false, "layer": false}
 
 
 ## Returns {"status", "kind", "files": Array[String], "fixes": {file: no_fixes()}}
@@ -90,6 +91,8 @@ static func _parse_fixes(spec: String) -> Dictionary:
 		var fix := part.strip_edges()
 		if fix == "mirror":
 			result.mirror = true
+		elif fix == "layer":
+			result.layer = true
 		elif fix == "feet":
 			result.feet = true
 		elif fix.begins_with("body="):

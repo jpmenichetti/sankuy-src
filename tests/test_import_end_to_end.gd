@@ -210,3 +210,38 @@ func test_illustration_run_leaves_the_originals_unchanged() -> void:
 	var before := Fixtures.checksums(dirs.incoming)
 	Importer.run(request_path, dirs.incoming, dirs.out, config)
 	assert_eq(Fixtures.checksums(dirs.incoming), before, "incoming files have the same checksums")
+
+
+func test_a_layer_keeps_its_full_canvas() -> void:
+	var dirs := Fixtures.folders("layer")
+	var hills := Image.create_empty(320, 180, false, Image.FORMAT_RGBA8)
+	hills.fill(Fixtures.MAGENTA)
+	hills.fill_rect(Rect2i(0, 90, 320, 90), Color(0.2, 0.4, 0.2))
+	hills.save_png(dirs.incoming.path_join("hills.png"))
+	var sky := Image.create_empty(320, 180, false, Image.FORMAT_RGB8)
+	sky.fill(Color(0.3, 0.25, 0.6))
+	sky.save_png(dirs.incoming.path_join("sky.png"))
+	var request_path: String = dirs.requests.path_join("landing.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("illustration", ["hills.png", "sky.png"],
+		["hills.png: layer", "sky.png: layer"]))
+	var report := Importer.run(request_path, dirs.incoming, dirs.out, config)
+	assert_eq(report.failed, [], "no failures")
+	var out := Image.load_from_file(dirs.out.path_join("illustrations/hills.png"))
+	assert_eq(out.get_size(), Vector2i(320, 180), "nothing is trimmed")
+	assert_eq(out.get_pixel(160, 20).a, 0.0, "the magenta half is see-through")
+	assert_eq(out.get_pixel(160, 150).a, 1.0)
+	var painted := Image.load_from_file(dirs.out.path_join("illustrations/sky.png"))
+	assert_eq(painted.get_size(), Vector2i(320, 180))
+	assert_eq(painted.get_pixel(0, 0).a, 1.0, "a fully painted layer stays opaque")
+
+
+func test_a_large_layer_is_capped_by_its_own_limit() -> void:
+	var dirs := Fixtures.folders("layer_large")
+	var sky := Image.create_empty(3200, 1800, false, Image.FORMAT_RGB8)
+	sky.fill(Color(0.3, 0.25, 0.6))
+	sky.save_png(dirs.incoming.path_join("sky.png"))
+	var request_path: String = dirs.requests.path_join("landing.md")
+	Fixtures.write_text(request_path, Fixtures.request_text("illustration", ["sky.png"], ["sky.png: layer"]))
+	Importer.run(request_path, dirs.incoming, dirs.out, config)
+	var out := Image.load_from_file(dirs.out.path_join("illustrations/sky.png"))
+	assert_eq(out.get_size(), Vector2i(config.layer_max_size, roundi(config.layer_max_size * 9.0 / 16.0)))

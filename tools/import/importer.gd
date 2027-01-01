@@ -71,7 +71,7 @@ static func _process(source_path: String, kind: String, fixes: Dictionary, out_d
 		images.append(Canvas.texture(original, config))
 		names.append(stem)
 	elif kind == "illustration":
-		var picture := Canvas.illustration(original, config)
+		var picture := Canvas.layer(original, config) if fixes.layer else Canvas.illustration(original, config)
 		if picture == null:
 			return {"error": "the image is empty after removing the background"}
 		images.append(picture)

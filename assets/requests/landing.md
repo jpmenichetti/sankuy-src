@@ -3,18 +3,23 @@ Status: requested          # requested / received / done
 Kind: illustration          # character / texture / ui / illustration
 Used in: M6d, round 2 (the painted title screen, docs/m6d-title-screen.md)
 Files to save in assets/incoming/:
-  - landing_full.png
   - landing_sky.png
   - landing_hills.png
   - landing_village.png
   - landing_foreground.png
+Import:
+  - landing_sky.png: layer
+  - landing_hills.png: layer
+  - landing_village.png: layer
+  - landing_foreground.png: layer
+
+Also save `landing_full.png` there. It is the reference for the other four and is not imported.
 
 Why: the title screen shows the valley before sunrise, in four layers that move separately. The first picture shows everything together and is the reference for the other four.
 
 Notes for Claude Code:
 
-- **The four layers must keep their full canvas and position.** Today `Canvas.illustration()` in `tools/import/canvas.gd` trims pictures that have transparency, so they wouldn't line up. Add a way to import a picture without trimming it.
-- The screen is full size, so the 1536 px limit in `config/import.tres` may look soft on the Mac's display. Allow a larger size for these pictures.
+- The four layers keep their full canvas and position (`layer` above), so they line up. Their size limit is `layer_max_size` in `config/import.tres`.
 - `landing_full.png` is only a reference and isn't used in the game.
 - The fields are painted all green. The game adds the grey patches.
 - Until the pictures arrive, flat layers in the same colors stand in.

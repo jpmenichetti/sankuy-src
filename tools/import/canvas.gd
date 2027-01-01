@@ -87,6 +87,15 @@ static func texture(image: Image, config: ImportConfig) -> Image:
 ## is trimmed to its figure. Either way it keeps its aspect ratio, is scaled
 ## down so its long side is at most `illustration_max_size`, and is never
 ## scaled up. Returns null for an image that is empty after cleaning.
+static func layer(image: Image, config: ImportConfig) -> Image:
+	var picture: Image
+	if image.detect_alpha() == Image.ALPHA_NONE and not Background.has_key_border(image, config):
+		picture = image.duplicate() as Image
+	else:
+		picture = Background.remove(image, config)
+	return _capped(picture, config.layer_max_size)
+
+
 static func illustration(image: Image, config: ImportConfig) -> Image:
 	var picture: Image
 	if image.detect_alpha() == Image.ALPHA_NONE and not Background.has_key_border(image, config):
@@ -95,9 +104,13 @@ static func illustration(image: Image, config: ImportConfig) -> Image:
 		picture = trim(Background.remove(image, config))
 		if picture == null:
 			return null
+	return _capped(picture, config.illustration_max_size)
+
+
+static func _capped(picture: Image, max_size: int) -> Image:
 	var longest := maxi(picture.get_width(), picture.get_height())
-	if longest > config.illustration_max_size:
-		var factor := float(config.illustration_max_size) / longest
+	if longest > max_size:
+		var factor := float(max_size) / longest
 		if picture.detect_alpha() == Image.ALPHA_NONE:
 			picture.resize(roundi(picture.get_width() * factor), roundi(picture.get_height() * factor), Image.INTERPOLATE_LANCZOS)
 		else:
