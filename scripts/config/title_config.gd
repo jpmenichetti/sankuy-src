@@ -67,6 +67,8 @@ extends "res://scripts/config/config_base.gd"
 ## in pixels (a second).
 @export var ash_drift: float = 6.0
 @export var ash_sway: float = 10.0
+## How fast a flake swings from side to side.
+@export var ash_sway_speed: float = 0.6
 
 
 func clamp_values() -> Array[String]:
@@ -96,4 +98,5 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "ash_fall_max", 0.0, 400.0)
 	_clamp_field(report, "ash_drift", -200.0, 200.0)
 	_clamp_field(report, "ash_sway", 0.0, 200.0)
+	_clamp_field(report, "ash_sway_speed", 0.0, 10.0)
 	return report

@@ -48,6 +48,6 @@ func step(delta: float) -> void:
 
 func _draw() -> void:
 	for flake in flakes:
-		var at: Vector2 = flake["at"] * size + Vector2(sin(_time * 0.6 + flake["phase"]) * config.ash_sway, 0.0)
+		var at: Vector2 = flake["at"] * size + Vector2(sin(_time * config.ash_sway_speed + flake["phase"]) * config.ash_sway, 0.0)
 		var wide := Vector2.ONE * float(flake["width"])
 		draw_texture_rect(_texture, Rect2(at - wide / 2.0, wide), false, config.ash_color)
