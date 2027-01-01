@@ -54,6 +54,9 @@ func _run() -> void:
 	for line in failed:
 		print("FAIL ", line)
 	print("Tests: %d passed, %d failed" % [passed, failed.size()])
+	# The audio system lets go of a freed music player a few mixes later.
+	# Quitting before that logs "resources still in use", which fails the run.
+	await create_timer(0.5).timeout
 	quit(1 if not failed.is_empty() else 0)
 
 
