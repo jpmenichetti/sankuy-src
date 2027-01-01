@@ -1943,7 +1943,7 @@ func _try_next_blur() -> void:
 
 func _label_text() -> String:
 	var title: String = companion.title if companion.title != "" else level_name.replace("_", " ")
-	var text := "Sankuy M6b: %s" % title
+	var text := title
 	if ConfigStore.debug.dev_tools_enabled:
 		text += "   [F3 far, F4 blur, F5 reload, F6 map, F7 sword, F8 part, F9 shrine, G gold]"
 	return text

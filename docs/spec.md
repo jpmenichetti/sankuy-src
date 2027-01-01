@@ -640,6 +640,8 @@ Built 2026-12-31, playtested and approved (confirmed 2027-01-01).
 **Start with:** `/ce-plan M6b — Music and sound (docs/music.md)`
 
 ### M6c — Finish
+Built, playtested and approved 2027-01-01 (`m6c-playtest.md`). The name icons and the rest of the art were already in.
+
 **Build:**
 - **Name icons:** the ones still missing (`assets/requests/name_icons.md`), in the dialog, the library and the map.
 - **Any other placeholder art** left in the first chapter. Start with a list of what is missing.
@@ -648,8 +650,8 @@ Built 2026-12-31, playtested and approved (confirmed 2027-01-01).
 - Last fixes from a complete playtest.
 
 **Done when:**
-- [ ] A new player can go from the title screen through farm, intro and dungeon without help. Note how long it takes: the goal was about 15 minutes.
-- [ ] No placeholder art remains in the first chapter (or a known list is accepted).
+- [x] A new player can go from the title screen through farm, intro and dungeon without help. Note how long it takes: the goal was about 15 minutes.
+- [x] No placeholder art remains in the first chapter (or a known list is accepted).
 
 **Your part:** the 6 name icons; a complete playtest, and one with someone new.
 **Start with:** `/ce-plan M6c — Finish (docs/spec.md, section 9)`

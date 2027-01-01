@@ -116,6 +116,8 @@ func go_back() -> void:
 		State.MAIN:
 			close()
 		State.SCREEN:
+			if _screen.has_method("step_back") and _screen.step_back():
+				return
 			_drop_screen()
 			_enter_main(_screen_name)
 		State.CONFIRM:

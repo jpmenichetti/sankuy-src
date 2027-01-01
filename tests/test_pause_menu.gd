@@ -206,6 +206,23 @@ func _button(index: JoyButton) -> void:
 		Input.flush_buffered_events()
 
 
+func test_circle_on_the_controls_page_returns_to_settings_first() -> void:
+	var game := await _start()
+	game._unhandled_input(_key("pause"))
+	game.menu.choose("settings")
+	await tree.process_frame
+	var screen: Control = game.menu._screen
+	screen.controls_button.pressed.emit()
+	_button(JOY_BUTTON_B)
+	await tree.process_frame
+	assert_eq(game.menu.state_name(), "settings", "still in Settings")
+	assert_true(screen.controls_button.has_focus())
+	_button(JOY_BUTTON_B)
+	await tree.process_frame
+	assert_eq(game.menu.state_name(), "main", "then the list")
+	await _stop(game)
+
+
 func test_settings_works_with_the_controller_alone() -> void:
 	const FILE := "user://test_settings.json"
 	DirAccess.remove_absolute(FILE)

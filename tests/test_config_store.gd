@@ -211,3 +211,18 @@ func _clean() -> void:
 		return
 	for file in dir.get_files():
 		dir.remove(file)
+
+
+func test_a_release_build_has_no_dev_tools() -> void:
+	var store := Store.new()
+	store.release_build = true
+	store.reload_all()
+	assert_false(store.debug.dev_tools_enabled, "off after loading")
+	store.debug.dev_tools_enabled = true
+	store.reload_all()
+	assert_false(store.debug.dev_tools_enabled, "and after reloading")
+	store.free()
+	var from_project := Store.new()
+	from_project.reload_all()
+	assert_true(from_project.debug.dev_tools_enabled, "on when run from the project")
+	from_project.free()

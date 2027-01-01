@@ -165,6 +165,17 @@ func test_settings_opens_and_returns_without_starting_a_game() -> void:
 	await _stop(title)
 
 
+func test_back_on_the_controls_page_stays_in_settings() -> void:
+	var title := await _title(null)
+	title.choose("settings")
+	title.settings.controls_button.pressed.emit()
+	_press(title, "pause")
+	await tree.process_frame
+	assert_true(title.settings != null, "Settings stays open")
+	assert_true(title.settings.controls_button.has_focus())
+	await _stop(title)
+
+
 func _heading_texts(title: Node) -> Array[String]:
 	var out: Array[String] = []
 	for line: Label in title._heading.get_children():

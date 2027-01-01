@@ -186,3 +186,12 @@ func test_the_bubble_keeps_its_side_for_a_line_while_the_camera_moves_a_little()
 			assert_eq(panel.position.y < limit, start[1], "from %s, moved to %s" % [start[0] - limit, shift])
 			assert_false(Rect2(panel.position, panel.size).intersects(box._clear_area), "still clear")
 	box.queue_free()
+
+
+func test_the_gamepad_hint_names_playstation_buttons() -> void:
+	var box: Control = load("res://scripts/ui/dialog_box.gd").new()
+	tree.root.add_child(box)
+	box.set_hint(true)
+	assert_eq(box._hint.text, "Cross (A): next   Options (Start): skip scene")
+	box.queue_free()
+	await tree.process_frame
