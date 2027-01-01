@@ -4,6 +4,9 @@ extends Control
 ## when Continue is chosen.
 
 const MenuList := preload("res://scripts/ui/menu_list.gd")
+const TitleList := preload("res://scripts/ui/title_list.gd")
+const SavePlace := preload("res://scripts/ui/save_place.gd")
+const DriftingAsh := preload("res://scripts/ui/drifting_ash.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const SaveStore := preload("res://scripts/save/save_store.gd")
 const Screenshot := preload("res://scripts/autoload/screenshot.gd")
@@ -30,10 +33,15 @@ var _confirm_box: Control
 ## The Settings screen while it is open, or null.
 var settings: SettingsScreen
 var _leaving := false
+## "Sankuy" and the line under it.
+var _heading: VBoxContainer
+## The black the screen fades in from, or null once it has gone.
+var _fade: ColorRect
+var _faded := 0.0
 
 
 func _ready() -> void:
-	_cfg = ConfigStore.menu
+	_cfg = ConfigStore.title
 	var args := OS.get_cmdline_user_args()
 	var asked := {"save": "", "choose": ""}
 	if ConfigStore.debug.dev_tools_enabled:
@@ -50,32 +58,51 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	TextTheme.apply_to_layer_control(self, ConfigStore.text)
 	var back := ColorRect.new()
-	back.color = _cfg.title_background
+	back.color = _cfg.background
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
-	var heading := Label.new()
-	heading.text = ProjectSettings.get_setting("application/config/name")
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", _cfg.game_name_size)
-	heading.add_theme_color_override("font_color", _cfg.highlight_color)
-	heading.anchor_right = 1.0
-	heading.anchor_top = _cfg.game_name_height
-	heading.anchor_bottom = _cfg.game_name_height
-	add_child(heading)
-	_main_box = MenuList.build(self, _cfg, "", [["continue", "Continue"], ["new", "New game"], ["settings", "Settings"], ["quit", "Quit"]], choose, _buttons)
-	_confirm_box = MenuList.build(self, _cfg, "Start over? Your saved game will be lost.", [["keep", "Keep my game"], ["over", "Start over"]], choose, _buttons)
-	for box: Control in [_main_box, _confirm_box]:
-		box.anchor_top = _cfg.title_list_height
-		box.anchor_bottom = _cfg.title_list_height
+	var ash := DriftingAsh.new()
+	ash.config = _cfg
+	ash.name = "Ash"
+	add_child(ash)
+	_heading = _build_heading()
+	_main_box = TitleList.build(self, _cfg, "", [["continue", "Continue"], ["new", "New game"], ["settings", "Settings"], ["quit", "Quit"]], choose, _buttons)
+	_confirm_box = TitleList.build(self, _cfg, "Start over? Your saved game will be lost.", [["keep", "Keep my game"], ["over", "Start over"]], choose, _buttons)
+	var armed: bool = "has_sword" in _save.get("flags", [])
+	for id in _buttons:
+		_buttons[id].set_light(_cfg.glow_gold if armed else _cfg.glow_pale, _cfg.words_gold if armed else _cfg.words_pale)
 	if _save.is_empty():
-		_buttons["continue"].disabled = true
-		_buttons["continue"].focus_mode = Control.FOCUS_NONE
+		_buttons["continue"].lock()
+	else:
+		_show_place(_buttons["continue"])
 	_show_main("new" if _save.is_empty() else "continue")
+	_start_fade()
 	if asked["choose"] != "":
 		choose.call_deferred(asked["choose"])
 		if asked["choose"] == "new" and not _save.is_empty():
 			choose.call_deferred("over")
+
+
+func _process(delta: float) -> void:
+	if _fade == null:
+		return
+	_faded += delta
+	if _faded >= _cfg.fade_seconds:
+		_end_fade()
+	else:
+		_fade.color.a = 1.0 - _faded / _cfg.fade_seconds
+
+
+## A button pressed during the fade only ends it. This has to happen here,
+## before the focused choice hears the press.
+func _input(event: InputEvent) -> void:
+	if _fade == null or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton):
+		return
+	if event.is_pressed():
+		get_viewport().set_input_as_handled()
+		if not event.is_echo():
+			_end_fade()
 
 
 ## The id of the item that has the focus right now, or "".
@@ -135,8 +162,57 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## The app's name on two lines: the name itself, large, and what follows its colon.
+func _build_heading() -> VBoxContainer:
+	var heading := VBoxContainer.new()
+	heading.add_theme_constant_override("separation", 0)
+	heading.anchor_right = 1.0
+	heading.anchor_top = _cfg.title_top
+	heading.anchor_bottom = _cfg.title_top
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lines: PackedStringArray = String(ProjectSettings.get_setting("application/config/name")).split(": ")
+	for i in lines.size():
+		var line := Label.new()
+		line.text = lines[i]
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.add_theme_font_size_override("font_size", _cfg.name_size if i == 0 else _cfg.subtitle_size)
+		line.add_theme_color_override("font_color", _cfg.name_color if i == 0 else _cfg.subtitle_color)
+		TitleList.Choice.shade(line, _cfg)
+		heading.add_child(line)
+	add_child(heading)
+	return heading
+
+
+## "Continue · 🏡 Sankan": where the save is.
+func _show_place(button: TitleList.Choice) -> void:
+	var place := SavePlace.find(_save["map"], Dialog.terms, Store.exported_app_levels_dir())
+	if place["name"] == "":
+		return
+	button.add_words("·")
+	if place["picture"] != "":
+		button.add_picture(load(place["picture"]))
+	elif place["emoji"] != "":
+		button.add_words(place["emoji"])
+	button.add_words(place["name"])
+
+
+func _start_fade() -> void:
+	if _cfg.fade_seconds <= 0.0:
+		return
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_fade)
+
+
+func _end_fade() -> void:
+	_fade.queue_free()
+	_fade = null
+
+
 func _open_settings() -> void:
 	_main_box.visible = false
+	_heading.visible = false
 	settings = SettingsScreen.new()
 	settings.back_requested.connect(_close_settings)
 	add_child(settings)
@@ -146,6 +222,7 @@ func _open_settings() -> void:
 func _close_settings() -> void:
 	settings.queue_free()
 	settings = null
+	_heading.visible = true
 	_show_main("settings")
 
 

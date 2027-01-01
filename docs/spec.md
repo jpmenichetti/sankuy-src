@@ -655,7 +655,7 @@ Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Applica
 ### M6d — The title screen
 **`m6d-title-screen.md` is the reference:** design, checks and rounds. Built after M6c and before M7. Round 1 needs no images and can be built any time after M6a is approved.
 **Build:**
-- **Round 1, quick fixes:** the title in two lines, no boxes, a selected option that glows, the place name beside Continue, a slow fade-in and drifting ash.
+- **Round 1, quick fixes:** the title in two lines, no boxes, a selected option that glows, the place name beside Continue, a slow fade-in and drifting ash. *(built and approved 2026-12-31; numbers in `config/title.tres`)*
 - **Round 2, the valley before sunrise:** a painted view of 🏡 Sankan in layers, with Ulun at the left and the options at the right. His cone turns to the selected option and shows the valley sharp and in full color; outside it, the picture is softer and paler. The landing music joins.
 - **Round 3, the screen that sees:** an eye in the "u" of Sankuy, fields that heal and hills that breathe as the story advances, and a cone that closes like an eye on Quit and New game.
 

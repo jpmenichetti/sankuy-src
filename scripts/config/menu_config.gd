@@ -76,14 +76,6 @@ extends "res://scripts/config/config_base.gd"
 ## A choice that can't be made, such as Continue with no save.
 @export var disabled_color: Color = Color(0.45, 0.43, 0.42, 1.0)
 
-@export_group("Title screen")
-@export var title_background: Color = Color(0.05, 0.07, 0.06, 1.0)
-## Size of the game's name, in pixels.
-@export var game_name_size: int = 64
-## How far down the screen the name and the list sit, as shares of its height.
-@export var game_name_height: float = 0.22
-@export var title_list_height: float = 0.62
-
 
 func clamp_values() -> Array[String]:
 	var report: Array[String] = []
@@ -114,7 +106,4 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "marker_size", 8, 128)
 	_clamp_field(report, "list_share", 0.1, 0.6)
 	_clamp_field(report, "portrait_share", 0.2, 0.9)
-	_clamp_field(report, "game_name_size", 16, 160)
-	_clamp_field(report, "game_name_height", 0.05, 0.5)
-	_clamp_field(report, "title_list_height", 0.4, 0.85)
 	return report
