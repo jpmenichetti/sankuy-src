@@ -98,6 +98,7 @@ var with_comic := false
 var comic: Comic
 ## From the comic's morning until Ulun has control: birds, and no music.
 var _morning := false
+var _comic_fade := -1.0
 ## What the comic hid on the HUD, to show again.
 var _hidden_hud: Array[CanvasItem] = []
 
@@ -377,6 +378,7 @@ func _start_comic() -> void:
 	# Built now, while the screen is black, so the morning doesn't stall on it.
 	Sounds.stream("morning_birds")
 	layer.add_child(comic)
+	_comic_fade = comic.timeline.number("music_fade_seconds", 0.5)
 	_refresh_controls()
 
 
@@ -387,6 +389,12 @@ func _on_comic_morning() -> void:
 	loops.append("morning_birds")
 	_ambience.play(loops)
 	_play_pending_start_scene()
+	# Only the opening lifts the black, and only a walk or a scene ends the
+	# morning. A farm with a broken file has neither.
+	if _opening == null:
+		_fade.color.a = 0.0
+	if not _walking_in and not runner.is_playing():
+		_end_morning()
 	_refresh_controls()
 
 
@@ -1071,7 +1079,7 @@ func _update_music() -> void:
 	music.piece = fight if fight != "" else companion.music_for(story)
 	# The comic has its own pieces, once each; the morning after has none.
 	music.loop = not _comic_covers()
-	music.fade_seconds = comic.timeline.number("music_fade_seconds", 0.5) if comic != null else -1.0
+	music.fade_seconds = _comic_fade if comic != null or _morning else -1.0
 	if _comic_covers():
 		music.piece = comic.music_piece()
 	elif _morning:

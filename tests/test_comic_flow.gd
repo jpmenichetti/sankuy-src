@@ -137,6 +137,32 @@ func test_after_the_comic_come_the_walk_the_scene_and_the_first_save() -> void:
 	await _stop(game)
 
 
+func test_a_skip_still_fades_the_music_quickly() -> void:
+	var game: Node = await _game()
+	game.comic._input(_button(JOY_BUTTON_A))
+	for i in 12:
+		if game.comic != null:
+			game.comic.advance(0.1)
+	await _frames(2)
+	assert_true(game.comic == null)
+	assert_eq(game.music.fade_seconds, 0.5)
+	game.ulun.finish_walk()
+	game.runner.skip()
+	await _frames(3)
+	assert_eq(game.music.fade_seconds, -1.0)
+	await _stop(game)
+
+
+func test_a_farm_with_no_opening_is_not_left_black() -> void:
+	var game: Node = await _game()
+	game._pending_start_scene = ""
+	_to_morning(game)
+	assert_eq(game.get_node("Hud/Fade").color.a, 0.0)
+	await _frames(2)
+	assert_false(game._morning)
+	await _stop(game)
+
+
 func test_holding_the_button_goes_straight_to_the_morning() -> void:
 	var game: Node = await _game()
 	game.comic._input(_button(JOY_BUTTON_A))

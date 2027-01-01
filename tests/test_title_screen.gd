@@ -564,3 +564,13 @@ func test_only_new_game_plays_the_comic() -> void:
 		assert_eq(_games[0].with_comic, case[2], case[1])
 		assert_eq(_games[0].comic != null, case[2], case[1])
 		await _stop(title)
+
+
+func test_starting_over_a_save_plays_the_comic() -> void:
+	var title := await _title(SAVE)
+	title.choose("new")
+	title.choose("over")
+	await tree.process_frame
+	assert_true(_games[0].with_comic)
+	assert_true(_games[0].comic != null)
+	await _stop(title)

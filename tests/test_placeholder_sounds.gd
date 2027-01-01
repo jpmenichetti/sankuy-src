@@ -64,3 +64,11 @@ func test_the_hoof_takes_are_all_played() -> void:
 func test_a_recorded_loop_repeats() -> void:
 	var stream: AudioStream = Sounds.stream("guardian_turn")
 	assert_true(stream is AudioStreamWAV and stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "loops")
+
+
+func test_the_comics_loops_repeat_and_its_one_shots_do_not() -> void:
+	for sound: String in ["dusk_loop", "morning_birds", "drip", "leaf_ash"]:
+		var wav := Sounds.stream(sound) as AudioStreamWAV
+		assert_true(wav != null, sound)
+		var loops: bool = sound in ["dusk_loop", "morning_birds"]
+		assert_eq(wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, loops, sound)

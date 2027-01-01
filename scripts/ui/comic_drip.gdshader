@@ -5,23 +5,23 @@ shader_type canvas_item;
 
 uniform float t = 0.0;
 uniform float period = 4.0;
+uniform float fall = 0.9;
 uniform float alpha = 1.0;
 uniform vec2 size = vec2(340.0, 850.0);
 uniform float border = 5.0;
 uniform float wobble = 3.0;
 uniform vec3 ink : source_color = vec3(0.02);
 
-const float FALL = 0.9;
 const vec3 GREY = vec3(0.56, 0.58, 0.6);
 
 void fragment() {
 	vec2 p = UV * size;
 	float water = size.y * 0.72;
 	vec2 hit = vec2(size.x * 0.5, water);
-	float since = mod(t, period) - FALL;
+	float since = mod(t, period) - fall;
 	vec3 rgb = mix(vec3(0.004, 0.006, 0.012), vec3(0.025, 0.045, 0.08), smoothstep(water - 60.0, size.y, p.y));
 	if (since < 0.0) {
-		float share = mod(t, period) / FALL;
+		float share = mod(t, period) / fall;
 		vec2 drop = vec2(hit.x, mix(size.y * 0.12, water, share * share));
 		vec2 from = (p - drop) * vec2(1.0, p.y < drop.y ? 0.4 : 1.0);
 		rgb = mix(rgb, GREY * 1.25, 1.0 - smoothstep(8.0, 11.0, length(from)));

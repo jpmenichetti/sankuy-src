@@ -7,7 +7,6 @@ extends RefCounted
 signal page_started(page: Dictionary)
 ## A frame came up.
 signal frame_shown(frame: Dictionary)
-## The grey began to spread across the page.
 ## The frame that becomes the game came up. The timeline is over.
 signal morning_started(frame: Dictionary)
 ## It was skipped, or there was nothing to show. The timeline is over.
@@ -97,11 +96,14 @@ func start() -> void:
 
 
 func advance(delta: float) -> void:
-	if is_over() or page < 0:
+	if phase == Phase.SKIPPED or page < 0:
 		return
 	time += delta
 	for i in ages.size():
 		ages[i] += delta
+	# The pictures and the ash go on under the last frame as it grows.
+	if phase == Phase.MORNING:
+		return
 	if _held >= 0.0:
 		_held += delta
 		if _held >= number("skip_hold_seconds", 1.0):

@@ -37,6 +37,8 @@ var _window_frame := {}
 var _grown := -1.0
 var _done := false
 var _quiet := false
+## Whether this page's drop has hit the water.
+var _landed := false
 var _ambience: Node
 var _blank: Texture2D
 
@@ -101,9 +103,6 @@ func advance(delta: float) -> void:
 	_ambience.listen(Vector2.ZERO, delta)
 	if _grown >= 0.0:
 		_grown += delta
-		# The frames keep their place under the one that grows.
-		for i in timeline.ages.size():
-			timeline.ages[i] += delta
 		if _grown >= grow_seconds:
 			_finish()
 			return
@@ -169,6 +168,7 @@ func _on_page(page: Dictionary) -> void:
 	for entry in _frames:
 		entry["node"].queue_free()
 	_frames.clear()
+	_landed = false
 	var loops: Array[String] = []
 	if str(page.get("ambience", "")) != "":
 		loops.append(str(page["ambience"]))
@@ -176,7 +176,9 @@ func _on_page(page: Dictionary) -> void:
 
 
 func _on_frame(frame: Dictionary) -> void:
-	if frame.get("sound", "") != "":
+	var drip: bool = frame.get("kind", "") == "drip"
+	# The drip's own sound waits for its drop to land.
+	if not drip and frame.get("sound", "") != "":
 		_play(str(frame["sound"]))
 	var rect := _rect(frame)
 	if frame.get("kind", "") == "morning":
@@ -187,10 +189,12 @@ func _on_frame(frame: Dictionary) -> void:
 	var node := ColorRect.new()
 	node.position = rect.position
 	node.size = rect.size
-	var drip: bool = frame.get("kind", "") == "drip"
 	var material := _material(DRIP if drip else FRAME)
 	material.set_shader_parameter("size", rect.size)
-	if not drip:
+	if drip:
+		material.set_shader_parameter("fall", timeline.number("drip_fall_seconds", 0.9))
+		material.set_shader_parameter("period", timeline.number("drip_period_seconds", 4.0))
+	else:
 		var path := PICTURES % str(frame.get("picture", ""))
 		var picture: Texture2D = load(path) if ResourceLoader.exists(path) else _blank
 		var shape := (rect.size.x / rect.size.y) / (float(picture.get_width()) / picture.get_height())
@@ -244,13 +248,16 @@ func _show() -> void:
 		material.set_shader_parameter("alpha", clampf(age / fade, 0.0, 1.0) * turning)
 		if frame.get("kind", "") == "drip":
 			material.set_shader_parameter("t", age)
+			if not _landed and age >= timeline.number("drip_fall_seconds", 0.9):
+				_landed = true
+				_play(str(frame.get("sound", "drip")))
 			continue
 		var along := clampf(age / maxf(timeline.number("drift_seconds", 14.0), 0.001), 0.0, 1.0)
 		var drift: Array = frame.get("drift", [0.0, 0.0])
 		material.set_shader_parameter("zoom", lerpf(1.0, zoom, along))
 		material.set_shader_parameter("pan", Vector2(drift[0], drift[1]) * along)
 		if frame.has("lamp"):
-			material.set_shader_parameter("lamp_out", clampf((age - float(frame["lamp"]["after"])) / 0.25, 0.0, 1.0))
+			material.set_shader_parameter("lamp_out", clampf((age - float(frame["lamp"]["after"])) / maxf(timeline.number("lamp_fade_seconds", 0.25), 0.001), 0.0, 1.0))
 		if frame.has("drain"):
 			var from := Vector2(frame["drain"]["from"][0], frame["drain"]["from"][1])
 			material.set_shader_parameter("drain_from", from)
@@ -290,7 +297,7 @@ func _draw_flakes() -> void:
 	var page := _page_size()
 	var from := _ash_from()
 	for i in int(timeline.number("ash_pieces", 90)):
-		var at := Vector2(fposmod(i * 211.7, page.x), fposmod(i * 97.3 + timeline.time * (18.0 + i % 7 * 6.0), page.y))
+		var at := Vector2(fposmod(i * 211.7, page.x), fposmod(i * 97.3 + timeline.time * (timeline.number("ash_fall_speed", 18.0) + i % 7 * timeline.number("ash_fall_spread", 6.0)), page.y))
 		at.x += sin(timeline.time * 0.8 + i) * 14.0
 		if at.distance_to(from) < timeline.drain * page.x:
 			_flakes.draw_circle(at, 1.5 + i % 3, Color(0.72, 0.71, 0.69, 0.75))
