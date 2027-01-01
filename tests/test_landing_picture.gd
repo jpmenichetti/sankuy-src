@@ -45,6 +45,15 @@ func test_the_first_scale_heals_one_patch() -> void:
 	await _stop(healed)
 
 
+## A flag typed by hand that the game never saves would leave its patch sick
+## for good, and nothing else would say so.
+func test_every_patch_waits_for_a_flag_the_game_saves() -> void:
+	var saved := ["", FirstScale.TAKEN]
+	for patch: Dictionary in LandingLayout.load_from().patches:
+		assert_true(patch["healed_by"] in saved,
+			"config/landing.json: \"%s\" is not a flag the game saves; take it from the script that sets it" % patch["healed_by"])
+
+
 func test_a_bad_patch_is_reported_and_the_others_stay() -> void:
 	var path := "user://test_landing_patches.json"
 	var file := FileAccess.open(path, FileAccess.WRITE)
