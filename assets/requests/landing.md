@@ -1,5 +1,5 @@
 # Asset request: landing
-Status: requested          # requested / received / done
+Status: received          # requested / received / done
 Kind: illustration          # character / texture / ui / illustration
 Used in: M6d, round 2 (the painted title screen, docs/m6d-title-screen.md)
 Files to save in assets/incoming/:
