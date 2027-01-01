@@ -1149,8 +1149,8 @@ func _read_buildings(value: Variant, grid: RefCounted) -> void:
 		var high := Vector2i(maxi(a.x, b.x), maxi(a.y, b.y))
 		var label := "the building at %s" % describe(low)
 		var variant: Variant = entry.get("variant", 1)
-		if not (variant is int or variant is float) or int(variant) < 1 or int(variant) > 3:
-			messages.append("%s: %s has an unknown \"variant\" (use 1, 2 or 3)" % [source, label])
+		if not (variant is int or variant is float) or int(variant) < 1 or int(variant) > 4:
+			messages.append("%s: %s has an unknown \"variant\" (use 1, 2, 3 or 4)" % [source, label])
 			continue
 		var solid := true
 		for y in range(low.y, high.y + 1):
@@ -1159,7 +1159,7 @@ func _read_buildings(value: Variant, grid: RefCounted) -> void:
 					messages.append("%s: %s covers %s, which is not a wall block (#)" % [source, label, describe(Vector2i(x, y))])
 					solid = false
 		if solid:
-			buildings.append({"min": low, "max": high, "variant": int(variant)})
+			buildings.append({"min": low, "max": high, "variant": int(variant), "lit_when": _flags(entry, "lit_when", label)})
 
 
 func _read_crowd(value: Variant, grid: RefCounted) -> void:

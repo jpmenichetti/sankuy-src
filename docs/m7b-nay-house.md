@@ -23,7 +23,7 @@ Frame 9 of the comic shows 🌸 Ñay's bean rows with her house behind them, and
 
 ### Place
 - The top right corner of `levels/farm.txt`, which is the far side of her field on screen.
-- Suggested block: lines 2 to 5, columns 41 to 46 *(detail)*. This replaces the green ends of the bean rows on lines 3 and 5, and the tree at line 4, column 45. Line 6, in front of the door, stays free.
+- Suggested block: lines 2 to 5, columns 41 to 46 *(detail)*. This replaces the green ends of the bean rows on lines 3 and 5, and the tree at line 4, column 45. The tree at line 6, column 41 is removed too: it stood in front of the window.
 - The green ends on lines 7 and 9 stay, so some of her beans are still green, as in the comic.
 - Add it to `buildings` in `levels/farm.json`.
 

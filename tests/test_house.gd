@@ -5,6 +5,7 @@ extends "res://tests/chapter_case.gd"
 const Villager := preload("res://scripts/npc/villager.gd")
 const DrinkingDeer := preload("res://scripts/props/drinking_deer.gd")
 const RestingPlace := preload("res://scripts/props/resting_place.gd")
+const House := preload("res://scripts/props/house.gd")
 const Companion := preload("res://scripts/level/map_companion.gd")
 const Grid := preload("res://scripts/level/level_grid.gd")
 const MEMORY := "seen:shrine_first_memory"
@@ -134,6 +135,53 @@ func test_the_doorstep_leads_in_and_out_again() -> void:
 	await _frames(60)
 	assert_eq(game.level_name, "farm", "and he stays out")
 	await _stop(game)
+
+
+func _farm_houses(game: Node) -> Array:
+	return game.level_root.get_children().filter(func(node: Node) -> bool: return node is House)
+
+
+func test_nay_has_a_house_at_the_end_of_the_bean_rows() -> void:
+	var loaded := Loader.load_map("farm")
+	assert_eq(loaded["messages"], [] as Array[String])
+	var buildings: Array = loaded["companion"].buildings
+	assert_eq(buildings.size(), 2, "Ulun's and hers")
+	assert_eq([buildings[1]["min"], buildings[1]["max"], buildings[1]["variant"]], [Vector2i(40, 1), Vector2i(45, 4), 4])
+	assert_eq(loaded["grid"].tile_at(40, 5), ".", "no tree before her window")
+	for row in [6, 8]:
+		for x in range(40, 46):
+			assert_eq(loaded["grid"].tile_at(x, row), "=", "some beans stay green")
+
+
+func test_her_lamp_is_out_in_the_morning_and_lit_after_the_memory() -> void:
+	for row in [[AFTER_INTRO, false], [AFTER_MEMORY, true]]:
+		var game := await _game("farm", row[0])
+		var house: Node = _farm_houses(game)[1]
+		var window: MeshInstance3D = house.front_windows[0]
+		var pane := window.material_override as StandardMaterial3D
+		assert_eq(pane.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED, row[1], "lit" if row[1] else "dark")
+		await _stop(game)
+
+
+func test_a_save_from_where_her_house_stands_opens_at_the_start() -> void:
+	var game: Node = load(GAME).instantiate()
+	game.level_name = "farm"
+	# A bean row before the house was built.
+	game.resume = {"map": "farm", "spot": Vector2i(42, 2), "hearts": 3, "flags": AFTER_INTRO}
+	for flag in AFTER_INTRO:
+		game.story.set_flag(flag)
+	tree.root.add_child(game)
+	await _frames(3)
+	assert_eq(game.level_name, "farm")
+	assert_eq(Vector2i(game.ulun.ground_position().floor()), game.grid.start_cell(), "not inside the house")
+	game.queue_free()
+	MessageOverlay.clear_all()
+	await tree.process_frame
+
+
+func test_a_bad_lamp_flag_list_is_named() -> void:
+	var companion: RefCounted = Companion.parse('{"buildings": [{"cells": [[1, 1], [1, 1]], "variant": 4, "lit_when": "x"}]}', Grid.parse("#P."), "x.json")
+	assert_true(companion.messages.any(func(line: String) -> bool: return line.contains("the building at") and line.contains("lit_when")), str(companion.messages))
 
 
 func test_resting_in_the_bed_by_day_only_fills_his_hearts() -> void:
