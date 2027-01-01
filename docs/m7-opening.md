@@ -1,6 +1,6 @@
 # Sankuy — The opening (M7) · v1
 
-*Last updated: 2026-12-31 (landing screen moved to M6d) · Status: **design and dialog approved by Juan Pablo** (2026-12-25). This file is the reference for M7: the comic intro, and the 🌱 Ulun scene it opens onto (built in M5e). Built after M6.*
+*Last updated: 2026-12-31 (landing screen moved to M6d) · Status: **design and dialog approved by Juan Pablo** (2026-12-25). This file is the reference for M7: the comic intro, and the 🌱 Ulun scene it opens onto (built in M5e). Built after M6. **Built on 2027-01-01, waiting for the playtest** (`m7-playtest.md`).*
 
 **For Claude Code**
 - M6 comes first. It builds saving, the title screen (M6a) and its illustrated version (M6d).
