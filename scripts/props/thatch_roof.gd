@@ -38,21 +38,29 @@ static func build(roof: Node3D, size: Vector2, overhang: float, rise: float, con
 		_add_front(front_node, end, wall_z, rise * (1.0 - wall_z / half_z), rise * wall_z / half_z, config, rng, front)
 
 
-## Builds a roof sloping on all four sides, and a small gable over the door,
-## `door_x` from the middle along the south side.
-static func build_hip(roof: Node3D, size: Vector2, overhang: float, rise: float, door_x: float, config: Resource, rng: RandomNumberGenerator, front := "planks") -> void:
+## Builds a roof sloping on all four sides: to a point, or to a ridge `ridge`
+## tiles long along x. With `gable`, a small one sits over the door, `door_x`
+## from the middle along the south side.
+static func build_hip(roof: Node3D, size: Vector2, overhang: float, rise: float, door_x: float, config: Resource, rng: RandomNumberGenerator, front := "planks", ridge := 0.0, gable := true) -> void:
 	var half := Vector3(size.x / 2.0, 0.0, size.y / 2.0)
-	var apex := Vector3(0.0, rise, 0.0)
+	var left := Vector3(-ridge / 2.0, rise, 0.0)
+	var right := Vector3(ridge / 2.0, rise, 0.0)
+	# For each side, what stands above its first and its second bottom corner.
+	var tops := [[left, right], [right, right], [right, left], [left, left]]
 	var corners := [Vector3(-half.x, 0, half.z), Vector3(half.x, 0, half.z), Vector3(half.x, 0, -half.z), Vector3(-half.x, 0, -half.z)]
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 4:
 		var a: Vector3 = corners[i]
 		var b: Vector3 = corners[(i + 1) % 4]
-		var normal := (b - a).cross(apex - a).normalized()
+		var normal := (b - a).cross((tops[i][0] as Vector3) - a).normalized()
 		if normal.y < 0.0:
 			normal = -normal
-		_layered_face(tool, normal, [a, b, apex, apex], rng)
+		_layered_face(tool, normal, [a, b, tops[i][1], tops[i][0]], rng)
+	if not gable:
+		_add_slopes(roof, tool, config)
+		_add_ridge(roof, ridge / 2.0, rise, config, rng)
+		return
 	# The small gable: two little slopes running back into the big one.
 	var width := minf(1.5, size.x * 0.45)
 	var tall := rise * 0.66

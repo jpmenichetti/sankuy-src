@@ -374,3 +374,70 @@ func test_every_front_window_of_the_second_house_has_two_shutters() -> void:
 	assert_true(windows >= 2, "several front windows: %d" % windows)
 	assert_eq(shutters, windows * 2)
 	house.free()
+
+
+func _nay_house(level: LevelConfig) -> Node3D:
+	var house := House.new()
+	house.setup(Vector2i(0, 0), Vector2i(5, 3), 4, level, 0.5, 3)
+	tree.root.add_child(house)
+	return house
+
+
+func _named(house: Node3D, prefix: String) -> Array:
+	return house.find_children("%s*" % prefix, "MeshInstance3D", true, false)
+
+
+func test_the_fourth_house_has_one_window_left_of_its_door() -> void:
+	var house := _nay_house(LevelConfig.new())
+	var door: MeshInstance3D = house.get_node("Door")
+	var frame: MeshInstance3D = house.get_node("DoorFrame")
+	var windows: Array = house.front_windows
+	assert_eq(windows.size(), 1, "one front window")
+	var window: MeshInstance3D = windows[0]
+	var half: float = (window.mesh as BoxMesh).size.x / 2.0
+	assert_true(window.position.x + half < door.position.x - (frame.mesh as BoxMesh).size.x / 2.0, "left of the door, clear of its frame")
+	assert_true(window.position.x - half > 0.0, "and inside the wall")
+	var right_wall := _named(house, "Window").filter(func(node: Node3D) -> bool: return node.position.x > 5.9)
+	assert_eq(right_wall.size(), 0, "none on the right wall")
+	house.free()
+
+
+func test_the_fourth_house_has_a_long_plain_roof_and_things_by_its_right_wall() -> void:
+	var level := LevelConfig.new()
+	var house := _nay_house(level)
+	var roof: Node3D = house.get_node("Roof")
+	assert_true(roof.find_children("Front", "Node3D", true, false).is_empty(), "no gable over the door")
+	assert_false(roof.has_node("Chimney"), "no chimney")
+	var ridge := roof.find_children("*", "MeshInstance3D", true, false).filter(func(node: MeshInstance3D) -> bool: return node.mesh is CylinderMesh)
+	assert_true(ridge.size() > 1, "a ridge, not a point")
+	var slopes: MeshInstance3D = roof.get_node("Slopes")
+	assert_true(slopes.mesh.get_aabb().end.y <= level.nay_house_roof_height * 1.08 + 0.1, "low")
+	assert_false(_named(house, "Woodpile").is_empty(), "firewood")
+	var baskets := house.find_children("Basket*", "Node3D", false, false)
+	assert_eq(baskets.size(), 2, "two baskets")
+	for basket: Node3D in baskets:
+		assert_true(basket.position.x > 6.0, "outside the right wall")
+	assert_eq(house.find_children("*", "CollisionShape3D", true, false).size(), 1, "only the walls block")
+	house.free()
+
+
+func test_a_house_window_can_be_lit_and_put_out() -> void:
+	var house := _nay_house(LevelConfig.new())
+	var window: MeshInstance3D = house.front_windows[0]
+	var dark := window.material_override as StandardMaterial3D
+	house.set_lit(true)
+	var lit := window.material_override as StandardMaterial3D
+	assert_eq(lit.shading_mode, BaseMaterial3D.SHADING_MODE_UNSHADED, "bright whatever the sun does")
+	assert_eq(lit.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED, "and not painted over by the dimming")
+	house.set_lit(false)
+	assert_eq(window.material_override, dark, "dark again")
+	house.free()
+
+
+func test_the_third_house_keeps_its_gable() -> void:
+	var house := House.new()
+	house.setup(Vector2i(0, 0), Vector2i(5, 2), 3, LevelConfig.new(), 0.5, 3)
+	tree.root.add_child(house)
+	assert_eq(house.get_node("Roof").find_children("Front", "Node3D", true, false).size(), 1)
+	assert_true(house.find_children("Basket*", "Node3D", false, false).is_empty())
+	house.free()
