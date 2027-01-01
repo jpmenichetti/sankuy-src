@@ -1,6 +1,6 @@
 # Sankuy — M7b playtest
 
-*Status: built, waiting for your playtest (2027-01-01).*
+*Status: built, playtested and approved (2027-01-01).*
 
 ## The two files
 
@@ -17,16 +17,16 @@
 
 Start by watching the comic and looking at the house in its bean picture.
 
-- [ ] Walk to Ñay. Their house shows at the right edge of the screen.
-- [ ] Walk east along their rows. You recognize the house from the comic.
-- [ ] You don't confuse it with Ulun's.
-- [ ] Its window, left of the door, is dark in the morning.
-- [ ] Two baskets stand to the right of the door.
-- [ ] Some of Ñay's beans are still green.
-- [ ] You can't walk through the house, and its door doesn't open.
-- [ ] The first scene, the walk to Ñay and the tremor work as before.
-- [ ] At dusk, after the first memory, the window is lit.
-- [ ] Continue with a save from before today still works.
+- [x] Walk to Ñay. Their house shows at the right edge of the screen.
+- [x] Walk east along their rows. You recognize the house from the comic.
+- [x] You don't confuse it with Ulun's.
+- [x] Its window, left of the door, is dark in the morning.
+- [x] Two baskets stand to the right of the door.
+- [x] Some of Ñay's beans are still green.
+- [x] You can't walk through the house, and its door doesn't open.
+- [x] The first scene, the walk to Ñay and the tremor work as before.
+- [x] At dusk, after the first memory, the window is lit.
+- [x] Continue with a save from before today still works.
 
 ## Where it differs from the note
 
