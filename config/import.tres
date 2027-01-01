@@ -11,6 +11,7 @@ texture_size = 512
 ui_size = 256
 ui_padding = 16
 illustration_max_size = 1536
+layer_max_size = 2560
 key_color = Color(1, 0, 1, 1)
 key_hard_distance = 0.2
 key_soft_distance = 0.55

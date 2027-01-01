@@ -337,7 +337,7 @@ func test_a_stick_leaves_the_fade_running() -> void:
 
 func test_the_ash_stays_on_the_screen() -> void:
 	var title := await _title(null)
-	var ash: Control = title.get_node("Ash")
+	var ash: Control = title.find_child("Ash", true, false)
 	assert_eq(ash.flakes.size(), ConfigStore.title.ash_count)
 	var before: Vector2 = ash.flakes[0]["at"]
 	ash.step(1.0)
@@ -348,3 +348,83 @@ func test_the_ash_stays_on_the_screen() -> void:
 	for flake: Dictionary in ash.flakes:
 		assert_true(Rect2(0, 0, 1, 1).has_point(flake["at"]), str(flake["at"]))
 	await _stop(title)
+
+
+func _angle_to(title: Node, id: String) -> float:
+	var spot: Vector2 = title._buttons[id].get_global_rect().get_center()
+	spot += title._layout.targets[id] * title.size
+	return (spot - title.global_position - title._picture.head()).angle()
+
+
+func test_the_cone_points_at_each_option() -> void:
+	var title := await _title(SAVE)
+	title._sight.awake = true
+	for id in ["continue", "new", "settings", "quit"]:
+		title._buttons[id].grab_focus()
+		title._process(ConfigStore.title.turn_seconds)
+		assert_almost(title._sight.angle, _angle_to(title, id), 0.01, id)
+	await _stop(title)
+
+
+func test_a_target_in_the_layout_moves_the_aim_for_its_option() -> void:
+	var title := await _title(SAVE)
+	title._sight.awake = true
+	title._process(ConfigStore.title.turn_seconds)
+	var plain: float = title._sight.angle
+	title._layout.targets["continue"] = Vector2(0, -0.2)
+	title._process(ConfigStore.title.turn_seconds)
+	assert_true(title._sight.angle < plain - 0.05, "aims higher")
+	await _stop(title)
+
+
+func test_the_cone_rests_behind_settings_and_the_question() -> void:
+	var title := await _title(SAVE)
+	title._sight.awake = true
+	for id in ["settings", "new"]:
+		title._buttons[id].grab_focus()
+		title._process(ConfigStore.title.turn_seconds)
+		var was: float = title._sight.angle
+		title.choose(id)
+		await tree.process_frame
+		title._process(ConfigStore.title.turn_seconds)
+		assert_almost(title._sight.angle, was, 0.001, id)
+		_press(title, "pause")
+		await tree.process_frame
+	await _stop(title)
+
+
+func test_ulun_the_title_and_the_options_stay_inside_and_apart() -> void:
+	var was := tree.root.size
+	for window in [Vector2i(1280, 720), Vector2i(1280, 960), Vector2i(1720, 720)]:
+		tree.root.size = window
+		var title := await _title(SAVE)
+		await tree.process_frame
+		var screen: Rect2 = title.get_global_rect()
+		var heading: Rect2 = title._heading.get_global_rect()
+		var options: Rect2 = title._main_box.get_global_rect()
+		var ulun: Rect2 = title._picture.ulun.get_global_rect()
+		assert_true(screen.encloses(options), "%s options %s" % [window, options])
+		assert_true(screen.encloses(ulun), "%s Ulun %s" % [window, ulun])
+		assert_false(heading.intersects(options), "%s" % window)
+		assert_false(options.intersects(ulun), "%s %s %s" % [window, options, ulun])
+		await _stop(title)
+	tree.root.size = was
+
+
+func test_the_music_has_the_layers_the_save_has_earned() -> void:
+	var unarmed := SAVE.duplicate(true)
+	unarmed["flags"] = []
+	var scaled := SAVE.duplicate(true)
+	scaled["flags"] = ["has_sword", "shrine_scale"]
+	for case: Array in [[null, false, 2], [unarmed, false, 2], [SAVE, true, 2], [scaled, true, 3]]:
+		var title := await _title(case[0])
+		title._music.advance(0.1)
+		var stream: AudioStreamSynchronized = title._music.player_of("landing").stream
+		assert_eq(stream.stream_count, case[2], str(case[0]))
+		assert_eq(title._music.second, case[1], "the pipe: %s" % str(case[0]))
+		assert_eq(stream.get_sync_stream_volume(1) > -30.0, case[1])
+		for i in stream.stream_count:
+			var layer: AudioStreamOggVorbis = stream.get_sync_stream(i)
+			assert_true(layer.loop, "layer %d loops" % i)
+			assert_almost(layer.get_length(), 60.0, 0.05, "layer %d" % i)
+		await _stop(title)

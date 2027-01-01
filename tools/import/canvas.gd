@@ -81,6 +81,18 @@ static func texture(image: Image, config: ImportConfig) -> Image:
 	return square
 
 
+## A layer of a full-screen picture: the whole canvas is kept, so the layers
+## line up. The key color becomes see-through, and it is scaled down so its long
+## side is at most `layer_max_size`.
+static func layer(image: Image, config: ImportConfig) -> Image:
+	var picture: Image
+	if image.detect_alpha() == Image.ALPHA_NONE and not Background.has_key_border(image, config):
+		picture = image.duplicate() as Image
+	else:
+		picture = Background.remove(image, config)
+	return _capped(picture, config.layer_max_size)
+
+
 ## A picture that is shown whole (a map) or as a figure (a portrait). An image
 ## with no transparency and no key-colored border is kept as it is. Any other
 ## has its background removed, which also cleans a leftover key color at the edges, and
@@ -95,9 +107,13 @@ static func illustration(image: Image, config: ImportConfig) -> Image:
 		picture = trim(Background.remove(image, config))
 		if picture == null:
 			return null
+	return _capped(picture, config.illustration_max_size)
+
+
+static func _capped(picture: Image, max_size: int) -> Image:
 	var longest := maxi(picture.get_width(), picture.get_height())
-	if longest > config.illustration_max_size:
-		var factor := float(config.illustration_max_size) / longest
+	if longest > max_size:
+		var factor := float(max_size) / longest
 		if picture.detect_alpha() == Image.ALPHA_NONE:
 			picture.resize(roundi(picture.get_width() * factor), roundi(picture.get_height() * factor), Image.INTERPOLATE_LANCZOS)
 		else:

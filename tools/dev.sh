@@ -111,7 +111,7 @@ cmd_sounds() {
 # of the project.
 cmd_screenshot() {
 	local target="${1:-}"
-	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app] [--menu=main|map|library|settings] [--story=flag,flag] [--play=scene[:lines]] [--map=name[@arrival]] [--at=column,row] [--look=x,z]"
+	[ -n "$target" ] || die "usage: tools/dev.sh screenshot <path.png> [--app] [--menu=main|map|library|settings] [--story=flag,flag] [--play=scene[:lines]] [--map=name[@arrival]] [--at=column,row] [--look=x,z] [--size=1280x960]"
 	shift
 	local use_app=0
 	local extra=()

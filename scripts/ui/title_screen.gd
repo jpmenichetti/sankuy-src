@@ -7,6 +7,10 @@ const MenuList := preload("res://scripts/ui/menu_list.gd")
 const TitleList := preload("res://scripts/ui/title_list.gd")
 const SavePlace := preload("res://scripts/ui/save_place.gd")
 const DriftingAsh := preload("res://scripts/ui/drifting_ash.gd")
+const LandingLayout := preload("res://scripts/ui/landing_layout.gd")
+const LandingPicture := preload("res://scripts/ui/landing_picture.gd")
+const LandingSight := preload("res://scripts/ui/landing_sight.gd")
+const Music := preload("res://scripts/audio/music.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const SaveStore := preload("res://scripts/save/save_store.gd")
 const Screenshot := preload("res://scripts/autoload/screenshot.gd")
@@ -38,6 +42,10 @@ var _heading: VBoxContainer
 ## The black the screen fades in from, or null once it has gone.
 var _fade: ColorRect
 var _faded := 0.0
+var _layout: RefCounted
+var _picture: LandingPicture
+var _sight: LandingSight
+var _music: Music
 
 
 func _ready() -> void:
@@ -62,14 +70,11 @@ func _ready() -> void:
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
-	var ash := DriftingAsh.new()
-	ash.config = _cfg
-	ash.name = "Ash"
-	add_child(ash)
-	_heading = _build_heading()
-	_main_box = TitleList.build(self, _cfg, "", [["continue", "Continue"], ["new", "New game"], ["settings", "Settings"], ["quit", "Quit"]], choose, _buttons)
-	_confirm_box = TitleList.build(self, _cfg, "Start over? Your saved game will be lost.", [["keep", "Keep my game"], ["over", "Start over"]], choose, _buttons)
 	var armed: bool = "has_sword" in _save.get("flags", [])
+	_build_valley(armed)
+	_heading = _build_heading()
+	_main_box = TitleList.build(self, _cfg, _layout.options, "", [["continue", "Continue"], ["new", "New game"], ["settings", "Settings"], ["quit", "Quit"]], choose, _buttons)
+	_confirm_box = TitleList.build(self, _cfg, _layout.options, "Start over? Your saved game will be lost.", [["keep", "Keep my game"], ["over", "Start over"]], choose, _buttons)
 	for id in _buttons:
 		_buttons[id].set_light(_cfg.glow_gold if armed else _cfg.glow_pale, _cfg.words_gold if armed else _cfg.words_pale)
 	if _save.is_empty():
@@ -77,6 +82,7 @@ func _ready() -> void:
 	else:
 		_show_place(_buttons["continue"])
 	_show_main("new" if _save.is_empty() else "continue")
+	_start_music(armed)
 	_start_fade()
 	if asked["choose"] != "":
 		choose.call_deferred(asked["choose"])
@@ -85,6 +91,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _sight == null:
+		return
+	_picture.step(delta)
+	_aim(delta)
 	if _fade == null:
 		return
 	_faded += delta
@@ -97,6 +107,8 @@ func _process(delta: float) -> void:
 ## A button pressed during the fade only ends it. This has to happen here,
 ## before the focused choice hears the press.
 func _input(event: InputEvent) -> void:
+	if _sight != null and event.is_pressed():
+		_sight.awake = true
 	if _fade == null or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton):
 		return
 	if event.is_pressed():
@@ -160,6 +172,53 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif MenuList.stand_in(event):
 		get_viewport().set_input_as_handled()
+
+
+## The painting, its ash, the cone over both and Ulun over the cone.
+func _build_valley(armed: bool) -> void:
+	_layout = LandingLayout.load_from()
+	for line: String in _layout.problems:
+		MessageOverlay.add_persistent(line)
+	_picture = LandingPicture.new()
+	_picture.config = _cfg
+	_picture.layout = _layout
+	add_child(_picture)
+	var ash := DriftingAsh.new()
+	ash.config = _cfg
+	ash.name = "Ash"
+	_picture.add_child(ash)
+	# In front of the fields, behind the rise.
+	_picture.move_child(ash, _picture.layers["foreground"].get_index())
+	_sight = LandingSight.new()
+	_sight.config = _cfg
+	add_child(_sight)
+	_sight.set_armed(armed)
+	add_child(_picture.ulun)
+
+
+## Turns the cone to the selected option. It holds still behind Settings and
+## while "Start over?" is asked.
+func _aim(delta: float) -> void:
+	var id := focused_item()
+	var following: bool = settings == null and _main_box.visible
+	if following and _layout.targets.has(id) and _buttons.has(id):
+		var spot: Vector2 = _buttons[id].get_global_rect().get_center()
+		spot += _layout.targets[id] * size
+		_sight.apex = _picture.head()
+		_sight.follow(id, spot - global_position)
+	_sight.step(delta, _picture.head(), following)
+
+
+## The screen's own music: the pipe once the sword is taken up, the drum once
+## the first scale is home.
+func _start_music(armed: bool) -> void:
+	_music = Music.new()
+	_music.name = "Music"
+	_music.second = armed
+	if "shrine_scale" in _save.get("flags", []):
+		_music.more = ["landing_hills"] as Array[String]
+	_music.piece = "landing"
+	add_child(_music)
 
 
 ## The app's name on two lines: the name itself, large, and what follows its colon.

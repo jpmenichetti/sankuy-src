@@ -101,6 +101,17 @@ static func wants_game(args: PackedStringArray) -> bool:
 		or not parse_story(args).is_empty() or parse_at(args).x >= 0 or parse_look(args) != Vector2.ZERO
 
 
+## --size=1280x960 takes the picture in a window of that size. Zero when not
+## asked for.
+static func parse_size(args: PackedStringArray) -> Vector2i:
+	for arg in args:
+		if arg.begins_with("--size="):
+			var parts := arg.trim_prefix("--size=").split("x")
+			if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+				return Vector2i(int(parts[0]), int(parts[1]))
+	return Vector2i.ZERO
+
+
 ## For trying the title screen (developer tools only): --save=path uses another
 ## save file, --continue and --new-game press those. Returns {"save": String,
 ## "choose": String}, each "" when not asked for.
@@ -119,7 +130,8 @@ static func parse_title(args: PackedStringArray) -> Dictionary:
 func _take(path: String) -> void:
 	# The game starts full screen; a set window size keeps pictures and frame
 	# times comparable.
-	await _set_window_size(ConfigStore.debug.screenshot_size)
+	var wanted := parse_size(OS.get_cmdline_user_args())
+	await _set_window_size(wanted if wanted != Vector2i.ZERO else ConfigStore.debug.screenshot_size)
 	for i in ConfigStore.debug.screenshot_wait_frames:
 		await get_tree().process_frame
 	await _print_frame_time()

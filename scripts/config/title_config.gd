@@ -9,10 +9,42 @@ extends "res://scripts/config/config_base.gd"
 @export var subtitle_size: int = 34
 @export var name_color: Color = Color(1.0, 0.85, 0.45, 1.0)
 @export var subtitle_color: Color = Color(0.96, 0.94, 0.88, 1.0)
-## How far down the screen the title starts, and the middle of the list sits,
-## as shares of the screen's height.
+## How far down the screen the title starts, as a share of the screen's height.
 @export var title_top: float = 0.05
-@export var list_height: float = 0.66
+
+@export_group("Valley")
+## How far each layer drifts to either side, in pixels, and the seconds one
+## full sway takes.
+@export var drift_sky: float = 3.0
+@export var drift_hills: float = 6.0
+@export var drift_village: float = 9.0
+@export var drift_foreground: float = 14.0
+@export var drift_seconds: float = 24.0
+## How much larger than the window the layers are drawn, to have room to drift
+## (0.03 = 3%).
+@export var overscan: float = 0.03
+
+@export_group("Cone")
+## Half the cone's width, and how wide its soft edge is, in degrees.
+@export var cone_half_degrees: float = 11.0
+@export var cone_edge_degrees: float = 2.0
+## Seconds to turn to another option.
+@export var turn_seconds: float = 0.3
+## Before any input it glances this far to either side, once every so often.
+@export var glance_degrees: float = 2.0
+@export var glance_seconds: float = 5.0
+## Outside the cone: how blurred (a mip level of the screen), how much less
+## colorful, and how far toward the pale tone (all 0 = as painted).
+@export var blur_level: float = 1.8
+@export var desaturation: float = 0.15
+@export var paleness: float = 0.3
+@export var pale_tone: Color = Color(0.6, 0.65, 0.78, 1.0)
+## Inside: the tint before the sword and after it, how strongly it colors the
+## picture, and how much of its own light it adds.
+@export var cone_pale: Color = Color(0.55, 0.78, 1.0, 1.0)
+@export var cone_gold: Color = Color(1.0, 0.7, 0.1, 1.0)
+@export var tint_strength: float = 0.35
+@export var lift: float = 0.13
 
 @export_group("List")
 ## Width of a choice and of the "Start over?" question, in pixels.
@@ -76,7 +108,6 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "name_size", 16, 240)
 	_clamp_field(report, "subtitle_size", 10, 96)
 	_clamp_field(report, "title_top", 0.0, 0.4)
-	_clamp_field(report, "list_height", 0.4, 0.85)
 	_clamp_field(report, "list_width", 200.0, 1200.0)
 	_clamp_field(report, "row_height", 24.0, 160.0)
 	_clamp_field(report, "row_spacing", 0, 60)
@@ -99,4 +130,18 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "ash_drift", -200.0, 200.0)
 	_clamp_field(report, "ash_sway", 0.0, 200.0)
 	_clamp_field(report, "ash_sway_speed", 0.0, 10.0)
+	for field in ["drift_sky", "drift_hills", "drift_village", "drift_foreground"]:
+		_clamp_field(report, field, 0.0, 100.0)
+	_clamp_field(report, "drift_seconds", 1.0, 600.0)
+	_clamp_field(report, "overscan", 0.0, 0.2)
+	_clamp_field(report, "cone_half_degrees", 2.0, 60.0)
+	_clamp_field(report, "cone_edge_degrees", 0.1, 30.0)
+	_clamp_field(report, "turn_seconds", 0.0, 2.0)
+	_clamp_field(report, "glance_degrees", 0.0, 20.0)
+	_clamp_field(report, "glance_seconds", 0.5, 60.0)
+	_clamp_field(report, "blur_level", 0.0, 6.0)
+	_clamp_field(report, "desaturation", 0.0, 1.0)
+	_clamp_field(report, "paleness", 0.0, 1.0)
+	_clamp_field(report, "tint_strength", 0.0, 1.0)
+	_clamp_field(report, "lift", 0.0, 0.5)
 	return report

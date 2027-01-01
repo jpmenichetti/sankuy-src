@@ -1,6 +1,6 @@
 # Sankuy — M6d: the title screen · v1
 
-*Last updated: 2026-12-31 · Status: **ideas approved by Juan Pablo** (2026-12-31), round 1 built, playtested and approved on 2026-12-31; rounds 2 and 3 not built. This file is the reference for the illustrated title screen. It replaces section 1 of `m7-opening.md` and is built before M7.*
+*Last updated: 2026-12-31 · Status: **ideas approved by Juan Pablo** (2026-12-31), round 1 built, playtested and approved on 2026-12-31; round 2 built on 2026-12-31, playtested and approved on 2027-01-01; round 3 not built. This file is the reference for the illustrated title screen. It replaces section 1 of `m7-opening.md` and is built before M7.*
 
 **For Claude Code**
 - M6a's logic stays: saving, dimmed Continue, asking before a new game, gamepad and mouse. This milestone changes how the screen looks and moves.
@@ -118,12 +118,12 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 - [x] The pause menu looks and works as before.
 
 **Round 2**
-- [ ] Every word can be read inside and outside the cone, on a wide and on a narrow window.
-- [ ] The cone is pale before the sword and gold after it, and points at the selected option.
+- [x] Every word can be read inside and outside the cone, on a wide and on a narrow window.
+- [x] The cone is pale before the sword and gold after it, and points at the selected option.
 - [ ] Someone new says that the cone shows what the farmer is looking at, not that he carries a lamp.
-- [ ] Healthy fields look green outside the cone, only softer.
-- [ ] The four layers line up, with no gaps or magenta edges.
-- [ ] The music starts and repeats without a gap or a click.
+- [x] Healthy fields look green outside the cone, only softer.
+- [x] The four layers line up, with no gaps or magenta edges.
+- [x] The music starts and repeats without a gap or a click.
 
 **Round 3**
 - [ ] Someone new reads "Sankuy" correctly at first sight.

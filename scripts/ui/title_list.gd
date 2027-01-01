@@ -101,16 +101,16 @@ class Choice extends Button:
 		return texture
 
 
-## A hidden, centered column added to `parent`. `items` are [id, words] pairs;
+## A hidden column added to `parent`, its middle at `at` (shares of the screen). `items` are [id, words] pairs;
 ## pressing one calls `choose` with its id, and each button goes into
 ## `buttons` under it. No question above them when `question` is "".
-static func build(parent: Control, config: Resource, question: String, items: Array, choose: Callable, buttons: Dictionary) -> Control:
+static func build(parent: Control, config: Resource, at: Vector2, question: String, items: Array, choose: Callable, buttons: Dictionary) -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", config.row_spacing)
-	column.anchor_left = 0.5
-	column.anchor_right = 0.5
-	column.anchor_top = config.list_height
-	column.anchor_bottom = config.list_height
+	column.anchor_left = at.x
+	column.anchor_right = at.x
+	column.anchor_top = at.y
+	column.anchor_bottom = at.y
 	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
 	column.custom_minimum_size.x = config.list_width

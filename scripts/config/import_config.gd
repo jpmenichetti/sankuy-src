@@ -21,6 +21,8 @@ extends Resource
 ## Illustrations (the valley map, the library pictures) keep their shape and
 ## are scaled down so their longest side is at most this many pixels.
 @export var illustration_max_size: int = 1536
+## The same limit for the layers of a full-screen picture.
+@export var layer_max_size: int = 2560
 
 @export_group("Background")
 ## The flat background color the image tool is asked to use.
