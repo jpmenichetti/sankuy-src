@@ -1,6 +1,6 @@
 # Sankuy — M6d: the title screen · v1
 
-*Last updated: 2026-12-31 · Status: **ideas approved by Juan Pablo** (2026-12-31), round 1 built, playtested and approved on 2026-12-31; round 2 built on 2026-12-31, playtested and approved on 2027-01-01; round 3 built on 2027-01-01, waiting for the playtest. This file is the reference for the illustrated title screen. It replaces section 1 of `m7-opening.md` and is built before M7.*
+*Last updated: 2026-12-31 · Status: **ideas approved by Juan Pablo** (2026-12-31), round 1 built, playtested and approved on 2026-12-31; round 2 built on 2026-12-31, playtested and approved on 2027-01-01; round 3 built, playtested and approved on 2027-01-01. This file is the reference for the illustrated title screen. It replaces section 1 of `m7-opening.md` and is built before M7.*
 
 **For Claude Code**
 - M6a's logic stays: saving, dimmed Continue, asking before a new game, gamepad and mouse. This milestone changes how the screen looks and moves.
@@ -128,10 +128,10 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 - [x] The music starts and repeats without a gap or a click.
 
 **Round 3**
-- [ ] The hills never move before the first scale, and breathe after it.
-- [ ] One patch is green after the first scale, and none before.
-- [ ] Quit closes the eye and the game, also in the exported .app.
-- [ ] Nothing on this screen shows the sword, the priest or the ruins, or suggests that the hills are the serpent.
+- [x] The hills never move before the first scale, and breathe after it.
+- [x] One patch is green after the first scale, and none before.
+- [x] Quit closes the eye and the game, also in the exported .app.
+- [x] Nothing on this screen shows the sword, the priest or the ruins, or suggests that the hills are the serpent.
 
 **Juan Pablo's part:** generate the 5 images in `assets/requests/landing.md`; playtest after each round, and show round 2 to someone who doesn't know the game.
 

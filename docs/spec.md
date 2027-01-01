@@ -657,7 +657,7 @@ Built 2026-12-31, waiting for the playtest. The game saves to `~/Library/Applica
 **Build:**
 - **Round 1, quick fixes:** the title in two lines, no boxes, a selected option that glows, the place name beside Continue, a slow fade-in and drifting ash. *(built and approved 2026-12-31; numbers in `config/title.tres`)*
 - **Round 2, the valley before sunrise:** a painted view of 🏡 Sankan in layers, with Ulun at the left and the options at the right. His cone turns to the selected option and shows the valley sharp and in full color; outside it, the picture is softer and paler. The landing music joins. *(built 2026-12-31, approved 2027-01-01; places in `config/landing.json`, numbers in `config/title.tres`)*
-- **Round 3, the screen that sees:** fields that heal and hills that breathe as the story advances, and a cone that closes like an eye on Quit and New game. *(built 2027-01-01, waiting for the playtest; patches in `config/landing.json`)*
+- **Round 3, the screen that sees:** fields that heal and hills that breathe as the story advances, and a cone that closes like an eye on Quit and New game. *(built and approved 2027-01-01; patches in `config/landing.json`)*
 
 **Done when:** every check in section 4 of `m6d-title-screen.md` passes.
 **Your part:** generate the 5 images in `assets/requests/landing.md`; playtest after each round.
