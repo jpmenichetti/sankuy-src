@@ -11,8 +11,6 @@ const DRIP := preload("res://scripts/ui/comic_drip.gdshader")
 const WINDOW := preload("res://scripts/ui/comic_window.gdshader")
 const ASH := preload("res://scripts/ui/comic_ash.gdshader")
 const PICTURES := "res://assets/illustrations/%s.png"
-## Seconds over which a picture's slow drift runs.
-const DRIFT_SECONDS := 14.0
 ## The longest step taken at once, so a slow frame doesn't jump the story.
 const LONGEST_STEP := 0.1
 
@@ -31,13 +29,13 @@ var _page := Control.new()
 var _ash := ColorRect.new()
 var _flakes := Control.new()
 var _window := ColorRect.new()
+var _copy := BackBufferCopy.new()
 var _hint := Label.new()
 ## One {"frame", "node"} per frame up on this page, but the last one.
 var _frames: Array[Dictionary] = []
 var _window_frame := {}
 var _grown := -1.0
 var _done := false
-var _pressed := false
 var _quiet := false
 var _ambience: Node
 var _blank: Texture2D
@@ -51,9 +49,9 @@ func _ready() -> void:
 	for line: String in timeline.problems:
 		MessageOverlay.add_persistent(line)
 	# The game as it is, taken before anything of the comic is drawn over it.
-	var copy := BackBufferCopy.new()
-	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	add_child(copy)
+	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_copy.visible = false
+	add_child(_copy)
 	_back.color = Color(str(timeline.data.get("background", "#0b0a10")))
 	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_back)
@@ -156,21 +154,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_pressed():
 		_hint.visible = true
-		_pressed = true
 		timeline.press()
 	else:
-		_let_go()
+		timeline.release()
 
 
 func _notification(what: int) -> void:
 	# The release would never arrive.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_let_go()
-
-
-func _let_go() -> void:
-	if _pressed:
-		_pressed = false
 		timeline.release()
 
 
@@ -190,6 +181,7 @@ func _on_frame(frame: Dictionary) -> void:
 	var rect := _rect(frame)
 	if frame.get("kind", "") == "morning":
 		_window_frame = frame
+		_copy.visible = true
 		_window.visible = true
 		return
 	var node := ColorRect.new()
@@ -253,7 +245,7 @@ func _show() -> void:
 		if frame.get("kind", "") == "drip":
 			material.set_shader_parameter("t", age)
 			continue
-		var along := clampf(age / DRIFT_SECONDS, 0.0, 1.0)
+		var along := clampf(age / maxf(timeline.number("drift_seconds", 14.0), 0.001), 0.0, 1.0)
 		var drift: Array = frame.get("drift", [0.0, 0.0])
 		material.set_shader_parameter("zoom", lerpf(1.0, zoom, along))
 		material.set_shader_parameter("pan", Vector2(drift[0], drift[1]) * along)
@@ -263,13 +255,16 @@ func _show() -> void:
 			var from := Vector2(frame["drain"]["from"][0], frame["drain"]["from"][1])
 			material.set_shader_parameter("drain_from", from)
 			material.set_shader_parameter("drain_radius", drained(frame["id"]) * _farthest(_rect(frame), from))
-	var ash: ShaderMaterial = _ash.material
-	ash.set_shader_parameter("size", _page_size())
-	ash.set_shader_parameter("from", _ash_from())
-	ash.set_shader_parameter("radius", timeline.drain * _page_size().x)
-	ash.set_shader_parameter("alpha", turning)
-	_flakes.modulate.a = turning
-	_flakes.queue_redraw()
+	_ash.visible = timeline.drain > 0.0
+	_flakes.visible = _ash.visible
+	if _ash.visible:
+		var ash: ShaderMaterial = _ash.material
+		ash.set_shader_parameter("size", _page_size())
+		ash.set_shader_parameter("from", _ash_from())
+		ash.set_shader_parameter("radius", timeline.drain * _page_size().x)
+		ash.set_shader_parameter("alpha", turning)
+		_flakes.modulate.a = turning
+		_flakes.queue_redraw()
 	if _window.visible:
 		_show_window(screen, place.position, unit, clampf(timeline.ages.back() / fade, 0.0, 1.0))
 
@@ -292,8 +287,6 @@ func _show_window(screen: Vector2, corner: Vector2, unit: float, alpha: float) -
 
 ## Grey flakes drifting down the page once the grey is out.
 func _draw_flakes() -> void:
-	if timeline.drain <= 0.0:
-		return
 	var page := _page_size()
 	var from := _ash_from()
 	for i in int(timeline.number("ash_pieces", 90)):
@@ -312,16 +305,8 @@ func _ash_from() -> Vector2:
 
 
 func _play(sound_name: String) -> void:
-	var stream: AudioStream = Sounds.stream(sound_name)
-	if _quiet or stream == null:
-		return
-	var player := AudioStreamPlayer.new()
-	player.bus = &"Sounds"
-	player.stream = stream
-	player.volume_db = Sounds.volume_db(sound_name, ConfigStore.sound)
-	add_child(player)
-	player.finished.connect(player.queue_free)
-	player.play()
+	if not _quiet and Sounds.stream(sound_name) != null:
+		Sounds.play_once(self, sound_name)
 
 
 func _page_size() -> Vector2:

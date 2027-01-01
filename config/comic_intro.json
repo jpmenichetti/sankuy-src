@@ -5,6 +5,7 @@
   "border": 5.0,
   "wobble": 3.0,
   "zoom": 1.06,
+  "drift_seconds": 14.0,
   "frame_seconds": 4.0,
   "frame_fade_seconds": 0.6,
   "page_hold_seconds": 1.5,

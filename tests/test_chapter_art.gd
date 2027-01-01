@@ -70,4 +70,5 @@ func test_only_the_accepted_sounds_are_still_built_in() -> void:
 	for sound in Sounds.NAMES:
 		if Sounds.recorded(sound, Sounds.AUDIO_DIR) == null:
 			built.append(sound)
-	assert_eq(built, ["ulun_hurt", "text_tick"] as Array[String])
+	# The last four are the comic's and the morning's, until they are recorded.
+	assert_eq(built, ["ulun_hurt", "text_tick", "dusk_loop", "drip", "leaf_ash", "morning_birds"] as Array[String])

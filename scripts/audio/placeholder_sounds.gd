@@ -167,10 +167,7 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 			for i in 16:
 				var from := rng.randf_range(520.0, 880.0)
 				var note := _tone(0.09, from, from * 0.82, 22.0)
-				var start := int(MIX_RATE * (0.1 * i + rng.randf_range(0.0, 0.07)))
-				for n in note.size():
-					if start + n < samples.size():
-						samples[start + n] += note[n] * 0.5
+				_add(samples, note, 0.1 * i + rng.randf_range(0.0, 0.07), 0.5)
 		"bucket":
 			samples = _noise(rng, 0.9, 0.25, 2.0)
 			_shape(samples, func(t: float) -> float: return minf(t / 0.1, 1.0) * (0.6 + 0.4 * sin(TAU * t * 9.0)))
@@ -220,6 +217,17 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		wav.loop_end = samples.size() - 1
 	return wav
+
+
+## Plays a sound effect once, on a player of its own under `parent`.
+static func play_once(parent: Node, sound_name: String) -> void:
+	var player := AudioStreamPlayer.new()
+	player.bus = &"Sounds"
+	player.stream = stream(sound_name)
+	player.volume_db = volume_db(sound_name, ConfigStore.sound)
+	parent.add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
 
 
 ## Adds `sound` into `samples` from `at` seconds on, at `share` of its loudness.

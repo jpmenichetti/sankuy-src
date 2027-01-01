@@ -8,7 +8,6 @@ signal page_started(page: Dictionary)
 ## A frame came up.
 signal frame_shown(frame: Dictionary)
 ## The grey began to spread across the page.
-signal drain_started(page: Dictionary)
 ## The frame that becomes the game came up. The timeline is over.
 signal morning_started(frame: Dictionary)
 ## It was skipped, or there was nothing to show. The timeline is over.
@@ -147,7 +146,6 @@ func _next() -> void:
 	var frames: Array = current_page()["frames"]
 	if _last_frame().get("drains", false) and drain < 1.0:
 		_enter(Phase.DRAIN)
-		drain_started.emit(current_page())
 	elif shown < frames.size():
 		_show_frame()
 	elif page + 1 < pages.size():

@@ -98,7 +98,6 @@ var with_comic := false
 var comic: Comic
 ## From the comic's morning until Ulun has control: birds, and no music.
 var _morning := false
-var _morning_came := false
 ## What the comic hid on the HUD, to show again.
 var _hidden_hud: Array[CanvasItem] = []
 
@@ -366,7 +365,6 @@ func _start_comic() -> void:
 	comic.grow_seconds = Opening.seconds(ConfigStore.level)
 	comic.morning.connect(_on_comic_morning)
 	comic.finished.connect(_on_comic_finished)
-	_morning_came = false
 	# The black the opening starts from. The rest of the HUD waits.
 	_fade.color.a = 1.0
 	for child: Node in $Hud.get_children():
@@ -376,13 +374,13 @@ func _start_comic() -> void:
 	# The farm is silent under the comic, which has its own sounds.
 	var none: Array[String] = []
 	_ambience.play(none)
+	# Built now, while the screen is black, so the morning doesn't stall on it.
+	Sounds.stream("morning_birds")
 	layer.add_child(comic)
-	# A comic that could not be read is over already.
 	_refresh_controls()
 
 
 func _on_comic_morning() -> void:
-	_morning_came = true
 	_morning = true
 	var loops: Array[String] = []
 	loops.assign(companion.ambience)
@@ -399,6 +397,11 @@ func _on_comic_finished() -> void:
 		item.visible = true
 	_hidden_hud.clear()
 	_refresh_controls()
+
+
+## True while the comic hides the farm; false once its eye opens.
+func _comic_covers() -> bool:
+	return comic != null and not comic.timeline.is_over()
 
 
 ## The first scene is over: the birds leave and the place's music starts.
@@ -487,7 +490,7 @@ func _stop_saving() -> void:
 func _physics_process(_delta: float) -> void:
 	_ambience.listen(ulun.ground_position(), _delta)
 	# Until the morning he stands where the comic found him.
-	if _changing_map or _restarting or (comic != null and not _morning_came):
+	if _changing_map or _restarting or _comic_covers():
 		return
 	if runner.is_playing():
 		_clear_talk_target()
@@ -1055,13 +1058,7 @@ func _keep_sound_awake() -> void:
 
 
 func play_sound(sound_name: String) -> void:
-	var player := AudioStreamPlayer.new()
-	player.bus = &"Sounds"
-	player.stream = Sounds.stream(sound_name)
-	player.volume_db = Sounds.volume_db(sound_name, ConfigStore.sound)
-	add_child(player)
-	player.finished.connect(player.queue_free)
-	player.play()
+	Sounds.play_once(self, sound_name)
 
 
 # --- the music ---
@@ -1073,9 +1070,9 @@ func _update_music() -> void:
 	var fight: String = guardian_fight.music()
 	music.piece = fight if fight != "" else companion.music_for(story)
 	# The comic has its own pieces, once each; the morning after has none.
-	music.loop = comic == null or _morning_came
+	music.loop = not _comic_covers()
 	music.fade_seconds = comic.timeline.number("music_fade_seconds", 0.5) if comic != null else -1.0
-	if comic != null and not _morning_came:
+	if _comic_covers():
 		music.piece = comic.music_piece()
 	elif _morning:
 		music.piece = ""
@@ -1846,7 +1843,7 @@ func _refresh_controls() -> void:
 	world.set_held("scene", runner.is_playing())
 	world.set_held("map", _changing_map)
 	world.set_held("cue", _cue_active)
-	world.set_held("comic", comic != null and not _morning_came)
+	world.set_held("comic", _comic_covers())
 	ulun.controls_enabled = not (world.is_held() or _restarting or _walking_in)
 
 
