@@ -256,12 +256,14 @@ extends "res://scripts/config/config_base.gd"
 @export var house_window_color: Color = Color(0.16, 0.15, 0.18)
 ## Ñay's house: a lower roof, how much of its length the ridge takes (0 is a
 ## point), ochre walls and how far the plaster picture whitens them (0 to 1),
-## and the window with the lamp lit.
+## the window with the lamp lit, and the baskets by the door (pale, so they
+## stand out against the stone base).
 @export var nay_house_roof_height: float = 0.95
 @export var nay_house_ridge_share: float = 0.45
 @export var nay_house_plaster_color: Color = Color(0.8, 0.58, 0.28)
 @export var nay_house_plaster_whiten: float = 0.3
 @export var nay_house_window_lit_color: Color = Color(1.0, 0.8, 0.32)
+@export var nay_house_basket_color: Color = Color(0.86, 0.68, 0.4)
 
 ## The well's stains, and the colors of the village's small details.
 @export var well_stain_color: Color = Color(0.55, 0.55, 0.52)

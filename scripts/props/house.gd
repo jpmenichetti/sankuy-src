@@ -98,7 +98,7 @@ func setup(low: Vector2i, high: Vector2i, variant_number: int, config: Resource,
 	if variant != 4:
 		# Hers has the one lamp window only.
 		_dress_east(center, w, d, base, wall_height, beam, dark)
-	_add_extras(center, w, d, base, wall_height, beam, rng)
+	_add_extras(center, w, d, base, wall_height, beam, config, rng)
 	_add_roof(center, w, d, wall_height, config, stone, rng)
 
 
@@ -114,7 +114,7 @@ static func front_kind(variant_number: int) -> String:
 
 
 ## Small things on the walls, different on each house. None of them block.
-func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: float, wood: Material, rng: RandomNumberGenerator) -> void:
+func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: float, wood: Material, config: Resource, rng: RandomNumberGenerator) -> void:
 	var south := center.z + d / 2.0
 	var door_x := center.x + door_share(rect_min, variant) * w
 	match variant:
@@ -125,7 +125,7 @@ func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: 
 					_box("Shutter", window.position + Vector3(side * 0.29, 0.0, 0.015), Vector3(0.16, 0.42, 0.04), wood)
 		3, 4:
 			if variant == 4:
-				_add_baskets(center, w, d)
+				_add_baskets(center, w, d, config.nay_house_basket_color)
 			# Split logs stacked against the east wall.
 			for row in 3:
 				for i in 5 - row:
@@ -150,14 +150,13 @@ func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: 
 
 
 ## Two round baskets to the right of the door, each with rims and a handle.
-func _add_baskets(center: Vector3, w: float, d: float) -> void:
-	# Paler than the beams, so they stand out against the stone base.
-	var wicker := _material(Color(0.86, 0.68, 0.4), WOOD_TEXTURE)
+func _add_baskets(center: Vector3, w: float, d: float, color: Color) -> void:
+	var wicker := _material(color, WOOD_TEXTURE)
+	var door_x := center.x + door_share(rect_min, variant) * w
 	for i in 2:
 		var basket := Node3D.new()
 		basket.name = "Basket%d" % i
 		basket.scale = Vector3.ONE * 1.2
-		var door_x := center.x + door_share(rect_min, variant) * w
 		basket.position = Vector3(door_x + 0.72 + i * 0.44, 0.0, center.z + d / 2.0 + 0.19)
 		add_child(basket)
 		var body := CylinderMesh.new()
@@ -222,9 +221,8 @@ func _dress_east(center: Vector3, w: float, d: float, base: float, wall_height: 
 
 func _add_roof(center: Vector3, w: float, d: float, wall_height: float, config: Resource, stone: Material, rng: RandomNumberGenerator) -> void:
 	var overhang: float = config.house_roof_overhang
-	var rise: float = config.house_roof_height * (1.0 + 0.25 * float(variant - 1) * (1.0 if variant == 2 else 0.0)) * rng.randf_range(0.92, 1.08)
-	if variant == 4:
-		rise = config.nay_house_roof_height * rng.randf_range(0.92, 1.08)
+	var height: float = config.nay_house_roof_height if variant == 4 else config.house_roof_height
+	var rise: float = height * (1.25 if variant == 2 else 1.0) * rng.randf_range(0.92, 1.08)
 	var roof := Node3D.new()
 	roof.name = "Roof"
 	roof.position = Vector3(center.x, wall_height - 0.04, center.z)
