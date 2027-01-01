@@ -4,10 +4,13 @@ extends "res://tests/test_case.gd"
 const TITLE := "res://scenes/title.tscn"
 const SaveStore := preload("res://scripts/save/save_store.gd")
 const HomeNight := preload("res://scripts/story/home_night.gd")
+const FirstScale := preload("res://scripts/story/first_scale.gd")
 const FILE := "user://test_title.json"
 const SAVE := {"map": "village", "spot": Vector2i(7, 13), "hearts": 3, "flags": ["has_sword", "seen:village_kalnal_after", "visited:farm", "visited:village"]}
 
 var _games: Array = []
+var _close: float = ConfigStore.title.close_seconds
+var _fade_out: float = ConfigStore.title.continue_seconds
 
 
 func _title(save: Variant) -> Node:
@@ -21,6 +24,9 @@ func _title(save: Variant) -> Node:
 		file.close()
 	var title: Node = load(TITLE).instantiate()
 	title.save_path = FILE
+	# Choices act at once, except in the tests of the closing eye.
+	ConfigStore.title.close_seconds = 0.0
+	ConfigStore.title.continue_seconds = 0.0
 	_games.clear()
 	title.started.connect(func(game: Node) -> void: _games.append(game))
 	tree.root.add_child(title)
@@ -34,6 +40,8 @@ func _stop(title: Variant) -> void:
 	if is_instance_valid(title):
 		title.queue_free()
 	MessageOverlay.clear_all()
+	ConfigStore.title.close_seconds = _close
+	ConfigStore.title.continue_seconds = _fade_out
 	await tree.process_frame
 
 
@@ -415,7 +423,7 @@ func test_the_music_has_the_layers_the_save_has_earned() -> void:
 	var unarmed := SAVE.duplicate(true)
 	unarmed["flags"] = []
 	var scaled := SAVE.duplicate(true)
-	scaled["flags"] = ["has_sword", "shrine_scale"]
+	scaled["flags"] = ["has_sword", FirstScale.TAKEN]
 	for case: Array in [[null, false, 2], [unarmed, false, 2], [SAVE, true, 2], [scaled, true, 3]]:
 		var title := await _title(case[0])
 		title._music.advance(0.1)
@@ -428,3 +436,86 @@ func test_the_music_has_the_layers_the_save_has_earned() -> void:
 			assert_true(layer.loop, "layer %d loops" % i)
 			assert_almost(layer.get_length(), 60.0, 0.05, "layer %d" % i)
 		await _stop(title)
+
+
+## A title screen whose choices close the eye, as in the game. Its frames are
+## stepped by hand.
+func _closing_title(save: Variant) -> Node:
+	var title := await _title(save)
+	ConfigStore.title.close_seconds = 0.8
+	ConfigStore.title.continue_seconds = 0.4
+	title.set_process(false)
+	return title
+
+
+func _key() -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ENTER
+	event.pressed = true
+	return event
+
+
+func test_quit_waits_for_the_eye_to_close_and_quits_once() -> void:
+	var title := await _closing_title(null)
+	var quits := [0]
+	title.quit = func() -> void: quits[0] += 1
+	title.choose("quit")
+	title._process(0.5)
+	assert_eq(quits[0], 0, "still closing")
+	title._process(0.5)
+	title._process(0.5)
+	assert_eq(quits[0], 1)
+	await _stop(title)
+
+
+func test_new_game_and_start_over_close_the_eye_first() -> void:
+	for save: Variant in [null, SAVE]:
+		var title := await _closing_title(save)
+		title.choose("new")
+		if save != null:
+			title.choose("over")
+		assert_true(title._closing.wedge)
+		title._process(0.5)
+		assert_eq(_games.size(), 0, "still closing")
+		title._process(0.4)
+		assert_eq(_games.size(), 1)
+		await _stop(title)
+
+
+func test_continue_is_a_shorter_plain_fade() -> void:
+	var title := await _closing_title(SAVE)
+	title.choose("continue")
+	assert_false(title._closing.wedge)
+	title._process(0.41)
+	assert_eq(_games.size(), 1)
+	await _stop(title)
+
+
+func test_a_second_press_skips_the_closing() -> void:
+	var title := await _closing_title(null)
+	title.choose("new")
+	title._process(0.1)
+	title._input(_key())
+	assert_eq(_games.size(), 1)
+	await _stop(title)
+
+
+func test_nothing_else_is_chosen_while_closing() -> void:
+	var title := await _closing_title(SAVE)
+	var quits := [0]
+	title.quit = func() -> void: quits[0] += 1
+	title.choose("continue")
+	title.choose("quit")
+	title.choose("settings")
+	title._process(1.0)
+	assert_eq([quits[0], _games.size(), title.settings], [0, 1, null])
+	await _stop(title)
+
+
+func test_the_music_fades_while_closing() -> void:
+	var title := await _closing_title(null)
+	title.choose("new")
+	title._process(0.4)
+	title._process(0.1)
+	assert_true(title._music.level < 0.8 and title._music.level > 0.0, "level %s" % title._music.level)
+	await _stop(title)

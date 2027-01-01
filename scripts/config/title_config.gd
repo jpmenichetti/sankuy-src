@@ -24,6 +24,38 @@ extends "res://scripts/config/config_base.gd"
 ## (0.03 = 3%).
 @export var overscan: float = 0.03
 
+@export_group("Story")
+## The grey of the sick fields, how much of it shows, and how ragged the edges
+## of a patch are (0 = smooth).
+@export var patch_grey: Color = Color(0.62, 0.62, 0.6, 1.0)
+@export var patch_strength: float = 0.82
+@export var patch_unevenness: float = 0.45
+## How much the breathing hills rise (0.015 = 1.5%) and the seconds of a breath.
+@export var breath_share: float = 0.015
+@export var breath_seconds: float = 8.0
+
+@export_group("Eye")
+## Whether the title has its eye.
+@export var eye_enabled: bool = true
+## Its width and line thickness, as shares of the name's size.
+@export var eye_size: float = 0.155
+@export var eye_line: float = 0.026
+## Its middle: how far across the letter (0 to 1), and how far above the
+## baseline as a share of the name's size.
+@export var eye_across: float = 0.5
+@export var eye_up: float = 0.29
+## How far the pupil looks, as a share of the eye's width.
+@export var eye_look: float = 0.09
+@export var blink_min_seconds: float = 8.0
+@export var blink_max_seconds: float = 20.0
+@export var blink_seconds: float = 0.22
+
+@export_group("Leaving")
+## Seconds for the eye to close on Quit and New game, and for the plain fade
+## of Continue. 0 acts at once.
+@export var close_seconds: float = 0.8
+@export var continue_seconds: float = 0.4
+
 @export_group("Cone")
 ## Half the cone's width, and how wide its soft edge is, in degrees.
 @export var cone_half_degrees: float = 11.0
@@ -144,4 +176,18 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "paleness", 0.0, 1.0)
 	_clamp_field(report, "tint_strength", 0.0, 1.0)
 	_clamp_field(report, "lift", 0.0, 0.5)
+	_clamp_field(report, "patch_strength", 0.0, 1.0)
+	_clamp_field(report, "patch_unevenness", 0.0, 2.0)
+	_clamp_field(report, "breath_share", 0.0, 0.1)
+	_clamp_field(report, "breath_seconds", 1.0, 120.0)
+	_clamp_field(report, "eye_size", 0.05, 0.6)
+	_clamp_field(report, "eye_line", 0.01, 0.15)
+	_clamp_field(report, "eye_across", 0.0, 1.0)
+	_clamp_field(report, "eye_up", -0.5, 1.0)
+	_clamp_field(report, "eye_look", 0.0, 0.25)
+	_clamp_field(report, "blink_min_seconds", 0.5, 120.0)
+	_clamp_field(report, "blink_max_seconds", blink_min_seconds, 120.0)
+	_clamp_field(report, "blink_seconds", 0.05, 2.0)
+	_clamp_field(report, "close_seconds", 0.0, 5.0)
+	_clamp_field(report, "continue_seconds", 0.0, 5.0)
 	return report

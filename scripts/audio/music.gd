@@ -20,6 +20,8 @@ var second_seconds := 1.0
 var more: Array[String] = []
 ## How much quieter than usual the game wants the music, in decibels.
 var duck_db := 0.0
+## The share of its loudness the place's music is heard at: 1 as usual.
+var level := 1.0
 
 ## Piece name -> its player, for the pieces wanted or still fading out.
 var _players := {}
@@ -121,7 +123,7 @@ func advance(delta: float) -> void:
 			_players.erase(name_of_piece)
 			player.queue_free()
 			continue
-		player.volume_db = _db(config.music_volume_db - _duck, sqrt(fade * _floor))
+		player.volume_db = _db(config.music_volume_db - _duck, sqrt(fade * _floor) * level)
 		var stream: AudioStreamSynchronized = player.stream
 		if player.get_meta("has_second"):
 			var share: float = move_toward(player.get_meta("second"), 1.0 if second else 0.0, _step(delta, second_seconds))

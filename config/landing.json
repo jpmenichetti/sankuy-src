@@ -1,5 +1,13 @@
 {
 	"ulun": {"x": 0.25, "feet": 0.97, "height": 0.4, "mirror": false, "head": [0.49, 0.24]},
 	"options": [0.74, 0.66],
-	"targets": {"continue": [0, 0], "new": [0, 0], "settings": [0, 0], "quit": [0, 0]}
+	"targets": {"continue": [0, 0], "new": [0, 0], "settings": [0, 0], "quit": [0, 0]},
+	"patches": [
+		{"at": [0.66, 0.80], "size": [0.085, 0.065], "healed_by": "took:siltikalun:scale"},
+		{"at": [0.89, 0.735], "size": [0.075, 0.045]},
+		{"at": [0.57, 0.70], "size": [0.075, 0.032]},
+		{"at": [0.47, 0.885], "size": [0.095, 0.06]},
+		{"at": [0.11, 0.84], "size": [0.08, 0.055]},
+		{"at": [0.84, 0.87], "size": [0.09, 0.05]}
+	]
 }

@@ -8,9 +8,14 @@ const LAYERS: Array[String] = ["sky", "hills", "village", "foreground"]
 const DIR := "res://assets/illustrations/landing_%s.png"
 const ULUN := "res://assets/characters/farmer_back_side.png"
 const STAND_IN_SIZE := Vector2i(480, 270)
+const PATCHES := preload("res://scripts/ui/landing_patches.gdshader")
 
 var config: Resource
 var layout: RefCounted
+## The story flags of the save: what has healed.
+var flags: Array = []
+## Whether the hills rise and sink.
+var breathing := false
 ## Layer name -> its TextureRect, back to front.
 var layers := {}
 ## Ulun, not a child of this node.
@@ -28,6 +33,7 @@ func _ready() -> void:
 		picture.texture = load(path) if ResourceLoader.exists(path) else _stand_in(layer)
 		add_child(picture)
 		layers[layer] = picture
+	_sicken(layers["village"])
 	ulun = _picture_rect()
 	ulun.texture = load(ULUN)
 	ulun.flip_h = layout.ulun_mirror
@@ -49,12 +55,43 @@ func place() -> void:
 		var shape := picture.texture.get_size()
 		var cover: float = maxf(size.x / shape.x, size.y / shape.y) * (1.0 + config.overscan)
 		picture.size = shape * cover
+		if LAYERS[i] == "hills":
+			# Upward from the bottom edge, so no gap ever opens under them.
+			picture.size.y *= 1.0 + breath()
 		# Along the bottom, so a wide window crops the sky and keeps the rise.
 		picture.position = Vector2((size.x - picture.size.x) / 2.0 + drift_of(i), size.y - picture.size.y)
 	var tall: float = size.y * layout.ulun_height
 	ulun.size = Vector2(tall, tall)
 	# He drifts with the rise he stands on.
 	ulun.position = Vector2(size.x * layout.ulun_x - tall / 2.0 + drift_of(LAYERS.size() - 1), size.y * layout.ulun_feet - tall)
+
+
+## How much taller the hills are now, as a share of their height.
+func breath() -> float:
+	if not breathing:
+		return 0.0
+	return config.breath_share * (0.5 - 0.5 * cos(_time * TAU / config.breath_seconds))
+
+
+## The patches still sick: those whose flag the save doesn't have.
+func sick() -> Array[Dictionary]:
+	return layout.patches.filter(func(patch: Dictionary) -> bool:
+		return patch["healed_by"] == "" or not patch["healed_by"] in flags)
+
+
+func _sicken(picture: TextureRect) -> void:
+	var places: Array[Vector4] = []
+	for patch in sick():
+		places.append(Vector4(patch["at"].x, patch["at"].y, patch["size"].x, patch["size"].y))
+	var shader := ShaderMaterial.new()
+	shader.shader = PATCHES
+	shader.set_shader_parameter("count", places.size())
+	places.resize(layout.MOST_PATCHES)
+	shader.set_shader_parameter("patches", places)
+	shader.set_shader_parameter("grey", config.patch_grey)
+	shader.set_shader_parameter("strength", config.patch_strength)
+	shader.set_shader_parameter("unevenness", config.patch_unevenness)
+	picture.material = shader
 
 
 ## How far layer `index` is from the middle now, in pixels: never more than
