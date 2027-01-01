@@ -15,6 +15,9 @@ var piece := ""
 var second := false
 ## How fast the second layer comes and goes.
 var second_seconds := 1.0
+## Further layers of the piece, by file name, heard all the time. Set it before
+## the piece starts.
+var more: Array[String] = []
 ## How much quieter than usual the game wants the music, in decibels.
 var duck_db := 0.0
 
@@ -131,6 +134,7 @@ func _start(name_of_piece: String) -> AudioStreamPlayer:
 	var layers: Array[String] = [name_of_piece]
 	if exists(name_of_piece + SECOND):
 		layers.append(name_of_piece + SECOND)
+	layers.append_array(more)
 	var stream := AudioStreamSynchronized.new()
 	stream.stream_count = layers.size()
 	for i in layers.size():
