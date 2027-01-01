@@ -254,6 +254,16 @@ extends "res://scripts/config/config_base.gd"
 @export var house_beam_color: Color = Color(0.32, 0.22, 0.14)
 @export var house_thatch_color: Color = Color(0.72, 0.6, 0.34)
 @export var house_window_color: Color = Color(0.16, 0.15, 0.18)
+## Ñay's house: a lower roof, how much of its length the ridge takes (0 is a
+## point), ochre walls and how far the plaster picture whitens them (0 to 1),
+## the window with the lamp lit, and the baskets by the door (pale, so they
+## stand out against the stone base).
+@export var nay_house_roof_height: float = 0.95
+@export var nay_house_ridge_share: float = 0.45
+@export var nay_house_plaster_color: Color = Color(0.8, 0.58, 0.28)
+@export var nay_house_plaster_whiten: float = 0.3
+@export var nay_house_window_lit_color: Color = Color(1.0, 0.8, 0.32)
+@export var nay_house_basket_color: Color = Color(0.86, 0.68, 0.4)
 
 ## The well's stains, and the colors of the village's small details.
 @export var well_stain_color: Color = Color(0.55, 0.55, 0.52)
@@ -362,6 +372,9 @@ func clamp_values() -> Array[String]:
 	_clamp_field(report, "house_base_height", 0.0, 1.5)
 	_clamp_field(report, "house_roof_height", 0.2, 3.0)
 	_clamp_field(report, "house_roof_overhang", 0.0, 1.0)
+	_clamp_field(report, "nay_house_roof_height", 0.2, 3.0)
+	_clamp_field(report, "nay_house_ridge_share", 0.0, 0.8)
+	_clamp_field(report, "nay_house_plaster_whiten", 0.0, 1.0)
 	_clamp_field(report, "detail_height", 0.1, 1.5)
 	_clamp_field(report, "tree_offset_max", 0.0, 0.3)
 	_clamp_field(report, "tree_height_variation", 0.0, 0.6)

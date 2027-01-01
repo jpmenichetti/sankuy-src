@@ -19,7 +19,7 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--dir="):
 			dir_path = arg.trim_prefix("--dir=")
-		else:
+		elif arg != "--write-blocking": # Read by test_blocking_unchanged.gd, not a name.
 			names.append(arg)
 
 	var files := _test_files(dir_path)

@@ -172,7 +172,8 @@
         ]
       ],
       "variant": 2
-    }
+    },
+    {"cells": [[2, 41], [5, 46]], "variant": 4, "lit_when": ["seen:shrine_first_memory"]}
   ],
   "crop_areas": [
     {

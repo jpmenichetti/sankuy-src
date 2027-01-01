@@ -37,6 +37,7 @@ const GuardianFight := preload("res://scripts/story/guardian_fight.gd")
 const FirstScale := preload("res://scripts/story/first_scale.gd")
 const HomeNight := preload("res://scripts/story/home_night.gd")
 const HouseInterior := preload("res://scripts/props/house_interior.gd")
+const House := preload("res://scripts/props/house.gd")
 const DrinkingDeer := preload("res://scripts/props/drinking_deer.gd")
 const Bucket := preload("res://scripts/props/bucket.gd")
 const ReadSpot := preload("res://scripts/props/read_spot.gd")
@@ -923,7 +924,17 @@ func _drop_prepared_levels() -> void:
 
 func _dress_level() -> void:
 	Water.set_grey(level_root, _water_grey)
+	_light_houses()
 	_restore_props()
+
+
+## A lamp is lit in the houses whose flags are all set. The builder makes them
+## in the companion's order.
+func _light_houses() -> void:
+	var houses := level_root.get_children().filter(func(node: Node) -> bool: return node is House)
+	for i in houses.size():
+		var flags: Array = companion.buildings[i]["lit_when"]
+		houses[i].set_lit(not flags.is_empty() and story.passes(flags, []))
 
 
 ## The flag that remembers a carving was opened (so a rebuilt map keeps it).
