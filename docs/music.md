@@ -59,7 +59,7 @@
 ### The opening (M6d and M7)
 | Piece | Where | Notes |
 |---|---|---|
-| `landing` | Landing screen (M6d, `m6d-title-screen.md`) | Second layer: after `has_sword`. Third layer, `landing_hills` (the breathing drum): **only after `shrine_scale`**, together with the hills |
+| `landing` | Landing screen (M6d, `m6d-title-screen.md`) | Second layer: after `has_sword`. Third layer, `landing_hills` (the breathing drum): **only after the first scale is taken** (`took:siltikalun:scale`), together with the hills |
 | `intro_1_dusk` | Comic, page 1 | 🌱 Ulun's melody, slower |
 | `intro_2_night` | Comic, page 2 | Clay flute. Long gaps for the drip on each frame |
 | `intro_3_grey` | Comic, page 3 | 🌱 Ulun's melody loses its notes and breaks off as the leaf turns to ash. Then nothing |

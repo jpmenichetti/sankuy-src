@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const LandingPicture := preload("res://scripts/ui/landing_picture.gd")
 const LandingLayout := preload("res://scripts/ui/landing_layout.gd")
+const FirstScale := preload("res://scripts/story/first_scale.gd")
 
 const SIZES := [Vector2(1280, 720), Vector2(1280, 960), Vector2(1720, 720)]
 
@@ -15,6 +16,70 @@ func _picture() -> LandingPicture:
 	# So a test can give it any window's size.
 	picture.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	return picture
+
+
+func _with(flags: Array, breathing: bool) -> LandingPicture:
+	var picture := LandingPicture.new()
+	picture.config = ConfigStore.title
+	picture.layout = LandingLayout.load_from()
+	picture.flags = flags
+	picture.breathing = breathing
+	tree.root.add_child(picture)
+	picture.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	picture.size = SIZES[0]
+	return picture
+
+
+func _drawn(picture: LandingPicture) -> int:
+	return picture.layers["village"].material.get_shader_parameter("count")
+
+
+func test_the_first_scale_heals_one_patch() -> void:
+	var sick := _with([], false)
+	var all: int = sick.layout.patches.size()
+	assert_true(all >= 3, "several patches")
+	assert_eq(_drawn(sick), all)
+	await _stop(sick)
+	var healed := _with([FirstScale.TAKEN], false)
+	assert_eq(_drawn(healed), all - 1)
+	await _stop(healed)
+
+
+## A flag typed by hand that the game never saves would leave its patch sick
+## for good, and nothing else would say so.
+func test_every_patch_waits_for_a_flag_the_game_saves() -> void:
+	var saved := ["", FirstScale.TAKEN]
+	for patch: Dictionary in LandingLayout.load_from().patches:
+		assert_true(patch["healed_by"] in saved,
+			"config/landing.json: \"%s\" is not a flag the game saves; take it from the script that sets it" % patch["healed_by"])
+
+
+func test_a_bad_patch_is_reported_and_the_others_stay() -> void:
+	var path := "user://test_landing_patches.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"patches": [{"at": [0.5, 0.5]}, {"at": [0.2, 0.8], "size": [0.1, 0.05]}]}')
+	file.close()
+	var layout: RefCounted = LandingLayout.load_from(path)
+	assert_eq(layout.problems.size(), 1, str(layout.problems))
+	assert_eq(layout.patches.size(), 1)
+	assert_eq(layout.patches[0]["healed_by"], "")
+	DirAccess.remove_absolute(path)
+
+
+func test_the_hills_are_still_until_they_breathe() -> void:
+	for breathing: bool in [false, true]:
+		var picture := _with([], breathing)
+		var hills: TextureRect = picture.layers["hills"]
+		var least := hills.size.y
+		var most := hills.size.y
+		for i in 32:
+			picture.step(ConfigStore.title.breath_seconds / 32.0)
+			least = minf(least, hills.size.y)
+			most = maxf(most, hills.size.y)
+			assert_almost(hills.position.y + hills.size.y, picture.size.y, 0.01, "the bottom stays")
+		var expected: float = ConfigStore.title.breath_share if breathing else 0.0
+		assert_almost(most / least - 1.0, expected, 0.001, "breathing %s" % breathing)
+		await _stop(picture)
 
 
 func _stop(picture: LandingPicture) -> void:

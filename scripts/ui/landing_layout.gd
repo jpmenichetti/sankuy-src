@@ -1,8 +1,11 @@
 extends RefCounted
-## Where things stand on the title screen, from config/landing.json. Every
-## place is a share of the screen (0 to 1).
+## Where things stand on the title screen, from config/landing.json. Places are
+## shares of the screen (0 to 1), except the grey patches: those are shares of
+## the village painting, so they stay on the same fields in any window.
 
 const FILE := "res://config/landing.json"
+## As many as landing_patches.gdshader takes.
+const MOST_PATCHES := 8
 
 ## Where Ulun's middle and feet are, and how tall his picture is. `head` is the
 ## spot in his picture the cone comes from, as shares of the picture.
@@ -15,6 +18,9 @@ var ulun_head := Vector2(0.49, 0.24)
 var options := Vector2(0.74, 0.66)
 ## Per option, how far from its middle the cone aims.
 var targets := {}
+## The sick spots of the fields: {"at": Vector2, "size": Vector2, "healed_by"}.
+## "healed_by" is a story flag, or "" for one that nothing heals yet.
+var patches: Array[Dictionary] = []
 ## What was wrong with the file, one line each.
 var problems: Array[String] = []
 
@@ -38,7 +44,27 @@ static func load_from(path: String = FILE) -> RefCounted:
 	if targets is Dictionary:
 		for id: String in targets:
 			layout.targets[id] = layout._point(targets, id, Vector2.ZERO)
+	var patches: Variant = data.get("patches", [])
+	if patches is Array:
+		for entry: Variant in patches:
+			layout._add_patch(entry)
+	else:
+		layout.problems.append("%s: \"patches\" is not a list" % FILE.get_file())
 	return layout
+
+
+func _add_patch(entry: Variant) -> void:
+	var at := Vector2(-1, -1)
+	var size := Vector2.ZERO
+	if entry is Dictionary:
+		at = _point(entry, "at", at)
+		size = _point(entry, "size", size)
+	if at.x < 0.0 or size.x <= 0.0 or size.y <= 0.0:
+		problems.append("%s: a patch needs \"at\" and \"size\"" % FILE.get_file())
+	elif patches.size() >= MOST_PATCHES:
+		problems.append("%s: only %d patches are drawn" % [FILE.get_file(), MOST_PATCHES])
+	else:
+		patches.append({"at": at, "size": size, "healed_by": String(entry.get("healed_by", ""))})
 
 
 func _share(from: Dictionary, key: String, otherwise: float) -> float:

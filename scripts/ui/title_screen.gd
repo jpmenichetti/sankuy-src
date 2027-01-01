@@ -11,6 +11,8 @@ const LandingLayout := preload("res://scripts/ui/landing_layout.gd")
 const LandingPicture := preload("res://scripts/ui/landing_picture.gd")
 const LandingSight := preload("res://scripts/ui/landing_sight.gd")
 const Music := preload("res://scripts/audio/music.gd")
+const ClosingEye := preload("res://scripts/ui/closing_eye.gd")
+const FirstScale := preload("res://scripts/story/first_scale.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const SaveStore := preload("res://scripts/save/save_store.gd")
 const Screenshot := preload("res://scripts/autoload/screenshot.gd")
@@ -46,6 +48,10 @@ var _layout: RefCounted
 var _picture: LandingPicture
 var _sight: LandingSight
 var _music: Music
+## The black taking the screen away, or null.
+var _closing: ClosingEye
+## What to do once it is black.
+var _then := Callable()
 
 
 func _ready() -> void:
@@ -95,6 +101,11 @@ func _process(delta: float) -> void:
 		return
 	_picture.step(delta)
 	_aim(delta)
+	if _closing != null:
+		_music.level = 1.0 - _closing.amount()
+		if _closing.step(delta):
+			_act()
+			return
 	if _fade == null:
 		return
 	_faded += delta
@@ -104,12 +115,24 @@ func _process(delta: float) -> void:
 		_fade.color.a = 1.0 - _faded / _cfg.fade_seconds
 
 
-## A button pressed during the fade only ends it. This has to happen here,
-## before the focused choice hears the press.
+## A button pressed during the fade only ends it, and one pressed while the
+## screen closes skips to the end. This has to happen here, before the focused
+## choice hears the press.
 func _input(event: InputEvent) -> void:
 	if _sight != null and event.is_pressed():
 		_sight.awake = true
-	if _fade == null or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton):
+	var button := event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton
+	if _closing != null:
+		# The stick must not move the selection either, and a wheel turn is
+		# not a press.
+		get_viewport().set_input_as_handled()
+		var wheel: bool = event is InputEventMouseButton and event.button_index >= MOUSE_BUTTON_WHEEL_UP and event.button_index <= MOUSE_BUTTON_WHEEL_RIGHT
+		if button and not wheel and event.is_pressed() and not event.is_echo():
+			# What was chosen happens on the next frame, so the game it starts
+			# doesn't take this press for its own (a sword swing).
+			_closing.finish()
+		return
+	if _fade == null or not button:
 		return
 	if event.is_pressed():
 		get_viewport().set_input_as_handled()
@@ -139,25 +162,22 @@ func choose(id: String) -> void:
 	match id:
 		"continue":
 			if not _save.is_empty():
-				_leaving = true
-				_start(_store, _save)
+				_leave(_cfg.continue_seconds, false, _start.bind(_store, _save))
 		"new":
 			if _save.is_empty():
-				_leaving = true
-				_start(_store, {})
+				_leave(_cfg.close_seconds, true, _start.bind(_store, {}))
 			else:
 				_main_box.visible = false
 				_confirm_box.visible = true
 				_buttons["keep"].grab_focus()
 		"over":
-			_leaving = true
-			_start(_store, {})
+			_leave(_cfg.close_seconds, true, _start.bind(_store, {}))
 		"keep":
 			_show_main("new")
 		"settings":
 			_open_settings()
 		"quit":
-			quit.call()
+			_leave(_cfg.close_seconds, true, quit)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -174,6 +194,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Closes the screen over `seconds` and then does `then`. Nothing else can be
+## chosen meanwhile.
+func _leave(seconds: float, wedge: bool, then: Callable) -> void:
+	_leaving = true
+	_then = then
+	if seconds <= 0.0:
+		_act()
+		return
+	_closing = ClosingEye.new()
+	_closing.seconds = seconds
+	_closing.wedge = wedge
+	_closing.apex = _picture.head()
+	_closing.angle = _sight.angle
+	add_child(_closing)
+
+
+## Does what was chosen, once. The black stays.
+func _act() -> void:
+	var then := _then
+	_then = Callable()
+	if then.is_valid():
+		then.call()
+
+
 ## The painting, its ash, the cone over both and Ulun over the cone.
 func _build_valley(armed: bool) -> void:
 	_layout = LandingLayout.load_from()
@@ -182,6 +226,8 @@ func _build_valley(armed: bool) -> void:
 	_picture = LandingPicture.new()
 	_picture.config = _cfg
 	_picture.layout = _layout
+	_picture.flags = _save.get("flags", [])
+	_picture.breathing = FirstScale.TAKEN in _picture.flags
 	add_child(_picture)
 	var ash := DriftingAsh.new()
 	ash.config = _cfg
@@ -200,7 +246,7 @@ func _build_valley(armed: bool) -> void:
 ## while "Start over?" is asked.
 func _aim(delta: float) -> void:
 	var id := focused_item()
-	var following: bool = settings == null and _main_box.visible
+	var following: bool = settings == null and _main_box.visible and not _leaving
 	if following and _layout.targets.has(id) and _buttons.has(id):
 		var spot: Vector2 = _buttons[id].get_global_rect().get_center()
 		spot += _layout.targets[id] * size
@@ -215,7 +261,7 @@ func _start_music(armed: bool) -> void:
 	_music = Music.new()
 	_music.name = "Music"
 	_music.second = armed
-	if "shrine_scale" in _save.get("flags", []):
+	if FirstScale.TAKEN in _save.get("flags", []):
 		_music.more = ["landing_hills"] as Array[String]
 	_music.piece = "landing"
 	add_child(_music)
