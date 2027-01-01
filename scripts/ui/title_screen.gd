@@ -185,7 +185,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var back := event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back")
 	if back and settings != null:
-		_close_settings()
+		if not settings.step_back():
+			_close_settings()
 		get_viewport().set_input_as_handled()
 	elif back and _confirm_box.visible:
 		_show_main("new")

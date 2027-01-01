@@ -135,7 +135,7 @@ func keep_clear(area: Rect2, wider := Rect2()) -> void:
 
 ## Says how to continue: the keys for the keyboard and mouse, or the gamepad's.
 func set_hint(gamepad: bool) -> void:
-	_hint.text = "A: next   Start: skip scene" if gamepad else "E or click: next   Esc: skip scene"
+	_hint.text = "Cross (A): next   Options (Start): skip scene" if gamepad else "E or click: next   Esc: skip scene"
 
 
 func show_box() -> void:

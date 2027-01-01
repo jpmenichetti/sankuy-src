@@ -116,3 +116,52 @@ func test_the_sliders_start_at_the_volumes_and_change_them_at_once() -> void:
 	screen.queue_free()
 	await tree.process_frame
 	_done()
+
+
+func _open_settings() -> Control:
+	var screen := SettingsScreen.new()
+	tree.root.add_child(screen)
+	screen.focus_first()
+	return screen
+
+
+func test_controls_shows_the_page_and_back_returns() -> void:
+	_fresh()
+	var screen := _open_settings()
+	assert_false(screen.step_back(), "nothing to close yet")
+	screen.controls_button.pressed.emit()
+	assert_true(screen.controls_back.is_visible_in_tree(), "the page")
+	assert_true(screen.controls_back.has_focus(), "on its Back")
+	assert_false(screen.sliders["music"].is_visible_in_tree(), "the volumes are put away")
+	screen.controls_back.pressed.emit()
+	assert_true(screen.controls_button.has_focus(), "back on Controls")
+	assert_true(screen.sliders["music"].is_visible_in_tree())
+	screen.controls_button.pressed.emit()
+	assert_true(screen.step_back(), "the menus' back closes the page first")
+	assert_true(screen.controls_button.has_focus())
+	screen.queue_free()
+	await tree.process_frame
+	_done()
+
+
+func test_up_and_down_walk_the_settings_round() -> void:
+	_fresh()
+	var screen := _open_settings()
+	var order: Array[Control] = [screen.sliders["music"], screen.sliders["sounds"], screen.controls_button, screen.back]
+	for i in order.size():
+		assert_eq(order[i].get_node(order[i].focus_neighbor_bottom), order[(i + 1) % order.size()], "down from %d" % i)
+		assert_eq(order[i].get_node(order[i].focus_neighbor_top), order[i - 1], "up from %d" % i)
+	screen.queue_free()
+	await tree.process_frame
+	_done()
+
+
+func test_the_page_names_both_devices() -> void:
+	var screen := _open_settings()
+	var words: Array[String] = []
+	for label: Label in screen.find_children("*", "Label", true, false):
+		words.append(label.text)
+	for wanted in ["Left stick", "W A S D", "Right stick", "Mouse", "R2 or Square (RT or X)", "Left click", "Cross (A)", "E", "Options (Start)", "Esc", "Circle (B)"]:
+		assert_true(wanted in words, wanted)
+	screen.queue_free()
+	await tree.process_frame
