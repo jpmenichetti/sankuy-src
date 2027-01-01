@@ -9,6 +9,7 @@ A Zelda-like adventure for Mac, built in Godot 4 (GDScript). The full spec is `d
 - Work one milestone at a time; don't start the next until Juan Pablo has playtested and approved.
 - When a milestone needs an asset, write a request with a ready-to-paste prompt in `assets/requests/` (format in spec section 4), always starting from the shared style block, and list it in the plan summary.
 - After every change: run Godot headless to check for errors; fix all errors before reporting.
+- While working, run only the tests for what changed (`tools/dev.sh test <name>...`). Run the whole suite once, when a milestone is completed; it takes more than 10 minutes.
 - Keep all tunable numbers in `config/`, never hard-coded.
 - Levels are text grids in `levels/`; dialog is in `dialog/`. Never hard-code either.
 - In dialog, write names as `{Name}` tags from `dialog/terms.json`; never type a name's icon or an alternate form by hand.
@@ -29,7 +30,7 @@ A Zelda-like adventure for Mac, built in Godot 4 (GDScript). The full spec is `d
 Run everything through `tools/dev.sh` (set `GODOT` to use a different Godot binary):
 
 - `tools/dev.sh check`: imports the project and loads every script. It fails on any Godot error line, because headless Godot exits 0 even after script errors. Run it after every change.
-- `tools/dev.sh test`: runs every `test_*` method in `tests/test_*.gd` headless. Test files extend `res://tests/test_case.gd`.
+- `tools/dev.sh test`: runs every `test_*` method in `tests/test_*.gd` headless. With names (`tools/dev.sh test title save_place`) it runs only the test files with one of them in theirs. Test files extend `res://tests/test_case.gd`.
 - `tools/dev.sh run`: opens the game window. In it, F8 jumps to the next part of the chapter (`config/chapter_parts.json`) and F9 starts inside the shrine; both work only while `dev_tools_enabled` is on in `config/debug.tres`.
 - `tools/dev.sh import [name]`: processes the images listed in `assets/requests/<name>.md` (or every request) from `assets/incoming/` into `assets/characters/`, `assets/textures/` or `assets/ui/`. Settings in `config/import.tres`.
 - `tools/dev.sh sounds`: puts the recorded sound effects from `../audio/` (trimmed files in `../audio/ready/` win) into `assets/audio/` and lists the sounds still built in. The music in `assets/audio/music/` comes from `tools/music/compose.py`. Volumes are in `config/sound.tres` and `config/music.tres`.
