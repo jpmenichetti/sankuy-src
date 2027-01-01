@@ -1,6 +1,6 @@
 # Sankuy: The Eye of the Serpent — Game Spec (v0.18)
 
-*Project: Game 101 · Last updated: 2026-12-31*
+*Project: Game 101 · Last updated: 2027-01-01*
 
 A Zelda-like adventure for Mac, built in Godot by Claude Code. A farmer finds a mythical sword and sets out to find a sacred serpent that has been corrupted. The signature mechanic is a **field of view**: the farmer sees clearly only where he looks, and enemies outside his sight are hidden.
 
@@ -678,11 +678,21 @@ Built, playtested and approved 2027-01-01 (`m6c-playtest.md`). The name icons an
 **Your part:** generate the 10 images and the 4 sounds; playtest.
 **Start with:** `/ce-plan M7 — The opening (docs/m7-opening.md)`
 
+Built, playtested and approved 2027-01-01 (`m7-playtest.md`).
+
+### M7b — Ñay's house
+**`m7b-nay-house.md` is the reference:** place, look and checks. A small milestone, built after M7.
+**Build:** the house of 🌸 Ñay that the comic shows in frame 9, on the farm map, at the far end of her bean rows. It has one front window, dark in the morning and lit at dusk. No new images and no dialog changes.
+
+**Done when:** every check in section 3 of `m7b-nay-house.md` passes.
+**Your part:** playtest the comic and the walk to 🌸 Ñay.
+**Start with:** `/ce-plan M7b — Ñay's house (docs/m7b-nay-house.md)`
+
 ---
 
 ## 10. Later (open-ended backlog)
 
-**Order (decided 2026-12-30): finish and polish the first chapter before starting the next shrine.** After M7:
+**Order (decided 2026-12-30): finish and polish the first chapter before starting the next shrine.** After M7b:
 
 | Milestone | Content |
 |---|---|
@@ -718,6 +728,9 @@ Each one goes in three steps: a **prototype** of its new idea with simple shapes
 ## 11. Open questions
 
 - None right now.
+
+### Decided (2027-01-01)
+- New milestone M7b, after M7: 🌸 Ñay's house on the farm, so the game matches the comic (`m7b-nay-house.md`)
 
 ### Decided (2026-12-31)
 - New milestone M6d, before M7: the illustrated title screen, moved forward from M7 and improved (`m6d-title-screen.md`)
