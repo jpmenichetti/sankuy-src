@@ -1,6 +1,6 @@
 # Sankuy — M6b fixes · v1
 
-*Last updated: 2026-12-31 · Status: every point comes from Juan Pablo's M6b playtest (2026-12-31), and he approved the new sounds by ear. Part of M6b: finish it before M6c.*
+*Last updated: 2026-12-31 · Status: every point comes from Juan Pablo's M6b playtest (2026-12-31), and he approved the new sounds by ear. Part of M6b, built, playtested and approved (confirmed 2027-01-01). One check, with someone new, is left for the M6c playtest.*
 
 **For Claude Code**
 - New numbers go in `config/`.
@@ -89,13 +89,13 @@ Likely cause: a side effect of M5e. At night the cone comes from the leaning swo
 
 ## Done when
 
-- [ ] With no settings file, Music starts at 5 and Sounds at 10.
-- [ ] The river can be heard without covering the music or the enemies' steps.
-- [ ] In the grey wood, only one sound is heard as water.
-- [ ] Each disc is heard when it lights up and when it goes out, and the pillar when it goes down, landing with its thud.
-- [ ] The statues and the guardian's hits sound like stone.
+- [x] With no settings file, Music starts at 5 and Sounds at 10.
+- [x] The river can be heard without covering the music or the enemies' steps.
+- [x] In the grey wood, only one sound is heard as water.
+- [x] Each disc is heard when it lights up and when it goes out, and the pillar when it goes down, landing with its thud.
+- [x] The statues and the guardian's hits sound like stone.
 - [ ] Someone new recognizes children laughing in the memory.
-- [ ] Ulun is sharp both times he lies down.
-- [ ] `music.md`, section 5, lists the three new sounds and says which ones were replaced.
+- [x] Ulun is sharp both times he lies down.
+- [x] `music.md`, section 5, lists the three new sounds and says which ones were replaced.
 
 **Start with:** `/ce-plan M6b fixes (docs/m6b-fixes.md)`
