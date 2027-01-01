@@ -402,7 +402,7 @@ func test_the_fourth_house_has_one_window_left_of_its_door() -> void:
 	house.free()
 
 
-func test_the_fourth_house_has_a_long_plain_roof_and_things_by_its_right_wall() -> void:
+func test_the_fourth_house_has_a_long_plain_roof_firewood_and_baskets() -> void:
 	var level := LevelConfig.new()
 	var house := _nay_house(level)
 	var roof: Node3D = house.get_node("Roof")
@@ -416,7 +416,8 @@ func test_the_fourth_house_has_a_long_plain_roof_and_things_by_its_right_wall() 
 	var baskets := house.find_children("Basket*", "Node3D", false, false)
 	assert_eq(baskets.size(), 2, "two baskets")
 	for basket: Node3D in baskets:
-		assert_true(basket.position.x > 6.0, "outside the right wall")
+		assert_true(basket.position.z > 4.0, "out in front, where trees don't hide them")
+		assert_true(basket.position.x > (house.get_node("Door") as Node3D).position.x + 0.5, "to the right of the door, as in the comic")
 	assert_eq(house.find_children("*", "CollisionShape3D", true, false).size(), 1, "only the walls block")
 	house.free()
 

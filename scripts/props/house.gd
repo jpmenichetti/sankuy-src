@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## Four variations share the footprint rules but differ in roof shape, roof
 ## height, chimney, window count and colors. The fourth is Ñay's: long and low,
-## one front window that can be lit, firewood and baskets.
+## one front window that can be lit, firewood and two baskets by the door.
 
 const Fade := preload("res://scripts/props/fadeable.gd")
 const Wall := preload("res://scripts/props/ancient_wall.gd")
@@ -125,7 +125,7 @@ func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: 
 					_box("Shutter", window.position + Vector3(side * 0.29, 0.0, 0.015), Vector3(0.16, 0.42, 0.04), wood)
 		3, 4:
 			if variant == 4:
-				_add_baskets(center, w, d, wood)
+				_add_baskets(center, w, d)
 			# Split logs stacked against the east wall.
 			for row in 3:
 				for i in 5 - row:
@@ -149,29 +149,33 @@ func _add_extras(center: Vector3, w: float, d: float, base: float, wall_height: 
 				_box("Brace", Vector3(door_x + side * 0.4, top - 0.14, south + 0.07), Vector3(0.05, 0.22, 0.05), wood)
 
 
-## Two round baskets beside the firewood, each with rims and a handle.
-func _add_baskets(center: Vector3, w: float, d: float, wood: Material) -> void:
+## Two round baskets to the right of the door, each with rims and a handle.
+func _add_baskets(center: Vector3, w: float, d: float) -> void:
+	# Paler than the beams, so they stand out against the stone base.
+	var wicker := _material(Color(0.86, 0.68, 0.4), WOOD_TEXTURE)
 	for i in 2:
 		var basket := Node3D.new()
 		basket.name = "Basket%d" % i
-		basket.position = Vector3(center.x + w / 2.0 + 0.19, 0.0, center.z + d * 0.02 - i * 0.36)
+		basket.scale = Vector3.ONE * 1.2
+		var door_x := center.x + door_share(rect_min, variant) * w
+		basket.position = Vector3(door_x + 0.72 + i * 0.44, 0.0, center.z + d / 2.0 + 0.19)
 		add_child(basket)
 		var body := CylinderMesh.new()
 		body.top_radius = 0.16
 		body.bottom_radius = 0.12
 		body.height = 0.26
 		body.radial_segments = 10
-		_part(basket, body, wood, Vector3(0, 0.13, 0))
+		_part(basket, body, wicker, Vector3(0, 0.13, 0))
 		for rim: Vector2 in [Vector2(0.26, 0.165), Vector2(0.14, 0.145)]:
 			var ring := TorusMesh.new()
 			ring.inner_radius = rim.y - 0.022
 			ring.outer_radius = rim.y + 0.012
-			_part(basket, ring, wood, Vector3(0, rim.x, 0))
+			_part(basket, ring, wicker, Vector3(0, rim.x, 0))
 		var handle := TorusMesh.new()
 		handle.inner_radius = 0.11
 		handle.outer_radius = 0.14
 		# Upright: its lower half is inside the basket.
-		_part(basket, handle, wood, Vector3(0, 0.27, 0)).rotation.z = PI / 2.0
+		_part(basket, handle, wicker, Vector3(0, 0.27, 0)).rotation.z = PI / 2.0
 
 
 func _part(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:

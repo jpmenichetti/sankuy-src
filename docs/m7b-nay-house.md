@@ -31,7 +31,7 @@ Frame 9 of the comic shows 🌸 Ñay's bean rows with her house behind them, and
 It must be recognizable as the house in frame 9, and different from Ulun's at a glance:
 - Long and low, with the straw roof sloping on all four sides and no chimney. Variant 3 of `house.gd` is the closest.
 - Plain ochre walls, a little warmer than the other houses *(detail)*.
-- Firewood against the right wall, which variant 3 already has. Two baskets beside it *(detail)*.
+- Firewood against the right wall, which variant 3 already has. The trees along the map's edge hide that wall, so the two baskets stand in front, to the right of the door, as in the comic.
 - **One window to the left of the door**, on the side the camera sees. Variant 3 tries to place a single window in the middle of the front and skips it when it is too close to the door, so this house would probably have none there.
 - The houses in 🏡 Sankan and Ulun's farmhouse don't change.
 
