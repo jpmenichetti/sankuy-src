@@ -640,6 +640,8 @@ Built 2026-12-31, playtested and approved (confirmed 2027-01-01).
 **Start with:** `/ce-plan M6b — Music and sound (docs/music.md)`
 
 ### M6c — Finish
+Built 2027-01-01, waiting for the playtest (`m6c-playtest.md`). The name icons and the rest of the art were already in.
+
 **Build:**
 - **Name icons:** the ones still missing (`assets/requests/name_icons.md`), in the dialog, the library and the map.
 - **Any other placeholder art** left in the first chapter. Start with a list of what is missing.
