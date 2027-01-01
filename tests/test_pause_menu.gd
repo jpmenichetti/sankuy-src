@@ -221,6 +221,8 @@ func test_circle_on_the_controls_page_returns_to_settings_first() -> void:
 	await tree.process_frame
 	assert_eq(game.menu.state_name(), "main", "then the list")
 	await _stop(game)
+
+
 func test_settings_works_with_the_controller_alone() -> void:
 	const FILE := "user://test_settings.json"
 	DirAccess.remove_absolute(FILE)

@@ -48,6 +48,8 @@ func test_the_corner_names_the_place_and_lists_test_keys_only_with_dev_tools() -
 	assert_true(game._label_text().begins_with("Sankan   [F3"), "the keys with dev tools on")
 	await _stop(game)
 	ConfigStore.debug.dev_tools_enabled = tools
+
+
 func _start(level_name: String, levels_dir: String = "") -> Node:
 	MessageOverlay.clear_all()
 	var game: Node = load(GAME).instantiate()

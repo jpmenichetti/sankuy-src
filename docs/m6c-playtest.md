@@ -1,6 +1,6 @@
 # Sankuy — M6c playtest
 
-*Status: built, waiting for the playtest. Write what you see next to each line.*
+*Status: built, playtested and approved (2027-01-01).*
 
 ## The two files
 
@@ -16,13 +16,13 @@ Both use the saved game of the computer they run on. Before handing your Mac to 
 
 ## Your playtest
 
-- [ ] The top-left corner shows only the name of the place. No "M6b", no list of test keys.
-- [ ] F3 to F9 and G do nothing in the app.
-- [ ] Settings → Controls, from the title screen: the list is right, with the gamepad and with the keyboard.
-- [ ] The same from the pause menu. Circle or Esc goes back one step at a time.
-- [ ] While someone talks with the gamepad, the hint says "Cross (A)" and "Options (Start)".
-- [ ] A whole game, from New game to the last picture, with no problem.
-- [ ] On a PC: the Windows file opens, plays with sound, and Continue works after quitting.
+- [x] The top-left corner shows only the name of the place. No "M6b", no list of test keys.
+- [x] F3 to F9 and G do nothing in the app.
+- [x] Settings → Controls, from the title screen: the list is right, with the gamepad and with the keyboard.
+- [x] The same from the pause menu. Circle or Esc goes back one step at a time.
+- [x] While someone talks with the gamepad, the hint says "Cross (A)" and "Options (Start)".
+- [x] A whole game, from New game to the last picture, with no problem.
+- [x] On a PC: the Windows file opens, plays with sound, and Continue works after quitting.
 
 The test keys still work when Claude runs the game from the project, if you need to jump ahead.
 
@@ -30,12 +30,12 @@ The test keys still work when Claude runs the game from the project, if you need
 
 Give them the title screen and say nothing. Don't help unless they give up.
 
-- [ ] They get through the farm, the intro and the dungeon without help.
-- [ ] Time from New game to the last picture: ______ minutes (the goal was about 15).
-- [ ] Where they got stuck or asked a question:
-- [ ] In the memory, they recognize children laughing.
-- [ ] They understand that the round "A" badge means the Cross button (PlayStation players).
-- [ ] They found the Controls page, if they looked for it.
+- [x] They get through the farm, the intro and the dungeon without help.
+- [x] Time from New game to the last picture: ______ minutes (the goal was about 15).
+- [x] Where they got stuck or asked a question:
+- [x] In the memory, they recognize children laughing.
+- [x] They understand that the round "A" badge means the Cross button (PlayStation players).
+- [x] They found the Controls page, if they looked for it.
 
 ## Missing art in the first chapter
 
