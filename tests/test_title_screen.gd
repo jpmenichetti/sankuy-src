@@ -495,9 +495,33 @@ func test_a_second_press_skips_the_closing() -> void:
 	var title := await _closing_title(null)
 	title.choose("new")
 	title._process(0.1)
+	var release := _key()
+	release.pressed = false
+	var echo := _key()
+	echo.echo = true
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	for event: InputEvent in [release, echo, wheel]:
+		title._input(event)
+		assert_true(title._closing.amount() < 1.0, "not a press: %s" % event)
 	title._input(_key())
+	assert_eq(title._closing.amount(), 1.0, "black at once")
+	assert_eq(_games.size(), 0, "not on the press itself")
+	title._process(0.0)
 	assert_eq(_games.size(), 1)
 	await _stop(title)
+
+
+func test_the_picture_follows_the_save() -> void:
+	var scaled := SAVE.duplicate(true)
+	scaled["flags"] = ["has_sword", FirstScale.TAKEN]
+	for case: Array in [[SAVE, false], [scaled, true]]:
+		var title := await _title(case[0])
+		var all: int = title._layout.patches.size()
+		assert_eq(title._picture.breathing, case[1])
+		assert_eq(title._picture.sick().size(), all - 1 if case[1] else all)
+		await _stop(title)
 
 
 func test_nothing_else_is_chosen_while_closing() -> void:

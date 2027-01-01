@@ -124,15 +124,18 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _sight != null and event.is_pressed():
 		_sight.awake = true
-	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton):
-		return
+	var button := event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton
 	if _closing != null:
+		# The stick must not move the selection either, and a wheel turn is
+		# not a press.
 		get_viewport().set_input_as_handled()
-		if event.is_pressed() and not event.is_echo():
+		var wheel: bool = event is InputEventMouseButton and event.button_index >= MOUSE_BUTTON_WHEEL_UP and event.button_index <= MOUSE_BUTTON_WHEEL_RIGHT
+		if button and not wheel and event.is_pressed() and not event.is_echo():
+			# What was chosen happens on the next frame, so the game it starts
+			# doesn't take this press for its own (a sword swing).
 			_closing.finish()
-			_act()
 		return
-	if _fade == null:
+	if _fade == null or not button:
 		return
 	if event.is_pressed():
 		get_viewport().set_input_as_handled()
