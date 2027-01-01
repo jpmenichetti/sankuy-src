@@ -155,3 +155,196 @@ func test_settings_opens_and_returns_without_starting_a_game() -> void:
 	assert_eq(title.focused_item(), "settings", "back on the list")
 	assert_eq(_games.size(), 0, "no game started")
 	await _stop(title)
+
+
+func _heading_texts(title: Node) -> Array[String]:
+	var out: Array[String] = []
+	for line: Label in title._heading.get_children():
+		out.append(line.text)
+	return out
+
+
+## The words on a choice, its pieces joined by spaces.
+func _words(button: Button) -> String:
+	var out: Array[String] = []
+	for label: Label in button._labels:
+		out.append(label.text)
+	return " ".join(out)
+
+
+func _real(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await tree.process_frame
+
+
+func _cross() -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_A
+	event.pressed = true
+	return event
+
+
+func test_the_name_is_on_two_lines() -> void:
+	var title := await _title(null)
+	assert_eq(_heading_texts(title), ["Sankuy", "The Eye of the Serpent"] as Array[String])
+	await _stop(title)
+
+
+func test_no_box_is_drawn_around_a_choice() -> void:
+	var title := await _title(SAVE)
+	assert_eq(title.find_children("*", "PanelContainer", true, false).size(), 0)
+	for id in title._buttons:
+		assert_true(title._buttons[id].get_theme_stylebox("focus") is StyleBoxEmpty, id)
+	await _stop(title)
+
+
+func test_the_light_is_gold_only_with_the_sword() -> void:
+	var unarmed := SAVE.duplicate(true)
+	unarmed["flags"] = ["visited:farm"]
+	var cases := [[SAVE, "continue", ConfigStore.title.glow_gold], [unarmed, "continue", ConfigStore.title.glow_pale],
+		[null, "new", ConfigStore.title.glow_pale]]
+	for case: Array in cases:
+		var title := await _title(case[0])
+		assert_eq(title._buttons[case[1]].glow.modulate, case[2])
+		await _stop(title)
+
+
+func test_the_light_and_the_growth_follow_the_selection() -> void:
+	var title := await _title(SAVE)
+	var first: Button = title._buttons["continue"]
+	var second: Button = title._buttons["new"]
+	assert_true(first.glow.visible)
+	assert_eq(first.scale, Vector2.ONE * ConfigStore.title.selected_scale)
+	second.grab_focus()
+	assert_false(first.glow.visible)
+	assert_true(second.glow.visible)
+	assert_eq(first.scale, Vector2.ONE)
+	assert_almost(first._row.modulate.a, ConfigStore.title.unselected_alpha, 0.001)
+	assert_eq(second._row.modulate.a, 1.0)
+	await _stop(title)
+
+
+func test_a_dimmed_continue_has_no_light_and_no_place() -> void:
+	var title := await _title(null)
+	var button: Button = title._buttons["continue"]
+	assert_false(button.glow.visible)
+	assert_eq(button.focus_mode, Control.FOCUS_NONE)
+	assert_eq(_words(button), "Continue")
+	await _stop(title)
+
+
+func test_continue_names_the_saved_place_with_its_icon() -> void:
+	var title := await _title(SAVE)
+	var button: Button = title._buttons["continue"]
+	assert_eq(_words(button), "Continue · Sankan")
+	assert_eq(button.find_children("*", "TextureRect", true, false).size(), 1)
+	await _stop(title)
+
+
+func test_every_saved_place_fits_the_list() -> void:
+	for map in ["farm", "house", "river", "ruins", "siltikalun", "village", "wood"]:
+		var save := SAVE.duplicate(true)
+		save["map"] = map
+		var title := await _title(save)
+		var wide: float = title._buttons["continue"]._row.get_combined_minimum_size().x * ConfigStore.title.selected_scale
+		assert_true(wide <= ConfigStore.title.list_width, "%s is %s wide" % [map, wide])
+		await _stop(title)
+
+
+func test_the_title_hides_behind_settings() -> void:
+	var title := await _title(SAVE)
+	title.choose("settings")
+	assert_false(title._heading.visible)
+	_press(title, "pause")
+	await tree.process_frame
+	assert_true(title._heading.visible)
+	assert_eq(title.focused_item(), "settings")
+	await _stop(title)
+
+
+func test_the_title_overlaps_neither_list() -> void:
+	var was := tree.root.size
+	tree.root.size = Vector2i(1280, 720)
+	var title := await _title(SAVE)
+	var heading: Rect2 = title._heading.get_global_rect()
+	var main: Rect2 = title._main_box.get_global_rect()
+	assert_false(heading.intersects(main), "%s %s" % [heading, main])
+	assert_true(title.get_global_rect().encloses(main), "%s" % main)
+	title.choose("new")
+	await tree.process_frame
+	await tree.process_frame
+	var confirm: Rect2 = title._confirm_box.get_global_rect()
+	assert_false(heading.intersects(confirm), "%s %s" % [heading, confirm])
+	tree.root.size = was
+	await _stop(title)
+
+
+func test_a_press_during_the_fade_only_ends_it() -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.physical_keycode = KEY_ENTER
+	key.pressed = true
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	for event: InputEvent in [_cross(), key, click]:
+		var title := await _title(null)
+		var asked := [0]
+		title.quit = func() -> void: asked[0] += 1
+		title._buttons["quit"].grab_focus()
+		if event is InputEventMouseButton:
+			event.position = title._buttons["quit"].get_global_rect().get_center()
+		assert_true(title._fade != null, "starts black")
+		await _real(event)
+		assert_true(title._fade == null, event.as_text())
+		var release := event.duplicate()
+		release.pressed = false
+		await _real(release)
+		await tree.process_frame
+		assert_eq(asked[0], 0, "chose nothing: " + event.as_text())
+		await _stop(title)
+
+
+func test_after_the_fade_a_press_chooses() -> void:
+	var title := await _title(null)
+	var asked := [0]
+	title.quit = func() -> void: asked[0] += 1
+	title._buttons["quit"].grab_focus()
+	title._process(ConfigStore.title.fade_seconds)
+	assert_true(title._fade == null)
+	await _real(_cross())
+	await tree.process_frame
+	await tree.process_frame
+	assert_eq(asked[0], 1)
+	var release := _cross()
+	release.pressed = false
+	await _real(release)
+	await _stop(title)
+
+
+func test_a_stick_leaves_the_fade_running() -> void:
+	var title := await _title(null)
+	var stick := InputEventJoypadMotion.new()
+	stick.axis = JOY_AXIS_LEFT_Y
+	stick.axis_value = 1.0
+	await _real(stick)
+	assert_true(title._fade != null)
+	stick.axis_value = 0.0
+	await _real(stick)
+	await _stop(title)
+
+
+func test_the_ash_stays_on_the_screen() -> void:
+	var title := await _title(null)
+	var ash: Control = title.get_node("Ash")
+	assert_eq(ash.flakes.size(), ConfigStore.title.ash_count)
+	var before: Vector2 = ash.flakes[0]["at"]
+	ash.step(1.0)
+	assert_true(ash.flakes[0]["at"] != before, "they move")
+	ash.size = Vector2(700, 400)
+	for i in 200:
+		ash.step(1.0)
+	for flake: Dictionary in ash.flakes:
+		assert_true(Rect2(0, 0, 1, 1).has_point(flake["at"]), str(flake["at"]))
+	await _stop(title)

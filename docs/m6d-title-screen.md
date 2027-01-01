@@ -1,6 +1,6 @@
 # Sankuy — M6d: the title screen · v1
 
-*Last updated: 2026-12-31 · Status: **ideas approved by Juan Pablo** (2026-12-31), not built yet. This file is the reference for the illustrated title screen. It replaces section 1 of `m7-opening.md` and is built before M7.*
+*Last updated: 2026-12-31 · Status: **ideas approved by Juan Pablo** (2026-12-31), round 1 built, playtested and approved on 2026-12-31; rounds 2 and 3 not built. This file is the reference for the illustrated title screen. It replaces section 1 of `m7-opening.md` and is built before M7.*
 
 **For Claude Code**
 - M6a's logic stays: saving, dimmed Continue, asking before a new game, gamepad and mouse. This milestone changes how the screen looks and moves.
@@ -111,11 +111,11 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 ## 4. Done when
 
 **Round 1**
-- [ ] The title has two lines, and there are no boxes around the menu.
-- [ ] It is always clear which option is selected, with gamepad and with mouse.
-- [ ] Continue shows the place of the save. With no save it is dimmed and can't be chosen.
-- [ ] New game never erases a save without asking.
-- [ ] The pause menu looks and works as before.
+- [x] The title has two lines, and there are no boxes around the menu.
+- [x] It is always clear which option is selected, with gamepad and with mouse.
+- [x] Continue shows the place of the save. With no save it is dimmed and can't be chosen.
+- [x] New game never erases a save without asking.
+- [x] The pause menu looks and works as before.
 
 **Round 2**
 - [ ] Every word can be read inside and outside the cone, on a wide and on a narrow window.

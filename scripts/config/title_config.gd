@@ -1,0 +1,102 @@
+class_name TitleConfig
+extends "res://scripts/config/config_base.gd"
+## Tunable values for the title screen. Edit config/title.tres.
+
+@export_group("Look")
+@export var background: Color = Color(0.05, 0.07, 0.06, 1.0)
+## Size of "Sankuy" and of the line under it, in pixels.
+@export var name_size: int = 130
+@export var subtitle_size: int = 34
+@export var name_color: Color = Color(1.0, 0.85, 0.45, 1.0)
+@export var subtitle_color: Color = Color(0.96, 0.94, 0.88, 1.0)
+## How far down the screen the title starts, and the middle of the list sits,
+## as shares of the screen's height.
+@export var title_top: float = 0.05
+@export var list_height: float = 0.66
+
+@export_group("List")
+## Width of a choice and of the "Start over?" question, in pixels.
+@export var list_width: float = 600.0
+## Height of one choice and the space between two, in pixels.
+@export var row_height: float = 60.0
+@export var row_spacing: int = 8
+## Size of the choices' words and of the question, in pixels.
+@export var item_size: int = 42
+@export var question_size: int = 40
+## Size of the saved place's icon, in pixels.
+@export var icon_size: int = 46
+## Space between the pieces of a choice, in pixels.
+@export var piece_spacing: int = 12
+@export var text_color: Color = Color(0.96, 0.94, 0.88, 1.0)
+@export var disabled_color: Color = Color(0.36, 0.35, 0.34, 1.0)
+## The soft dark shadow under every word.
+@export var shadow_color: Color = Color(0.0, 0.0, 0.0, 0.6)
+@export var shadow_offset: int = 3
+@export var shadow_size: int = 8
+
+@export_group("Selected choice")
+## How much the selected choice grows (1.08 = 8%).
+@export var selected_scale: float = 1.08
+## How strong the other choices are (1 = full).
+@export var unselected_alpha: float = 0.7
+## The light behind the selected choice and its words: pale before the sword,
+## gold after it. The alpha is how strong the light is.
+@export var glow_pale: Color = Color(0.86, 0.9, 1.0, 0.3)
+@export var glow_gold: Color = Color(1.0, 0.76, 0.3, 0.34)
+@export var words_pale: Color = Color(1.0, 1.0, 1.0, 1.0)
+@export var words_gold: Color = Color(1.0, 0.87, 0.5, 1.0)
+## The light's size: extra width beside the words in pixels, and its height as
+## a multiple of a choice's height.
+@export var glow_margin: float = 90.0
+@export var glow_height: float = 1.5
+
+@export_group("Fade in")
+## Seconds from black to the screen. Any button skips it.
+@export var fade_seconds: float = 1.5
+
+@export_group("Ash")
+@export var ash_count: int = 20
+@export var ash_color: Color = Color(0.72, 0.72, 0.72, 0.4)
+## A flake's width, in pixels, from smallest to largest.
+@export var ash_size_min: float = 4.0
+@export var ash_size_max: float = 11.0
+## How fast a flake falls, in pixels a second.
+@export var ash_fall_min: float = 8.0
+@export var ash_fall_max: float = 22.0
+## How fast the air carries all flakes sideways, and how far each one sways,
+## in pixels (a second).
+@export var ash_drift: float = 6.0
+@export var ash_sway: float = 10.0
+## How fast a flake swings from side to side.
+@export var ash_sway_speed: float = 0.6
+
+
+func clamp_values() -> Array[String]:
+	var report: Array[String] = []
+	_clamp_field(report, "name_size", 16, 240)
+	_clamp_field(report, "subtitle_size", 10, 96)
+	_clamp_field(report, "title_top", 0.0, 0.4)
+	_clamp_field(report, "list_height", 0.4, 0.85)
+	_clamp_field(report, "list_width", 200.0, 1200.0)
+	_clamp_field(report, "row_height", 24.0, 160.0)
+	_clamp_field(report, "row_spacing", 0, 60)
+	_clamp_field(report, "item_size", 10, 72)
+	_clamp_field(report, "question_size", 10, 72)
+	_clamp_field(report, "icon_size", 8, 128)
+	_clamp_field(report, "piece_spacing", 0, 60)
+	_clamp_field(report, "shadow_offset", 0, 20)
+	_clamp_field(report, "shadow_size", 0, 30)
+	_clamp_field(report, "selected_scale", 1.0, 1.5)
+	_clamp_field(report, "unselected_alpha", 0.3, 1.0)
+	_clamp_field(report, "glow_margin", 0.0, 400.0)
+	_clamp_field(report, "glow_height", 0.5, 4.0)
+	_clamp_field(report, "fade_seconds", 0.0, 10.0)
+	_clamp_field(report, "ash_count", 0, 200)
+	_clamp_field(report, "ash_size_min", 1.0, 64.0)
+	_clamp_field(report, "ash_size_max", 1.0, 64.0)
+	_clamp_field(report, "ash_fall_min", 0.0, 400.0)
+	_clamp_field(report, "ash_fall_max", 0.0, 400.0)
+	_clamp_field(report, "ash_drift", -200.0, 200.0)
+	_clamp_field(report, "ash_sway", 0.0, 200.0)
+	_clamp_field(report, "ash_sway_speed", 0.0, 10.0)
+	return report

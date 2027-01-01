@@ -24,6 +24,7 @@ const SwordEyesConfig := preload("res://scripts/config/sword_eyes_config.gd")
 const CharacterWidthsConfig := preload("res://scripts/config/character_widths_config.gd")
 const SpiritConfig := preload("res://scripts/config/spirit_config.gd")
 const MenuConfig := preload("res://scripts/config/menu_config.gd")
+const TitleConfig := preload("res://scripts/config/title_config.gd")
 const ObjectiveConfig := preload("res://scripts/config/objective_config.gd")
 const TextConfig := preload("res://scripts/config/text_config.gd")
 const GroundConfig := preload("res://scripts/config/ground_config.gd")
@@ -61,6 +62,7 @@ var sword_eyes := SwordEyesConfig.new()
 var character_widths := CharacterWidthsConfig.new()
 var spirit := SpiritConfig.new()
 var menu := MenuConfig.new()
+var title := TitleConfig.new()
 var text := TextConfig.new()
 var objective := ObjectiveConfig.new()
 var ground := GroundConfig.new()
@@ -98,6 +100,7 @@ var _kinds := {
 	"character_widths": CharacterWidthsConfig,
 	"spirit": SpiritConfig,
 	"menu": MenuConfig,
+	"title": TitleConfig,
 	"text": TextConfig,
 	"objective": ObjectiveConfig,
 	"ground": GroundConfig,

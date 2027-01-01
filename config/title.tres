@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="TitleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/title_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+background = Color(0.05, 0.07, 0.06, 1)
+name_size = 130
+subtitle_size = 34
+name_color = Color(1, 0.85, 0.45, 1)
+subtitle_color = Color(0.96, 0.94, 0.88, 1)
+title_top = 0.05
+list_height = 0.66
+list_width = 600.0
+row_height = 60.0
+row_spacing = 8
+item_size = 42
+question_size = 40
+icon_size = 46
+piece_spacing = 12
+text_color = Color(0.96, 0.94, 0.88, 1)
+disabled_color = Color(0.36, 0.35, 0.34, 1)
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_offset = 3
+shadow_size = 8
+selected_scale = 1.08
+unselected_alpha = 0.7
+glow_pale = Color(0.86, 0.9, 1, 0.3)
+glow_gold = Color(1, 0.76, 0.3, 0.34)
+words_pale = Color(1, 1, 1, 1)
+words_gold = Color(1, 0.87, 0.5, 1)
+glow_margin = 90.0
+glow_height = 1.5
+fade_seconds = 1.5
+ash_count = 20
+ash_color = Color(0.72, 0.72, 0.72, 0.4)
+ash_size_min = 4.0
+ash_size_max = 11.0
+ash_fall_min = 8.0
+ash_fall_max = 22.0
+ash_drift = 6.0
+ash_sway = 10.0
+ash_sway_speed = 0.6

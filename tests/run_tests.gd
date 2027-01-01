@@ -1,7 +1,9 @@
 extends SceneTree
 ## Runs every `test_*` method in `tests/test_*.gd` and exits with code 1 if
 ## any test fails. Pass `--dir=res://some/folder` after `--` to run the test
-## files in another folder instead.
+## files in another folder instead. Any other argument is a name: only the files
+## with one of those names in theirs run, so `-- title save` runs the title and
+## save tests.
 
 const DEFAULT_DIR := "res://tests"
 
@@ -13,13 +15,23 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var dir_path := DEFAULT_DIR
+	var names: Array[String] = []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--dir="):
 			dir_path = arg.trim_prefix("--dir=")
+		else:
+			names.append(arg)
 
 	var files := _test_files(dir_path)
 	var passed := 0
 	var failed: Array[String] = []
+	if not names.is_empty():
+		# A name that matches no file must not pass as a run of nothing.
+		for name in names:
+			if not files.any(func(path: String) -> bool: return path.get_file().contains(name)):
+				failed.append("no test file has \"%s\" in its name" % name)
+		files = files.filter(func(path: String) -> bool:
+			return names.any(func(name: String) -> bool: return path.get_file().contains(name)))
 
 	for path in files:
 		var script := load(path) as GDScript
