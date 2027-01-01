@@ -99,11 +99,11 @@ The colors scene, up to "Now the stair", has no music.
 - Settings has two volumes: **Music** and **Sounds**.
 
 **Done when**
-- [ ] Each place has its music, with no gap or click when it repeats.
-- [ ] 👁️ Kalunuyki's pipe comes and goes with the gold cone, always in step.
-- [ ] Turning the sword to the wall leaves the melody with gaps, and a player notices it.
-- [ ] A deer behind the player can be located by ear with music on.
-- [ ] Music and sounds have separate volumes, and the settings are remembered.
+- [x] Each place has its music, with no gap or click when it repeats.
+- [x] 👁️ Kalunuyki's pipe comes and goes with the gold cone, always in step.
+- [x] Turning the sword to the wall leaves the melody with gaps, and a player notices it.
+- [x] A deer behind the player can be located by ear with music on.
+- [x] Music and sounds have separate volumes, and the settings are remembered.
 
 ## 5. Sound effects to generate (M6b and M7)
 
