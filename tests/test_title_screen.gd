@@ -554,3 +554,13 @@ func test_the_music_fades_while_closing() -> void:
 	title._process(0.1)
 	assert_true(title._music.level < 0.8 and title._music.level > 0.0, "level %s" % title._music.level)
 	await _stop(title)
+
+
+func test_only_new_game_plays_the_comic() -> void:
+	for case: Array in [[null, "new", true], [SAVE, "continue", false]]:
+		var title := await _title(case[0])
+		title.choose(case[1])
+		await tree.process_frame
+		assert_eq(_games[0].with_comic, case[2], case[1])
+		assert_eq(_games[0].comic != null, case[2], case[1])
+		await _stop(title)

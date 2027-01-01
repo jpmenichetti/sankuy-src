@@ -94,11 +94,21 @@ static func parse_story(args: PackedStringArray) -> Array[String]:
 	return flags
 
 
+## --comic=seconds   opens the game with the comic moved that far ahead
+## (developer tools only). Returns -1 when not asked for.
+static func parse_comic(args: PackedStringArray) -> float:
+	for arg in args:
+		if arg.begins_with("--comic="):
+			var seconds := arg.trim_prefix("--comic=")
+			return maxf(seconds.to_float(), 0.0) if seconds.is_valid_float() else -1.0
+	return -1.0
+
+
 ## True when an argument asks for a place or a moment in the game itself, so
 ## the title screen gets out of the way.
 static func wants_game(args: PackedStringArray) -> bool:
 	return parse_map(args) != "" or parse_menu(args) != "" or not parse_play(args).is_empty() \
-		or not parse_story(args).is_empty() or parse_at(args).x >= 0 or parse_look(args) != Vector2.ZERO
+		or not parse_story(args).is_empty() or parse_at(args).x >= 0 or parse_look(args) != Vector2.ZERO or parse_comic(args) >= 0.0
 
 
 ## --size=1280x960 takes the picture in a window of that size. Zero when not
