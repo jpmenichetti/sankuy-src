@@ -26,8 +26,8 @@ extends "res://scripts/config/config_base.gd"
 
 @export_group("Cone")
 ## Half the cone's width, and how wide its soft edge is, in degrees.
-@export var cone_half_degrees: float = 10.0
-@export var cone_edge_degrees: float = 5.0
+@export var cone_half_degrees: float = 11.0
+@export var cone_edge_degrees: float = 2.0
 ## Seconds to turn to another option.
 @export var turn_seconds: float = 0.3
 ## Before any input it glances this far to either side, once every so often.
@@ -37,14 +37,14 @@ extends "res://scripts/config/config_base.gd"
 ## colorful, and how far toward the pale tone (all 0 = as painted).
 @export var blur_level: float = 1.8
 @export var desaturation: float = 0.15
-@export var paleness: float = 0.12
+@export var paleness: float = 0.3
 @export var pale_tone: Color = Color(0.6, 0.65, 0.78, 1.0)
 ## Inside: the tint before the sword and after it, how strongly it colors the
 ## picture, and how much of its own light it adds.
 @export var cone_pale: Color = Color(0.55, 0.78, 1.0, 1.0)
 @export var cone_gold: Color = Color(1.0, 0.7, 0.1, 1.0)
-@export var tint_strength: float = 0.2
-@export var lift: float = 0.07
+@export var tint_strength: float = 0.35
+@export var lift: float = 0.13
 
 @export_group("List")
 ## Width of a choice and of the "Start over?" question, in pixels.

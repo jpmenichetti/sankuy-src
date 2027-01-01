@@ -81,12 +81,9 @@ static func texture(image: Image, config: ImportConfig) -> Image:
 	return square
 
 
-## A picture that is shown whole (a map) or as a figure (a portrait). An image
-## with no transparency and no key-colored border is kept as it is. Any other
-## has its background removed, which also cleans a leftover key color at the edges, and
-## is trimmed to its figure. Either way it keeps its aspect ratio, is scaled
-## down so its long side is at most `illustration_max_size`, and is never
-## scaled up. Returns null for an image that is empty after cleaning.
+## A layer of a full-screen picture: the whole canvas is kept, so the layers
+## line up. The key color becomes see-through, and it is scaled down so its long
+## side is at most `layer_max_size`.
 static func layer(image: Image, config: ImportConfig) -> Image:
 	var picture: Image
 	if image.detect_alpha() == Image.ALPHA_NONE and not Background.has_key_border(image, config):
@@ -96,6 +93,12 @@ static func layer(image: Image, config: ImportConfig) -> Image:
 	return _capped(picture, config.layer_max_size)
 
 
+## A picture that is shown whole (a map) or as a figure (a portrait). An image
+## with no transparency and no key-colored border is kept as it is. Any other
+## has its background removed, which also cleans a leftover key color at the edges, and
+## is trimmed to its figure. Either way it keeps its aspect ratio, is scaled
+## down so its long side is at most `illustration_max_size`, and is never
+## scaled up. Returns null for an image that is empty after cleaning.
 static func illustration(image: Image, config: ImportConfig) -> Image:
 	var picture: Image
 	if image.detect_alpha() == Image.ALPHA_NONE and not Background.has_key_border(image, config):

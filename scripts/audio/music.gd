@@ -123,7 +123,7 @@ func advance(delta: float) -> void:
 			continue
 		player.volume_db = _db(config.music_volume_db - _duck, sqrt(fade * _floor))
 		var stream: AudioStreamSynchronized = player.stream
-		if stream.stream_count > 1:
+		if player.get_meta("has_second"):
 			var share: float = move_toward(player.get_meta("second"), 1.0 if second else 0.0, _step(delta, second_seconds))
 			player.set_meta("second", share)
 			stream.set_sync_stream_volume(1, _db(0.0, share))
@@ -141,7 +141,8 @@ func _start(name_of_piece: String) -> AudioStreamPlayer:
 		var layer: AudioStreamOggVorbis = load(DIR + layers[i] + ".ogg")
 		layer.loop = true
 		stream.set_sync_stream(i, layer)
-	if layers.size() > 1:
+	var has_second := exists(name_of_piece + SECOND)
+	if has_second:
 		stream.set_sync_stream_volume(1, _db(0.0, 1.0 if second else 0.0))
 	var player := AudioStreamPlayer.new()
 	player.name = name_of_piece
@@ -149,7 +150,8 @@ func _start(name_of_piece: String) -> AudioStreamPlayer:
 	player.stream = stream
 	player.volume_db = SILENT_DB
 	player.set_meta("fade", 0.0)
-	player.set_meta("second", 1.0 if second and layers.size() > 1 else 0.0)
+	player.set_meta("second", 1.0 if second and has_second else 0.0)
+	player.set_meta("has_second", has_second)
 	add_child(player)
 	player.play()
 	return player
