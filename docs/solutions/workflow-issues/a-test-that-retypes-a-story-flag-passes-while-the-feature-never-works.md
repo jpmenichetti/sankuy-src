@@ -54,4 +54,4 @@ const FirstScale := preload("res://scripts/story/first_scale.gd")
 if FirstScale.TAKEN in _save.get("flags", []):
 ```
 
-The fix is on `feat/m6d-title-screen-round3`, pending merge.
+Fixed in M6d round 3.

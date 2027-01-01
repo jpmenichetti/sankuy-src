@@ -75,7 +75,7 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 - In Settings and in the "Start over?" question, the cone rests where it was.
 
 ### Music
-`landing`, in three layers that follow the save (`music.md`): 👁️ Kalunuyki's pipe joins after `has_sword`, and the slow drum only after `shrine_scale`, together with the breathing hills.
+`landing`, in three layers that follow the save (`music.md`): 👁️ Kalunuyki's pipe joins after `has_sword`, and the slow drum only after the first scale is taken (`took:siltikalun:scale`), together with the breathing hills.
 
 ## 3. Round 3: the screen that sees
 
@@ -93,13 +93,13 @@ It must read as **what Ulun sees**, not as a lamp (`m5e-sight.md`).
 |---|---|---|---|
 | No save, or before the sword | Pale white | Still | Several grey patches |
 | After the sword (`has_sword`) | Warm gold | Still | The same |
-| After the first scale (`shrine_scale`) | Warm gold | **Breathe, very slowly** | **One patch is green again** |
+| After the first scale (`took:siltikalun:scale`) | Warm gold | **Breathe, very slowly** | **One patch is green again** |
 | After each later shrine (M8 to M10) | Warm gold | Breathe | One or more patches fewer |
 
 - The village is painted all green. The game drains the color from soft patches with uneven edges, listed in a data file, each with the story flag that heals it. Later shrines only add a flag.
 - This agrees with the story: after 🏛️ Siltikalun, two of 🌸 Ñay's rows sprout, and the rest is still grey.
 - Breathing: the hills layer rises and sinks by about 1.5% over about 8 seconds *(detail)*. It should be easy to miss.
-- **Before `shrine_scale` the hills never breathe** (they keep the slight sideways drift of every layer, decided on 2027-01-01), and nothing on this screen may suggest that they are 🐍 Sanki: no ring, no head, no eyes, no scales.
+- **Before the first scale is taken the hills never breathe** (they keep the slight sideways drift of every layer, decided on 2027-01-01), and nothing on this screen may suggest that they are 🐍 Sanki: no ring, no head, no eyes, no scales.
 - The patch turns green without a message. The player finds it alone.
 
 ### The eye that closes
